@@ -4,7 +4,6 @@
 # --------------------------------------------------------------------------------------------
 
 import os
-from datetime import datetime, timedelta, timezone
 from time import sleep
 
 from azure.cli.testsdk import KeyVaultPreparer, NoneCheck, ResourceGroupPreparer, ScenarioTest
@@ -38,18 +37,17 @@ class HorizonDBClusterRestoreCommandScenarioTest(ScenarioTest):
             'keyvault key create --name {key_name} -p software --vault-name {vault_name}',
         ).get_output_in_json()
         self.kwargs['key_uri'] = key['key']['kid'].rsplit('/', 1)[0]
-        for purpose in ['source', 'restore']:
-            self.kwargs['identity_name'] = self.create_random_name('identity', 32)
-            identity = self.cmd(
-                'identity create -g {rg} --name {identity_name} --location {location}',
-            ).get_output_in_json()
-            self.kwargs[purpose + '_identity_id'] = identity['id']
-            if self.is_live:
-                self.kwargs['identity_principal_id'] = identity['principalId']
-                self.cmd(
-                    'role assignment create --assignee-object-id {identity_principal_id} '
-                    '--assignee-principal-type ServicePrincipal --role "Key Vault Crypto User" --scope {vault_scope}',
-                )
+        self.kwargs['identity_name'] = self.create_random_name('identity', 32)
+        identity = self.cmd(
+            'identity create -g {rg} --name {identity_name} --location {location}',
+        ).get_output_in_json()
+        self.kwargs['source_identity_id'] = identity['id']
+        if self.is_live:
+            self.kwargs['identity_principal_id'] = identity['principalId']
+            self.cmd(
+                'role assignment create --assignee-object-id {identity_principal_id} '
+                '--assignee-principal-type ServicePrincipal --role "Key Vault Crypto User" --scope {vault_scope}',
+            )
         if self.is_live:
             # Key Vault RBAC assignments need time to propagate before cluster creation.
             sleep(60)
@@ -78,27 +76,18 @@ class HorizonDBClusterRestoreCommandScenarioTest(ScenarioTest):
         # Wait until snapshot is created
         os.environ.get(ENV_LIVE_TEST, False) and sleep(1800)
         source = self.cmd('horizondb cluster show -g {rg} -n {cluster}').get_output_in_json()
-        self.kwargs['restore_time'] = (
-            (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat().replace('+00:00', 'Z')
-        )
-
         self.cmd(
             'horizondb cluster restore -g {rg} -n {restored_cluster} '
-            '--source-cluster-id {source_id} --point-in-time-utc {restore_time} --tags scenario=restored '
-            '--primary-key-uri {key_uri} --primary-user-assigned-identity-id {restore_identity_id}',
+            '--source-cluster-id {source_id}',
             checks=[
                 self.check('name', '{restored_cluster}'),
                 self.check('location', '{location}'),
                 self.check('properties.creationMode', 'PointInTimeRestore'),
                 self.check('properties.postgreSqlVersion', '17'),
                 self.check('properties.backup.geoRedundancy', 'Disabled'),
-                self.check('tags.scenario', 'restored'),
-                self.check('properties.dataEncryption.type', 'AzureKeyVault'),
-                self.check('properties.dataEncryption.primaryKeyUri', '{key_uri}'),
-                self.check('properties.dataEncryption.primaryUserAssignedIdentityId', '{restore_identity_id}'),
-                self.check('identity.type', 'UserAssigned'),
-                self.check("contains(keys(identity.userAssignedIdentities), '{source_identity_id}')", True),
-                self.check("contains(keys(identity.userAssignedIdentities), '{restore_identity_id}')", True),
+                self.check('tags.scenario', 'source'),
+                self.check('properties.dataEncryption', source['properties']['dataEncryption']),
+                self.check('identity', source['identity']),
             ],
         )
 
