@@ -3,6 +3,11 @@
 Release History
 ===============
 
+1.0.0b13
+++++++++
+* Add ``az horizondb cluster pool node list`` and ``show`` to inspect allocated
+  nodes, their roles and availability zones.
+
 1.0.0b12
 ++++++++
 * Add ``az horizondb parameter-group default list`` and ``show`` to discover
