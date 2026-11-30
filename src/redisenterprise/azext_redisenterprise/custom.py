@@ -24,11 +24,329 @@ from .aaz.latest.redisenterprise.database import Wait as _DatabaseWait
 from .aaz.latest.redisenterprise import List as _ClusterList
 from .aaz.latest.redisenterprise import Show as _ClusterShow
 from .aaz.latest.redisenterprise import Wait as _DatabaseWait
+from .aaz.latest.redisenterprise import Update as _Update
+from .aaz.latest.redisenterprise.migration import Start as _MigrationStart
+from .aaz.latest.redisenterprise.migration import Undo as _MigrationUndo
+from .aaz.latest.redisenterprise.migration import UnlinkMigratedEndpoint as _MigrationUnlink
+from .aaz.latest.redisenterprise import UnlinkMigratedEndpoint as _ClusterUnlink
 from azure.cli.core.azclierror import (
     MutuallyExclusiveArgumentError,
 )
+from azure.cli.core.azclierror import ValidationError
 
 logger = get_logger(__name__)
+
+
+class RedisEnterpriseUpdate(_Update):
+
+    def pre_instance_update(self, instance):
+        """Called before the instance is updated"""
+        from azure.cli.core.aaz import has_value
+        if has_value(self.ctx.args.firewall_rules):
+            self.ctx.redisenterprise_original = _Update.RedisEnterpriseCreate.serialize_content(instance)
+        self.ctx.redisenterprise_generic_firewall_rules = False
+        for action, values in (self.ctx.generic_update_args or {}).get("actions", []):
+            for value in (values if action == "set" else values[:1]):
+                path = self.InstanceUpdateByGeneric._get_internal_path(value.split("=", 1)[0])
+                if path and path[0] in ("firewallRules", "firewall_rules"):
+                    self.ctx.redisenterprise_generic_firewall_rules = True
+        try:
+            current_sku = str(instance.sku.name) if hasattr(instance, 'sku') and instance.sku else None
+        except (AttributeError, TypeError):
+            current_sku = None
+
+        self.ctx.redisenterprise_legacy_sku = bool(current_sku and current_sku.startswith('Enterprise'))
+        new_sku = str(self.ctx.args.sku) if self.ctx.args.sku is not None else None
+
+        if new_sku and current_sku and new_sku != current_sku:
+            self._handle_sku_change(current_sku, new_sku, instance)
+
+    class RedisEnterpriseCreate(_Update.RedisEnterpriseCreate):
+
+        @property
+        def method(self):
+            from azure.cli.core.aaz import has_value
+            return "PATCH" if has_value(self.ctx.args.firewall_rules) else super().method
+
+        @property
+        def content(self):
+            from azure.cli.core.aaz import has_value
+            content = super().content
+            if not has_value(self.ctx.args.firewall_rules):
+                if (not self.ctx.redisenterprise_generic_firewall_rules
+                        and (self.ctx.redisenterprise_legacy_sku
+                             or content.get("properties", {}).get("publicNetworkAccess") == "Disabled")):
+                    content.get("properties", {}).pop("firewallRules", None)
+                return content
+            # Do not replay unchanged SKU/encryption fields alongside a firewall change.
+            original = self.ctx.redisenterprise_original
+            patch = {key: value for key, value in content.items()
+                     if key != "properties" and original.get(key) != value}
+            if "tags" in original and "tags" not in content:
+                patch["tags"] = {}
+            properties = {key: value for key, value in content.get("properties", {}).items()
+                          if key == "firewallRules" or original.get("properties", {}).get(key) != value}
+            if self.ctx.args.firewall_rules.to_serialized_data() is None:
+                properties["firewallRules"] = None
+            patch["properties"] = properties
+            return patch
+
+    def _handle_sku_change(self, current_sku, new_sku, instance):
+        """Handle SKU change logic for capacity and zones"""
+        # Check if changing from Azure Cache for Redis Enterprise to Azure Managed Redis SKU types
+        # that don't support capacity/zones
+        if (current_sku.startswith('Enterprise') and
+            (new_sku.startswith('Balanced_') or
+             new_sku.startswith('ComputeOptimized_') or
+             new_sku.startswith('MemoryOptimized_') or
+             new_sku.startswith('FlashOptimized_'))):
+            # Unset capacity and zones in the instance
+            try:
+                if hasattr(instance, 'sku') and instance.sku and hasattr(instance.sku, 'capacity'):
+                    instance.sku.capacity = None
+            except (AttributeError, TypeError):
+                pass
+
+            try:
+                if hasattr(instance, 'zones'):
+                    instance.zones = None
+            except (AttributeError, TypeError):
+                pass
+
+
+def _get_redis_connection(host_name, port, password, ssl=True, username=None):
+    """
+    Create a Redis connection using the provided credentials.
+
+    :param host_name: The Redis host name.
+    :param port: The Redis port.
+    :param password: The password or token for authentication.
+    :param ssl: Whether to use SSL connection.
+    :param username: The username for authentication (required for Entra ID auth).
+    :return: Redis client instance.
+    """
+    import redis
+    return redis.Redis(
+        host=host_name,
+        port=port,
+        username=username,
+        password=password,
+        ssl=ssl,
+        ssl_cert_reqs=None,
+        decode_responses=True
+    )
+
+
+def _test_redis_connection_with_ping(redis_client):
+    """
+    Test Redis connection by sending a PING command.
+
+    :param redis_client: The Redis client instance.
+    :return: Tuple of (success: bool, message: str).
+    """
+    test_logger = get_logger(__name__)
+
+    try:
+        test_logger.warning("Sending PING command to Redis server...")
+        response = redis_client.ping()
+
+        if response:
+            test_logger.warning("PING successful, received PONG response.")
+            return True, "Successfully connected and verified with PING command."
+
+        test_logger.warning("PING command did not receive expected response.")
+        return False, "PING command did not receive expected response."
+
+    except Exception as e:  # pylint: disable=broad-except
+        error_msg = f"Failed during PING operation: {str(e)}"
+        test_logger.warning("Error: %s", error_msg)
+        return False, error_msg
+
+
+def redisenterprise_test_connection(cmd,
+                                    resource_group_name=None,
+                                    cluster_name=None,
+                                    auth=None,
+                                    host_name=None,
+                                    access_key=None):
+    # pylint: disable=too-many-branches, line-too-long
+    """
+    Test connection to a Redis Enterprise cluster using the specified authentication method.
+
+    :param cmd: The command instance.
+    :param resource_group_name: The name of the resource group (optional if host is provided).
+    :param cluster_name: The name of the Redis Enterprise cluster (optional if host is provided).
+    :param auth: The authentication method to use ('entra' or 'access-key').
+    :param host_name: The Redis host name (optional, will be retrieved from cluster if not provided).
+    :param access_key: The access key for authentication (optional, only used with access-key auth).
+    :return: Connection test result.
+    """
+    # Default port for Redis Enterprise
+    port = 10000
+    database_name = 'default'
+
+    # Parse port from hostname if provided (e.g., "myhost.redis.cache.windows.net:10000")
+    if host_name and ':' in host_name:
+        host_parts = host_name.rsplit(':', 1)
+        host_name = host_parts[0]
+        try:
+            port = int(host_parts[1])
+        except ValueError:
+            raise ValidationError(f"Invalid port number in hostname: {host_parts[1]}")
+
+    # Infer auth method from provided parameters
+    if access_key and not auth:
+        auth = 'access-key'
+
+    # Validate parameters - host and cluster-name are mutually exclusive
+    if host_name and cluster_name:
+        raise MutuallyExclusiveArgumentError(
+            "--host and --cluster-name cannot be used together.",
+            "Use either --host (with --access-key or --auth entra) or --resource-group and --cluster-name.")
+
+    # Validate parameters
+    if host_name:
+        # Direct connection mode - host is provided
+        # Default to Entra auth if neither access_key nor auth is provided
+        if not access_key and not auth:
+            auth = 'entra'
+    else:
+        # Azure resource mode - need resource group and cluster name
+        if not resource_group_name or not cluster_name:
+            raise ValidationError("Either --host or both --resource-group and --cluster-name must be provided.")
+
+        # Default to Entra auth if auth is not specified
+        if not auth:
+            auth = 'entra'
+
+        # Get cluster information
+        cluster = _ClusterShow(cli_ctx=cmd.cli_ctx)(command_args={
+            "cluster_name": cluster_name,
+            "resource_group": resource_group_name})
+
+        if not cluster:
+            raise ValidationError(f"Cluster '{cluster_name}' not found in resource group '{resource_group_name}'.")
+
+        # Get the hostname from the cluster
+        host_name = cluster.get('hostName')
+        if not host_name:
+            raise ValidationError(f"Unable to retrieve hostname for cluster '{cluster_name}'.")
+
+    result = {
+        'clusterName': cluster_name,
+        'resourceGroup': resource_group_name,
+        'hostName': host_name,
+        'port': port,
+        'databaseName': database_name,
+        'authMethod': auth,
+        'connectionStatus': 'NotTested',
+        'message': ''
+    }
+
+    if auth == 'entra':
+        # Get token from current Azure CLI credentials for Redis
+        try:
+            from azure.cli.core._profile import Profile
+
+            profile = Profile(cli_ctx=cmd.cli_ctx)
+            # Use get_raw_token with the Redis resource
+            creds, _, _ = profile.get_raw_token(resource="https://redis.azure.com")
+            access_token = creds[1]
+
+            logger.debug("Successfully obtained Entra ID token for Redis.")
+
+            # Create Redis connection with the token
+            # For Entra auth, username is the object ID (oid) from the token
+            # The password is the access token itself
+            import jwt
+            decoded_token = jwt.decode(access_token, options={"verify_signature": False})
+            entra_object_id = decoded_token.get('oid', decoded_token.get('sub', 'default'))
+
+            logger.warning("Connecting with Entra ID user (oid): %s", entra_object_id)
+
+            redis_client = _get_redis_connection(
+                host_name=host_name,
+                port=port,
+                password=access_token,
+                ssl=True,
+                username=entra_object_id
+            )
+
+            logger.warning("Successfully connected to Redis at %s:%s", host_name, port)
+
+            # Test the connection with a PING command
+            success, message = _test_redis_connection_with_ping(redis_client)
+
+            if success:
+                result['connectionStatus'] = 'Success'
+                result['message'] = message
+            else:
+                result['connectionStatus'] = 'Failed'
+                result['message'] = message
+
+        except ImportError as ie:
+            result['connectionStatus'] = 'Failed'
+            result['message'] = (f"Required package not installed: {str(ie)}. "
+                                 "Please install 'redis' and 'PyJWT' packages.")
+        except Exception as e:  # pylint: disable=broad-except
+            result['connectionStatus'] = 'Failed'
+            result['message'] = f'Entra authentication failed: {str(e)}'
+
+    elif auth == 'access-key':
+        # Get access keys for the database
+        try:
+            # Use provided access key or retrieve from Azure
+            if not access_key:
+                if not resource_group_name or not cluster_name:
+                    raise ValidationError("--access-key is required when using --host without --resource-group and --cluster-name.")
+
+                keys = _DatabaseListKey(cli_ctx=cmd.cli_ctx)(command_args={
+                    "cluster_name": cluster_name,
+                    "resource_group": resource_group_name,
+                    "database_name": database_name})
+
+                if keys:
+                    access_key = keys.get('primaryKey') or keys.get('secondaryKey')
+
+            if not access_key:
+                result['connectionStatus'] = 'Failed'
+                result['message'] = ('Access keys authentication may be disabled. '
+                                     'Enable access keys authentication or use Entra authentication.')
+                return result
+
+            # Create Redis connection with the access key
+            redis_client = _get_redis_connection(
+                host_name=host_name,
+                port=port,
+                password=access_key,
+                ssl=True
+            )
+
+            logger.warning("Successfully connected to Redis at %s:%s", host_name, port)
+
+            # Test the connection with a PING command
+            success, message = _test_redis_connection_with_ping(redis_client)
+
+            if success:
+                result['connectionStatus'] = 'Success'
+                result['message'] = message
+            else:
+                result['connectionStatus'] = 'Failed'
+                result['message'] = message
+
+        except ImportError as ie:
+            result['connectionStatus'] = 'Failed'
+            result['message'] = f"Required package not installed: {str(ie)}. Please install 'redis' package."
+        except Exception as e:  # pylint: disable=broad-except
+            result['connectionStatus'] = 'Failed'
+            result['message'] = f'Failed to connect with access key: {str(e)}'
+
+    # Raise error on connection failure to return non-zero exit code
+    if result['connectionStatus'] == 'Failed':
+        from azure.cli.core.azclierror import CLIError
+        raise CLIError(result['message'])
+
+    return result
 
 
 class DatabaseFlush(_DatabaseFlush):
@@ -187,6 +505,89 @@ class DatabaseList(_DatabaseList):
         self.ctx.args.database_name = "default"
 
 
+class MigrationStart(_MigrationStart):
+
+    @classmethod
+    def _build_arguments_schema(cls, *args, **kwargs):
+        from azure.cli.core.aaz import AAZResourceIdArg, AAZBoolArg
+        args_schema = super()._build_arguments_schema(*args, **kwargs)
+        if getattr(args_schema, "source_resource_id", None) is not None:
+            return args_schema
+        args_schema.source_resource_id = AAZResourceIdArg(
+            options=["--source-resource-id"],
+            arg_group="Properties",
+            help="The source resource ID to migrate from. This is the resource ID of the Azure Cache for Redis.",
+            required=True,
+        )
+        args_schema.skip_data_migration = AAZBoolArg(
+            options=["--skip-data-migration"],
+            arg_group="Properties",
+            help="Sets whether the data is migrated from source to target or not. Set this property to true to skip data migration.",
+            required=True,
+        )
+        args_schema.switch_dns = AAZBoolArg(
+            options=["--switch-dns"],
+            arg_group="Properties",
+            help="Sets whether the DNS is switched automatically after the data is transferred from the source cache to the target cache.",
+            required=True,
+        )
+        args_schema.force_migrate = AAZBoolArg(
+            options=["--force-migrate"],
+            arg_group="Properties",
+            help="Sets whether to ignore warnings when performing validation of the migration request. If this property is true, warning-level disparities between the source and target resources will be ignored, and the request will only fail validation if there are error-level disparities. The default value is false.",
+        )
+        args_schema.azure_cache_for_redis._registered = False
+        args_schema.azure_cache_for_redis._required = False
+        return args_schema
+
+    def pre_operations(self):
+        from azure.cli.core.aaz import has_value
+        args = self.ctx.args
+        args.azure_cache_for_redis.source_resource_id = args.source_resource_id
+        args.azure_cache_for_redis.skip_data_migration = args.skip_data_migration
+        args.azure_cache_for_redis.switch_dns = args.switch_dns
+        if has_value(args.force_migrate):
+            args.azure_cache_for_redis.force_migrate = args.force_migrate
+
+
+class _MigrationAction:
+    # AAZ emits no deserializer for these bodyless actions, but Location returns a resource.
+    def __call__(self, *args, **kwargs):
+        request = self.make_request()
+        session = self.client.send_request(request=request, stream=False, **kwargs)
+        if session.http_response.status_code == 202:
+            return self.client.build_lro_polling(
+                self.ctx.args.no_wait,
+                session,
+                self.on_200,
+                self.on_error,
+                lro_options={"final-state-via": "location"},
+                path_format_arguments=self.url_parameters,
+            )
+        return self.on_error(session.http_response)
+
+    def on_200(self, session):
+        pass
+
+
+class MigrationUndo(_MigrationUndo):
+
+    class MigrationsUndo(_MigrationAction, _MigrationUndo.MigrationsUndo):
+        pass
+
+
+class MigrationUnlink(_MigrationUnlink):
+
+    class MigrationsUnlinkMigratedEndpoint(_MigrationAction, _MigrationUnlink.MigrationsUnlinkMigratedEndpoint):
+        pass
+
+
+class ClusterUnlink(_ClusterUnlink):
+
+    class ClustersUnlinkMigratedEndpoint(_MigrationAction, _ClusterUnlink.ClustersUnlinkMigratedEndpoint):
+        pass
+
+
 def _get_cluster_with_databases(cluster,
                                 databases):
     result = dict(cluster)
@@ -241,6 +642,8 @@ def redisenterprise_create(cmd,
                            zones=None,
                            high_availability=None,
                            public_network_access=None,
+                           firewall_rules=None,
+                           maintenance_configuration=None,
                            key_encryption_key_url=None,
                            identity_type=None,
                            user_assigned_identities=None,
@@ -314,6 +717,8 @@ def redisenterprise_create(cmd,
             "zones": zones,
             "high_availability": high_availability,
             "public_network_access": public_network_access,
+            "firewall_rules": firewall_rules,
+            "maintenance_configuration": maintenance_configuration,
             "minimum_tls_version": minimum_tls_version,
             "key_encryption_key_url": key_encryption_key_url,
             "identity_type": identity_type,
@@ -334,6 +739,8 @@ def redisenterprise_create(cmd,
         "zones": zones,
         "high_availability": high_availability,
         "public_network_access": public_network_access,
+        "firewall_rules": firewall_rules,
+        "maintenance_configuration": maintenance_configuration,
         "minimum_tls_version": minimum_tls_version,
         "key_encryption_key_url": key_encryption_key_url,
         "identity_type": identity_type,

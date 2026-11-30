@@ -12,6 +12,9 @@ from azext_aks_preview.azurecontainerstorage._consts import (
     CONST_ACSTOR_EXT_INSTALLATION_NAME,
     CONST_ACSTOR_EXT_INSTALLATION_NAMESPACE,
     CONST_ACSTOR_K8S_EXTENSION_NAME,
+    CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAME,
+    CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAMESPACE,
+    CONST_DISTRIBUTED_ACCELERATOR_K8S_EXTENSION_NAME,
     CONST_DISK_TYPE_EPHEMERAL_VOLUME_ONLY,
     CONST_DISK_TYPE_PV_WITH_ANNOTATION,
     CONST_EPHEMERAL_NVME_PERF_TIER_STANDARD,
@@ -34,6 +37,7 @@ from azext_aks_preview.azurecontainerstorage._helpers import (
     get_initial_resource_value_args,
     perform_role_operations_on_managed_rg,
     validate_storagepool_creation,
+    should_delete_extension,
 )
 from knack.log import get_logger
 
@@ -693,10 +697,13 @@ def perform_disable_azure_container_storage_v1(  # pylint: disable=too-many-stat
             logger.warning("Azure Container Storage storagepool type %s has been disabled.", storage_pool_type)
 
 
-def perform_enable_azure_container_storage(
+def perform_azure_container_storage_update(
     cmd,
     resource_group,
     cluster_name,
+    storage_options_to_add,
+    is_extension_installed=False,
+    storage_options_to_remove=None,
     is_called_from_extension=False,
 ):
     # This will be set true only when aks-preview extension is used
@@ -707,36 +714,70 @@ def perform_enable_azure_container_storage(
 
     client_factory = get_k8s_extension_module(CONST_K8S_EXTENSION_CLIENT_FACTORY_MOD_NAME)
     client = client_factory.cf_k8s_extension_operation(cmd.cli_ctx)
-
     k8s_extension_custom_mod = get_k8s_extension_module(CONST_K8S_EXTENSION_CUSTOM_MOD_NAME)
-    config_settings = []
-    delete_extension = False
 
-    try:
-        result = k8s_extension_custom_mod.create_k8s_extension(
-            cmd,
-            client,
-            resource_group,
-            cluster_name,
-            CONST_ACSTOR_EXT_INSTALLATION_NAME,
-            "managedClusters",
-            CONST_ACSTOR_K8S_EXTENSION_NAME,
-            auto_upgrade_minor_version=True,
-            release_train="stable",
-            scope="cluster",
-            release_namespace=CONST_ACSTOR_EXT_INSTALLATION_NAMESPACE,
-            configuration_settings=config_settings,
-        )
-        op_text = "Azure Container Storage successfully installed"
-        long_op_result = LongRunningOperation(cmd.cli_ctx)(result)
-        if long_op_result.provisioning_state == "Succeeded":
-            logger.warning(op_text)
-    except Exception as ex:     # pylint: disable=broad-except
-        logger.error("Azure Container Storage failed to install.\nError: %s", ex)
-        delete_extension = True
+    delete_extension = should_delete_extension(storage_options_to_remove)
+    delete_extension_auto = False
 
-    if delete_extension:
-        logger.warning("Cleaning up the cluster by disabling Azure Container Storage")
+    if not delete_extension:
+        config_settings = []
+
+        storage_options_to_add = storage_options_to_add if isinstance(storage_options_to_add, (list, str)) else []
+        storage_options_to_remove = storage_options_to_remove \
+            if isinstance(storage_options_to_remove, (list, str)) else []
+
+        if CONST_STORAGE_POOL_TYPE_EPHEMERAL_DISK in storage_options_to_remove:
+            config_settings.append({"csiDriverConfigs.local-csi-driver.enabled": "False"})
+        elif CONST_STORAGE_POOL_TYPE_EPHEMERAL_DISK in storage_options_to_add:
+            config_settings.append({"csiDriverConfigs.local-csi-driver.enabled": "True"})
+
+        if CONST_STORAGE_POOL_TYPE_ELASTIC_SAN in storage_options_to_remove:
+            config_settings.append({"csiDriverConfigs.azuresan-csi-driver.enabled": "False"})
+        elif CONST_STORAGE_POOL_TYPE_ELASTIC_SAN in storage_options_to_add:
+            config_settings.append({"csiDriverConfigs.azuresan-csi-driver.enabled": "True"})
+
+        try:
+            if is_extension_installed:
+                result = k8s_extension_custom_mod.update_k8s_extension(
+                    cmd,
+                    client,
+                    resource_group,
+                    cluster_name,
+                    CONST_ACSTOR_EXT_INSTALLATION_NAME,
+                    "managedClusters",
+                    configuration_settings=config_settings,
+                    yes=True,
+                )
+                op_text = "Azure Container Storage successfully updated"
+            else:
+                result = k8s_extension_custom_mod.create_k8s_extension(
+                    cmd,
+                    client,
+                    resource_group,
+                    cluster_name,
+                    CONST_ACSTOR_EXT_INSTALLATION_NAME,
+                    "managedClusters",
+                    CONST_ACSTOR_K8S_EXTENSION_NAME,
+                    auto_upgrade_minor_version=True,
+                    release_train="stable",
+                    scope="cluster",
+                    release_namespace=CONST_ACSTOR_EXT_INSTALLATION_NAMESPACE,
+                    configuration_settings=config_settings,
+                )
+                op_text = "Azure Container Storage successfully installed"
+            long_op_result = LongRunningOperation(cmd.cli_ctx)(result)
+            if long_op_result.provisioning_state == "Succeeded":
+                logger.warning(op_text)
+        except Exception as ex:     # pylint: disable=broad-except
+            if is_extension_installed:
+                logger.error("Azure Container Storage failed to update.\nError: %s", ex)
+            else:
+                logger.error("Azure Container Storage failed to install.\nError: %s", ex)
+                delete_extension_auto = True
+
+    if delete_extension or delete_extension_auto:
+        if delete_extension_auto:
+            logger.warning("Cleaning up the cluster by disabling Azure Container Storage")
         try:
             delete_op_result = k8s_extension_custom_mod.delete_k8s_extension(
                 cmd,
@@ -750,25 +791,92 @@ def perform_enable_azure_container_storage(
 
             LongRunningOperation(cmd.cli_ctx)(delete_op_result)
             logger.warning("Azure Container Storage has been disabled.")
-            logger.warning(
-                "Please retry enabling Azure Container Storage by running "
-                "`az aks update` along with `--enable-azure-container-storage`"
-            )
+            if delete_extension_auto:
+                logger.warning(
+                    "Please retry enabling Azure Container Storage by running "
+                    "`az aks update` along with `--enable-azure-container-storage`"
+                )
         except Exception as delete_ex:
             raise UnknownError(
                 "Failed to disable Azure Container Storage with error: %s" % delete_ex
             ) from delete_ex
 
 
-def perform_disable_azure_container_storage(
+def perform_enable_distributed_accelerator(
     cmd,
     resource_group,
     cluster_name,
+    is_extension_installed=False,
     is_called_from_extension=False,
 ):
     # This will be set true only when aks-preview extension is used
     # and we want the aks-preview ManagedClusterDecorator to call the
-    # perform_disable_azure_container_storage function.
+    # perform_enable_distributed_accelerator function.
+    if not is_called_from_extension:
+        return
+
+    # Enabling only installs the install controller. Cache components are
+    # deployed later, driven by the creation of the corresponding CR.
+    client_factory = get_k8s_extension_module(CONST_K8S_EXTENSION_CLIENT_FACTORY_MOD_NAME)
+    client = client_factory.cf_k8s_extension_operation(cmd.cli_ctx)
+    k8s_extension_custom_mod = get_k8s_extension_module(CONST_K8S_EXTENSION_CUSTOM_MOD_NAME)
+
+    if is_extension_installed:
+        logger.warning("Distributed accelerator is already enabled on the cluster.")
+        return
+
+    try:
+        result = k8s_extension_custom_mod.create_k8s_extension(
+            cmd,
+            client,
+            resource_group,
+            cluster_name,
+            CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAME,
+            "managedClusters",
+            CONST_DISTRIBUTED_ACCELERATOR_K8S_EXTENSION_NAME,
+            auto_upgrade_minor_version=True,
+            release_train="stable",
+            scope="cluster",
+            release_namespace=CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAMESPACE,
+        )
+        long_op_result = LongRunningOperation(cmd.cli_ctx)(result)
+        if long_op_result.provisioning_state == "Succeeded":
+            logger.warning("Distributed accelerator successfully installed")
+    except Exception as ex:  # pylint: disable=broad-except
+        logger.error("Distributed accelerator failed to install.\nError: %s", ex)
+        logger.warning("Cleaning up the cluster by disabling distributed accelerator")
+        try:
+            delete_op_result = k8s_extension_custom_mod.delete_k8s_extension(
+                cmd,
+                client,
+                resource_group,
+                cluster_name,
+                CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAME,
+                "managedClusters",
+                yes=True,
+            )
+            LongRunningOperation(cmd.cli_ctx)(delete_op_result)
+            logger.warning(
+                "Please retry enabling distributed accelerator by running "
+                "`az aks update` along with "
+                "`--enable-azure-container-storage distributedAccelerator`"
+            )
+        except Exception as delete_ex:  # pylint: disable=broad-except
+            raise UnknownError(
+                "Failed to clean up distributed accelerator with error: %s" % delete_ex
+            ) from delete_ex
+
+
+def perform_disable_distributed_accelerator(
+    cmd,
+    resource_group,
+    cluster_name,
+    is_extension_installed=False,
+    is_called_from_extension=False,
+):
+    # This will be set true only when aks-preview extension is used
+    # and we want the aks-preview ManagedClusterDecorator to call the
+    # perform_disable_distributed_accelerator function.
     if not is_called_from_extension:
         return
 
@@ -776,21 +884,25 @@ def perform_disable_azure_container_storage(
     client = client_factory.cf_k8s_extension_operation(cmd.cli_ctx)
     k8s_extension_custom_mod = get_k8s_extension_module(CONST_K8S_EXTENSION_CUSTOM_MOD_NAME)
 
+    if not is_extension_installed:
+        logger.warning("Distributed accelerator is not enabled on the cluster.")
+        return
+
+    # Deleting the install controller triggers removal of the remaining cache
+    # components from the cluster.
     try:
         delete_op_result = k8s_extension_custom_mod.delete_k8s_extension(
             cmd,
             client,
             resource_group,
             cluster_name,
-            CONST_ACSTOR_EXT_INSTALLATION_NAME,
+            CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAME,
             "managedClusters",
             yes=True,
-            no_wait=False,
         )
-
         LongRunningOperation(cmd.cli_ctx)(delete_op_result)
-        logger.warning("Azure Container Storage has been disabled.")
-    except Exception as delete_ex:
+        logger.warning("Distributed accelerator has been disabled.")
+    except Exception as delete_ex:  # pylint: disable=broad-except
         raise UnknownError(
-            "Failed to disable Azure Container Storage with error: %s" % delete_ex
+            "Failed to disable distributed accelerator with error: %s" % delete_ex
         ) from delete_ex

@@ -28,7 +28,9 @@ from azure.cli.core.profiles import ResourceType
 from azure.cli.core.util import (
     read_file_content,
     sdk_no_wait,
+    shell_safe_json_parse,
 )
+from azure.core import MatchConditions
 from knack.log import get_logger
 from knack.prompting import prompt_y_n
 
@@ -38,22 +40,41 @@ from azext_aks_preview._consts import (
     CONST_VIRTUAL_MACHINE_SCALE_SETS,
     CONST_AVAILABILITY_SET,
     CONST_VIRTUAL_MACHINES,
+    CONST_FLEX_NODES,
     CONST_DEFAULT_NODE_VM_SIZE,
     CONST_DEFAULT_WINDOWS_NODE_VM_SIZE,
     CONST_DEFAULT_VMS_VM_SIZE,
     CONST_DEFAULT_WINDOWS_VMS_VM_SIZE,
     CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC,
     CONST_SSH_ACCESS_LOCALUSER,
+    CONST_GPU_DRIVER_INSTALL,
     CONST_GPU_DRIVER_NONE,
+    CONST_GPU_MANAGEMENT_MODE_MANAGED,
+    CONST_GPU_MANAGEMENT_MODE_UNMANAGED,
+    CONST_MANAGED_GPU_DRIVER_MODE_DEVICE_PLUGIN,
     CONST_NODEPOOL_MODE_MANAGEDSYSTEM,
+    CONST_NODEPOOL_MODE_MACHINES,
+    CONST_OS_SKU_WINDOWS2025,
 )
 from azext_aks_preview._helpers import (
     get_nodepool_snapshot_by_snapshot_id,
     filter_hard_taints,
     process_dns_overrides,
+    validate_flexnodes_options,
+    reset_agentpool_to_name_and_mode,
 )
 
 logger = get_logger(__name__)
+
+
+def _get_etag_match_condition(if_match, if_none_match):
+    """Convert if_match/if_none_match to etag/match_condition for the new SDK."""
+    if if_match is not None:
+        return if_match, MatchConditions.IfNotModified
+    if if_none_match is not None:
+        return if_none_match, MatchConditions.IfMissing
+    return None, None
+
 
 # type variables
 AgentPool = TypeVar("AgentPool")
@@ -124,9 +145,12 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
             vm_set_type = CONST_AVAILABILITY_SET
         elif vm_set_type.lower() == CONST_VIRTUAL_MACHINES.lower():
             vm_set_type = CONST_VIRTUAL_MACHINES
+        elif vm_set_type.lower() == CONST_FLEX_NODES.lower():
+            vm_set_type = CONST_FLEX_NODES
         else:
             raise InvalidArgumentValueError(
-                "--vm-set-type can only be VirtualMachineScaleSets, AvailabilitySet or VirtualMachines(Preview)"
+                "--vm-set-type can only be VirtualMachineScaleSets, AvailabilitySet, "
+                "VirtualMachines(Preview) or FlexNodes(Preview)"
             )
         # this parameter does not need validation
         return vm_set_type
@@ -312,6 +336,10 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
             ))
         return port_ranges
 
+    def get_enable_managed_dranet(self) -> bool:
+        """Obtain the value of enable_managed_dranet."""
+        return self.raw_param.get("enable_managed_dranet")
+
     def get_ip_tags(self) -> Union[List[IPTag], None]:
         ip_tags = self.raw_param.get("node_public_ip_tags")
         res = []
@@ -322,6 +350,29 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
                     tag=v,
                 ))
         return res
+
+    def get_node_public_ip_prefix_ids(self) -> Union[List[str], None]:
+        """Obtain the value of node_public_ip_prefix_ids.
+
+        Parse the comma-separated string into a list of resource IDs.
+
+        :return: list of strings or None
+        """
+        node_public_ip_prefix_ids = self.raw_param.get("node_public_ip_prefix_ids")
+        if node_public_ip_prefix_ids is None:
+            return None
+        if isinstance(node_public_ip_prefix_ids, str):
+            parsed = [x.strip() for x in node_public_ip_prefix_ids.split(",") if x.strip()]
+            if not parsed:
+                raise InvalidArgumentValueError(
+                    "--node-public-ip-prefix-ids must contain at least one public IP prefix resource ID."
+                )
+            return parsed
+        if isinstance(node_public_ip_prefix_ids, list) and not node_public_ip_prefix_ids:
+            raise InvalidArgumentValueError(
+                "--node-public-ip-prefix-ids must contain at least one public IP prefix resource ID."
+            )
+        return node_public_ip_prefix_ids
 
     def get_node_taints(self) -> Union[List[str], None]:
         """Obtain the value of node_taints.
@@ -569,6 +620,30 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
         # this parameter does not need validation
         return max_blocked_nodes
 
+    def get_upgrade_gate_enabled(self) -> Union[bool, None]:
+        """Obtain the agent pool upgrade gate setting from --enable-upgrade-gate / --disable-upgrade-gate.
+
+        Only applies to standalone agent pool commands; in managed cluster mode (e.g. `az aks create`), the flags
+        target the cluster-level setting and the server defaults new pools accordingly.
+
+        :return: True if enabling, False if disabling, None if neither flag is specified
+        """
+        if self.agentpool_decorator_mode != AgentPoolDecoratorMode.STANDALONE:
+            return None
+
+        enable_upgrade_gate = self.raw_param.get("enable_upgrade_gate")
+        disable_upgrade_gate = self.raw_param.get("disable_upgrade_gate")
+
+        if enable_upgrade_gate and disable_upgrade_gate:
+            raise MutuallyExclusiveArgumentError(
+                "Cannot specify --enable-upgrade-gate and --disable-upgrade-gate at the same time."
+            )
+        if enable_upgrade_gate:
+            return True
+        if disable_upgrade_gate:
+            return False
+        return None
+
     def get_enable_artifact_streaming(self) -> bool:
         """Obtain the value of enable_artifact_streaming.
         :return: bool
@@ -584,7 +659,68 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
                 self.agentpool.artifact_streaming_profile.enabled is not None
             ):
                 enable_artifact_streaming = self.agentpool.artifact_streaming_profile.enabled
+
+        if enable_artifact_streaming and self.get_disable_artifact_streaming():
+            raise MutuallyExclusiveArgumentError(
+                'Cannot specify both --enable-artifact-streaming and --disable-artifact-streaming.'
+            )
         return enable_artifact_streaming
+
+    def get_enable_os_disk_full_caching(self) -> bool:
+        """Obtain the value of enable_os_disk_full_caching.
+        :return: bool
+        """
+        enable_os_disk_full_caching = self.raw_param.get("enable_os_disk_full_caching")
+        if self.decorator_mode == DecoratorMode.CREATE:
+            if (
+                self.agentpool and
+                self.agentpool.enable_os_disk_full_caching is not None
+            ):
+                enable_os_disk_full_caching = self.agentpool.enable_os_disk_full_caching
+        return enable_os_disk_full_caching
+
+    def get_enable_managed_gpu(self) -> Union[bool, None]:
+        """Obtain the value of enable_managed_gpu.
+        :return: bool
+        """
+
+        # read the original value passed by the command
+        enable_managed_gpu = self.raw_param.get("enable_managed_gpu")
+
+        # In create mode, try to read the property value corresponding to the parameter from the `agentpool` object
+        if self.decorator_mode == DecoratorMode.CREATE:
+            if (
+                self.agentpool and
+                self.agentpool.gpu_profile is not None and
+                self.agentpool.gpu_profile.nvidia is not None and
+                self.agentpool.gpu_profile.nvidia.management_mode is not None
+            ):
+                enable_managed_gpu = (
+                    self.agentpool.gpu_profile.nvidia.management_mode == CONST_GPU_MANAGEMENT_MODE_MANAGED
+                )
+        return enable_managed_gpu
+
+    def get_managed_gpu_driver_mode(self) -> Union[str, None]:
+        """Obtain the value of managed_gpu_driver_mode."""
+        managed_gpu_driver_mode = self.raw_param.get("managed_gpu_driver_mode")
+        enable_managed_gpu = self.get_enable_managed_gpu()
+
+        if managed_gpu_driver_mode is not None and enable_managed_gpu is not True:
+            raise ArgumentUsageError(
+                "--managed-gpu-driver-mode requires --enable-managed-gpu to be set to true."
+            )
+
+        if managed_gpu_driver_mode is None and enable_managed_gpu is True:
+            managed_gpu_driver_mode = CONST_MANAGED_GPU_DRIVER_MODE_DEVICE_PLUGIN
+
+        return managed_gpu_driver_mode
+
+    def get_disable_artifact_streaming(self) -> bool:
+        """Obtain the value of disable_artifact_streaming.
+        :return: bool
+        """
+
+        return self.raw_param.get("disable_artifact_streaming")
 
     def get_pod_ip_allocation_mode(self: bool = False) -> Union[str, None]:
         """Get the value of pod_ip_allocation_mode.
@@ -687,6 +823,17 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
         """
         # read the original value passed by the command
         gpu_driver = self.raw_param.get("gpu_driver")
+        if gpu_driver is not None and gpu_driver.lower() == CONST_GPU_DRIVER_NONE.lower():
+            if (
+                self.raw_param.get("enable_managed_gpu") is True or
+                self.raw_param.get("gpu_mig_strategy") is not None or
+                self.raw_param.get("gpu_mig_profiles") is not None
+            ):
+                raise MutuallyExclusiveArgumentError(
+                    "--gpu-driver None cannot be used with --enable-managed-gpu true, "
+                    "--gpu-mig-strategy or --gpu-mig-profiles. Managed GPU and MIG require "
+                    "AKS driver installation. Omit --gpu-driver or use --gpu-driver Install."
+                )
 
         # In create mode, try to read the property value corresponding to the parameter from the `agentpool` object
         if self.decorator_mode == DecoratorMode.CREATE:
@@ -699,7 +846,6 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
                 gpu_driver = self.agentpool.gpu_profile.driver
 
         # this parameter does not need dynamic completion
-        # this parameter does not need validation
         return gpu_driver
 
     def get_gpu_driver(self) -> Union[str, None]:
@@ -726,6 +872,42 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
                 driver_type = self.agentpool.gpu_profile.driver_type
 
         return driver_type
+
+    def get_gpu_mig_strategy(self) -> Union[str, None]:
+        """Obtain the value of gpu_mig_strategy.
+        :return: str or None
+        """
+        # read the original value passed by the command
+        gpu_mig_strategy = self.raw_param.get("gpu_mig_strategy")
+
+        # In create mode, try to read the property value corresponding to the parameter from the `agentpool` object
+        if self.decorator_mode == DecoratorMode.CREATE:
+            if (
+                self.agentpool and
+                self.agentpool.gpu_profile is not None and
+                self.agentpool.gpu_profile.nvidia is not None and
+                self.agentpool.gpu_profile.nvidia.mig_strategy is not None
+            ):
+                gpu_mig_strategy = self.agentpool.gpu_profile.nvidia.mig_strategy
+
+        return gpu_mig_strategy
+
+    def get_gpu_mig_profiles(self) -> Union[List[str], None]:
+        """Obtain the value of gpu_mig_profiles.
+        :return: list of strings or None
+        """
+        gpu_mig_profiles = self.raw_param.get("gpu_mig_profiles")
+
+        if self.decorator_mode == DecoratorMode.CREATE:
+            if (
+                self.agentpool and
+                self.agentpool.gpu_profile is not None and
+                self.agentpool.gpu_profile.nvidia is not None and
+                self.agentpool.gpu_profile.nvidia.mig_profiles is not None
+            ):
+                gpu_mig_profiles = self.agentpool.gpu_profile.nvidia.mig_profiles
+
+        return gpu_mig_profiles
 
     def get_enable_secure_boot(self) -> bool:
         """Obtain the value of enable_secure_boot.
@@ -801,6 +983,12 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
         """
         return self.raw_param.get("if_none_match")
 
+    def get_prepared_image_specification_id(self) -> Union[str, None]:
+        """Obtain the value of prepared_image_specification_id.
+        :return: str or None
+        """
+        return self.raw_param.get('prepared_image_specification_id')
+
     def get_gateway_prefix_size(self) -> Union[int, None]:
         """Obtain the value of gateway_prefix_size.
         :return: int or None
@@ -841,6 +1029,15 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
                 self.agentpool.enable_fips is not None
             ):
                 enable_fips_image = self.agentpool.enable_fips
+            # Windows2025 requires a FIPS-enabled OS image, so it cannot be disabled and is
+            # always turned on for these node pools, regardless of what was passed in.
+            elif self.get_os_sku() == CONST_OS_SKU_WINDOWS2025:
+                if self.get_disable_fips_image():
+                    raise ArgumentUsageError(
+                        '"--disable-fips-image" cannot be used with "--os-sku Windows2025", '
+                        "which requires a FIPS-enabled OS image."
+                    )
+                enable_fips_image = True
 
         # Verify both flags have not been set
         if enable_fips_image and self.get_disable_fips_image():
@@ -880,6 +1077,39 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
                 )
             return profile
         return None
+
+    def get_secondary_network_interfaces(self):
+        """Obtain the value of secondary_network_interfaces.
+
+        Parse inline JSON or @file reference into a list of AgentPoolNetworkInterface models.
+        """
+        raw = self.raw_param.get("secondary_network_interfaces")
+        if raw is None:
+            return None
+        if isinstance(raw, str):
+            if raw.startswith("@"):
+                data = get_file_json(raw[1:])
+            else:
+                data = shell_safe_json_parse(raw)
+        else:
+            data = raw
+        if not isinstance(data, list):
+            raise InvalidArgumentValueError(
+                "--secondary-network-interfaces must be a JSON array."
+            )
+        result = []
+        for idx, item in enumerate(data):
+            if not isinstance(item, dict):
+                raise InvalidArgumentValueError(
+                    f"--secondary-network-interfaces: element at index {idx} "
+                    f"must be a JSON object, got {type(item).__name__}."
+                )
+            result.append(self.models.AgentPoolNetworkInterface(
+                type=item.get("type"),
+                vnet_subnet_id=item.get("vnetSubnetId"),
+                enable_accelerated_networking=item.get("enableAcceleratedNetworking"),
+            ))
+        return result
 
     def build_localdns_profile(self, agentpool: AgentPool) -> AgentPool:
         """Build local DNS profile for the AgentPool object if provided via --localdns-config."""
@@ -1009,26 +1239,24 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
 
     def get_update_enable_disable_cluster_autoscaler_and_min_max_count_vmsize_vms(
         self,
-    ) -> Tuple[bool, bool, bool, Union[int, None], Union[int, None], str]:
-        """Obtain the value of update_cluster_autoscaler, enable_cluster_autoscaler, disable_cluster_autoscaler,
+    ) -> Tuple[bool, bool, Union[int, None], Union[int, None], str]:
+        """Obtain the value of enable_cluster_autoscaler, disable_cluster_autoscaler,
         min_count and max_count, and vm size.
 
         This function is for VMs agentpool only.
 
         This function will verify the parameters through function "__validate_counts_in_autoscaler"
-        by default. Besides if both enable_cluster_autoscaler and update_cluster_autoscaler are specified, a
-        MutuallyExclusiveArgumentError will be raised. If enable_cluster_autoscaler or update_cluster_autoscaler is
-        specified and there are multiple agent pool profiles, an ArgumentUsageError will be raised.
+        by default.
+        If update_cluster_autoscaler is specified, an InvalidArgumentValueError will be raised directing
+        users to use "az aks nodepool auto-scale update" instead.
         If enable_cluster_autoscaler is specified and autoscaler is already enabled in `ap`,
         it will output warning messages and exit with code 0.
-        If update_cluster_autoscaler is specified and autoscaler is not enabled in `ap`, it will raise an
-        InvalidArgumentValueError.
         If disable_cluster_autoscaler is specified and autoscaler is not enabled in `ap`,
         it will output warning messages and exit with code 0.
 
-        :return: a tuple containing four elements: update_cluster_autoscaler of bool type, enable_cluster_autoscaler
-        of bool type, disable_cluster_autoscaler of bool type, min_count of int type or None and max_count of int type
-        or None
+        :return: a tuple containing five elements: enable_cluster_autoscaler of bool type,
+        disable_cluster_autoscaler of bool type, min_count of int type or None, max_count of int type
+        or None, and vm_size of str type
         """
         update_cluster_autoscaler = self.raw_param.get("update_cluster_autoscaler", False)
 
@@ -1067,15 +1295,15 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
                 "--disable-cluster-autoscaler"
             )
 
-        if not update_cluster_autoscaler and vm_size is not None:
-            raise MutuallyExclusiveArgumentError(
-                "--node-vm-size is only applicable when updating cluster autoscaler settings "
-                "with --update-cluster-autoscaler"
+        if update_cluster_autoscaler:
+            raise InvalidArgumentValueError(
+                "--update-cluster-autoscaler is not supported for VirtualMachines node pools.\n"
+                'Please use "az aks nodepool auto-scale update" to update individual autoscale profiles.'
             )
 
         self._AKSAgentPoolContext__validate_counts_in_autoscaler(
             None,
-            enable_cluster_autoscaler or update_cluster_autoscaler,
+            enable_cluster_autoscaler,
             min_count,
             max_count,
             mode=self.get_mode(),
@@ -1099,24 +1327,10 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
             if autoscale_profile:
                 logger.warning(
                     "Cluster autoscaler is already enabled for this node pool.\n"
-                    'Please run "az aks --update-cluster-autoscaler" '
-                    "if you want to update min-count or max-count."
+                    'Please use "az aks nodepool auto-scale update" '
+                    "to update individual autoscale profiles."
                 )
                 raise DecoratorEarlyExitException()
-            if manual_scale_profile:
-                if len(manual_scale_profile) != 1:
-                    raise InvalidArgumentValueError(
-                        "Autoscaler cannot be enabled on node pool with multiple manual scale profiles.\n"
-                        "Please ensure that only one manual scale profile exists before enabling autoscaler."
-                    )
-
-        # if updating cluster autoscaler
-        if update_cluster_autoscaler and not autoscale_profile:
-            raise InvalidArgumentValueError(
-                "Cluster autoscaler is not enabled for this virtual machines node pool.\n"
-                'Run "az aks nodepool update --enable-cluster-autoscaler" '
-                "to enable cluster with min-count and max-count."
-            )
 
         # if disabling cluster autoscaler
         if disable_cluster_autoscaler and not autoscale_profile:
@@ -1128,13 +1342,12 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
         # if vm_size is not specified, use the size from the existing agentpool profile
         if vm_size is None:
             if autoscale_profile:
-                vm_size = autoscale_profile.size
+                vm_size = autoscale_profile[0].size
 
             if manual_scale_profile:
                 vm_size = manual_scale_profile[0].size
 
         return (
-            update_cluster_autoscaler,
             enable_cluster_autoscaler,
             disable_cluster_autoscaler,
             min_count,
@@ -1176,6 +1389,29 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
             self.agentpool_decorator_mode,
         )
 
+    def _validate_flexnodes_add_options(self) -> None:
+        if self.agentpool_decorator_mode != AgentPoolDecoratorMode.STANDALONE:
+            return
+        vm_set_type = self.__raw_parameters.get("vm_set_type")
+        if not vm_set_type or vm_set_type.lower() != CONST_FLEX_NODES.lower():
+            return
+        if self.__raw_parameters.get("node_taints") == "":
+            raise InvalidArgumentValueError(
+                "--node-taints must contain at least one taint for FlexNodes pools."
+            )
+        validate_flexnodes_options(
+            self.cmd,
+            self.__raw_parameters,
+            {
+                "kubernetes_version": "--kubernetes-version",
+                "labels": "--labels",
+                "max_pods": "--max-pods",
+                "max_unavailable": "--max-unavailable",
+                "mode": "--mode",
+                "node_taints": "--node-taints",
+            },
+        )
+
     def set_up_preview_vm_properties(self, agentpool: AgentPool) -> AgentPool:
         """Set up preview vm related properties for the AgentPool object.
 
@@ -1183,7 +1419,39 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
         """
         self._ensure_agentpool(agentpool)
 
-        agentpool.capacity_reservation_group_id = self.context.get_crg_id()
+        crg_id = self.context.get_crg_id()
+        if crg_id is not None:
+            agentpool.capacity_reservation_group_id = crg_id
+        return agentpool
+
+    def _keep_supported_flexnodes_properties(self, agentpool: AgentPool) -> AgentPool:
+        """Keep only properties supported by FlexNodes pools and remove defaulted values."""
+        supported_properties = {
+            "name",
+            "orchestrator_version",
+            "max_pods",
+            "mode",
+            "node_labels",
+            "node_taints",
+            "type",
+            "type_properties_type",
+            "upgrade_settings",
+        }
+        properties = getattr(agentpool, "properties", None) or agentpool
+        for property_name in properties._attr_to_rest_field:  # pylint: disable=protected-access
+            if property_name not in supported_properties:
+                setattr(agentpool, property_name, None)
+
+        if self.__raw_parameters.get("node_taints") is None:
+            agentpool.node_taints = None
+
+        upgrade_settings = agentpool.upgrade_settings
+        if upgrade_settings is not None:
+            for property_name in upgrade_settings._attr_to_rest_field:  # pylint: disable=protected-access
+                if property_name != "max_unavailable":
+                    setattr(upgrade_settings, property_name, None)
+            if not upgrade_settings.as_dict():
+                agentpool.upgrade_settings = None
         return agentpool
 
     def set_up_motd(self, agentpool: AgentPool) -> AgentPool:
@@ -1239,6 +1507,20 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
         if ip_tags:
             agentpool.network_profile.node_public_ip_tags = ip_tags
 
+        node_public_ip_prefix_ids = self.context.get_node_public_ip_prefix_ids()
+        if node_public_ip_prefix_ids:
+            agentpool.network_profile.node_public_ip_prefix_i_ds = node_public_ip_prefix_ids
+            agentpool.enable_node_public_ip = True
+
+        secondary_nics = self.context.get_secondary_network_interfaces()
+        if secondary_nics is not None:
+            agentpool.network_profile.secondary_network_interfaces = secondary_nics
+
+        if self.context.get_enable_managed_dranet():
+            agentpool.network_profile.dranet = self.models.DRANETProfile(
+                mode="Managed"
+            )
+
         return agentpool
 
     def set_up_taints(self, agentpool: AgentPool) -> AgentPool:
@@ -1273,6 +1555,31 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
                     self.models.AgentPoolArtifactStreamingProfile()  # pylint: disable=no-member
                 )
             agentpool.artifact_streaming_profile.enabled = True
+        return agentpool
+
+    def set_up_os_disk_full_caching(self, agentpool: AgentPool) -> AgentPool:
+        """Set up enable_os_disk_full_caching property for the AgentPool object."""
+        self._ensure_agentpool(agentpool)
+
+        if self.context.get_enable_os_disk_full_caching():
+            agentpool.enable_os_disk_full_caching = True
+        return agentpool
+
+    def set_up_managed_gpu(self, agentpool: AgentPool) -> AgentPool:
+        """Set up managed GPU property for the AgentPool object."""
+        self._ensure_agentpool(agentpool)
+
+        enable_managed_gpu = self.context.get_enable_managed_gpu()
+        managed_gpu_driver_mode = self.context.get_managed_gpu_driver_mode()
+
+        if enable_managed_gpu:
+            if agentpool.gpu_profile is None:
+                agentpool.gpu_profile = self.models.GPUProfile()  # pylint: disable=no-member
+            if agentpool.gpu_profile.nvidia is None:
+                agentpool.gpu_profile.nvidia = self.models.NvidiaGPUProfile()  # pylint: disable=no-member
+            agentpool.gpu_profile.nvidia.management_mode = CONST_GPU_MANAGEMENT_MODE_MANAGED
+            agentpool.gpu_profile.nvidia.driver_mode = managed_gpu_driver_mode
+            agentpool.gpu_profile.driver = CONST_GPU_DRIVER_INSTALL
         return agentpool
 
     def set_up_ssh_access(self, agentpool: AgentPool) -> AgentPool:
@@ -1323,6 +1630,34 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
             if agentpool.gpu_profile is None:
                 agentpool.gpu_profile = self.models.GPUProfile()  # pylint: disable=no-member
             agentpool.gpu_profile.driver_type = driver_type
+        return agentpool
+
+    def set_up_gpu_mig_strategy(self, agentpool: AgentPool) -> AgentPool:
+        """Set up gpu mig strategy property for the AgentPool object."""
+        self._ensure_agentpool(agentpool)
+
+        gpu_mig_strategy = self.context.get_gpu_mig_strategy()
+        if gpu_mig_strategy is not None:
+            if agentpool.gpu_profile is None:
+                agentpool.gpu_profile = self.models.GPUProfile()  # pylint: disable=no-member
+            if agentpool.gpu_profile.nvidia is None:
+                agentpool.gpu_profile.nvidia = self.models.NvidiaGPUProfile()  # pylint: disable=no-member
+            agentpool.gpu_profile.nvidia.mig_strategy = gpu_mig_strategy
+            agentpool.gpu_profile.driver = CONST_GPU_DRIVER_INSTALL
+        return agentpool
+
+    def set_up_gpu_mig_profiles(self, agentpool: AgentPool) -> AgentPool:
+        """Set up gpu mig profiles for the AgentPool object."""
+        self._ensure_agentpool(agentpool)
+
+        gpu_mig_profiles = self.context.get_gpu_mig_profiles()
+        if gpu_mig_profiles is not None:
+            if agentpool.gpu_profile is None:
+                agentpool.gpu_profile = self.models.GPUProfile()  # pylint: disable=no-member
+            if agentpool.gpu_profile.nvidia is None:
+                agentpool.gpu_profile.nvidia = self.models.NvidiaGPUProfile()  # pylint: disable=no-member
+            agentpool.gpu_profile.nvidia.mig_profiles = gpu_mig_profiles
+            agentpool.gpu_profile.driver = CONST_GPU_DRIVER_INSTALL
         return agentpool
 
     def set_up_pod_ip_allocation_mode(self, agentpool: AgentPool) -> AgentPool:
@@ -1396,11 +1731,11 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
         if enable_auto_scaling:
             agentpool.virtual_machines_profile = self.models.VirtualMachinesProfile(
                 scale=self.models.ScaleProfile(
-                    autoscale=self.models.AutoScaleProfile(
+                    autoscale=[self.models.AutoScaleProfile(
                         size=sizes[0],
                         min_count=min_count,
                         max_count=max_count,
-                    )
+                    )]
                 )
             )
         else:
@@ -1441,14 +1776,25 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
             if agentpool is None:
                 raise CLIInternalError("agentpool cannot be None for ManagedSystem mode")
 
-            # Instead of creating a new instance, modify the existing one
-            # Keep name and set mode to ManagedSystem
-            agentpool.mode = CONST_NODEPOOL_MODE_MANAGEDSYSTEM
-            # Make sure all other attributes are None
-            for attr in vars(agentpool):
-                if attr != 'name' and attr != 'mode' and not attr.startswith('_'):
-                    if hasattr(agentpool, attr):
-                        setattr(agentpool, attr, None)
+            agentpool = reset_agentpool_to_name_and_mode(
+                agentpool, CONST_NODEPOOL_MODE_MANAGEDSYSTEM
+            )
+
+        return agentpool
+
+    def set_up_machines_mode(self, agentpool: AgentPool) -> AgentPool:
+        """Handle the special Machines mode by resetting all properties except name and mode.
+
+        :param agentpool: the AgentPool object
+        :return: the AgentPool object
+        """
+        self._ensure_agentpool(agentpool)
+
+        mode = self.context.get_mode()
+        if mode == CONST_NODEPOOL_MODE_MACHINES:
+            agentpool = reset_agentpool_to_name_and_mode(
+                agentpool, CONST_NODEPOOL_MODE_MACHINES
+            )
 
         return agentpool
 
@@ -1456,6 +1802,18 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
         """Set up local DNS profile for the AgentPool object if provided via --localdns-config."""
         self._ensure_agentpool(agentpool)
         return self.context.build_localdns_profile(agentpool)
+
+    def set_up_prepared_image_specification(self, agentpool: AgentPool) -> AgentPool:
+        """Set up prepared image specification profile for the AgentPool object."""
+        self._ensure_agentpool(agentpool)
+
+        prepared_image_specification_id = self.context.get_prepared_image_specification_id()
+        if prepared_image_specification_id is not None:
+            agentpool.prepared_image_specification_profile = self.models.PreparedImageSpecificationProfile(  # pylint: disable=no-member
+                prepared_image_specification_id=prepared_image_specification_id,
+            )
+
+        return agentpool
 
     def construct_agentpool_profile_preview(self) -> AgentPool:
         """The overall controller used to construct the preview AgentPool profile.
@@ -1465,14 +1823,16 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
 
         :return: the AgentPool object
         """
-        # DO NOT MOVE: keep this on top, construct the default AgentPool profile
+        self._validate_flexnodes_add_options()
+        # DO NOT MOVE: construct the default AgentPool profile before applying preview properties
         agentpool = self.construct_agentpool_profile_default(bypass_restore_defaults=True)
 
-        # Check if mode is ManagedSystem, if yes, reset all properties
+        # Check if mode is ManagedSystem or Machines, if yes, reset all other properties
         agentpool = self.set_up_managed_system_mode(agentpool)
+        agentpool = self.set_up_machines_mode(agentpool)
 
-        # If mode is ManagedSystem, skip all other property setups
-        if agentpool.mode == CONST_NODEPOOL_MODE_MANAGEDSYSTEM:
+        # If mode is ManagedSystem or Machines, skip all other property setups
+        if agentpool.mode == CONST_NODEPOOL_MODE_MANAGEDSYSTEM or agentpool.mode == CONST_NODEPOOL_MODE_MACHINES:
             return agentpool
 
         # set up preview vm properties
@@ -1489,12 +1849,20 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
         agentpool = self.set_up_init_taints(agentpool)
         # set up artifact streaming
         agentpool = self.set_up_artifact_streaming(agentpool)
+        # set up os disk full caching
+        agentpool = self.set_up_os_disk_full_caching(agentpool)
+        # set up managed gpu
+        agentpool = self.set_up_managed_gpu(agentpool)
         # set up skip_gpu_driver_install
         agentpool = self.set_up_skip_gpu_driver_install(agentpool)
         # set up gpu profile
         agentpool = self.set_up_gpu_profile(agentpool)
         # set up driver_type
         agentpool = self.set_up_driver_type(agentpool)
+        # set up gpu_mig_strategy
+        agentpool = self.set_up_gpu_mig_strategy(agentpool)
+        # set up gpu_mig_profiles
+        agentpool = self.set_up_gpu_mig_profiles(agentpool)
         # set up agentpool ssh access
         agentpool = self.set_up_ssh_access(agentpool)
         # set up agentpool pod ip allocation mode
@@ -1513,8 +1881,15 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
         agentpool = self.set_up_upgrade_strategy(agentpool)
         # set up blue green upgrade settings
         agentpool = self.set_up_blue_green_upgrade_settings(agentpool)
+        # set up upgrade gate settings
+        agentpool = self.set_up_upgrade_gate_settings(agentpool)
+        # set up prepared image specification
+        agentpool = self.set_up_prepared_image_specification(agentpool)
         # DO NOT MOVE: keep this at the bottom, restore defaults
         agentpool = self._restore_defaults_in_agentpool(agentpool)
+        vm_set_type = getattr(agentpool, "type_properties_type", getattr(agentpool, "type", None))
+        if vm_set_type == CONST_FLEX_NODES:
+            agentpool = self._keep_supported_flexnodes_properties(agentpool)
         return agentpool
 
     def set_up_upgrade_strategy(self, agentpool: AgentPool) -> AgentPool:
@@ -1566,6 +1941,22 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
         agentpool.upgrade_settings = upgrade_settings
         return agentpool
 
+    def set_up_upgrade_gate_settings(self, agentpool: AgentPool) -> AgentPool:
+        """Set up upgrade gate settings for the AgentPool object.
+
+        :return: the AgentPool object
+        """
+        self._ensure_agentpool(agentpool)
+
+        upgrade_gate_enabled = self.context.get_upgrade_gate_enabled()
+        if upgrade_gate_enabled is not None:
+            if agentpool.upgrade_settings is None:
+                agentpool.upgrade_settings = self.models.AgentPoolUpgradeSettings()  # pylint: disable=no-member
+            agentpool.upgrade_settings.upgrade_gate_settings = (
+                self.models.UpgradeGateSettings(enabled=upgrade_gate_enabled)  # pylint: disable=no-member
+            )
+        return agentpool
+
     def set_up_blue_green_upgrade_settings(self, agentpool: AgentPool) -> AgentPool:
         """Set up blue-green upgrade settings for the AgentPool object.
 
@@ -1596,6 +1987,25 @@ class AKSPreviewAgentPoolAddDecorator(AKSAgentPoolAddDecorator):
         agentpool.upgrade_settings_blue_green = blue_green_upgrade_settings
 
         return agentpool
+
+    # pylint: disable=protected-access
+    def add_agentpool(self, agentpool: AgentPool) -> AgentPool:
+        """Send request to add a new agentpool."""
+        self._ensure_agentpool(agentpool)
+        etag, match_condition = _get_etag_match_condition(
+            self.context.get_if_match(), self.context.get_if_none_match()
+        )
+        return sdk_no_wait(
+            self.context.get_no_wait(),
+            self.client.begin_create_or_update,
+            self.context.get_resource_group_name(),
+            self.context.get_cluster_name(),
+            self.context._get_nodepool_name(enable_validation=False),
+            agentpool,
+            etag=etag,
+            match_condition=match_condition,
+            headers=self.context.get_aks_custom_headers(),
+        )
 
 
 class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
@@ -1631,17 +2041,43 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
             self.agentpool_decorator_mode,
         )
 
+    def _validate_flexnodes_update_options(self, agentpool: AgentPool) -> None:
+        if self.agentpool_decorator_mode != AgentPoolDecoratorMode.STANDALONE or \
+                agentpool.type_properties_type != CONST_FLEX_NODES:
+            return
+        validate_flexnodes_options(
+            self.cmd,
+            self.__raw_parameters,
+            {
+                "labels": "--labels",
+                "max_unavailable": "--max-unavailable",
+                "node_taints": "--node-taints",
+            },
+        )
+
     def update_network_profile(self, agentpool: AgentPool) -> AgentPool:
         self._ensure_agentpool(agentpool)
 
         asg_ids = self.context.get_asg_ids()
         allowed_host_ports = self.context.get_allowed_host_ports()
-        if not agentpool.network_profile and (asg_ids or allowed_host_ports):
+        enable_managed_dranet = self.context.get_enable_managed_dranet()
+        node_public_ip_prefix_ids = self.context.get_node_public_ip_prefix_ids()
+        if not agentpool.network_profile and (
+            asg_ids is not None or allowed_host_ports is not None or enable_managed_dranet or node_public_ip_prefix_ids
+        ):
             agentpool.network_profile = self.models.AgentPoolNetworkProfile()  # pylint: disable=no-member
         if asg_ids is not None:
             agentpool.network_profile.application_security_groups = asg_ids
         if allowed_host_ports is not None:
             agentpool.network_profile.allowed_host_ports = allowed_host_ports
+        if enable_managed_dranet:
+            agentpool.network_profile.dranet = self.models.DRANETProfile(
+                mode="Managed"
+            )
+        if node_public_ip_prefix_ids:
+            agentpool.network_profile.node_public_ip_prefix_i_ds = node_public_ip_prefix_ids
+            # the legacy singular field is mutually exclusive with the plural one on PUT; clear it when migrating
+            agentpool.node_public_ip_prefix_id = None
         return agentpool
 
     def update_gpu_profile(self, agentpool: AgentPool) -> AgentPool:
@@ -1655,6 +2091,34 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
             agentpool.gpu_profile.driver = gpu_driver
         return agentpool
 
+    def update_gpu_mig_strategy(self, agentpool: AgentPool) -> AgentPool:
+        """Update gpu mig strategy property for the AgentPool object."""
+        self._ensure_agentpool(agentpool)
+
+        gpu_mig_strategy = self.context.get_gpu_mig_strategy()
+        if gpu_mig_strategy is not None:
+            if agentpool.gpu_profile is None:
+                agentpool.gpu_profile = self.models.GPUProfile()  # pylint: disable=no-member
+            if agentpool.gpu_profile.nvidia is None:
+                agentpool.gpu_profile.nvidia = self.models.NvidiaGPUProfile()  # pylint: disable=no-member
+            agentpool.gpu_profile.nvidia.mig_strategy = gpu_mig_strategy
+            agentpool.gpu_profile.driver = CONST_GPU_DRIVER_INSTALL
+        return agentpool
+
+    def update_gpu_mig_profiles(self, agentpool: AgentPool) -> AgentPool:
+        """Update gpu mig profiles for the AgentPool object."""
+        self._ensure_agentpool(agentpool)
+
+        gpu_mig_profiles = self.context.get_gpu_mig_profiles()
+        if gpu_mig_profiles is not None:
+            if agentpool.gpu_profile is None:
+                agentpool.gpu_profile = self.models.GPUProfile()  # pylint: disable=no-member
+            if agentpool.gpu_profile.nvidia is None:
+                agentpool.gpu_profile.nvidia = self.models.NvidiaGPUProfile()  # pylint: disable=no-member
+            agentpool.gpu_profile.nvidia.mig_profiles = gpu_mig_profiles
+            agentpool.gpu_profile.driver = CONST_GPU_DRIVER_INSTALL
+        return agentpool
+
     def update_artifact_streaming(self, agentpool: AgentPool) -> AgentPool:
         """Update artifact streaming property for the AgentPool object.
         :return: the AgentPool object
@@ -1665,6 +2129,36 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
             if agentpool.artifact_streaming_profile is None:
                 agentpool.artifact_streaming_profile = self.models.AgentPoolArtifactStreamingProfile()  # pylint: disable=no-member
             agentpool.artifact_streaming_profile.enabled = True
+
+        if self.context.get_disable_artifact_streaming():
+            if agentpool.artifact_streaming_profile is None:
+                agentpool.artifact_streaming_profile = self.models.AgentPoolArtifactStreamingProfile()  # pylint: disable=no-member
+            agentpool.artifact_streaming_profile.enabled = False
+        return agentpool
+
+    def update_managed_gpu(self, agentpool: AgentPool) -> AgentPool:
+        """Update managed GPU property for the AgentPool object.
+        :return: the AgentPool object
+        """
+        self._ensure_agentpool(agentpool)
+
+        enable_managed_gpu = self.context.get_enable_managed_gpu()
+        managed_gpu_driver_mode = self.context.get_managed_gpu_driver_mode()
+        if enable_managed_gpu is None:
+            return agentpool
+
+        if enable_managed_gpu:
+            if agentpool.gpu_profile is None:
+                agentpool.gpu_profile = self.models.GPUProfile()  # pylint: disable=no-member
+            if agentpool.gpu_profile.nvidia is None:
+                agentpool.gpu_profile.nvidia = self.models.NvidiaGPUProfile()  # pylint: disable=no-member
+            agentpool.gpu_profile.nvidia.management_mode = CONST_GPU_MANAGEMENT_MODE_MANAGED
+            agentpool.gpu_profile.nvidia.driver_mode = managed_gpu_driver_mode
+            agentpool.gpu_profile.driver = CONST_GPU_DRIVER_INSTALL
+        else:
+            if agentpool.gpu_profile and agentpool.gpu_profile.nvidia:
+                agentpool.gpu_profile.nvidia.management_mode = CONST_GPU_MANAGEMENT_MODE_UNMANAGED
+
         return agentpool
 
     def update_os_sku(self, agentpool: AgentPool) -> AgentPool:
@@ -1747,6 +2241,58 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
 
         return agentpool
 
+    def update_crg(self, agentpool: AgentPool) -> AgentPool:
+        """Update crg id for the AgentPool object.
+        :return: the AgentPool object
+        """
+        self._ensure_agentpool(agentpool)
+
+        crg_id = self.context.get_crg_id()
+        if crg_id is not None:
+            agentpool.capacity_reservation_group_id = crg_id
+        return agentpool
+
+    def update_vm_size(self, agentpool: AgentPool) -> AgentPool:
+        """Update VM size for the AgentPool object.
+
+        Allows changing the VM size (SKU) of an existing VMSS-based agent pool.
+        The RP will perform a rolling upgrade (surge new nodes, drain old, delete old)
+        to replace nodes with the new VM size.
+
+        Note: This is only for VMSS pools. VMs pools handle VM size changes through
+        the autoscaler update path (update_auto_scaler_properties_vms).
+
+        :return: the AgentPool object
+        """
+        self._ensure_agentpool(agentpool)
+
+        # Skip for VirtualMachines pools - they handle VM size via autoscaler path
+        if self.context.get_vm_set_type() == CONST_VIRTUAL_MACHINES:
+            return agentpool
+
+        node_vm_size = self.context.raw_param.get("node_vm_size")
+        if node_vm_size:
+            agentpool.vm_size = node_vm_size
+
+        return agentpool
+
+    def update_zones(self, agentpool: AgentPool) -> AgentPool:
+        """Update availability zones for the AgentPool object when explicitly requested.
+
+        The inherited context getter prefers the value from the fetched AgentPool over
+        the command-line value. Read the raw parameter here so an update can replace an
+        existing value while an omitted ``--zones`` leaves it untouched.
+
+        :return: the AgentPool object
+        """
+        self._ensure_agentpool(agentpool)
+
+        zones = self.context.raw_param.get("zones")
+        if zones is not None:
+            agentpool.availability_zones = zones
+
+        return agentpool
+
     def update_localdns_profile(self, agentpool: AgentPool) -> AgentPool:
         """Update local DNS profile for the AgentPool object if provided via --localdns-config."""
         self._ensure_agentpool(agentpool)
@@ -1765,6 +2311,21 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
 
         return agentpool
 
+    def update_prepared_image_specification(self, agentpool: AgentPool) -> AgentPool:
+        """Update prepared image specification profile for the AgentPool object."""
+        self._ensure_agentpool(agentpool)
+
+        prepared_image_specification_id = self.context.get_prepared_image_specification_id()
+        if prepared_image_specification_id is not None:
+            if prepared_image_specification_id == "":
+                prepared_image_specification_id = None
+
+            agentpool.prepared_image_specification_profile = self.models.PreparedImageSpecificationProfile(  # pylint: disable=no-member
+                prepared_image_specification_id=prepared_image_specification_id,
+            )
+
+        return agentpool
+
     def update_agentpool_profile_preview(self, agentpools: List[AgentPool] = None) -> AgentPool:
         """The overall controller used to update the preview AgentPool profile.
 
@@ -1775,21 +2336,23 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
         """
         # DO NOT MOVE: keep this on top, fetch and update the default AgentPool profile
         agentpool = self.update_agentpool_profile_default(agentpools)
+        # Update has no --vm-set-type argument; the inherited path fetches the pool before we can validate its type.
+        self._validate_flexnodes_update_options(agentpool)
 
         # Check if agentpool is in ManagedSystem mode and handle special case
         if agentpool.mode == CONST_NODEPOOL_MODE_MANAGEDSYSTEM:
-            # Make sure all other attributes are None
-            for attr in vars(agentpool):
-                if attr != 'name' and attr != 'mode' and not attr.startswith('_'):
-                    if hasattr(agentpool, attr):
-                        setattr(agentpool, attr, None)
-            return agentpool
+            return reset_agentpool_to_name_and_mode(
+                agentpool, CONST_NODEPOOL_MODE_MANAGEDSYSTEM
+            )
 
         # update network profile
         agentpool = self.update_network_profile(agentpool)
 
         # update artifact streaming
         agentpool = self.update_artifact_streaming(agentpool)
+
+        # update managed gpu
+        agentpool = self.update_managed_gpu(agentpool)
 
         # update secure boot
         agentpool = self.update_secure_boot(agentpool)
@@ -1806,11 +2369,19 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
         # update ssh access
         agentpool = self.update_ssh_access(agentpool)
 
+        # update vm size for VMSS pools
+        agentpool = self.update_vm_size(agentpool)
+
+        # Older CLI versions do not handle availability zones in the default update flow.
+        if not hasattr(AKSAgentPoolUpdateDecorator, "update_zones"):
+            agentpool = self.update_zones(agentpool)
+
         # update local DNS profile
         agentpool = self.update_localdns_profile(agentpool)
 
-        # update auto scaler related properties for vms pool
-        agentpool = self.update_auto_scaler_properties_vms(agentpool)
+        # Older CLI versions do not handle VMS autoscaler properties in the default update flow.
+        if not hasattr(AKSAgentPoolUpdateDecorator, "update_auto_scaler_properties_vms"):
+            agentpool = self.update_auto_scaler_properties_vms(agentpool)
 
         # update upgrade strategy
         agentpool = self.update_upgrade_strategy(agentpool)
@@ -1818,11 +2389,28 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
         # update blue-green upgrade settings
         agentpool = self.update_blue_green_upgrade_settings(agentpool)
 
+        # update upgrade gate settings
+        agentpool = self.update_upgrade_gate_settings(agentpool)
+
         # update gpu profile
         agentpool = self.update_gpu_profile(agentpool)
 
+        # update gpu mig strategy
+        agentpool = self.update_gpu_mig_strategy(agentpool)
+
+        # update gpu mig profiles
+        agentpool = self.update_gpu_mig_profiles(agentpool)
+
+        # update crg id
+        agentpool = self.update_crg(agentpool)
+
+        # update prepared image specification
+        agentpool = self.update_prepared_image_specification(agentpool)
+
         return agentpool
 
+    # TODO: Remove this override after azext.minCliCoreVersion is raised to the first
+    # Azure CLI release containing cf7097eb97 (expected 2.90.0).
     def update_auto_scaler_properties(self, agentpool: AgentPool) -> AgentPool:
         """Update auto scaler related properties for vmss Agentpool object.
 
@@ -1835,13 +2423,6 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
         # skip it for virtual machines pool
         if self.context.get_vm_set_type() == CONST_VIRTUAL_MACHINES:
             return agentpool
-
-        vm_size = self.context.raw_param.get("node_vm_size")
-        if vm_size is not None:
-            raise InvalidArgumentValueError(
-                "--node-vm-size can only be used with virtual machines agentpools. "
-                "Updating VM size is not supported for virtual machine scale set agentpools."
-            )
 
         (
             update_cluster_autoscaler,
@@ -1879,7 +2460,6 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
             return agentpool
 
         (
-            update_cluster_autoscaler,
             enable_cluster_autoscaler,
             disable_cluster_autoscaler,
             min_count,
@@ -1889,27 +2469,59 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
             self.context.get_update_enable_disable_cluster_autoscaler_and_min_max_count_vmsize_vms()
         )
 
-        if update_cluster_autoscaler or enable_cluster_autoscaler:
-            agentpool.virtual_machines_profile = self.models.VirtualMachinesProfile(
-                scale=self.models.ScaleProfile(
-                    autoscale=self.models.AutoScaleProfile(
-                        size=vm_size,
+        if enable_cluster_autoscaler:
+            # Convert all manual profiles to autoscale profiles using the same min/max counts
+            manual_profiles = (
+                agentpool.virtual_machines_profile
+                and agentpool.virtual_machines_profile.scale
+                and agentpool.virtual_machines_profile.scale.manual
+            )
+            if manual_profiles:
+                autoscale_profiles = [
+                    self.models.AutoScaleProfile(
+                        size=m.size,
                         min_count=min_count,
                         max_count=max_count,
                     )
+                    for m in manual_profiles
+                ]
+            else:
+                autoscale_profiles = [self.models.AutoScaleProfile(
+                    size=vm_size,
+                    min_count=min_count,
+                    max_count=max_count,
+                )]
+            agentpool.virtual_machines_profile = self.models.VirtualMachinesProfile(
+                scale=self.models.ScaleProfile(
+                    autoscale=autoscale_profiles
                 )
             )
 
         if disable_cluster_autoscaler:
             current_node_count = self.context.get_node_count_from_vms_agentpool(agentpool)
+            autoscale_profiles = (
+                agentpool.virtual_machines_profile
+                and agentpool.virtual_machines_profile.scale
+                and agentpool.virtual_machines_profile.scale.autoscale
+            )
+            if autoscale_profiles:
+                manual_profiles = [
+                    self.models.ManualScaleProfile(
+                        size=a.size,
+                        count=a.min_count if a.min_count is not None else current_node_count,
+                    )
+                    for a in autoscale_profiles
+                ]
+            else:
+                manual_profiles = [
+                    self.models.ManualScaleProfile(
+                        size=vm_size,
+                        count=current_node_count,
+                    )
+                ]
             agentpool.virtual_machines_profile = self.models.VirtualMachinesProfile(
                 scale=self.models.ScaleProfile(
-                    manual=[
-                        self.models.ManualScaleProfile(
-                            size=vm_size,
-                            count=current_node_count,
-                        )
-                    ]
+                    manual=manual_profiles
                 )
             )
 
@@ -1956,6 +2568,24 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
         if max_unavailable:
             upgrade_settings.max_unavailable = max_unavailable
 
+        return agentpool
+
+    def update_upgrade_gate_settings(self, agentpool: AgentPool) -> AgentPool:
+        """Update upgrade gate settings for the AgentPool object.
+
+        :return: the AgentPool object
+        """
+        self._ensure_agentpool(agentpool)
+
+        upgrade_gate_enabled = self.context.get_upgrade_gate_enabled()
+        if upgrade_gate_enabled is not None:
+            if agentpool.upgrade_settings is None:
+                agentpool.upgrade_settings = self.models.AgentPoolUpgradeSettings()  # pylint: disable=no-member
+            if agentpool.upgrade_settings.upgrade_gate_settings is None:
+                agentpool.upgrade_settings.upgrade_gate_settings = (
+                    self.models.UpgradeGateSettings()  # pylint: disable=no-member
+                )
+            agentpool.upgrade_settings.upgrade_gate_settings.enabled = upgrade_gate_enabled
         return agentpool
 
     def update_blue_green_upgrade_settings(self, agentpool: AgentPool) -> AgentPool:
@@ -2009,6 +2639,9 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
         """
         self._ensure_agentpool(agentpool)
 
+        etag, match_condition = _get_etag_match_condition(
+            self.context.get_if_match(), self.context.get_if_none_match()
+        )
         return sdk_no_wait(
             self.context.get_no_wait(),
             self.client.begin_create_or_update,
@@ -2016,8 +2649,8 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
             self.context.get_cluster_name(),
             self.context.get_nodepool_name(),
             agentpool,
-            if_match=self.context.get_if_match(),
-            if_none_match=self.context.get_if_none_match(),
+            etag=etag,
+            match_condition=match_condition,
             headers=self.context.get_aks_custom_headers(),
         )
 
@@ -2032,6 +2665,9 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
         """
         self._ensure_agentpool(agentpool)
 
+        etag, match_condition = _get_etag_match_condition(
+            self.context.get_if_match(), self.context.get_if_none_match()
+        )
         return sdk_no_wait(
             self.context.get_no_wait(),
             self.client.begin_create_or_update,
@@ -2040,7 +2676,7 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
             # validated in "init_agentpool", skip to avoid duplicate api calls
             self.context._get_nodepool_name(enable_validation=False),
             agentpool,
-            if_match=self.context.get_if_match(),
-            if_none_match=self.context.get_if_none_match(),
+            etag=etag,
+            match_condition=match_condition,
             headers=self.context.get_aks_custom_headers(),
         )

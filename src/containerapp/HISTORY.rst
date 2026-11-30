@@ -4,8 +4,38 @@ Release History
 ===============
 upcoming
 ++++++
+* [BREAKING CHANGE] 'az containerapp env create': Change default value of '--logs-destination' from 'log-analytics' to 'azure-monitor'
+* Resolve Docker with Azure CLI's safe executable lookup before invoking it from local build and patch flows
+* Require Azure CLI 2.92.0 or later
+
+1.3.0b6
+++++++
+* 'az containerapp function list/show': Raise a clear error when ingress is disabled instead of a generic server error
+* 'az containerapp env create': Pre-announce the future change of the '--logs-destination' default from 'log-analytics' to 'azure-monitor'. The current default remains 'log-analytics'; specify '--logs-destination log-analytics' to retain this behavior after the change.
+* 'az containerapp up': Validate registry server before getting ACR credentials
+
+1.3.0b5
+++++++
+* 'az containerapp env storage set': Support Azure Files authentication with an Azure Key Vault secret or managed identity
+
+1.3.0b4
+++++++
+* 'az containerapp env --environment-mode': Add environment mode to create and update commands
+
+1.3.0b3
+++++++
+* `az containerapp patch list`: Add input validation for container image names
+* `az containerapp patch apply`: Add input validation for container image names
+* `az containerapp patch interactive`: Add input validation for container image names
+
+1.3.0b2
+++++++
 * 'az containerapp function invocations': Update application insights query 
 * 'az containerapp function keys': Update minimum replica check 
+* 'az containerapp list': Add `--kind` parameter to filter container apps by kind 
+* 'az containerapp function invocations': Fix issue when cloud role name is set
+* 'az containerapp sessionpool update': Fix --no-wait issue and extend timeout to 7200s
+* 'az containerapp sessionpool update': Fix clean identity issue when not providing identity parameters
 
 1.3.0b1
 ++++++

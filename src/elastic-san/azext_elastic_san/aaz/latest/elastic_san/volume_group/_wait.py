@@ -20,7 +20,7 @@ class Wait(AAZWaitCommand):
 
     _aaz_info = {
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.elasticsan/elasticsans/{}/volumegroups/{}", "2024-07-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.elasticsan/elasticsans/{}/volumegroups/{}", "2026-05-01-preview"],
         ]
     }
 
@@ -136,7 +136,7 @@ class Wait(AAZWaitCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2024-07-01-preview",
+                    "api-version", "2026-05-01-preview",
                     required=True,
                 ),
             }
@@ -222,6 +222,9 @@ class Wait(AAZWaitCommand):
                 serialized_name="deleteRetentionPolicy",
             )
             properties.encryption = AAZStrType()
+            properties.encryption_in_transit = AAZBoolType(
+                serialized_name="encryptionInTransit",
+            )
             properties.encryption_properties = AAZObjectType(
                 serialized_name="encryptionProperties",
             )
@@ -241,6 +244,15 @@ class Wait(AAZWaitCommand):
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
+            )
+            properties.quality_of_service = AAZStrType(
+                serialized_name="qualityOfService",
+            )
+            properties.reserved_iops = AAZIntType(
+                serialized_name="reservedIops",
+            )
+            properties.reserved_m_bps = AAZIntType(
+                serialized_name="reservedMBps",
             )
 
             delete_retention_policy = cls._schema_on_200.properties.delete_retention_policy

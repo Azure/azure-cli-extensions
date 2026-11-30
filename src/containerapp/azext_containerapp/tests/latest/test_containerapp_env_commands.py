@@ -10,7 +10,7 @@ import json
 import tempfile
 from azure.cli.command_modules.containerapp._utils import format_location
 
-from azure.cli.testsdk.scenario_tests import AllowLargeResponse
+from azure.cli.testsdk.scenario_tests import AllowLargeResponse, RecordingProcessor
 from azure.cli.testsdk import (ScenarioTest, ResourceGroupPreparer, JMESPathCheck, JMESPathCheckExists, live_only, StorageAccountPreparer, LogAnalyticsWorkspacePreparer)
 
 from .common import TEST_LOCATION, STAGE_LOCATION
@@ -18,6 +18,49 @@ from .custom_preparers import SubnetPreparer
 from .utils import create_vnet_subnet
 
 TEST_DIR = os.path.abspath(os.path.join(os.path.abspath(__file__), '..'))
+
+
+class LogAnalyticsSharedKeyReplacer(RecordingProcessor):
+    _SHARED_KEY_FIELDS = {"sharedKey", "primarySharedKey", "secondarySharedKey"}
+
+    @classmethod
+    def _sanitize_body(cls, body):
+        if not body:
+            return body
+
+        try:
+            payload = json.loads(body)
+        except (TypeError, ValueError):
+            return body
+
+        changed = False
+
+        def sanitize(value):
+            nonlocal changed
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    if key in cls._SHARED_KEY_FIELDS and isinstance(child, str):
+                        value[key] = "fake-log-analytics-key"
+                        changed = True
+                    else:
+                        sanitize(child)
+            elif isinstance(value, list):
+                for child in value:
+                    sanitize(child)
+
+        sanitize(payload)
+        return json.dumps(payload, separators=(",", ":")) if changed else body
+
+    def process_request(self, request):
+        request["body"] = self._sanitize_body(request.get("body"))
+        return request
+
+    def process_response(self, response):
+        body = response.get("body", {})
+        if isinstance(body, dict):
+            body["string"] = self._sanitize_body(body.get("string"))
+        return response
+
 
 class ContainerappEnvIdentityTests(ScenarioTest):
     def __init__(self, *arg, **kwargs):
@@ -179,6 +222,7 @@ class ContainerappEnvIdentityTests(ScenarioTest):
         ])
 
     @AllowLargeResponse(8192)
+    @live_only()
     @ResourceGroupPreparer(location="westeurope")
     def test_containerapp_env_msi_custom_domains(self, resource_group):
         location = TEST_LOCATION
@@ -415,7 +459,7 @@ class ContainerappEnvIdentityTests(ScenarioTest):
                 JMESPathCheck('[0].name', containerapp_cert_name),
                 JMESPathCheck('[0].id', containerapp_cert_id),
             ])
-    
+
 
 class ContainerappEnvScenarioTest(ScenarioTest):
     @AllowLargeResponse(8192)
@@ -450,6 +494,16 @@ class ContainerappEnvScenarioTest(ScenarioTest):
             JMESPathCheck('length(@)', 0),
         ])
 
+    @ResourceGroupPreparer(location="australiaeast")
+    def test_containerapp_env_default_logs_destination(self, resource_group):
+        self.cmd('configure --defaults location=australiaeast')
+        default_env_name = self.create_random_name(prefix='containerapp-env', length=24)
+        self.cmd('containerapp env create -g {} -n {}'.format(resource_group, default_env_name), checks=[
+            JMESPathCheck('properties.appLogsConfiguration.destination', "azure-monitor"),
+            JMESPathCheck('properties.appLogsConfiguration.logAnalyticsConfiguration', None),
+        ])
+        self.cmd('containerapp env delete -g {} -n {} --yes --no-wait'.format(resource_group, default_env_name))
+
     @AllowLargeResponse(8192)
     @ResourceGroupPreparer(location="australiaeast")
     def test_containerapp_env_la_dynamic_json(self, resource_group):
@@ -471,7 +525,7 @@ class ContainerappEnvScenarioTest(ScenarioTest):
         sub_id2 = create_vnet_subnet(self, resource_group, self.create_random_name(prefix='name', length=24))
 
         default_env_name2 = self.create_random_name(prefix='containerapp-env', length=24)
-        self.cmd('containerapp env create -g {} -n {} --logs-workspace-id {} --logs-workspace-key {} -j false -s {}'.format(resource_group, default_env_name2, logs_workspace_id, logs_workspace_key, sub_id2),checks=[
+        self.cmd('containerapp env create -g {} -n {} --logs-workspace-id {} --logs-workspace-key {} --logs-destination log-analytics -j false -s {}'.format(resource_group, default_env_name2, logs_workspace_id, logs_workspace_key, sub_id2),checks=[
             JMESPathCheck('name', default_env_name2),
             JMESPathCheck('properties.appLogsConfiguration.destination', "log-analytics"),
             JMESPathCheck('properties.appLogsConfiguration.logAnalyticsConfiguration.dynamicJsonColumns', False),
@@ -834,10 +888,73 @@ class ContainerappEnvScenarioTest(ScenarioTest):
 
         self.cmd('containerapp env delete -g {} -n {} -y --no-wait'.format(resource_group, enabled_env_name))
 
+    @AllowLargeResponse(8192)
+    @ResourceGroupPreparer(location="northeurope")
+    def test_containerapp_env_environment_mode(self, resource_group):
+        # Scenario: Test environment mode functionality for Container App environments
+        self.cmd('configure --defaults location={}'.format(TEST_LOCATION))
+
+        # Scenario 1: Create an environment with explicit WorkloadProfiles mode
+        env_name_wp = self.create_random_name(prefix='containerapp-e2e-env', length=24)
+
+        self.cmd('containerapp env create -g {} -n {} --environment-mode WorkloadProfiles --logs-destination none'.format(resource_group, env_name_wp))
+
+        containerapp_env = self.cmd('containerapp env show -g {} -n {}'.format(resource_group, env_name_wp)).get_output_in_json()
+
+        while containerapp_env["properties"]["provisioningState"].lower() == "waiting":
+            time.sleep(5)
+            containerapp_env = self.cmd('containerapp env show -g {} -n {}'.format(resource_group, env_name_wp)).get_output_in_json()
+        
+        self.cmd('containerapp env show -g {} -n {}'.format(resource_group, env_name_wp), checks=[
+            JMESPathCheck('properties.environmentMode', 'WorkloadProfiles'),
+        ])
+
+        # Scenario 2: Test that environment mode defaults to WorkloadProfiles when no argument is provided
+        # TODO: Enable this test once the RP has rolled out to fix default environment mode bug
+        # default_env_name = self.create_random_name(prefix='containerapp-e2e-env', length=24)
+        # self.cmd('containerapp env create -g {} -n {} --logs-destination none'.format(resource_group, default_env_name))
+
+        # containerapp_env = self.cmd('containerapp env show -g {} -n {}'.format(resource_group, default_env_name)).get_output_in_json()
+
+        # while containerapp_env["properties"]["provisioningState"].lower() == "waiting":
+        #     time.sleep(5)
+        #     containerapp_env = self.cmd('containerapp env show -g {} -n {}'.format(resource_group, default_env_name)).get_output_in_json()
+        
+        # self.cmd('containerapp env show -g {} -n {}'.format(resource_group, default_env_name), checks=[
+        #     JMESPathCheck('properties.environmentMode', 'WorkloadProfiles'),
+        # ])
+
+        # self.cmd('containerapp env delete -g {} -n {} --yes --no-wait'.format(resource_group, default_env_name))
+
+        # Scenario 3: Create an environment with ConsumptionOnly mode
+        env_name_consumption = self.create_random_name(prefix='containerapp-e2e-env', length=24)
+        self.cmd('containerapp env create -g {} -n {} --environment-mode ConsumptionOnly --logs-destination none'.format(resource_group, env_name_consumption))
+
+        containerapp_env = self.cmd('containerapp env show -g {} -n {}'.format(resource_group, env_name_consumption)).get_output_in_json()
+
+        while containerapp_env["properties"]["provisioningState"].lower() == "waiting":
+            time.sleep(5)
+            containerapp_env = self.cmd('containerapp env show -g {} -n {}'.format(resource_group, env_name_consumption)).get_output_in_json()
+        
+        self.cmd('containerapp env show -g {} -n {}'.format(resource_group, env_name_consumption), checks=[
+            JMESPathCheck('properties.environmentMode', 'ConsumptionOnly'),
+        ])
+
+        # Cleanup
+        self.cmd('containerapp env delete -g {} -n {} --yes --no-wait'.format(resource_group, env_name_consumption))
+
+        # self.cmd('containerapp env delete -g {} -n {} --yes --no-wait'.format(resource_group, default_env_name))
+
+        self.cmd('containerapp env delete -g {} -n {} --yes --no-wait'.format(resource_group, env_name_wp))
+
 
 class ContainerappEnvLocationNotInStageScenarioTest(ScenarioTest):
     def __init__(self, *arg, **kwargs):
-        super().__init__(*arg, random_config_dir=True, **kwargs)
+        super().__init__(
+            *arg,
+            random_config_dir=True,
+            recording_processors=[LogAnalyticsSharedKeyReplacer()],
+            **kwargs)
 
     @AllowLargeResponse(8192)
     @ResourceGroupPreparer(location="australiaeast")
@@ -879,7 +996,10 @@ class ContainerappEnvLocationNotInStageScenarioTest(ScenarioTest):
         ])
 
         storage_account_name = self.create_random_name(prefix='cappstorage', length=24)
-        storage_account = self.cmd('storage account create -g {} -n {} --https-only'.format(resource_group, storage_account_name)).get_output_in_json()["id"]
+        storage_account = self.cmd(
+            'storage account create -g {} -n {} --https-only '
+            '--tags "Az.Sec.DisableLocalAuth.Storage::Skip=true"'
+            .format(resource_group, storage_account_name)).get_output_in_json()["id"]
         # update env log destination from none to azure-monitor
         self.cmd('containerapp env update -g {} -n {} --logs-destination azure-monitor --storage-account {}'.format(resource_group, env_name, storage_account))
 

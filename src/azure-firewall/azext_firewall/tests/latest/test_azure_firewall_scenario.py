@@ -6,6 +6,18 @@ from azure.cli.testsdk import (ScenarioTest, ResourceGroupPreparer, StorageAccou
                                api_version_constraint)
 from azure.cli.testsdk.scenario_tests.decorators import AllowLargeResponse
 from azure.cli.core.azclierror import ValidationError, CLIError
+from azure.cli.testsdk import live_only
+
+import unittest
+
+from azext_firewall.aaz.latest.network.firewall._create import Create as _Create
+from azext_firewall.aaz.latest.network.firewall._list import List as _List
+from azext_firewall.aaz.latest.network.firewall._show import Show as _Show
+from azext_firewall.aaz.latest.network.firewall._update import Update as _Update
+from azext_firewall.aaz.latest.network.firewall.policy.kube_selector_group._create import Create as _KsgCreate
+from azext_firewall.aaz.latest.network.firewall.policy.kube_selector_group._update import Update as _KsgUpdate
+from azext_firewall.custom import (ThreatIntelAllowListCreate, ThreatIntelAllowListUpdate,
+                                   ThreatIntelAllowListDelete)
 
 
 class AzureFirewallScenario(ScenarioTest):
@@ -61,7 +73,9 @@ class AzureFirewallScenario(ScenarioTest):
         self.kwargs.update({
             'pubip': 'pubip',
             'vnet': 'vnet',
-            'firewall': 'firewall'
+            'firewall': 'firewall',
+            'coll': 'rc1',
+            'network_rule1': 'network-rule1',
         })
 
         self.cmd('network public-ip create -g {rg} -n {pubip} --allocation-method Static --sku Standard --edge-zone losangeles')
@@ -70,6 +84,8 @@ class AzureFirewallScenario(ScenarioTest):
             self.check('extendedLocation.type', 'EdgeZone'),
             self.check('extendedLocation.name', 'losangeles')
         ])
+        self.cmd('network firewall network-rule create -g {rg} -f {firewall} -n {network_rule1} -c {coll} --priority 100 --action Allow --source-addresses 10.0.0.1 --protocols TCP --destination-addresses 111.1.0.0/20 --destination-ports 80')
+        self.cmd('network firewall network-rule collection delete -g {rg} -f {firewall} -c {coll}')
 
     @ResourceGroupPreparer(name_prefix="cli_test_firewall_with_additional_log_", location="westus")
     def test_firewall_with_additional_log(self):
@@ -543,7 +559,8 @@ class AzureFirewallScenario(ScenarioTest):
 
         self.cmd('network firewall policy show -g {rg} -n {policy}', checks=[
             self.check('type', 'Microsoft.Network/FirewallPolicies'),
-            self.check('name', '{policy}')
+            self.check('name', '{policy}'),
+            self.check('afcManaged', False)
         ])
 
         self.cmd('network firewall policy list -g {rg}', checks=[
@@ -940,7 +957,107 @@ class AzureFirewallScenario(ScenarioTest):
 
         self.cmd('network firewall policy delete -g {rg} --name {policy}')
 
-    # removed explicit proxy test as it requires a non static sas url which fails other tests 100% of the time
+    @live_only()
+    @AllowLargeResponse()
+    @ResourceGroupPreparer(name_prefix='test_azure_firewall_policy_explicit_proxy', location='centraluseuap')
+    def test_azure_firewall_policy_explicit_proxy(self, resource_group):
+        self.kwargs.update({
+            'policy_name': 'testFirewallPolicy',
+            'url': "https://teststgeproxywithrbacfix.blob.core.windows.net/pacfile/proxy.pac",
+            "identity" : "/subscriptions/e7eb2257-46e4-4826-94df-153853fea38f/resourceGroups/newrgeproxy/providers/Microsoft.ManagedIdentity/userAssignedIdentities/PacFileMSI-testmsirbacfix"
+        })
+
+        self.cmd('network firewall policy create -g {rg} -n {policy_name} --sku Premium '
+                 '--explicit-proxy enable-explicit-proxy=true http-port=85 enable-pac-file=true pac-file-port=122 pac-file={url} '
+                 '--identity "{identity}"',
+                 checks=[
+                     self.check('name', '{policy_name}'),
+                     self.check('explicitProxy.enableExplicitProxy', True),
+                     self.check('explicitProxy.enablePacFile', True),
+                     self.check('explicitProxy.httpPort', 85),
+                     self.check('explicitProxy.pacFile', '{url}'),
+                     self.check('explicitProxy.pacFilePort', 122),
+                     self.check('identity.type', 'UserAssigned'),
+                    self.check('identity.userAssignedIdentities | keys(@)[0]', '{identity}')
+                 ])
+        
+        self.cmd('network firewall policy create -g {rg} -n {policy_name} --sku Premium '
+                 '--explicit-proxy enable-explicit-proxy=true http-port=86 enable-pac-file=true pac-file-port=122 pac-file={url} '
+                 '--identity [{identity}]',
+                 checks=[
+                     self.check('name', '{policy_name}'),
+                     self.check('explicitProxy.enableExplicitProxy', True),
+                     self.check('explicitProxy.enablePacFile', True),
+                     self.check('explicitProxy.httpPort', 86),
+                     self.check('explicitProxy.pacFile', '{url}'),
+                     self.check('explicitProxy.pacFilePort', 122),
+                     self.check('identity.type', 'UserAssigned'),
+                    self.check('identity.userAssignedIdentities | keys(@)[0]', '{identity}')
+                 ])
+
+
+    @live_only()
+    @ResourceGroupPreparer(name_prefix='test_azure_firewall_policy_configure_multipleMSI', location='centraluseuap')
+    def test_azure_firewall_policy_configure_multipleMSI(self, resource_group):
+        self.kwargs.update({
+            'policy_name': 'testFirewallPolicy',
+            'url': "https://teststgeproxywithrbacfix.blob.core.windows.net/pacfile/proxy.pac",
+            "explicit_proxy_identity" : "/subscriptions/e7eb2257-46e4-4826-94df-153853fea38f/resourceGroups/newrgeproxy/providers/Microsoft.ManagedIdentity/userAssignedIdentities/PacFileMSI-testmsirbacfix",
+            "tls_identity" : "/subscriptions/e7eb2257-46e4-4826-94df-153853fea38f/resourcegroups/ExplicitProxyCLIPSTestResource/providers/Microsoft.ManagedIdentity/userAssignedIdentities/ExplicitProxy_tlsidentity",
+            "certificate_name" : "cert",
+            "key_vault_url" : "https://eproxyclipskv.vault.azure.net/secrets/cert/a0497e639d04459aa880901be337c52d"
+        })        
+
+        self.cmd('network firewall policy create -g {rg} -n {policy_name} --sku Premium --threat-intel-mode Alert',
+                 checks=[
+                     self.check('name', '{policy_name}'),
+                     self.check('threatIntelMode', 'Alert')
+                 ])
+        
+        self.cmd('network firewall policy update -g {rg} -n {policy_name} --sku Premium '
+                 '--explicit-proxy enable-explicit-proxy=true http-port=85 enable-pac-file=true pac-file-port=122 pac-file={url} '
+                 '--cert-name {certificate_name} --key-vault-secret-id {key_vault_url} '
+                 '--identity {explicit_proxy_identity} {tls_identity}',
+                 checks=[
+                     self.check('name', '{policy_name}'),
+                     self.check('explicitProxy.enableExplicitProxy', True),
+                     self.check('explicitProxy.enablePacFile', True),
+                     self.check('explicitProxy.httpPort', 85),
+                     self.check('explicitProxy.pacFile', '{url}'),
+                     self.check('explicitProxy.pacFilePort', 122),
+                     self.check('identity.type', 'UserAssigned'),
+                     self.check('length(identity.userAssignedIdentities)', 2)
+                    ])
+        
+        self.cmd('network firewall policy update -g {rg} -n {policy_name} --sku Premium '
+                 '--explicit-proxy enable-explicit-proxy=true http-port=85 enable-pac-file=true pac-file-port=122 pac-file={url} '
+                 '--identity {explicit_proxy_identity}',
+                 checks=[
+                     self.check('name', '{policy_name}'),
+                     self.check('explicitProxy.enableExplicitProxy', True),
+                     self.check('explicitProxy.enablePacFile', True),
+                     self.check('explicitProxy.httpPort', 85),
+                     self.check('explicitProxy.pacFile', '{url}'),
+                     self.check('explicitProxy.pacFilePort', 122),
+                     self.check('identity.type', 'UserAssigned'),
+                     self.check('length(identity.userAssignedIdentities)', 1)
+                    ])
+
+        self.cmd('network firewall policy update -g {rg} -n {policy_name} --sku Premium '
+                 '--explicit-proxy enable-explicit-proxy=true http-port=85 enable-pac-file=true pac-file-port=122 pac-file={url} '
+                 '--cert-name {certificate_name} --key-vault-secret-id {key_vault_url} '
+                 '--identity [{explicit_proxy_identity}]',
+                 checks=[
+                     self.check('name', '{policy_name}'),
+                     self.check('explicitProxy.enableExplicitProxy', True),
+                     self.check('explicitProxy.enablePacFile', True),
+                     self.check('explicitProxy.httpPort', 85),
+                     self.check('explicitProxy.pacFile', '{url}'),
+                     self.check('explicitProxy.pacFilePort', 122),
+                     self.check('identity.type', 'UserAssigned'),
+                     self.check('length(identity.userAssignedIdentities)', 1)
+                    ])
+
 
     @ResourceGroupPreparer(name_prefix='test_firewall_with_dns_proxy_')
     def test_firewall_with_dns_proxy(self, resource_group):
@@ -985,6 +1102,89 @@ class AzureFirewallScenario(ScenarioTest):
         })
         self.cmd('network firewall create -g {rg} -n af --sku AZFW_VNet --tier Premium',
                  checks=self.check('sku.tier', 'Premium'))
+
+    # ponytail: replays from the recording, so it asserts only what the CLI owns: that
+    # --create-afc-control-plane reaches the RP as the createAfcControlPlane query parameter
+    # (playback matches on query parameters, so dropping it breaks this test) and that the
+    # firewall still provisions. The RP returns afcConfiguration only once an AFC control plane
+    # is actually deployed for the firewall, which it is not in the recorded subscription, so
+    # serviceEndpoint is covered offline in AzureFirewallAfcArgumentTest instead.
+    @ResourceGroupPreparer(name_prefix='test_azure_firewall_afc', location='westus2')
+    def test_azure_firewall_afc_control_plane(self, resource_group):
+        self.kwargs.update({
+            'af': 'af-afc',
+            'pubip': 'pubip-afc',
+            'vnet': 'vnet-afc',
+            'conf': 'ipconfig-afc',
+        })
+
+        self.cmd('network public-ip create -g {rg} -n {pubip} --sku Standard --allocation-method Static')
+        self.cmd('network vnet create -g {rg} -n {vnet} --subnet-name AzureFirewallSubnet '
+                 '--address-prefixes 10.0.0.0/16 --subnet-prefixes 10.0.0.0/24')
+
+        # the AFC control plane is only provisioned for a firewall that has an IP configuration
+        self.cmd('network firewall create -g {rg} -n {af} --sku AZFW_VNet --tier Standard '
+                 '--vnet-name {vnet} --public-ip {pubip} --conf-name {conf} --create-afc-control-plane true')
+
+        self.cmd('network firewall show -g {rg} -n {af}',
+                 checks=[
+                     self.check('name', '{af}'),
+                     self.check('provisioningState', 'Succeeded'),
+                 ])
+
+    @ResourceGroupPreparer(name_prefix='test_azure_firewall_policy_kube_selector_group', location='westus2')
+    def test_azure_firewall_policy_kube_selector_group(self, resource_group):
+        self.kwargs.update({
+            'policy': 'testpolicy',
+            'ksg': 'testksg',
+            'pod_selector': '{match-labels:{app:web},match-expressions:[{key:tier,operator:In,values:[frontend,backend]}]}',
+            'ns_selector': '{match-labels:{kubernetes.io/metadata.name:production}}',
+            'pod_selector_2': '{match-expressions:[{key:tier,operator:Exists}]}',
+        })
+
+        self.cmd('network firewall policy create -g {rg} -n {policy}')
+
+        self.cmd('network firewall policy kube-selector-group create -g {rg} --policy-name {policy} -n {ksg} '
+                 '--pod-selector "{pod_selector}" --namespace-selector "{ns_selector}"',
+                 checks=[
+                     self.check('name', '{ksg}'),
+                     self.check('properties.podSelector.matchLabels.app', 'web'),
+                     self.check('properties.podSelector.matchExpressions[0].key', 'tier'),
+                     self.check('properties.podSelector.matchExpressions[0].operator', 'In'),
+                     self.check('properties.podSelector.matchExpressions[0].values', ['frontend', 'backend']),
+                     self.check('properties.namespaceSelector.matchLabels."kubernetes.io/metadata.name"', 'production'),
+                 ])
+
+        self.cmd('network firewall policy kube-selector-group show -g {rg} --policy-name {policy} -n {ksg}',
+                 checks=[
+                     self.check('name', '{ksg}'),
+                     self.check('properties.provisioningState', 'Succeeded'),
+                 ])
+
+        self.cmd('network firewall policy kube-selector-group list -g {rg} --policy-name {policy}',
+                 checks=self.check('length(@)', 1))
+
+        # read-modify-write: --namespace-selector is not passed, so it must survive the update
+        self.cmd('network firewall policy kube-selector-group update -g {rg} --policy-name {policy} -n {ksg} '
+                 '--pod-selector "{pod_selector_2}"',
+                 checks=[
+                     self.check('properties.podSelector.matchExpressions[0].operator', 'Exists'),
+                     self.check('properties.podSelector.matchLabels', None),
+                     self.check('properties.namespaceSelector.matchLabels."kubernetes.io/metadata.name"', 'production'),
+                 ])
+
+        # an explicit null is the only way to clear a selector
+        self.cmd('network firewall policy kube-selector-group update -g {rg} --policy-name {policy} -n {ksg} '
+                 '--namespace-selector null',
+                 checks=[
+                     self.check('properties.namespaceSelector', None),
+                     self.check('properties.podSelector.matchExpressions[0].operator', 'Exists'),
+                 ])
+
+        self.cmd('network firewall policy kube-selector-group delete -g {rg} --policy-name {policy} -n {ksg} --yes')
+
+        self.cmd('network firewall policy kube-selector-group list -g {rg} --policy-name {policy}',
+                 checks=self.check('length(@)', 0))
 
     # BUG ISSUE: https://github.com/Azure/azure-cli-extensions/issues/4096
     @ResourceGroupPreparer(name_prefix='test_azure_firewall_policy_update_premiumonlyproperty_issue', location='westus2')
@@ -1049,6 +1249,36 @@ class AzureFirewallScenario(ScenarioTest):
                 self.check("sku.name", "AZFW_Hub")
             ]
         )
+
+    @AllowLargeResponse(size_kb=10240)
+    @ResourceGroupPreparer(name_prefix="cli_test_firewall_standard_mgmt_ip_", location="westus")
+    def test_firewall_standard_sku_management_ip_config(self):
+        self.kwargs.update({
+            "firewall_name": self.create_random_name("firewall-", 16),
+            "vnet_name": self.create_random_name("vnet-", 12),
+            "conf_name": self.create_random_name("ipconfig-", 16),
+            "m_conf_name": self.create_random_name("ipconfig-", 16),
+            "public_ip_name": self.create_random_name("public-ip-", 16),
+            "m_public_ip_name": self.create_random_name("mpublic-ip-", 16),
+        })
+
+        self.cmd("network vnet create -n {vnet_name} -g {rg} --address-prefixes 10.0.0.0/16 --subnet-name AzureFirewallSubnet --subnet-prefixes 10.0.0.0/24")
+        self.cmd("network vnet subnet create -n AzureFirewallManagementSubnet -g {rg} --vnet-name {vnet_name} --address-prefixes 10.0.1.0/24")
+        self.cmd("network public-ip create -n {public_ip_name} -g {rg} --sku Standard")
+        self.cmd("network public-ip create -n {m_public_ip_name} -g {rg} --sku Standard")
+
+        # Standard tier with a management IP config must auto-populate the management subnet (issue #32624)
+        self.cmd(
+            "network firewall create -n {firewall_name} -g {rg} --sku AZFW_VNet --tier Standard --vnet-name {vnet_name} "
+            "--public-ip {public_ip_name} --conf-name {conf_name} --m-conf-name {m_conf_name} --m-public-ip {m_public_ip_name}",
+            checks=[
+                self.check("name", "{firewall_name}"),
+                self.check("sku.tier", "Standard"),
+                self.check("managementIpConfiguration.name", "{m_conf_name}"),
+                self.check("managementIpConfiguration.subnet.id.contains(@, 'AzureFirewallManagementSubnet')", True),
+            ]
+        )
+        self.cmd("network firewall delete -n {firewall_name} -g {rg}")
 
     @AllowLargeResponse(size_kb=10240)
     @ResourceGroupPreparer(name_prefix="cli_test_firewall_vhub_create_with_public_ip", location="westus")
@@ -1494,29 +1724,36 @@ class AzureFirewallScenario(ScenarioTest):
         ])
 
         # add idps mode and profile to policy        
-        self.cmd('network firewall policy update -g {rg} -n {policy_name_1} --idps-mode Alert --idps-profile Advanced',
+        self.cmd('network firewall policy update -g {rg} -n {policy_name_1} --idps-mode Alert --idps-profile Off',
                  checks=[
                      self.check('intrusionDetection.mode', 'Alert'),
-                     self.check('intrusionDetection.profile', 'Advanced')
+                     self.check('intrusionDetection.profile', 'Off')
                  ])
         
         # delete policy 1
         self.cmd('network firewall policy delete -g {rg} --name {policy_name_1}')
 
         # create policy 2 with idps profile        
-        self.cmd('network firewall policy create -g {rg} -n {policy_name_2} -l {location} --sku Premium --idps-mode Deny --idps-profile Standard',
+        self.cmd('network firewall policy create -g {rg} -n {policy_name_2} -l {location} --sku Premium --idps-mode Deny --idps-profile Emerging',
                  checks=[
                      self.check('type', 'Microsoft.Network/FirewallPolicies'),
                      self.check('name', '{policy_name_2}'),
                      self.check('intrusionDetection.mode', 'Deny'),
-                     self.check('intrusionDetection.profile', 'Standard')
+                     self.check('intrusionDetection.profile', 'Emerging')
         ])
 
         # change idps profile in policy 2
-        self.cmd('network firewall policy update -g {rg} -n {policy_name_2} --idps-mode Deny --idps-profile Basic',
+        self.cmd('network firewall policy update -g {rg} -n {policy_name_2} --idps-mode Deny --idps-profile Core',
                  checks=[
                      self.check('intrusionDetection.mode', 'Deny'),
-                     self.check('intrusionDetection.profile', 'Basic')
+                     self.check('intrusionDetection.profile', 'Core')
+        ])  
+
+        # change idps profile in policy 2
+        self.cmd('network firewall policy update -g {rg} -n {policy_name_2} --idps-mode Deny --idps-profile Extended',
+                 checks=[
+                     self.check('intrusionDetection.mode', 'Deny'),
+                     self.check('intrusionDetection.profile', 'Extended')
         ])  
 
         # delete policy 2
@@ -1586,3 +1823,50 @@ class AzureFirewallScenario(ScenarioTest):
 
         #Delete firewall
         self.cmd('network firewall delete -n {firewall_name} -g {rg}')
+
+
+class AzureFirewallKubeSelectorGroupArgumentTest(unittest.TestCase):
+
+    def test_selectors_are_registered_on_create_and_update(self):
+        for cls in (_KsgCreate, _KsgUpdate):
+            cls._args_schema = None
+            schema = cls._build_arguments_schema()
+            self.assertTrue(schema.pod_selector._registered)
+            self.assertTrue(schema.namespace_selector._registered)
+            operator = schema.pod_selector.match_expressions.Element.operator
+            self.assertEqual(sorted(operator.enum.items), ['DoesNotExist', 'Exists', 'In', 'NotIn'])
+
+    def test_update_is_read_modify_write_and_nullable(self):
+        # the GET before the PUT is what keeps a selector that was not passed on this invocation
+        _KsgUpdate._args_schema = None
+        schema = _KsgUpdate._build_arguments_schema()
+        self.assertTrue(schema.pod_selector._nullable)
+        self.assertTrue(schema.namespace_selector._nullable)
+        operations = [op.__name__ for op in (_KsgUpdate.FirewallPolicyKubeSelectorGroupsGet,
+                                             _KsgUpdate.InstanceUpdateByJson,
+                                             _KsgUpdate.FirewallPolicyKubeSelectorGroupsCreateOrUpdate)]
+        self.assertEqual(operations, ['FirewallPolicyKubeSelectorGroupsGet', 'InstanceUpdateByJson',
+                                      'FirewallPolicyKubeSelectorGroupsCreateOrUpdate'])
+
+
+class AzureFirewallAfcArgumentTest(unittest.TestCase):
+
+    def test_create_and_update_expose_afc_control_plane(self):
+        for cls in (_Create, _Update):
+            cls._args_schema = None
+            self.assertTrue(cls._build_arguments_schema().create_afc_control_plane._registered)
+
+    def test_threat_intel_allowlist_hides_afc_control_plane(self):
+        for cls in (ThreatIntelAllowListCreate, ThreatIntelAllowListUpdate, ThreatIntelAllowListDelete):
+            # ponytail: AAZ caches _args_schema on the shared base class, drop it so each class builds its own
+            cls._args_schema = None
+            self.assertFalse(cls._build_arguments_schema().create_afc_control_plane._registered)
+
+    def test_show_and_list_expose_afc_service_endpoint(self):
+        # AAZObjectType raises AAZUnknownFieldError for a field the generated schema does not define,
+        # so this fails if a regeneration drops afcConfiguration from the read commands.
+        show = _Show.AzureFirewallsGet._build_schema_on_200()
+        self.assertTrue(show.properties.afc_configuration.service_endpoint._flags['read_only'])
+        for op in (_List.AzureFirewallsList, _List.AzureFirewallsListAll):
+            listed = op._build_schema_on_200()
+            self.assertTrue(listed.value.Element.properties.afc_configuration.service_endpoint._flags['read_only'])

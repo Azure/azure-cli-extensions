@@ -13,7 +13,6 @@ import zipfile
 import hashlib
 import re
 import requests
-import shutil
 import packaging.version as SemVer
 import random
 
@@ -28,8 +27,10 @@ from azure.cli.command_modules.containerapp._client_factory import handle_raw_ex
 from azure.cli.core._profile import Profile
 from azure.cli.core.azclierror import (ValidationError, ResourceNotFoundError, CLIError, InvalidArgumentValueError)
 from azure.cli.core.commands.client_factory import get_mgmt_service_client, get_subscription_id
+from azure.cli.core.util import get_safe_executable_path
 from azure.cli.command_modules.containerapp._utils import is_registry_msi_system
 from azure.mgmt.core.tools import parse_resource_id, is_valid_resource_id
+from ._utils_validation import validate_image_name  # noqa: F401
 
 from azure.mgmt.resource import ResourceManagementClient
 from azure.mgmt.servicelinker import ServiceLinkerManagementClient
@@ -263,13 +264,17 @@ def list_environment_locations(cmd, resource_type=MANAGED_ENVIRONMENT_RESOURCE_T
 
 
 def is_docker_running():
+    docker_exec_path = get_safe_executable_path("docker")
+    if not docker_exec_path:
+        return False
+
     try:
         # Run a simple 'docker stats --no-stream' command to check if the Docker daemon is running
-        command = ["docker", "stats", "--no-stream"]
+        command = [docker_exec_path, "stats", "--no-stream"]
         with subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as process:
             _, _ = process.communicate()
             return process.returncode == 0
-    except Exception:
+    except (OSError, subprocess.SubprocessError):
         return False
 
 
@@ -510,6 +515,19 @@ def get_cluster_extension(cmd, cluster_extension_id=None):
         cluster_resource_name=cluster_type,
         cluster_name=cluster_name,
         extension_name=resource_name)
+
+
+def validate_environment_mode_and_workload_profiles_compatible(environment_mode, workload_profiles_enabled):
+    # If only environment_mode is specified, derive enable_workload_profiles from it
+    if environment_mode is not None:
+        is_environment_mode_workload_profiles_enabled = environment_mode.lower() != 'consumptiononly'
+
+        # Check for conflicts when both are specified
+        if workload_profiles_enabled is not None:
+            if not is_environment_mode_workload_profiles_enabled and workload_profiles_enabled:
+                raise ValidationError("Cannot use '--enable-workload-profiles' with '--environment-mode ConsumptionOnly'. Please use '--environment-mode' alone.")
+            if is_environment_mode_workload_profiles_enabled and not workload_profiles_enabled:
+                raise ValidationError("Cannot use '--enable-workload-profiles false' with '--environment-mode {}'. Please use '--environment-mode' alone.".format(environment_mode))
 
 
 def validate_custom_location(cmd, custom_location=None):

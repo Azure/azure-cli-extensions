@@ -5,8 +5,8 @@
 # --------------------------------------------------------------------------------------------
 # pylint: disable=too-few-public-methods,unnecessary-pass,unused-argument
 
-# customizations-custom-params={"clustermanager_create": ["--mi-system-assigned", "--mi-user-assigned"]}
-# customizations-custom-params={"clustermanager_update": ["--mi-system-assigned", "--mi-user-assigned"]}
+# customizations-custom-params={"clustermanager_create": ["--mi-system-assigned", "--mi-user-assigned"], "clustermanager_update": ["--mi-system-assigned", "--mi-user-assigned"]}
+# customizations-ignore-removed={"clustermanager_create": ["--identity"], "clustermanager_update": ["--identity"]}
 
 """
 ClusterManager test scenarios
@@ -16,6 +16,7 @@ from azure.cli.testsdk import ResourceGroupPreparer, ScenarioTest
 from azure.cli.testsdk.scenario_tests import AllowLargeResponse
 
 from .config import CONFIG
+from .utils.output_checks import attr
 
 
 def setup_scenario1(test):
@@ -28,27 +29,58 @@ def cleanup_scenario1(test):
     pass
 
 
-def call_scenario1(test):
+def call_scenario1a(test):
     """# Testcase: scenario1"""
     setup_scenario1(test)
-    step_create(
+    step_create_scenario1(
         test,
         checks=[
-            test.check("name", "{name}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("name", attr(test, "name")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
     step_update(
         test,
         checks=[
-            test.check("tags", "{tagsUpdate}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("tags", attr(test, "tagsUpdate")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
-    step_show(test, checks=[])
+    step_show(
+        test,
+        checks=[
+            test.exists("name"),
+            test.exists("id"),
+            test.check("analyticsWorkspaceId", attr(test, "analyticsWorkspaceId")),
+            test.check("fabricControllerId", attr(test, "fabricControllerId")),
+            test.check("vmSize", attr(test, "vmSizeDefault")),
+            test.check("availabilityZones", attr(test, "availabilityZonesDefault")),
+        ],
+    )
     step_list_subscription(test)
     step_list_resource_group(test, checks=[])
     step_delete(test, checks=[])
+    cleanup_scenario1(test)
+
+
+def call_scenario1b(test):
+    """# Testcase: scenario1"""
+    setup_scenario1(test)
+    step_create_scenario2(
+        test,
+        checks=[
+            test.check("name", attr(test, "name")),
+            test.check("provisioningState", attr(test, "provisioningState")),
+        ],
+    )
+    step_update(
+        test,
+        checks=[
+            test.check("tags", attr(test, "tagsUpdate")),
+            test.check("provisioningState", attr(test, "provisioningState")),
+        ],
+    )
+
     cleanup_scenario1(test)
 
 
@@ -58,18 +90,28 @@ def call_scenario2(test):
     step_create_vm_size_az(
         test,
         checks=[
-            test.check("name", "{name}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("name", attr(test, "name")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
     step_update(
         test,
         checks=[
-            test.check("tags", "{tagsUpdate}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("tags", attr(test, "tagsUpdate")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
-    step_show(test, checks=[])
+    step_show(
+        test,
+        checks=[
+            test.exists("name"),
+            test.exists("id"),
+            test.check("analyticsWorkspaceId", attr(test, "analyticsWorkspaceId")),
+            test.check("fabricControllerId", attr(test, "fabricControllerId")),
+            test.check("vmSize", attr(test, "vmSize")),
+            test.check("availabilityZones", attr(test, "availabilityZones")),
+        ],
+    )
     step_list_subscription(test)
     step_list_resource_group(test, checks=[])
     step_delete(test, checks=[])
@@ -82,18 +124,28 @@ def call_scenario3(test):
     step_create_systemassigned_managedidentity(
         test,
         checks=[
-            test.check("name", "{name}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("name", attr(test, "name")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
     step_update(
         test,
         checks=[
-            test.check("tags", "{tagsUpdate}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("tags", attr(test, "tagsUpdate")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
-    step_show(test, checks=[])
+    step_show(
+        test,
+        checks=[
+            test.exists("name"),
+            test.exists("id"),
+            test.check("analyticsWorkspaceId", attr(test, "analyticsWorkspaceId")),
+            test.check("fabricControllerId", attr(test, "fabricControllerId")),
+            test.check("vmSize", attr(test, "vmSizeDefault")),
+            test.check("availabilityZones", attr(test, "availabilityZonesDefault")),
+        ],
+    )
     step_list_subscription(test)
     step_list_resource_group(test, checks=[])
     step_delete(test, checks=[])
@@ -106,18 +158,28 @@ def call_scenario4(test):
     step_create_userassigned_managedidentity(
         test,
         checks=[
-            test.check("name", "{name}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("name", attr(test, "name")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
     step_update(
         test,
         checks=[
-            test.check("tags", "{tagsUpdate}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("tags", attr(test, "tagsUpdate")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
-    step_show(test, checks=[])
+    step_show(
+        test,
+        checks=[
+            test.exists("name"),
+            test.exists("id"),
+            test.check("analyticsWorkspaceId", attr(test, "analyticsWorkspaceId")),
+            test.check("fabricControllerId", attr(test, "fabricControllerId")),
+            test.check("vmSize", attr(test, "vmSizeDefault")),
+            test.check("availabilityZones", attr(test, "availabilityZonesDefault")),
+        ],
+    )
     step_list_subscription(test)
     step_list_resource_group(test, checks=[])
     step_delete(test, checks=[])
@@ -131,7 +193,16 @@ def call_scenario5(test):
     cleanup_scenario1(test)
 
 
-def step_create(test, checks=None):
+def call_scenario6(test):
+    """# Testcase: scenario5"""
+    setup_scenario1(test)
+    step_update_relay_scenario1(
+        test, checks=[test.check("status", attr(test, "operationStatus"))]
+    )
+    cleanup_scenario1(test)
+
+
+def step_create_scenario1(test, checks=None):
     """ClusterManager create operation"""
     if checks is None:
         checks = []
@@ -140,7 +211,23 @@ def step_create(test, checks=None):
         "--location {location} --resource-group {rg} "
         "--fabric-controller-id {fabricControllerId} "
         "--tags {tags} "
-        "--managed-resource-group-configuration name={mrg_name} "
+        "--managed-resource-group-configuration name={mrgGroupName} "
+        "--analytics-workspace-id {analyticsWorkspaceId} "
+        "--rollout-ring {rolloutRing}",
+        checks=checks,
+    )
+
+
+def step_create_scenario2(test, checks=None):
+    """ClusterManager create operation"""
+    if checks is None:
+        checks = []
+    test.cmd(
+        "az networkcloud clustermanager create --cluster-manager-name {name} "
+        "--location {location} --resource-group {rg} "
+        "--fabric-controller-id {fabricControllerId} "
+        "--tags {tags} "
+        "--mrg name={mrgGroupName} "
         "--analytics-workspace-id {analyticsWorkspaceId} ",
         checks=checks,
     )
@@ -155,7 +242,7 @@ def step_create_vm_size_az(test, checks=None):
         "--location {location} --resource-group {rg} "
         "--fabric-controller-id {fabricControllerId} "
         "--tags {tags} "
-        "--managed-resource-group-configuration name={mrg_name} "
+        "--managed-resource-group-configuration name={mrgGroupName} "
         "--analytics-workspace-id {analyticsWorkspaceId} "
         "--vm-size {vmSize} "
         "--availability-zones {availabilityZones}",
@@ -172,7 +259,7 @@ def step_create_systemassigned_managedidentity(test, checks=None):
         "--location {location} --resource-group {rg} "
         "--fabric-controller-id {fabricControllerId} "
         "--tags {tags} "
-        "--managed-resource-group-configuration name={mrg_name} "
+        "--managed-resource-group-configuration name={mrgGroupName} "
         "--mi-system-assigned "
         "--analytics-workspace-id {analyticsWorkspaceId}",
         checks=checks,
@@ -188,7 +275,7 @@ def step_create_userassigned_managedidentity(test, checks=None):
         "--location {location} --resource-group {rg} "
         "--fabric-controller-id {fabricControllerId} "
         "--tags {tags} "
-        "--managed-resource-group-configuration name={mrg_name} "
+        "--managed-resource-group-configuration name={mrgGroupName} "
         "--mi-user-assigned {uai} "
         "--analytics-workspace-id {analyticsWorkspaceId}",
         checks=checks,
@@ -205,7 +292,7 @@ def step_create_UA_SA_managedidentity(test, checks=None):
             "--location {location} --resource-group {rg} "
             "--fabric-controller-id {fabricControllerId} "
             "--tags {tags} "
-            "--managed-resource-group-configuration name={mrg_name} "
+            "--managed-resource-group-configuration name={mrgGroupName} "
             "--mi-system-assigned "
             "--mi-user-assigned {uai} "
             "--analytics-workspace-id {analyticsWorkspaceId}",
@@ -222,13 +309,24 @@ def step_create_UA_SA_managedidentity(test, checks=None):
         ), f"Expected error message not found. Got: {error_message}"
 
 
+def step_update_relay_scenario1(test, checks=None):
+    """cluster action for update-relay-private-endpoint-connection"""
+    if checks is None:
+        checks = []
+    test.cmd(
+        "az networkcloud clustermanager update-relay-private-endpoint-connection --name {name} --resource-group {rg} "
+        "--connection-state {connectionState} --description {description} --private-endpoint-id {endpoint}",
+        checks=checks,
+    )
+
+
 def step_delete(test, checks=None):
     """ClusterManager delete operation"""
     if checks is None:
         checks = []
     test.cmd(
         "az networkcloud clustermanager delete --name {name} "
-        "--resource-group {rg} -y",
+        "--resource-group {rg} --yes",
         checks=checks,
     )
 
@@ -247,7 +345,7 @@ def step_list_resource_group(test, checks=None):
     """ClusterManager list by resource group operation"""
     if checks is None:
         checks = []
-    test.cmd("az networkcloud clustermanager list --resource-group {rg}")
+    test.cmd("az networkcloud clustermanager list --resource-group {rg}", checks=checks)
 
 
 @AllowLargeResponse
@@ -262,7 +360,9 @@ def step_update(test, checks=None):
         checks = []
     test.cmd(
         "az networkcloud clustermanager update --name {name} "
-        "--tags {tagsUpdate} --resource-group {rg}"
+        "--tags {tagsUpdate} --resource-group {rg} "
+        "--rollout-ring {rolloutRingUpdate}",
+        checks=checks,
     )
 
 
@@ -273,7 +373,8 @@ def step_update_SA_to_UA_managedidentity(test, checks=None):
     test.cmd(
         "az networkcloud clustermanager update --name {name} "
         "--mi-user-assigned {uai}"
-        "--tags {tagsUpdate} --resource-group {rg}"
+        "--tags {tagsUpdate} --resource-group {rg}",
+        checks=checks,
     )
 
 
@@ -284,10 +385,8 @@ class ClusterManagerScenarioTest(ScenarioTest):
         super().__init__(*args, **kwargs)
         self.kwargs.update(
             {
-                "name": self.create_random_name(prefix="cli-test-cm-", length=24),
-                "mrg_name": self.create_random_name(
-                    prefix="cli-test-cm-mrg-", length=24
-                ),
+                "name": CONFIG.get("CLUSTER_MANAGER", "name"),
+                "mrgGroupName": CONFIG.get("CLUSTER_MANAGER", "mrg_name"),
                 "location": CONFIG.get("CLUSTER_MANAGER", "location"),
                 "analyticsWorkspaceId": CONFIG.get(
                     "CLUSTER_MANAGER", "analytics_workspace_id"
@@ -297,18 +396,44 @@ class ClusterManagerScenarioTest(ScenarioTest):
                 ),
                 "tags": CONFIG.get("CLUSTER_MANAGER", "tags"),
                 "tagsUpdate": CONFIG.get("CLUSTER_MANAGER", "tags_update"),
+                "provisioningState": CONFIG.get(
+                    "CLUSTER_MANAGER", "provisioning_state"
+                ),
                 "uai": CONFIG.get("CLUSTER_MANAGER", "uai"),
                 "vmSize": CONFIG.get("CLUSTER_MANAGER", "vm_size"),
+                "vmSizeDefault": CONFIG.get("CLUSTER_MANAGER", "vm_size_default"),
                 "availabilityZones": CONFIG.get(
                     "CLUSTER_MANAGER", "availability_zones"
                 ),
+                "availabilityZonesDefault": CONFIG.get(
+                    "CLUSTER_MANAGER", "availability_zones_default"
+                ),
+                "rolloutRing": CONFIG.get("CLUSTER_MANAGER", "rollout_ring"),
+                "rolloutRingUpdate": CONFIG.get(
+                    "CLUSTER_MANAGER", "rollout_ring_update"
+                ),
+                "connectionState": CONFIG.get(
+                    "CLUSTER_MANAGER", "update_relay_connection_state"
+                ),
+                "description": CONFIG.get(
+                    "CLUSTER_MANAGER", "update_relay_description"
+                ),
+                "endpoint": CONFIG.get(
+                    "CLUSTER_MANAGER", "update_relay_private_endpoint"
+                ),
+                "operationStatus": CONFIG.get("CLUSTER_MANAGER", "operation_status"),
             }
         )
 
     @ResourceGroupPreparer(name_prefix="clitest_rg"[:7], key="rg", parameter_name="rg")
-    def test_clustermanager_scenario1(self):
+    def test_clustermanager_scenario1a(self):
         """test scenario for ClusterManager CRUD operations"""
-        call_scenario1(self)
+        call_scenario1a(self)
+
+    @ResourceGroupPreparer(name_prefix="clitest_rg"[:7], key="rg", parameter_name="rg")
+    def test_clustermanager_scenario1b(self):
+        """test scenario for ClusterManager create and update operations"""
+        call_scenario1b(self)
 
     @ResourceGroupPreparer(name_prefix="clitest_rg"[:7], key="rg", parameter_name="rg")
     def test_clustermanager_scenario2(self):
@@ -329,3 +454,8 @@ class ClusterManagerScenarioTest(ScenarioTest):
     def test_clustermanager_scenario5(self):
         """test scenario for ClusterManager CRUD operations using systemAssigned and user assigned managed identity. Checking for expected 400 bad request"""
         call_scenario5(self)
+
+    @ResourceGroupPreparer(name_prefix="clitest_rg"[:7], key="rg", parameter_name="rg")
+    def test_clustermanager_scenario6(self):
+        """test scenario for ClusterManager UpdateRelayPEC"""
+        call_scenario6(self)

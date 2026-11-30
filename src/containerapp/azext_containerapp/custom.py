@@ -25,6 +25,7 @@ from azure.cli.core.azclierror import (
     ResourceNotFoundError,
     ArgumentUsageError,
     MutuallyExclusiveArgumentError)
+from azure.cli.core.util import get_safe_executable_path
 from azure.cli.core.commands.client_factory import get_subscription_id
 from azure.cli.command_modules.containerapp.custom import set_secrets, open_containerapp_in_browser
 from azure.cli.command_modules.containerapp.containerapp_job_decorator import ContainerAppJobDecorator
@@ -144,6 +145,7 @@ from ._ssh_utils import (SSH_DEFAULT_ENCODING, DebugWebSocketConnection, read_de
 
 from ._utils import (connected_env_check_cert_name_availability, get_oryx_run_image_tags, patchable_check,
                      get_pack_exec_path, is_docker_running, parse_build_env_vars, env_has_managed_identity)
+from ._utils_validation import validate_image_name
 
 from ._arc_utils import (extract_domain_from_configmap, get_core_dns_deployment, get_core_dns_configmap, backup_custom_core_dns_configmap,
                          replace_configmap, replace_deployment, delete_configmap, patch_coredns,
@@ -705,7 +707,7 @@ def show_containerapp(cmd, name, resource_group_name, show_secrets=False):
     return containerapp_base_decorator.show()
 
 
-def list_containerapp(cmd, resource_group_name=None, managed_env=None, environment_type="all"):
+def list_containerapp(cmd, resource_group_name=None, managed_env=None, environment_type="all", kind=None):
     raw_parameters = locals()
     containerapp_list_decorator = ContainerAppPreviewListDecorator(
         cmd=cmd,
@@ -734,7 +736,7 @@ def delete_containerapp(cmd, name, resource_group_name, no_wait=False):
 def create_managed_environment(cmd,
                                name,
                                resource_group_name,
-                               logs_destination="log-analytics",
+                               logs_destination="azure-monitor",
                                storage_account=None,
                                logs_customer_id=None,
                                logs_key=None,
@@ -763,7 +765,8 @@ def create_managed_environment(cmd,
                                logs_dynamic_json_columns=False,
                                system_assigned=False,
                                user_assigned=None,
-                               public_network_access=None):
+                               public_network_access=None,
+                               environment_mode=None):
     return create_managed_environment_logic(
         cmd=cmd,
         name=name,
@@ -797,7 +800,8 @@ def create_managed_environment(cmd,
         logs_dynamic_json_columns=logs_dynamic_json_columns,
         system_assigned=system_assigned,
         user_assigned=user_assigned,
-        public_network_access=public_network_access
+        public_network_access=public_network_access,
+        environment_mode=environment_mode
     )
 
 
@@ -836,7 +840,8 @@ def create_managed_environment_logic(cmd,
                                      public_network_access=None,
                                      workload_profile_type=None,
                                      workload_profile_name=None,
-                                     is_env_for_azml_app=False):
+                                     is_env_for_azml_app=False,
+                                     environment_mode=None):
     raw_parameters = locals()
     containerapp_env_create_decorator = ContainerappEnvPreviewCreateDecorator(
         cmd=cmd,
@@ -875,7 +880,8 @@ def update_managed_environment(cmd,
                                p2p_encryption_enabled=None,
                                no_wait=False,
                                logs_dynamic_json_columns=None,
-                               public_network_access=None):
+                               public_network_access=None,
+                               environment_mode=None):
     raw_parameters = locals()
     containerapp_env_update_decorator = ContainerappEnvPreviewUpdateDecorator(
         cmd=cmd,
@@ -960,6 +966,8 @@ def list_storage(cmd, name, resource_group_name):
 
 def create_or_update_storage(cmd, storage_name, resource_group_name, name, storage_type=None,
                              azure_file_account_name=None, azure_file_share_name=None, azure_file_account_key=None,
+                             azure_file_key_vault_secret_url=None, azure_file_key_vault_identity=None,
+                             azure_file_identity=None,
                              server=None, access_mode=None, no_wait=False):  # pylint: disable=redefined-builtin
     _validate_subscription_registered(cmd, CONTAINER_APPS_RP)
 
@@ -1780,7 +1788,9 @@ def _get_patchable_check_result(inspect_result, oryx_run_images):
 
 def patch_get_image_inspection(pack_exec_path, img, info_list):
     # Execute the 'pack inspect' command on an image and return the result (with additional Container App metadata)
-    with subprocess.Popen(pack_exec_path + " inspect-image " + img["imageName"] + " --output json", shell=True, stderr=subprocess.PIPE, stdout=subprocess.PIPE) as img_info:
+    validate_image_name(img["imageName"])
+    command = [pack_exec_path, "inspect-image", img["imageName"], "--output", "json"]
+    with subprocess.Popen(command, stderr=subprocess.PIPE, stdout=subprocess.PIPE) as img_info:
         img_info_out, img_info_err = img_info.communicate()
         if img_info_err.find(b"status code 401 Unauthorized") != -1 or img_info_err.find(b"unable to find image") != -1:
             inspect_result = dict(remote_info=401, image_name=img["imageName"])
@@ -1887,11 +1897,17 @@ def patch_apply_handle_input(cmd, patch_check_list, method, pack_exec_path):
 def patch_cli_call(cmd, resource_group, container_app_name, container_name, target_image_name, new_run_image, pack_exec_path):
     try:
         logger.warning("Applying patch for container app: " + container_app_name + " container: " + container_name)
-        subprocess.run(f"{pack_exec_path} rebase -q {target_image_name} --run-image {new_run_image} --force", shell=True, check=True)
+        validate_image_name(target_image_name)
+        validate_image_name(new_run_image)
+        docker_exec_path = get_safe_executable_path("docker")
+        if not docker_exec_path:
+            raise CLIError("Docker executable could not be found.")
+        subprocess.run([pack_exec_path, "rebase", "-q", target_image_name, "--run-image", new_run_image, "--force"], check=True)
         new_target_image_name = target_image_name.split(":")[0] + ":" + new_run_image.split(":")[1]
-        subprocess.run(f"docker tag {target_image_name} {new_target_image_name}", shell=True, check=True)
+        validate_image_name(new_target_image_name)
+        subprocess.run([docker_exec_path, "tag", target_image_name, new_target_image_name], check=True)
         logger.debug(f"Publishing {new_target_image_name} to registry...")
-        subprocess.run(f"docker push -q {new_target_image_name}", shell=True, check=True)
+        subprocess.run([docker_exec_path, "push", "-q", new_target_image_name], check=True)
         logger.warning("Patch applied and published successfully.\nNew image: " + new_target_image_name)
     except Exception:
         logger.error("Error: Failed to apply patch and publish. Check if registry is logged in and has write access.")
@@ -3173,8 +3189,9 @@ def update_session_pool(cmd,
                         registry_user=None,
                         mi_user_assigned=None,
                         registry_identity=None,
-                        mi_system_assigned=False,
-                        probe_yaml=None):
+                        mi_system_assigned=None,
+                        probe_yaml=None,
+                        no_wait=False):
     raw_parameters = locals()
     session_pool_decorator = SessionPoolUpdateDecorator(
         cmd=cmd,

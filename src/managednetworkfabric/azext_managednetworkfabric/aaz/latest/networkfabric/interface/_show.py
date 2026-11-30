@@ -18,13 +18,13 @@ class Show(AAZCommand):
     """Show details of the provided Network Interface resource
 
     :example: Show the Network Interface
-        az networkfabric interface show -g "example-rg" --network-device-name "example-device" --resource-name "example-interface"
+        az networkfabric interface show --resource-group "example-rg" --network-device-name "example-device" --resource-name "example-interface"
     """
 
     _aaz_info = {
-        "version": "2025-07-15",
+        "version": "2026-07-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkdevices/{}/networkinterfaces/{}", "2025-07-15"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkdevices/{}/networkinterfaces/{}", "2026-07-15-preview"],
         ]
     }
 
@@ -136,7 +136,7 @@ class Show(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-07-15",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }
@@ -259,6 +259,10 @@ class Show(AAZCommand):
                 nullable=True,
                 flags={"read_only": True},
             )
+            properties.operational_state = AAZStrType(
+                serialized_name="operationalState",
+                flags={"read_only": True},
+            )
             properties.physical_identifier = AAZStrType(
                 serialized_name="physicalIdentifier",
                 flags={"read_only": True},
@@ -269,7 +273,30 @@ class Show(AAZCommand):
             )
 
             last_operation = cls._schema_on_200.properties.last_operation
+            last_operation.completed_at = AAZStrType(
+                serialized_name="completedAt",
+                flags={"read_only": True},
+            )
+            last_operation.correlation_id = AAZStrType(
+                serialized_name="correlationId",
+                flags={"read_only": True},
+            )
             last_operation.details = AAZStrType(
+                flags={"read_only": True},
+            )
+            last_operation.operation_type = AAZStrType(
+                serialized_name="operationType",
+                flags={"read_only": True},
+            )
+            last_operation.result_blob_url = AAZStrType(
+                serialized_name="resultBlobUrl",
+                flags={"read_only": True},
+            )
+            last_operation.started_at = AAZStrType(
+                serialized_name="startedAt",
+                flags={"read_only": True},
+            )
+            last_operation.status = AAZStrType(
                 flags={"read_only": True},
             )
 

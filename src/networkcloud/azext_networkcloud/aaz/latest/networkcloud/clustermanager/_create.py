@@ -32,9 +32,9 @@ class Create(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-09-01",
+        "version": "2026-08-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2025-09-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2026-08-01-preview"],
         ]
     }
 
@@ -82,6 +82,15 @@ class Create(AAZCommand):
             options=["--identity"],
             arg_group="ClusterManagerParameters",
             help="The identity of the cluster manager.",
+        )
+        _args_schema.kind = AAZStrArg(
+            options=["--kind"],
+            arg_group="ClusterManagerParameters",
+            help="The kind of the cluster manager.",
+            enum={"AzureLocal": "AzureLocal", "Nexus": "Nexus"},
+            fmt=AAZStrArgFormat(
+                pattern="^[-\\w\\._,\\(\\\\\\)]+$",
+            ),
         )
         _args_schema.location = AAZResourceLocationArg(
             arg_group="ClusterManagerParameters",
@@ -154,6 +163,14 @@ class Create(AAZCommand):
             options=["--mrg", "--managed-resource-group-configuration"],
             arg_group="Properties",
             help="The configuration of the managed resource group associated with the resource.",
+        )
+        _args_schema.rollout_ring = AAZIntArg(
+            options=["--rollout-ring"],
+            arg_group="Properties",
+            help="The relative ordering group used to apply software updates to associated clusters. The minimum accepted value is 1; the service enforces the upper bound currently in effect, which may change over time.",
+            fmt=AAZIntArgFormat(
+                minimum=1,
+            ),
         )
         _args_schema.vm_size = AAZStrArg(
             options=["--vm-size"],
@@ -259,7 +276,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01",
+                    "api-version", "2026-08-01-preview",
                     required=True,
                 ),
             }
@@ -291,6 +308,7 @@ class Create(AAZCommand):
                 typ_kwargs={"flags": {"required": True, "client_flatten": True}}
             )
             _builder.set_prop("identity", AAZIdentityObjectType, ".identity")
+            _builder.set_prop("kind", AAZStrType, ".kind")
             _builder.set_prop("location", AAZStrType, ".location", typ_kwargs={"flags": {"required": True}})
             _builder.set_prop("properties", AAZObjectType, ".", typ_kwargs={"flags": {"required": True, "client_flatten": True}})
             _builder.set_prop("tags", AAZDictType, ".tags")
@@ -316,6 +334,7 @@ class Create(AAZCommand):
                 properties.set_prop("availabilityZones", AAZListType, ".availability_zones")
                 properties.set_prop("fabricControllerId", AAZStrType, ".fabric_controller_id", typ_kwargs={"flags": {"required": True}})
                 properties.set_prop("managedResourceGroupConfiguration", AAZObjectType, ".managed_resource_group_configuration")
+                properties.set_prop("rolloutRing", AAZIntType, ".rollout_ring")
                 properties.set_prop("vmSize", AAZStrType, ".vm_size")
 
             availability_zones = _builder.get(".properties.availabilityZones")
@@ -358,6 +377,7 @@ class Create(AAZCommand):
                 flags={"read_only": True},
             )
             _schema_on_200_201.identity = AAZIdentityObjectType()
+            _schema_on_200_201.kind = AAZStrType()
             _schema_on_200_201.location = AAZStrType(
                 flags={"required": True},
             )
@@ -441,6 +461,13 @@ class Create(AAZCommand):
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
+            properties.relay_configuration = AAZObjectType(
+                serialized_name="relayConfiguration",
+                flags={"read_only": True},
+            )
+            properties.rollout_ring = AAZIntType(
+                serialized_name="rolloutRing",
+            )
             properties.vm_size = AAZStrType(
                 serialized_name="vmSize",
             )
@@ -471,6 +498,11 @@ class Create(AAZCommand):
             )
             manager_extended_location.type = AAZStrType(
                 flags={"required": True},
+            )
+
+            relay_configuration = cls._schema_on_200_201.properties.relay_configuration
+            relay_configuration.relay_namespace_id = AAZStrType(
+                serialized_name="relayNamespaceId",
             )
 
             system_data = cls._schema_on_200_201.system_data

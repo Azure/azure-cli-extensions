@@ -33,12 +33,13 @@ class BackupVaultScenarioTest(ScenarioTest):
                  checks=[
                      test.check('name', "{vaultName}"),
                      test.check('identity.type', "SystemAssigned"),
-                     test.check('properties.securitySettings.softDeleteSettings.state', "AlwaysOn"),
+                     test.check('properties.securitySettings.softDeleteSettings.state', "On"),
                      test.check('properties.securitySettings.softDeleteSettings.retentionDurationInDays', 14.0),
                      test.check('properties.securitySettings.immutabilitySettings.state', "Locked"),
                      test.check('properties.storageSettings[0].datastoreType', "VaultStore"),
                      test.check('properties.storageSettings[0].type', "GeoRedundant"),
-                     test.check('properties.featureSettings.crossRegionRestoreSettings.state', "Enabled")
+                     test.check('properties.featureSettings.crossRegionRestoreSettings.state', "Enabled"),
+                     test.check('properties.costManagementSettings.granularityLevel', "VaultLevel")
                  ])
         test.cmd('az dataprotection backup-vault list -g "{rg}"', checks=[
             test.check("length([?name == '{vaultName}'])", 1),
@@ -125,13 +126,24 @@ class BackupVaultScenarioTest(ScenarioTest):
         test.cmd('az dataprotection backup-vault create '
                  '-g "{rg}" --vault-name "{vaultName}" -l "{location}" '
                  '--storage-settings datastore-type="VaultStore" type="GeoRedundant" --type "SystemAssigned" '
-                 '--immutability-state "Unlocked"',
+                 '--soft-delete-state "On" --immutability-state "Unlocked"',
                  checks=[
                      test.check('properties.featureSettings.crossRegionRestoreSettings.state', "None")
                  ])
 
-        # soft-delete updates - no longer tested, AlwaysOn is the only allowed state
-        
+        # soft-delete updates
+        test.cmd('az dataprotection backup-vault update -g "{rg}" --vault-name "{vaultName}" --soft-delete-state "On" --retention-duration-in-days "14"', checks=[
+            test.check('properties.securitySettings.softDeleteSettings.state', "On"),
+            test.check('properties.securitySettings.softDeleteSettings.retentionDurationInDays', 14.0)
+        ])
+        test.cmd('az dataprotection backup-vault update -g "{rg}" --vault-name "{vaultName}" --soft-delete-state "Off"', checks=[
+            test.check('properties.securitySettings.softDeleteSettings.state', "Off")
+        ])
+        test.cmd('az dataprotection backup-vault update -g "{rg}" --vault-name "{vaultName}" --soft-delete-state "AlwaysOn"', checks=[
+            test.check('properties.securitySettings.softDeleteSettings.state', "AlwaysOn"),
+        ])
+        test.cmd('az dataprotection backup-vault update -g "{rg}" --vault-name "{vaultName}" --soft-delete-state "On"', expect_failure=True)
+
         # azure-monitor-alerts-for-job-failures updates
         test.cmd('az dataprotection backup-vault update -g "{rg}" --vault-name "{vaultName}" --azure-monitor-alerts-for-job-failures enabled', checks=[
             test.check('properties.monitoringSettings.azureMonitorAlertSettings.alertsForAllJobFailures', 'Enabled')
@@ -154,5 +166,13 @@ class BackupVaultScenarioTest(ScenarioTest):
             test.check('properties.featureSettings.crossRegionRestoreSettings.state', "Enabled")
         ])
         test.cmd('az dataprotection backup-vault update -g "{rg}" --vault-name "{vaultName}" --cross-region-restore-state "Disabled"', expect_failure=True)
+
+        # Cost management settings updates
+        test.cmd('az dataprotection backup-vault update -g "{rg}" --vault-name "{vaultName}" --cost-management-granularity "ProtectedItemWithParentTag"', checks=[
+            test.check('properties.costManagementSettings.granularityLevel', "ProtectedItemWithParentTag")
+        ])
+        test.cmd('az dataprotection backup-vault update -g "{rg}" --vault-name "{vaultName}" --cost-management-granularity "ProtectedItemLevel"', checks=[
+            test.check('properties.costManagementSettings.granularityLevel', "ProtectedItemLevel")
+        ])
 
         test.cmd('az dataprotection backup-vault delete -g "{rg}" --vault-name "{vaultName}" -y')

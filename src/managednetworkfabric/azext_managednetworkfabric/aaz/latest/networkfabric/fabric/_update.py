@@ -18,21 +18,30 @@ class Update(AAZCommand):
     """Update the Network Fabric resource.
 
     :example: Update the Network Fabric option B Properties
-        az networkfabric fabric update --resource-group "example-rg" --resource-name "example-fabric" --fabric-asn 20 --ipv4-prefix 10.1.0.0/19 --rack-count 3 --server-count-per-rack 7 --ts-config "{primaryIpv4Prefix:'172.31.0.0/30',secondaryIpv4Prefix:'172.31.0.20/30',username:'****',password:'*****',serialNumber:'1234'}" --managed-network-config "{infrastructureVpnConfiguration:{networkToNetworkInterconnectId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/Microsoft.ManagedNetworkFabric/networkFabrics/example-fabric/networkToNetworkInterconnects/example-nni',peeringOption:OptionB,optionBProperties:{routeTargets:{exportIpv4RouteTargets:['65046:10039'],exportIpv6RouteTargets:['65046:10039'],importIpv4RouteTargets:['65046:10039'],importIpv6RouteTargets:['65046:10039']}}},workloadVpnConfiguration:{networkToNetworkInterconnectId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/Microsoft.ManagedNetworkFabric/networkFabrics/example-fabric/networkToNetworkInterconnects/example-nni',peeringOption:OptionB,optionBProperties:{routeTargets:{exportIpv4RouteTargets:['65046:10039'],exportIpv6RouteTargets:['65046:10039'],importIpv4RouteTargets:['65046:10039'],importIpv6RouteTargets:['65046:10039']}}}}"
+        az networkfabric fabric update --resource-group "example-rg" --resource-name "example-fabric" --fabric-asn "20" --ipv4-prefix "10.1.0.0/19" --rack-count "3" --server-count-per-rack "7" --ts-config "{primaryIpv4Prefix:'172.31.0.0/30',secondaryIpv4Prefix:'172.31.0.20/30',username:'****',password:'*****',serialNumber:'1234'}" --managed-network-config "{infrastructureVpnConfiguration:{networkToNetworkInterconnectId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/Microsoft.ManagedNetworkFabric/networkFabrics/example-fabric/networkToNetworkInterconnects/example-nni',peeringOption:OptionB,optionBProperties:{routeTargets:{exportIpv4RouteTargets:['65046:10039'],exportIpv6RouteTargets:['65046:10039'],importIpv4RouteTargets:['65046:10039'],importIpv6RouteTargets:['65046:10039']}}},workloadVpnConfiguration:{networkToNetworkInterconnectId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/Microsoft.ManagedNetworkFabric/networkFabrics/example-fabric/networkToNetworkInterconnects/example-nni',peeringOption:OptionB,optionBProperties:{routeTargets:{exportIpv4RouteTargets:['65046:10039'],exportIpv6RouteTargets:['65046:10039'],importIpv4RouteTargets:['65046:10039'],importIpv6RouteTargets:['65046:10039']}}}}" --tags "{key:value}" --annotation "example-annotation"
 
     :example: Update the Network Fabric option A Properties
-        az networkfabric fabric update --resource-group "example-rg" --resource-name "example-fabric" --fabric-asn 20 --ipv4-prefix "10.1.0.0/19" --rack-count 3 --server-count-per-rack 7 --ts-config "{primaryIpv4Prefix:'172.31.0.0/30',secondaryIpv4Prefix:'172.31.0.20/30',username:'****',password:'*****',serialNumber:1234}" --managed-network-config "{infrastructureVpnConfiguration:{networkToNetworkInterconnectId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/Microsoft.ManagedNetworkFabric/networkFabrics/example-fabric/networkToNetworkInterconnects/example-nni',peeringOption:OptionA,optionAProperties:{bfdConfiguration:{multiplier:5,intervalInMilliSeconds:300},mtu:1500,vlanId:520,peerASN:65133,primaryIpv4Prefix:'172.31.0.0/31',secondaryIpv4Prefix:'172.31.0.20/31'}},workloadVpnConfiguration:{networkToNetworkInterconnectId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/Microsoft.ManagedNetworkFabric/networkFabrics/example-fabric/networkToNetworkInterconnects/example-nni',peeringOption:OptionA,optionAProperties:{bfdConfiguration:{multiplier:5,intervalInMilliSeconds:300},mtu:1500,vlanId:520,peerASN:65133,primaryIpv4Prefix:'172.31.0.0/31',secondaryIpv4Prefix:'172.31.0.20/31'}}}"
+        az networkfabric fabric update --resource-group "example-rg" --resource-name "example-fabric" --fabric-asn "20" --ipv4-prefix "10.1.0.0/19" --rack-count "3" --server-count-per-rack "7" --ts-config "{primaryIpv4Prefix:'172.31.0.0/30',secondaryIpv4Prefix:'172.31.0.20/30',username:'****',password:'*****',serialNumber:1234}" --managed-network-config "{infrastructureVpnConfiguration:{networkToNetworkInterconnectId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/Microsoft.ManagedNetworkFabric/networkFabrics/example-fabric/networkToNetworkInterconnects/example-nni',peeringOption:OptionA,optionAProperties:{bfdConfiguration:{multiplier:5,intervalInMilliSeconds:300},mtu:1500,vlanId:520,peerASN:65133,primaryIpv4Prefix:'172.31.0.0/31',secondaryIpv4Prefix:'172.31.0.20/31'}},workloadVpnConfiguration:{networkToNetworkInterconnectId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/Microsoft.ManagedNetworkFabric/networkFabrics/example-fabric/networkToNetworkInterconnects/example-nni',peeringOption:OptionA,optionAProperties:{bfdConfiguration:{multiplier:5,intervalInMilliSeconds:300},mtu:1500,vlanId:520,peerASN:65133,primaryIpv4Prefix:'172.31.0.0/31',secondaryIpv4Prefix:'172.31.0.20/31'}}}"
 
-    :example: Help text for sub parameters under the specific parent can be viewed by using the shorthand syntax '??'. See https://github.com/Azure/azure-cli/tree/dev/doc/shorthand_syntax.md for more about shorthand syntax.
+    :example: Help text for sub parameters under the specific parent can be viewed by using the shorthand syntax '??'. See https://github.com/Azure/azure-cli/tree/dev/doc/shorthand_syntax.md for more about shorthand syntax
         az networkfabric fabric update --ts-config "??"
         az networkfabric fabric update --managed-network-config "{infrastructureVpnConfiguration:??"
         az networkfabric fabric update --managed-network-config "{infrastructureVpnConfiguration:{option-b-properties:??"
+
+    :example: Update a Network Fabric with system-assigned and user-assigned identities
+        az networkfabric fabric update --resource-name "example-fabric" --resource-group "example-rg" --system-assigned "true" --user-assigned "/subscriptions/example-subscription-id/resourceGroups/example-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/example-identity"
+
+    :example: Update a Network Fabric with control plane ACLs
+        az networkfabric fabric update --resource-name "example-fabric" --resource-group "example-rg" --control-plane-acls "['/subscriptions/example-subscription-id/resourceGroups/example-rg/providers/Microsoft.ManagedNetworkFabric/accessControlLists/example-acl']"
+
+    :example: Update a Network Fabric with feature flags
+        az networkfabric fabric update --feature-flags "[{featureFlagName:'AggrRoutev2RT',featureFlagValue:'Enable',featureFlagState:'Disabled'}]" --resource-name "example-fabric" --resource-group "example-rg"
     """
 
     _aaz_info = {
-        "version": "2025-07-15",
+        "version": "2026-07-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkfabrics/{}", "2025-07-15"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkfabrics/{}", "2026-07-15-preview"],
         ]
     }
 
@@ -65,6 +74,18 @@ class Update(AAZCommand):
         _args_schema.resource_group = AAZResourceGroupNameArg(
             required=True,
         )
+
+        # define Arg Group "Body"
+
+        _args_schema = cls._args_schema
+        _args_schema.tags = AAZDictArg(
+            options=["--tags"],
+            arg_group="Body",
+            help="Resource tags.",
+        )
+
+        tags = cls._args_schema.tags
+        tags.Element = AAZStrArg()
 
         # define Arg Group "Identity"
 
@@ -172,6 +193,12 @@ class Update(AAZCommand):
                 minimum=1,
             ),
         )
+        _args_schema.secret_archive_settings = AAZObjectArg(
+            options=["--archive-settings", "--secret-archive-settings"],
+            arg_group="Properties",
+            help="The settings for a customer secret archive that may be used to hold copies of credentials for the Network Fabric.",
+            nullable=True,
+        )
         _args_schema.server_count_per_rack = AAZIntArg(
             options=["--server-count-per-rack"],
             arg_group="Properties",
@@ -191,7 +218,7 @@ class Update(AAZCommand):
         _args_schema.terminal_server_configuration = AAZObjectArg(
             options=["--ts-config", "--terminal-server-configuration"],
             arg_group="Properties",
-            help="Network and credentials configuration already applied to terminal server.",
+            help="Network and credentials configuration currently applied to terminal server.",
             nullable=True,
         )
         _args_schema.trusted_ip_prefixes = AAZListArg(
@@ -206,10 +233,11 @@ class Update(AAZCommand):
             help="Unique Route Distinguisher configuration",
             nullable=True,
         )
-        _args_schema.tags = AAZDictArg(
-            options=["--tags"],
+        _args_schema.upgrade_profile = AAZListArg(
+            options=["--upgrade-profile"],
             arg_group="Properties",
-            help="Resource tags.",
+            help="The upgrade profile to be used by devices in the network fabric during device operations",
+            nullable=True,
         )
 
         authorized_transceiver = cls._args_schema.authorized_transceiver
@@ -235,6 +263,10 @@ class Update(AAZCommand):
             options=["feature-flag-name"],
             help="Feature flag name.",
         )
+        _element.feature_flag_state = AAZStrArg(
+            options=["feature-flag-state"],
+            help="Feature flag state.",
+        )
         _element.feature_flag_value = AAZStrArg(
             options=["feature-flag-value"],
             help="Feature flag value.",
@@ -257,6 +289,17 @@ class Update(AAZCommand):
             options=["qos-configuration-state"],
             help="QoS configuration state. Default is Disabled.",
             enum={"Disabled": "Disabled", "Enabled": "Enabled"},
+        )
+
+        secret_archive_settings = cls._args_schema.secret_archive_settings
+        secret_archive_settings.associated_identity = AAZObjectArg(
+            options=["associated-identity"],
+            help="The selection of the managed identity to use with this vault URI. The identity type must be either system assigned or user assigned.",
+        )
+        cls._build_args_identity_selector_patch_update(secret_archive_settings.associated_identity)
+        secret_archive_settings.vault_uri = AAZStrArg(
+            options=["vault-uri"],
+            help="The URI for the key vault used as the secret archive.",
         )
 
         storage_account_configuration = cls._args_schema.storage_account_configuration
@@ -341,9 +384,61 @@ class Update(AAZCommand):
             enum={"Disabled": "Disabled", "Enabled": "Enabled"},
         )
 
-        tags = cls._args_schema.tags
-        tags.Element = AAZStrArg()
+        upgrade_profile = cls._args_schema.upgrade_profile
+        upgrade_profile.Element = AAZObjectArg()
+
+        _element = cls._args_schema.upgrade_profile.Element
+        _element.post_upgrade_profile = AAZObjectArg(
+            options=["post-upgrade-profile"],
+            help="The post-upgrade configuration parameters to be used by devices in the network fabric during device upgrade operations",
+        )
+        _element.pre_upgrade_profile = AAZObjectArg(
+            options=["pre-upgrade-profile"],
+            help="The pre-upgrade configuration parameters to be used by devices in the network fabric during device upgrade operations",
+        )
+
+        post_upgrade_profile = cls._args_schema.upgrade_profile.Element.post_upgrade_profile
+        post_upgrade_profile.max_exiting_maintenance_timeout_in_seconds = AAZIntArg(
+            options=["max-exiting-maintenance-timeout-in-seconds"],
+            help="Maximum wait time in seconds for during the post-upgrade process for devices in the network fabric to successfully move out of maintenance mode.",
+        )
+        post_upgrade_profile.mlag_reload_delay_timeout_in_seconds = AAZIntArg(
+            options=["mlag-reload-delay-timeout-in-seconds"],
+            help="Maximum time in seconds to wait for MLAG reload delay on devices in the network fabric.",
+        )
+
+        pre_upgrade_profile = cls._args_schema.upgrade_profile.Element.pre_upgrade_profile
+        pre_upgrade_profile.max_entering_maintenance_timeout_in_seconds = AAZIntArg(
+            options=["max-entering-maintenance-timeout-in-seconds"],
+            help="Maximum wait time in seconds for during the pre-upgrade process for devices in the network fabric to successfully move into maintenance mode.",
+        )
         return cls._args_schema
+
+    _args_identity_selector_patch_update = None
+
+    @classmethod
+    def _build_args_identity_selector_patch_update(cls, _schema):
+        if cls._args_identity_selector_patch_update is not None:
+            _schema.identity_type = cls._args_identity_selector_patch_update.identity_type
+            _schema.user_assigned_identity_resource_id = cls._args_identity_selector_patch_update.user_assigned_identity_resource_id
+            return
+
+        cls._args_identity_selector_patch_update = AAZObjectArg()
+
+        identity_selector_patch_update = cls._args_identity_selector_patch_update
+        identity_selector_patch_update.identity_type = AAZStrArg(
+            options=["identity-type"],
+            help="The type of managed identity that is being selected.",
+            enum={"SystemAssignedIdentity": "SystemAssignedIdentity", "UserAssignedIdentity": "UserAssignedIdentity"},
+        )
+        identity_selector_patch_update.user_assigned_identity_resource_id = AAZResourceIdArg(
+            options=["user-assigned-identity-resource-id"],
+            help="The user assigned managed identity resource ID to use. Mutually exclusive with a system assigned identity type.",
+            nullable=True,
+        )
+
+        _schema.identity_type = cls._args_identity_selector_patch_update.identity_type
+        _schema.user_assigned_identity_resource_id = cls._args_identity_selector_patch_update.user_assigned_identity_resource_id
 
     _args_vpn_configuration_patchable_properties_update = None
 
@@ -570,7 +665,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-07-15",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }
@@ -621,11 +716,13 @@ class Update(AAZCommand):
                 properties.set_prop("managementNetworkConfiguration", AAZObjectType, ".management_network_configuration", typ_kwargs={"nullable": True})
                 properties.set_prop("qosConfiguration", AAZObjectType, ".qos_configuration", typ_kwargs={"nullable": True})
                 properties.set_prop("rackCount", AAZIntType, ".rack_count", typ_kwargs={"nullable": True})
+                properties.set_prop("secretArchiveSettings", AAZObjectType, ".secret_archive_settings", typ_kwargs={"nullable": True})
                 properties.set_prop("serverCountPerRack", AAZIntType, ".server_count_per_rack", typ_kwargs={"nullable": True})
                 properties.set_prop("storageAccountConfiguration", AAZObjectType, ".storage_account_configuration", typ_kwargs={"nullable": True})
                 properties.set_prop("terminalServerConfiguration", AAZObjectType, ".terminal_server_configuration", typ_kwargs={"nullable": True})
                 properties.set_prop("trustedIpPrefixes", AAZListType, ".trusted_ip_prefixes", typ_kwargs={"nullable": True})
                 properties.set_prop("uniqueRdConfiguration", AAZObjectType, ".unique_rd_configuration", typ_kwargs={"nullable": True})
+                properties.set_prop("upgradeProfile", AAZListType, ".upgrade_profile", typ_kwargs={"nullable": True})
 
             authorized_transceiver = _builder.get(".properties.authorizedTransceiver")
             if authorized_transceiver is not None:
@@ -643,6 +740,7 @@ class Update(AAZCommand):
             _elements = _builder.get(".properties.featureFlags[]")
             if _elements is not None:
                 _elements.set_prop("featureFlagName", AAZStrType, ".feature_flag_name")
+                _elements.set_prop("featureFlagState", AAZStrType, ".feature_flag_state")
                 _elements.set_prop("featureFlagValue", AAZStrType, ".feature_flag_value")
 
             management_network_configuration = _builder.get(".properties.managementNetworkConfiguration")
@@ -653,6 +751,11 @@ class Update(AAZCommand):
             qos_configuration = _builder.get(".properties.qosConfiguration")
             if qos_configuration is not None:
                 qos_configuration.set_prop("qosConfigurationState", AAZStrType, ".qos_configuration_state")
+
+            secret_archive_settings = _builder.get(".properties.secretArchiveSettings")
+            if secret_archive_settings is not None:
+                _UpdateHelper._build_schema_identity_selector_patch_update(secret_archive_settings.set_prop("associatedIdentity", AAZObjectType, ".associated_identity"))
+                secret_archive_settings.set_prop("vaultUri", AAZStrType, ".vault_uri")
 
             storage_account_configuration = _builder.get(".properties.storageAccountConfiguration")
             if storage_account_configuration is not None:
@@ -682,6 +785,24 @@ class Update(AAZCommand):
             if unique_rd_configuration is not None:
                 unique_rd_configuration.set_prop("nniDerivedUniqueRdConfigurationState", AAZStrType, ".nni_derived_unique_rd_configuration_state")
                 unique_rd_configuration.set_prop("uniqueRdConfigurationState", AAZStrType, ".unique_rd_configuration_state")
+
+            upgrade_profile = _builder.get(".properties.upgradeProfile")
+            if upgrade_profile is not None:
+                upgrade_profile.set_elements(AAZObjectType, ".")
+
+            _elements = _builder.get(".properties.upgradeProfile[]")
+            if _elements is not None:
+                _elements.set_prop("postUpgradeProfile", AAZObjectType, ".post_upgrade_profile")
+                _elements.set_prop("preUpgradeProfile", AAZObjectType, ".pre_upgrade_profile")
+
+            post_upgrade_profile = _builder.get(".properties.upgradeProfile[].postUpgradeProfile")
+            if post_upgrade_profile is not None:
+                post_upgrade_profile.set_prop("maxExitingMaintenanceTimeoutInSeconds", AAZIntType, ".max_exiting_maintenance_timeout_in_seconds")
+                post_upgrade_profile.set_prop("mlagReloadDelayTimeoutInSeconds", AAZIntType, ".mlag_reload_delay_timeout_in_seconds")
+
+            pre_upgrade_profile = _builder.get(".properties.upgradeProfile[].preUpgradeProfile")
+            if pre_upgrade_profile is not None:
+                pre_upgrade_profile.set_prop("maxEnteringMaintenanceTimeoutInSeconds", AAZIntType, ".max_entering_maintenance_timeout_in_seconds")
 
             tags = _builder.get(".tags")
             if tags is not None:
@@ -820,6 +941,11 @@ class Update(AAZCommand):
                 serialized_name="managementNetworkConfiguration",
                 flags={"required": True},
             )
+            properties.network_bootstrap_device_id = AAZStrType(
+                serialized_name="networkBootstrapDeviceId",
+                nullable=True,
+                flags={"read_only": True},
+            )
             properties.network_fabric_controller_id = AAZStrType(
                 serialized_name="networkFabricControllerId",
                 flags={"required": True},
@@ -829,9 +955,16 @@ class Update(AAZCommand):
                 serialized_name="networkFabricSku",
                 flags={"required": True},
             )
+            properties.operational_state = AAZStrType(
+                serialized_name="operationalState",
+                flags={"read_only": True},
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
+            )
+            properties.public_connectivity = AAZObjectType(
+                serialized_name="publicConnectivity",
             )
             properties.qos_configuration = AAZObjectType(
                 serialized_name="qosConfiguration",
@@ -845,6 +978,9 @@ class Update(AAZCommand):
             properties.router_ids = AAZListType(
                 serialized_name="routerIds",
                 flags={"read_only": True},
+            )
+            properties.secret_archive_settings = AAZObjectType(
+                serialized_name="secretArchiveSettings",
             )
             properties.secret_rotation_summary = AAZObjectType(
                 serialized_name="secretRotationSummary",
@@ -869,6 +1005,9 @@ class Update(AAZCommand):
             )
             properties.unique_rd_configuration = AAZObjectType(
                 serialized_name="uniqueRdConfiguration",
+            )
+            properties.upgrade_profile = AAZListType(
+                serialized_name="upgradeProfile",
             )
 
             active_commit_batches = cls._schema_on_200.properties.active_commit_batches
@@ -901,6 +1040,9 @@ class Update(AAZCommand):
             _element.feature_flag_name = AAZStrType(
                 serialized_name="featureFlagName",
             )
+            _element.feature_flag_state = AAZStrType(
+                serialized_name="featureFlagState",
+            )
             _element.feature_flag_value = AAZStrType(
                 serialized_name="featureFlagValue",
             )
@@ -912,7 +1054,30 @@ class Update(AAZCommand):
             l3_isolation_domains.Element = AAZStrType()
 
             last_operation = cls._schema_on_200.properties.last_operation
+            last_operation.completed_at = AAZStrType(
+                serialized_name="completedAt",
+                flags={"read_only": True},
+            )
+            last_operation.correlation_id = AAZStrType(
+                serialized_name="correlationId",
+                flags={"read_only": True},
+            )
             last_operation.details = AAZStrType(
+                flags={"read_only": True},
+            )
+            last_operation.operation_type = AAZStrType(
+                serialized_name="operationType",
+                flags={"read_only": True},
+            )
+            last_operation.result_blob_url = AAZStrType(
+                serialized_name="resultBlobUrl",
+                flags={"read_only": True},
+            )
+            last_operation.started_at = AAZStrType(
+                serialized_name="startedAt",
+                flags={"read_only": True},
+            )
+            last_operation.status = AAZStrType(
                 flags={"read_only": True},
             )
 
@@ -928,6 +1093,47 @@ class Update(AAZCommand):
             )
             _UpdateHelper._build_schema_vpn_configuration_properties_read(management_network_configuration.workload_vpn_configuration)
 
+            public_connectivity = cls._schema_on_200.properties.public_connectivity
+            public_connectivity.infra_vpn_tunnels = AAZListType(
+                serialized_name="infraVpnTunnels",
+                flags={"read_only": True},
+            )
+            public_connectivity.peering = AAZObjectType(
+                flags={"required": True},
+            )
+            public_connectivity.tenant_vpn_tunnels = AAZListType(
+                serialized_name="tenantVpnTunnels",
+                flags={"read_only": True},
+            )
+
+            infra_vpn_tunnels = cls._schema_on_200.properties.public_connectivity.infra_vpn_tunnels
+            infra_vpn_tunnels.Element = AAZObjectType()
+            _UpdateHelper._build_schema_vpn_tunnel_read(infra_vpn_tunnels.Element)
+
+            peering = cls._schema_on_200.properties.public_connectivity.peering
+            peering.peering_type = AAZStrType(
+                serialized_name="peeringType",
+            )
+            peering.public_peering_configuration = AAZObjectType(
+                serialized_name="publicPeeringConfiguration",
+            )
+
+            public_peering_configuration = cls._schema_on_200.properties.public_connectivity.peering.public_peering_configuration
+            public_peering_configuration.infrastructure_local_network_gateways = AAZObjectType(
+                serialized_name="infrastructureLocalNetworkGateways",
+                flags={"required": True},
+            )
+            _UpdateHelper._build_schema_public_peering_local_network_gateways_read(public_peering_configuration.infrastructure_local_network_gateways)
+            public_peering_configuration.tenant_local_network_gateways = AAZObjectType(
+                serialized_name="tenantLocalNetworkGateways",
+                flags={"required": True},
+            )
+            _UpdateHelper._build_schema_public_peering_local_network_gateways_read(public_peering_configuration.tenant_local_network_gateways)
+
+            tenant_vpn_tunnels = cls._schema_on_200.properties.public_connectivity.tenant_vpn_tunnels
+            tenant_vpn_tunnels.Element = AAZObjectType()
+            _UpdateHelper._build_schema_vpn_tunnel_read(tenant_vpn_tunnels.Element)
+
             qos_configuration = cls._schema_on_200.properties.qos_configuration
             qos_configuration.qos_configuration_state = AAZStrType(
                 serialized_name="qosConfigurationState",
@@ -938,6 +1144,17 @@ class Update(AAZCommand):
 
             router_ids = cls._schema_on_200.properties.router_ids
             router_ids.Element = AAZStrType()
+
+            secret_archive_settings = cls._schema_on_200.properties.secret_archive_settings
+            secret_archive_settings.associated_identity = AAZObjectType(
+                serialized_name="associatedIdentity",
+                flags={"required": True},
+            )
+            _UpdateHelper._build_schema_identity_selector_read(secret_archive_settings.associated_identity)
+            secret_archive_settings.vault_uri = AAZStrType(
+                serialized_name="vaultUri",
+                flags={"required": True},
+            )
 
             secret_rotation_summary = cls._schema_on_200.properties.secret_rotation_summary
             secret_rotation_summary.active_password_set_count = AAZIntType(
@@ -953,16 +1170,7 @@ class Update(AAZCommand):
             storage_account_configuration.storage_account_identity = AAZObjectType(
                 serialized_name="storageAccountIdentity",
             )
-
-            storage_account_identity = cls._schema_on_200.properties.storage_account_configuration.storage_account_identity
-            storage_account_identity.identity_type = AAZStrType(
-                serialized_name="identityType",
-                flags={"required": True},
-            )
-            storage_account_identity.user_assigned_identity_resource_id = AAZStrType(
-                serialized_name="userAssignedIdentityResourceId",
-                nullable=True,
-            )
+            _UpdateHelper._build_schema_identity_selector_read(storage_account_configuration.storage_account_identity)
 
             terminal_server_configuration = cls._schema_on_200.properties.terminal_server_configuration
             terminal_server_configuration.network_device_id = AAZStrType(
@@ -1057,6 +1265,30 @@ class Update(AAZCommand):
             unique_rds = cls._schema_on_200.properties.unique_rd_configuration.unique_rds
             unique_rds.Element = AAZStrType()
 
+            upgrade_profile = cls._schema_on_200.properties.upgrade_profile
+            upgrade_profile.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.upgrade_profile.Element
+            _element.post_upgrade_profile = AAZObjectType(
+                serialized_name="postUpgradeProfile",
+            )
+            _element.pre_upgrade_profile = AAZObjectType(
+                serialized_name="preUpgradeProfile",
+            )
+
+            post_upgrade_profile = cls._schema_on_200.properties.upgrade_profile.Element.post_upgrade_profile
+            post_upgrade_profile.max_exiting_maintenance_timeout_in_seconds = AAZIntType(
+                serialized_name="maxExitingMaintenanceTimeoutInSeconds",
+            )
+            post_upgrade_profile.mlag_reload_delay_timeout_in_seconds = AAZIntType(
+                serialized_name="mlagReloadDelayTimeoutInSeconds",
+            )
+
+            pre_upgrade_profile = cls._schema_on_200.properties.upgrade_profile.Element.pre_upgrade_profile
+            pre_upgrade_profile.max_entering_maintenance_timeout_in_seconds = AAZIntType(
+                serialized_name="maxEnteringMaintenanceTimeoutInSeconds",
+            )
+
             system_data = cls._schema_on_200.system_data
             system_data.created_at = AAZStrType(
                 serialized_name="createdAt",
@@ -1085,6 +1317,13 @@ class Update(AAZCommand):
 
 class _UpdateHelper:
     """Helper class for Update"""
+
+    @classmethod
+    def _build_schema_identity_selector_patch_update(cls, _builder):
+        if _builder is None:
+            return
+        _builder.set_prop("identityType", AAZStrType, ".identity_type")
+        _builder.set_prop("userAssignedIdentityResourceId", AAZStrType, ".user_assigned_identity_resource_id", typ_kwargs={"nullable": True})
 
     @classmethod
     def _build_schema_vpn_configuration_patchable_properties_update(cls, _builder):
@@ -1147,6 +1386,54 @@ class _UpdateHelper:
         import_ipv6_route_targets = _builder.get(".optionBProperties.routeTargets.importIpv6RouteTargets")
         if import_ipv6_route_targets is not None:
             import_ipv6_route_targets.set_elements(AAZStrType, ".")
+
+    _schema_identity_selector_read = None
+
+    @classmethod
+    def _build_schema_identity_selector_read(cls, _schema):
+        if cls._schema_identity_selector_read is not None:
+            _schema.identity_type = cls._schema_identity_selector_read.identity_type
+            _schema.user_assigned_identity_resource_id = cls._schema_identity_selector_read.user_assigned_identity_resource_id
+            return
+
+        cls._schema_identity_selector_read = _schema_identity_selector_read = AAZObjectType()
+
+        identity_selector_read = _schema_identity_selector_read
+        identity_selector_read.identity_type = AAZStrType(
+            serialized_name="identityType",
+            flags={"required": True},
+        )
+        identity_selector_read.user_assigned_identity_resource_id = AAZStrType(
+            serialized_name="userAssignedIdentityResourceId",
+            nullable=True,
+        )
+
+        _schema.identity_type = cls._schema_identity_selector_read.identity_type
+        _schema.user_assigned_identity_resource_id = cls._schema_identity_selector_read.user_assigned_identity_resource_id
+
+    _schema_public_peering_local_network_gateways_read = None
+
+    @classmethod
+    def _build_schema_public_peering_local_network_gateways_read(cls, _schema):
+        if cls._schema_public_peering_local_network_gateways_read is not None:
+            _schema.primary_local_network_gateway_ip_v4_address = cls._schema_public_peering_local_network_gateways_read.primary_local_network_gateway_ip_v4_address
+            _schema.secondary_local_network_gateway_ip_v4_address = cls._schema_public_peering_local_network_gateways_read.secondary_local_network_gateway_ip_v4_address
+            return
+
+        cls._schema_public_peering_local_network_gateways_read = _schema_public_peering_local_network_gateways_read = AAZObjectType()
+
+        public_peering_local_network_gateways_read = _schema_public_peering_local_network_gateways_read
+        public_peering_local_network_gateways_read.primary_local_network_gateway_ip_v4_address = AAZStrType(
+            serialized_name="primaryLocalNetworkGatewayIpV4Address",
+            flags={"required": True},
+        )
+        public_peering_local_network_gateways_read.secondary_local_network_gateway_ip_v4_address = AAZStrType(
+            serialized_name="secondaryLocalNetworkGatewayIpV4Address",
+            flags={"required": True},
+        )
+
+        _schema.primary_local_network_gateway_ip_v4_address = cls._schema_public_peering_local_network_gateways_read.primary_local_network_gateway_ip_v4_address
+        _schema.secondary_local_network_gateway_ip_v4_address = cls._schema_public_peering_local_network_gateways_read.secondary_local_network_gateway_ip_v4_address
 
     _schema_vpn_configuration_properties_read = None
 
@@ -1266,6 +1553,45 @@ class _UpdateHelper:
         _schema.option_a_properties = cls._schema_vpn_configuration_properties_read.option_a_properties
         _schema.option_b_properties = cls._schema_vpn_configuration_properties_read.option_b_properties
         _schema.peering_option = cls._schema_vpn_configuration_properties_read.peering_option
+
+    _schema_vpn_tunnel_read = None
+
+    @classmethod
+    def _build_schema_vpn_tunnel_read(cls, _schema):
+        if cls._schema_vpn_tunnel_read is not None:
+            _schema.ip_sec_tunnel_name = cls._schema_vpn_tunnel_read.ip_sec_tunnel_name
+            _schema.local_network_gateway_id = cls._schema_vpn_tunnel_read.local_network_gateway_id
+            _schema.vpn_gateway_connection_id = cls._schema_vpn_tunnel_read.vpn_gateway_connection_id
+            _schema.vpn_gateway_id = cls._schema_vpn_tunnel_read.vpn_gateway_id
+            return
+
+        cls._schema_vpn_tunnel_read = _schema_vpn_tunnel_read = AAZObjectType()
+
+        vpn_tunnel_read = _schema_vpn_tunnel_read
+        vpn_tunnel_read.ip_sec_tunnel_name = AAZStrType(
+            serialized_name="ipSecTunnelName",
+            flags={"read_only": True},
+        )
+        vpn_tunnel_read.local_network_gateway_id = AAZStrType(
+            serialized_name="localNetworkGatewayId",
+            nullable=True,
+            flags={"read_only": True},
+        )
+        vpn_tunnel_read.vpn_gateway_connection_id = AAZStrType(
+            serialized_name="vpnGatewayConnectionId",
+            nullable=True,
+            flags={"read_only": True},
+        )
+        vpn_tunnel_read.vpn_gateway_id = AAZStrType(
+            serialized_name="vpnGatewayId",
+            nullable=True,
+            flags={"read_only": True},
+        )
+
+        _schema.ip_sec_tunnel_name = cls._schema_vpn_tunnel_read.ip_sec_tunnel_name
+        _schema.local_network_gateway_id = cls._schema_vpn_tunnel_read.local_network_gateway_id
+        _schema.vpn_gateway_connection_id = cls._schema_vpn_tunnel_read.vpn_gateway_connection_id
+        _schema.vpn_gateway_id = cls._schema_vpn_tunnel_read.vpn_gateway_id
 
 
 __all__ = ["Update"]

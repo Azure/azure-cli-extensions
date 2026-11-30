@@ -21,6 +21,7 @@ from azext_aks_preview.azurecontainerstorage._consts import (
     CONST_STORAGE_POOL_TYPE_AZURE_DISK,
     CONST_STORAGE_POOL_TYPE_ELASTIC_SAN,
     CONST_STORAGE_POOL_TYPE_EPHEMERAL_DISK,
+    CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR,
 )
 from azext_aks_preview.azurecontainerstorage._helpers import (
     get_vm_sku_details
@@ -432,10 +433,12 @@ def validate_enable_azure_container_storage_v1_params(  # pylint: disable=too-ma
 
 
 def validate_enable_azure_container_storage_params(
+    enablement_option,
     is_extension_installed,
+    is_ephemeral_disk_enabled,
+    is_elastic_san_enabled,
     is_v1_extension_installed,
     v1_extension_version,
-    storage_pool_type,
     storage_pool_name,
     storage_pool_sku,
     storage_pool_option,
@@ -450,18 +453,28 @@ def validate_enable_azure_container_storage_params(
             'that depend on Azure Container Storage.'
         )
 
-    if is_extension_installed:
-        raise InvalidArgumentValueError(
-            'Cannot enable Azure Container Storage as it is already enabled on the cluster.'
-        )
-
-    # Todo: Remove this for the 2.1.0 release
-    if storage_pool_type is not None and not isinstance(storage_pool_type, bool):
-        raise InvalidArgumentValueError(
-            'The latest version of Azure Container Storage only supports ephemeral nvme storage and does not '
-            'require or support a storage-pool-type value for --enable-azure-container-storage parameter. '
-            f'Please remove {storage_pool_type} from the command and try again.'
-        )
+    if not enablement_option or enablement_option is True:
+        if is_extension_installed:
+            raise InvalidArgumentValueError(
+                'Cannot enable Azure Container Storage as it is already enabled on the cluster.'
+            )
+    else:
+        enablement_option_arr = enablement_option if isinstance(enablement_option, list) else [enablement_option]
+        enable_ephemeral_disk = CONST_STORAGE_POOL_TYPE_EPHEMERAL_DISK in enablement_option
+        enable_elastic_san = CONST_STORAGE_POOL_TYPE_ELASTIC_SAN in enablement_option
+        for option in enablement_option_arr:
+            if option not in [CONST_STORAGE_POOL_TYPE_EPHEMERAL_DISK, CONST_STORAGE_POOL_TYPE_ELASTIC_SAN]:
+                raise InvalidArgumentValueError(
+                    f"Unsupported storage option '{option}'. "
+                    f"Supported values are '{CONST_STORAGE_POOL_TYPE_EPHEMERAL_DISK}' "
+                    f"and '{CONST_STORAGE_POOL_TYPE_ELASTIC_SAN}'."
+                )
+        if is_ephemeral_disk_enabled == enable_ephemeral_disk and is_elastic_san_enabled == enable_elastic_san:
+            options_display = "', '".join(enablement_option_arr)
+            raise InvalidArgumentValueError(
+                f"Cannot enable the requested storage options ('{options_display}') "
+                "as they are already enabled on the cluster."
+            )
 
     if storage_pool_name is not None:
         raise InvalidArgumentValueError(
@@ -493,8 +506,10 @@ def validate_enable_azure_container_storage_params(
 
 
 def validate_disable_azure_container_storage_params(
+    disablement_option,
     is_extension_installed,
-    storage_pool_type,
+    is_ephemeral_disk_enabled,
+    is_elastic_san_enabled,
     storage_pool_name,
     storage_pool_sku,
     storage_pool_option,
@@ -502,16 +517,31 @@ def validate_disable_azure_container_storage_params(
 ):
     if not is_extension_installed:
         raise InvalidArgumentValueError(
-            'Cannot disable Azure Container Storage as it is not enabled on the cluster.'
+            'Cannot disable Azure Container Storage as it could not be found on the cluster.'
         )
 
-    # Todo: Remove this for the 2.1.0 release
-    if storage_pool_type is not None and not isinstance(storage_pool_type, bool):
-        raise InvalidArgumentValueError(
-            'The latest version of Azure Container Storage only supports ephemeral nvme storage and does not '
-            'require or support a storage-pool-type value for --disable-azure-container-storage parameter. '
-            f'Please remove {storage_pool_type} from the command and try again.'
-        )
+    if disablement_option and disablement_option not in [True, CONST_ACSTOR_ALL]:
+        actionable = False
+        disablement_option_arr = disablement_option if isinstance(disablement_option, list) else [disablement_option]
+        for disable_option in disablement_option_arr:
+            if disable_option == CONST_ACSTOR_ALL:
+                actionable = True
+            elif disable_option == CONST_STORAGE_POOL_TYPE_EPHEMERAL_DISK:
+                actionable = actionable or is_ephemeral_disk_enabled
+            elif disable_option == CONST_STORAGE_POOL_TYPE_ELASTIC_SAN:
+                actionable = actionable or is_elastic_san_enabled
+            else:
+                raise InvalidArgumentValueError(
+                    f"Cannot disable unsupported storage option '{disable_option}'. "
+                    f"Supported values are '{CONST_STORAGE_POOL_TYPE_EPHEMERAL_DISK}', "
+                    f"'{CONST_STORAGE_POOL_TYPE_ELASTIC_SAN}' and '{CONST_ACSTOR_ALL}'."
+                )
+        if not actionable:
+            options_display = "', '".join(disablement_option_arr)
+            raise InvalidArgumentValueError(
+                f"Cannot disable the requested storage options ('{options_display}') "
+                "as they could not be found on the cluster."
+            )
 
     if storage_pool_name is not None:
         raise InvalidArgumentValueError(
@@ -540,6 +570,163 @@ def validate_disable_azure_container_storage_params(
             'require or support a --storage-pool-size value. '
             f'Please remove --storage-pool-size {storage_pool_size} from the command and try again.'
         )
+
+
+def _reject_unsupported_distributed_accelerator_params(
+    command_display,
+    storage_pool_name,
+    storage_pool_sku,
+    storage_pool_option,
+    storage_pool_size,
+    ephemeral_disk_volume_type,
+    ephemeral_disk_nvme_perf_tier,
+    nodepool_list,
+    container_storage_version,
+):
+    # Distributed accelerator has no storage pool construct, so none of the storage
+    # pool scoping parameters are supported on the distributed accelerator paths.
+    unsupported_params = []
+    if storage_pool_name is not None:
+        unsupported_params.append('--storage-pool-name')
+    if storage_pool_sku is not None:
+        unsupported_params.append('--storage-pool-sku')
+    if storage_pool_option is not None:
+        unsupported_params.append('--storage-pool-option')
+    if storage_pool_size is not None:
+        unsupported_params.append('--storage-pool-size')
+    if ephemeral_disk_volume_type is not None:
+        unsupported_params.append('--ephemeral-disk-volume-type')
+    if ephemeral_disk_nvme_perf_tier is not None:
+        unsupported_params.append('--ephemeral-disk-nvme-perf-tier')
+    if nodepool_list is not None:
+        unsupported_params.append('--azure-container-storage-nodepools')
+    if container_storage_version is not None:
+        unsupported_params.append('--container-storage-version')
+
+    if unsupported_params:
+        params_defined = ', '.join(unsupported_params)
+        raise InvalidArgumentValueError(
+            f'{params_defined} cannot be used with {command_display}. '
+            'Distributed accelerator does not require or support any storage pool configuration. '
+            'Please remove these parameters and try again.'
+        )
+
+
+def validate_enable_distributed_accelerator_params(
+    enablement_option,
+    is_extension_installed,
+    storage_pool_name,
+    storage_pool_sku,
+    storage_pool_option,
+    storage_pool_size,
+    ephemeral_disk_volume_type,
+    ephemeral_disk_nvme_perf_tier,
+    nodepool_list=None,
+    container_storage_version=None,
+):
+    # Distributed accelerator has no storage pool construct, so none of the storage
+    # pool parameters are supported.
+    enablement_option_arr = enablement_option if isinstance(enablement_option, list) else [enablement_option]
+    other_pool_types = [
+        opt for opt in enablement_option_arr
+        if opt != CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR
+    ]
+    if other_pool_types:
+        options_display = "', '".join(other_pool_types)
+        raise InvalidArgumentValueError(
+            f"'{CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR}' cannot be combined with other storage "
+            f"options ('{options_display}'). Distributed accelerator is enabled independently. "
+            f"Please run --enable-azure-container-storage {CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR} "
+            "on its own."
+        )
+
+    if is_extension_installed:
+        raise InvalidArgumentValueError(
+            'Cannot enable distributed accelerator as it is already enabled on the cluster.'
+        )
+
+    _reject_unsupported_distributed_accelerator_params(
+        f'--enable-azure-container-storage {CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR}',
+        storage_pool_name,
+        storage_pool_sku,
+        storage_pool_option,
+        storage_pool_size,
+        ephemeral_disk_volume_type,
+        ephemeral_disk_nvme_perf_tier,
+        nodepool_list,
+        container_storage_version,
+    )
+
+
+def validate_disable_distributed_accelerator_params(
+    disablement_option,
+    is_extension_installed,
+    storage_pool_name,
+    storage_pool_sku,
+    storage_pool_option,
+    storage_pool_size,
+    ephemeral_disk_volume_type,
+    ephemeral_disk_nvme_perf_tier,
+    nodepool_list=None,
+    container_storage_version=None,
+):
+    disablement_option_arr = disablement_option if isinstance(disablement_option, list) else [disablement_option]
+    other_pool_types = [
+        opt for opt in disablement_option_arr
+        if opt != CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR
+    ]
+    if other_pool_types:
+        options_display = "', '".join(other_pool_types)
+        raise InvalidArgumentValueError(
+            f"'{CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR}' cannot be combined with other storage "
+            f"options ('{options_display}'). Distributed accelerator is disabled independently. "
+            f"Please run --disable-azure-container-storage {CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR} "
+            "on its own."
+        )
+
+    if not is_extension_installed:
+        raise InvalidArgumentValueError(
+            'Cannot disable distributed accelerator as it could not be found on the cluster.'
+        )
+
+    _reject_unsupported_distributed_accelerator_params(
+        f'--disable-azure-container-storage {CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR}',
+        storage_pool_name,
+        storage_pool_sku,
+        storage_pool_option,
+        storage_pool_size,
+        ephemeral_disk_volume_type,
+        ephemeral_disk_nvme_perf_tier,
+        nodepool_list,
+        container_storage_version,
+    )
+
+
+def validate_disable_all_distributed_accelerator_params(
+    storage_pool_name,
+    storage_pool_sku,
+    storage_pool_option,
+    storage_pool_size,
+    ephemeral_disk_volume_type,
+    ephemeral_disk_nvme_perf_tier,
+    nodepool_list=None,
+    container_storage_version=None,
+):
+    # A bare `--disable-azure-container-storage` or `all` teardown of a
+    # distributed-accelerator-only cluster removes the controller directly and
+    # returns before the storage pool validation runs, so reject the storage
+    # pool scoping parameters here as well.
+    _reject_unsupported_distributed_accelerator_params(
+        '--disable-azure-container-storage on a distributed accelerator cluster',
+        storage_pool_name,
+        storage_pool_sku,
+        storage_pool_option,
+        storage_pool_size,
+        ephemeral_disk_volume_type,
+        ephemeral_disk_nvme_perf_tier,
+        nodepool_list,
+        container_storage_version,
+    )
 
 
 # _Validate_storage_pool_size validates that the storage_pool_size is

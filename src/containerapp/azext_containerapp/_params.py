@@ -124,6 +124,12 @@ def load_arguments(self, _):
                    help="Access mode for the AzureFile or nfs AzureFile storage.")
         c.argument('azure_file_share_name', options_list=["--azure-file-share-name", "--file-share", "-f"],
                    help="Name of the share on the AzureFile or nfs AzureFile storage.")
+        c.argument('azure_file_key_vault_secret_url', options_list=["--azure-file-key-vault-secret-url", "--key-vault-secret-url"],
+                   help="Azure Key Vault secret URL containing the Azure Files storage account key.", is_preview=True)
+        c.argument('azure_file_key_vault_identity', options_list=["--azure-file-key-vault-identity", "--key-vault-identity"],
+                   help="Managed identity to authenticate with Azure Key Vault. Use 'system' or a user-assigned identity. Defaults to 'system'.", is_preview=True)
+        c.argument('azure_file_identity', options_list=["--azure-file-identity"],
+                   help="Managed identity to authenticate with Azure Files. Use 'system' or a user-assigned identity. The identity must be assigned to the managed environment and have the Storage File Data SMB MI Admin role on the storage account. Managed Identity for SMB must be enabled on the storage account.", is_preview=True)
         c.argument('server', options_list=["--server", "-s"],
                    help="Server of the NfsAzureFile storage account.", is_preview=True)
 
@@ -174,6 +180,7 @@ def load_arguments(self, _):
     with self.argument_context('containerapp env') as c:
         c.argument('public_network_access', arg_type=get_enum_type(['Enabled', 'Disabled']),
                    help="Allow or block all public traffic", is_preview=True)
+        c.argument('environment_mode', options_list=["--environment-mode"], help="Mode of the environment.", is_preview=True)
 
     with self.argument_context('containerapp env', arg_group='Custom Domain') as c:
         c.argument('certificate_identity', options_list=['--custom-domain-certificate-identity', '--certificate-identity'],
@@ -336,6 +343,9 @@ def load_arguments(self, _):
     with self.argument_context('containerapp') as c:
         c.argument('managed_env', validator=validate_env_name_or_id, options_list=['--environment'], help="Name or resource ID of the container app's environment.")
         c.argument('environment_type', arg_type=get_enum_type(["managed", "connected"]), help="Type of environment.", is_preview=True)
+
+    with self.argument_context('containerapp list') as c:
+        c.argument('kind', arg_type=get_enum_type(['functionapp', 'logicapp']), help="Filter by kind. Use 'functionapp' to list only Azure Functions on Container Apps.", is_preview=True)
 
     with self.argument_context('containerapp connected-env') as c:
         c.argument('name', name_type, help='Name of the Container Apps connected environment.')

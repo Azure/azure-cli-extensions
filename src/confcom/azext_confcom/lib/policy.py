@@ -3,7 +3,7 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 
-from typing import Literal, Optional, List
+from typing import Any, Dict, List, Literal, Optional
 from azext_confcom.lib.orderless_dataclasses import dataclass, OrderlessField, Field
 
 
@@ -42,11 +42,17 @@ class ContainerRule:
     required: Optional[bool] = False
 
 
+# TODO: Deprecate
+@dataclass
+class ContainerRuleLegacy:
+    pattern: str
+    strategy: str
+
+
 @dataclass
 class ContainerExecProcesses:
     command: List[str]
-    signals: Optional[List[str]] = OrderlessField(default=None)
-    allow_stdio_access: bool = True
+    signals: Optional[List[int]] = OrderlessField(default=None)
 
 
 @dataclass()
@@ -59,11 +65,11 @@ class ContainerMount:
 
 @dataclass
 class ContainerUser:
-    group_idnames: List[ContainerRule] = \
-        OrderlessField(default_factory=lambda: [ContainerRule(pattern="", strategy="any")])
+    group_idnames: List[ContainerRuleLegacy] = \
+        OrderlessField(default_factory=lambda: [ContainerRuleLegacy(pattern="", strategy="any")])
     umask: str = "0022"
-    user_idname: ContainerRule = \
-        Field(default_factory=lambda: ContainerRule(pattern="", strategy="any"))
+    user_idname: ContainerRuleLegacy = \
+        Field(default_factory=lambda: ContainerRuleLegacy(pattern="", strategy="any"))
 
 
 @dataclass
@@ -90,8 +96,9 @@ class Container:
     mounts: List[ContainerMount] = OrderlessField(default_factory=list)
     name: Optional[str] = None
     no_new_privileges: bool = False
+    registry_changes: Optional[Dict[str, Any]] = None
     seccomp_profile_sha256: str = ""
-    signals: List[str] = OrderlessField(default_factory=list)
+    signals: List[int] = OrderlessField(default_factory=list)
     user: ContainerUser = Field(default_factory=ContainerUser)
     working_dir: str = "/"
 
@@ -100,16 +107,22 @@ class Container:
 @dataclass
 class Policy:
     package: str = "policy"
-    api_version: str = "0.10.0"
+    api_version: str = "0.11.0"
     framework_version: str = "0.2.3"
     fragments: List[FragmentReference] = OrderlessField(default_factory=list)
     containers: List[Container] = OrderlessField(default_factory=list)
+    is_windows: bool = False
     allow_properties_access: bool = True
     allow_dump_stacks: bool = False
     allow_runtime_logging: bool = False
     allow_environment_variable_dropping: bool = True
+    allow_log_provider_dropping: bool = True
+    allow_host_network: bool = False
     allow_unencrypted_scratch: bool = False
     allow_capability_dropping: bool = True
+    allow_registry_changes_dropping: bool = False
+    allowed_log_providers: List[str] = OrderlessField(default_factory=list)
+    mapped_directories: List[Dict[str, Any]] = OrderlessField(default_factory=list)
 
 
 @dataclass

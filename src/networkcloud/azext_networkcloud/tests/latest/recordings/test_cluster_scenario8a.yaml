@@ -1,0 +1,64 @@
+interactions:
+- request:
+    body: '{"machineGroupTargetingMode": "AlphaByRack"}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud cluster continue-update-version
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '44'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --name --resource-group --machine-group-targeting-mode --no-wait
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-6.5.0-1024-azure-x86_64-with-glibc2.35)
+    method: POST
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing_id-simdev-2422238/providers/Microsoft.NetworkCloud/clusters/simdev-2422238-cluster/continueUpdateVersion?api-version=2026-08-01-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-b5982cabd5ba*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587429298001184&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '4'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 08 Aug 2024 19:42:09 GMT
+      etag:
+      - '"00000000-0000-0000-0000-d0a5ebc1cf9a"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-b5982cabd5ba*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587429298157398&c=REDACTED&s=REDACTED&h=REDACTED
+      mise-correlation-id:
+      - 00000000-0000-0000-0000-41ae7fa13dae
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20240808T194208Z-1548b9d4c5b7xl7xqw7rxr1quc00000003b0000000004k30
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '1199'
+      x-msedge-ref:
+      - 'Ref A: 647A6A18EAEA47A1ACD597520432CF01 Ref B: SN4AA2022304021 Ref C: 2024-08-08T19:42:08Z'
+    status:
+      code: 202
+      message: Accepted
+version: 1

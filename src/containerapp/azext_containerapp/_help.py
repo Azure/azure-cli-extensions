@@ -331,14 +331,14 @@ helps['containerapp env create'] = """
               --logs-workspace-id myLogsWorkspaceID \\
               --logs-workspace-key myLogsWorkspaceKey \\
               --location eastus2
-    - name: Create an environment with workload profiles enabled.
+    - name: Create an environment with workload profiles enabled (default mode).
       text: |
           az containerapp env create -n MyContainerappEnvironment -g MyResourceGroup \\
-              --location eastus2 --enable-workload-profiles
-    - name: Create an environment without workload profiles enabled.
+              --location eastus2 --environment-mode WorkloadProfiles
+    - name: Create an environment in consumption-only mode (no workload profiles).
       text: |
           az containerapp env create -n MyContainerappEnvironment -g MyResourceGroup \\
-              --location eastus2 --enable-workload-profiles false
+              --location eastus2 --environment-mode ConsumptionOnly
     - name: Create an environment with system assigned and user assigned identity.
       text: |
           az containerapp env create -n MyContainerappEnvironment -g MyResourceGroup \\
@@ -869,10 +869,22 @@ helps['containerapp env workload-profile set'] = """
 helps['containerapp env storage set'] = """
     type: command
     short-summary: Create or update a storage.
+    long-summary: |
+        AzureFile storage supports account key, Azure Key Vault secret, or managed identity authentication.
+        Before using Azure Files managed identity authentication with --azure-file-identity, assign the identity to the managed environment, enable Managed Identity for SMB on the storage account, and grant the identity the Storage File Data SMB MI Admin role (a235d3ee-5935-4cfb-8cc5-a3303ad5995e) at storage account scope.
     examples:
     - name: Create a azure file storage.
       text: |
           az containerapp env storage set -g MyResourceGroup -n MyEnv --storage-name MyStorageName --access-mode ReadOnly --azure-file-account-key MyAccountKey --azure-file-account-name MyAccountName --azure-file-share-name MyShareName
+    - name: Create an Azure Files storage using an account key stored in Azure Key Vault.
+      text: |
+          az containerapp env storage set -g MyResourceGroup -n MyEnv --storage-name MyStorageName --access-mode ReadOnly --azure-file-account-name MyAccountName --azure-file-share-name MyShareName --azure-file-key-vault-secret-url https://MyVault.vault.azure.net/secrets/MyStorageAccountKey --azure-file-key-vault-identity MyIdentityResourceId
+    - name: Create an Azure Files storage using a user-assigned managed identity.
+      text: |
+          az containerapp env storage set -g MyResourceGroup -n MyEnv --storage-name MyStorageName --access-mode ReadWrite --azure-file-account-name MyAccountName --azure-file-share-name MyShareName --azure-file-identity MyIdentityResourceId
+    - name: Create an Azure Files storage using the system-assigned managed identity.
+      text: |
+          az containerapp env storage set -g MyResourceGroup -n MyEnv --storage-name MyStorageName --access-mode ReadWrite --azure-file-account-name MyAccountName --azure-file-share-name MyShareName --azure-file-identity system
     - name: Create a nfs azure file storage.
       text: |
           az containerapp env storage set -g MyResourceGroup -n MyEnv --storage-name MyStorageName --storage-type NfsAzureFile --access-mode ReadOnly --server MyNfsServer.file.core.windows.net --file-share /MyNfsServer/MyShareName
@@ -1112,6 +1124,9 @@ helps['containerapp list'] = """
     - name: List container apps by environment type.
       text: |
           az containerapp list --environment-type connected
+    - name: List Azure Functions on Container Apps only.
+      text: |
+          az containerapp list --kind functionapp
 """
 
 # Connected Environment Commands

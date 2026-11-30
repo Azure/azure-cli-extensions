@@ -12,6 +12,7 @@ BaremetalMachineKeyset tests scenarios
 from azure.cli.testsdk import ScenarioTest
 
 from .config import CONFIG
+from .utils.output_checks import attr
 
 
 def setup_scenario1(test):
@@ -27,27 +28,39 @@ def cleanup_scenario1(test):
 def call_scenario1(test):
     """# Testcase: scenario1"""
     setup_scenario1(test)
-    step_create(
+    step_create_scenario1(
         test,
         checks=[
-            test.check("name", "{name}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("name", attr(test, "name")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
-    step_update(
+    step_update_scenario1(
         test,
         checks=[
-            test.check("tags", "{tagsUpdate}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("tags", attr(test, "tagsUpdate")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
-    step_show(test, checks=[])
+    step_show(
+        test,
+        checks=[
+            test.exists("name"),
+            test.exists("id"),
+            test.check("azureGroupId", attr(test, "azureGroupId")),
+            test.check("expiration", attr(test, "expiration")),
+            test.check("jumpHostsAllowed", attr(test, "jumpHostsAllowedUpdate")),
+            test.check("osGroupName", attr(test, "osGroupName")),
+            test.check("privilegeLevel", attr(test, "privilegeLevel")),
+            test.check("userList", attr(test, "userListUpdate")),
+        ],
+    )
     step_list_resource_group(test, checks=[])
     step_delete(test, checks=[])
     cleanup_scenario1(test)
 
 
-def step_create(test, checks=None):
+def step_create_scenario1(test, checks=None):
     """BaremetalMachineKeyset create operation"""
     if checks is None:
         checks = []
@@ -66,27 +79,40 @@ def step_create(test, checks=None):
 def call_scenario2(test):
     """# Testcase: scenario2"""
     setup_scenario1(test)
-    step_create2(
+    step_create_scenario2(
         test,
         checks=[
-            test.check("name", "{name}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("name", attr(test, "name")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
-    step_update(
+    step_update_scenario2(
         test,
         checks=[
-            test.check("tags", "{tagsUpdate}"),
-            test.check("provisioningState", "Succeeded"),
+            test.check("tags", attr(test, "tagsUpdate")),
+            test.check("provisioningState", attr(test, "provisioningState")),
         ],
     )
-    step_show(test, checks=[])
+    step_show(
+        test,
+        checks=[
+            test.exists("name"),
+            test.exists("id"),
+            test.check("azureGroupId", attr(test, "azureGroupId")),
+            test.check("expiration", attr(test, "expiration")),
+            test.check("jumpHostsAllowed", attr(test, "jumpHostsAllowedUpdate")),
+            test.check("osGroupName", attr(test, "osGroupName")),
+            test.check("privilegeLevel", attr(test, "privilegeLevelOther")),
+            test.check("userList", attr(test, "userListUpdate")),
+            test.check("privilegeLevelName", attr(test, "privilegeLevelName")),
+        ],
+    )
     step_list_resource_group(test, checks=[])
     step_delete(test, checks=[])
     cleanup_scenario1(test)
 
 
-def step_create2(test, checks=None):
+def step_create_scenario2(test, checks=None):
     """BaremetalMachineKeyset create operation with privilege level 'Other'"""
     if checks is None:
         checks = []
@@ -108,7 +134,8 @@ def step_show(test, checks=None):
         checks = []
     test.cmd(
         "az networkcloud cluster baremetalmachinekeyset show --name {name} "
-        "--cluster-name {clusterName} --resource-group {rg}"
+        "--cluster-name {clusterName} --resource-group {rg}",
+        checks=checks,
     )
 
 
@@ -118,7 +145,8 @@ def step_delete(test, checks=None):
         checks = []
     test.cmd(
         "az networkcloud cluster baremetalmachinekeyset delete --name {name} "
-        "--cluster-name {clusterName} --resource-group {rg} -y"
+        "--cluster-name {clusterName} --resource-group {rg} --yes",
+        checks=checks,
     )
 
 
@@ -128,11 +156,12 @@ def step_list_resource_group(test, checks=None):
         checks = []
     test.cmd(
         "az networkcloud cluster baremetalmachinekeyset list "
-        "--cluster-name {clusterName} --resource-group {rg}"
+        "--cluster-name {clusterName} --resource-group {rg}",
+        checks=checks,
     )
 
 
-def step_update(test, checks=None):
+def step_update_scenario1(test, checks=None):
     """BaremetalMachineKeyset update operation"""
     if checks is None:
         checks = []
@@ -140,7 +169,22 @@ def step_update(test, checks=None):
         "az networkcloud cluster baremetalmachinekeyset update "
         "--name {name} --tags {tagsUpdate} --cluster-name {clusterName} "
         "--jump-hosts-allowed {jumpHostsAllowedUpdate} "
-        "--user-list {userListUpdate} --resource-group {rg}"
+        "--user-list {userListUpdate} --resource-group {rg}",
+        checks=checks,
+    )
+
+
+def step_update_scenario2(test, checks=None):
+    """BaremetalMachineKeyset update operation"""
+    if checks is None:
+        checks = []
+    test.cmd(
+        "az networkcloud cluster baremetalmachinekeyset update "
+        "--name {name} --tags {tagsUpdate} --cluster-name {clusterName} "
+        "--jump-hosts-allowed {jumpHostsAllowedUpdate} "
+        "--user-list {userListUpdate} --resource-group {rg} "
+        "--expiration {expiration} ",
+        checks=checks,
     )
 
 
@@ -154,13 +198,16 @@ class BaremetalMachineKeysetScenarioTest(ScenarioTest):
                 # Autogenerated resource group is not used in this scenario as it depeneds on the
                 # parent resource cluster to be present in the RG
                 "rg": CONFIG.get("BAREMETALMACHINE_KEYSET", "resource_group"),
-                "name": self.create_random_name(prefix="cli-test-bmmks-", length=24),
+                "name": CONFIG.get("BAREMETALMACHINE_KEYSET", "name"),
                 "location": CONFIG.get("BAREMETALMACHINE_KEYSET", "location"),
                 "extendedLocation": CONFIG.get(
                     "BAREMETALMACHINE_KEYSET", "extended_location"
                 ),
                 "tags": CONFIG.get("BAREMETALMACHINE_KEYSET", "tags"),
                 "tagsUpdate": CONFIG.get("BAREMETALMACHINE_KEYSET", "tags_update"),
+                "provisioningState": CONFIG.get(
+                    "BAREMETALMACHINE_KEYSET", "provisioning_state"
+                ),
                 "azureGroupId": CONFIG.get("BAREMETALMACHINE_KEYSET", "azure_group_id"),
                 "expiration": CONFIG.get("BAREMETALMACHINE_KEYSET", "expiration"),
                 "jumpHostsAllowed": CONFIG.get(

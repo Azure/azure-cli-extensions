@@ -15,11 +15,12 @@ import threading
 import time
 import webbrowser
 import subprocess
+from math import isnan
 
 from azext_aks_preview._client_factory import (
     CUSTOM_MGMT_AKS_PREVIEW,
+    CUSTOM_MGMT_AKS_PIS_PREVIEW,
     cf_agent_pools,
-    get_compute_client,
 )
 from azext_aks_preview._consts import (
     ADDONS,
@@ -37,6 +38,7 @@ from azext_aks_preview._consts import (
     CONST_MONITORING_ADDON_NAME,
     CONST_MONITORING_LOG_ANALYTICS_WORKSPACE_RESOURCE_ID,
     CONST_MONITORING_USING_AAD_MSI_AUTH,
+    CONST_NODEPOOL_MODE_MACHINES,
     CONST_NODEPOOL_MODE_USER,
     CONST_OPEN_SERVICE_MESH_ADDON_NAME,
     CONST_ROTATION_POLL_INTERVAL,
@@ -53,6 +55,7 @@ from azext_aks_preview._consts import (
     CONST_SSH_ACCESS_LOCALUSER,
     CONST_NODE_PROVISIONING_STATE_SUCCEEDED,
     CONST_DEFAULT_NODE_OS_TYPE,
+    CONST_FLEX_NODES,
     CONST_VIRTUAL_MACHINE_SCALE_SETS,
     CONST_VIRTUAL_MACHINES,
     CONST_AVAILABILITY_SET,
@@ -60,12 +63,15 @@ from azext_aks_preview._consts import (
     CONST_ARTIFACT_SOURCE_DIRECT,
     CONST_K8S_EXTENSION_CUSTOM_MOD_NAME,
     CONST_K8S_EXTENSION_CLIENT_FACTORY_MOD_NAME,
+    CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM,
 )
 from azext_aks_preview._helpers import (
     check_is_private_link_cluster,
     get_cluster_snapshot_by_snapshot_id,
     get_k8s_extension_module,
+    get_monitoring_addon_key,
     get_nodepool_snapshot_by_snapshot_id,
+    get_user_supplied_argument_options,
     print_or_merge_credentials,
     process_message_for_run_command,
     check_is_monitoring_addon_enabled,
@@ -74,6 +80,7 @@ from azext_aks_preview._helpers import (
     raise_validation_error_if_extension_type_not_in_allow_list,
     get_extension_in_allow_list,
     uses_kubelogin_devicecode,
+    validate_flexnodes_options,
     which,
 )
 from azext_aks_preview._podidentity import (
@@ -87,6 +94,7 @@ from azext_aks_preview.addonconfiguration import (
     add_ingress_appgw_addon_role_assignment,
     add_virtual_node_role_assignment,
     enable_addons,
+    warn_on_legacy_monitoring_auth,
 )
 
 from azext_aks_preview.aks_diagnostics import aks_kanalyze_cmd, aks_kollect_cmd
@@ -107,9 +115,14 @@ from azext_aks_preview.bastion.bastion import (
 )
 from azext_aks_preview.maintenanceconfiguration import (
     aks_maintenanceconfiguration_update_internal,
+    constructSchedule,
+)
+from azext_aks_preview.maintenancewindow import (
+    constructMaintenanceWindowResource,
 )
 from azext_aks_preview.aks_identity_binding.commands import (
     aks_ib_cmd_create,
+    aks_ib_cmd_update,
     aks_ib_cmd_delete,
     aks_ib_cmd_show,
     aks_ib_cmd_list,
@@ -119,12 +132,22 @@ from azext_aks_preview.managednamespace import (
     aks_managed_namespace_update,
 )
 from azext_aks_preview.machine import (
+    add_flexnode_machine,
     add_machine,
+    update_flexnode_machine,
     update_machine,
+)
+from azext_aks_preview.alertconfiguration import (
+    aks_alert_config_add_internal,
+    aks_alert_config_update_internal,
 )
 from azext_aks_preview.jwtauthenticator import (
     aks_jwtauthenticator_add_internal,
     aks_jwtauthenticator_update_internal,
+)
+from azext_aks_preview.prepared_image_specification import (
+    ensure_pis_managed_identity_permission_for_agentpool,
+    ensure_pis_managed_identity_permission_for_cluster,
 )
 from azure.cli.command_modules.acs._helpers import (
     get_user_assigned_identity_by_resource_id
@@ -136,9 +159,7 @@ from azure.cli.command_modules.acs.addonconfiguration import (
     ensure_container_insights_for_monitoring,
     ensure_default_log_analytics_workspace_for_monitoring,
     sanitize_loganalytics_ws_resource_id,
-    get_existing_container_insights_extension_dcr_tags,
     validate_data_collection_settings,
-    create_data_collection_endpoint,
     create_or_delete_dcr_association,
     create_dce_association,
     create_ampls_scope,
@@ -164,15 +185,18 @@ from azure.cli.core.commands.client_factory import (
 )
 from azure.cli.core.profiles import ResourceType
 from azure.cli.core.util import (
+    get_file_json,
     in_cloud_console,
     sdk_no_wait,
     send_raw_request,
     shell_safe_json_parse,
 )
+from azure.core import MatchConditions
 from azure.core.exceptions import (
     ResourceNotFoundError,
     HttpResponseError,
 )
+from azure.mgmt.containerservice.models import KubernetesSupportPlan
 from dateutil.parser import parse
 from knack.log import get_logger
 from knack.prompting import prompt_y_n
@@ -181,6 +205,15 @@ from six.moves.urllib.error import URLError
 from six.moves.urllib.request import urlopen
 
 logger = get_logger(__name__)
+
+
+def _get_etag_match_condition(if_match, if_none_match):
+    """Convert if_match/if_none_match to etag/match_condition for the new SDK."""
+    if if_match is not None:
+        return if_match, MatchConditions.IfNotModified
+    if if_none_match is not None:
+        return if_none_match, MatchConditions.IfMissing
+    return None, None
 
 
 def wait_then_open(url):
@@ -216,7 +249,171 @@ def _ssl_context():
     return ssl.create_default_context()
 
 
+# The Log Analytics workspace's default output tables (e.g. the ContainerInsights solution
+# tables) can take a short while to finish provisioning right after the workspace itself, or
+# its association with the ContainerInsights solution, reports "Succeeded". During that window
+# a Data Collection Rule (DCR) PUT referencing those tables can fail synchronously with
+# "InvalidOutputTable" even though the workspace is otherwise ready.
+_DCR_TABLE_READINESS_MAX_RETRY_TIMES = 5
+_DCR_TABLE_READINESS_RETRY_DELAY_SECONDS = 15
+
+
+def _create_or_update_dcr_with_table_readiness_retry(resources, dcr_resource_id, api_version, body):
+    """
+    Create/update a Data Collection Rule (DCR), applying a bounded backoff-and-retry
+    specifically for the known-transient "InvalidOutputTable" readiness error described above.
+    Any other error keeps the pre-existing immediate-retry policy (up to 3 attempts, no delay)
+    and is re-raised unchanged once that bound is exhausted.
+    """
+    _MAX_RETRY_TIMES = 3
+    error = None
+    readiness_retries = 0
+    attempt = 0
+    while True:
+        try:
+            resources.begin_create_or_update_by_id(dcr_resource_id, api_version, body)
+            return
+        except (CLIError, HttpResponseError) as e:
+            error = e
+            if "InvalidOutputTable" in str(e) and readiness_retries < _DCR_TABLE_READINESS_MAX_RETRY_TIMES:
+                readiness_retries += 1
+                time.sleep(_DCR_TABLE_READINESS_RETRY_DELAY_SECONDS)
+                continue
+            attempt += 1
+            if attempt >= _MAX_RETRY_TIMES:
+                raise error
+
+
 # pylint: disable=too-many-locals,too-many-branches,too-many-statements,line-too-long
+def get_existing_container_insights_extension_dcr(cmd, dcr_url):
+    """Fetch the Container Insights extension DCR that already exists, or {} if there is none."""
+    _MAX_RETRY_TIMES = 3
+    for retry_count in range(0, _MAX_RETRY_TIMES):
+        try:
+            resp = send_raw_request(
+                cmd.cli_ctx, "GET", dcr_url
+            )
+            return json.loads(resp.text)
+        except CLIError as e:
+            if "ResourceNotFound" in str(e):
+                break
+            if retry_count >= (_MAX_RETRY_TIMES - 1):
+                raise e
+    return {}
+
+
+def get_existing_data_collection_endpoint(cmd, dce_resource_id):
+    """Fetch the data collection endpoint that already exists, or {} if there is none."""
+    dce_url = cmd.cli_ctx.cloud.endpoints.resource_manager + \
+        f"{dce_resource_id}?api-version=2022-06-01"
+    _MAX_RETRY_TIMES = 3
+    for retry_count in range(0, _MAX_RETRY_TIMES):
+        try:
+            resp = send_raw_request(cmd.cli_ctx, "GET", dce_url)
+            return json.loads(resp.text)
+        except CLIError as e:
+            if "ResourceNotFound" in str(e):
+                break
+            if retry_count >= (_MAX_RETRY_TIMES - 1):
+                raise e
+    return {}
+
+
+def create_data_collection_endpoint(cmd, subscription, resource_group, region, endpoint_name, is_ampls):
+    """Create or update a data collection endpoint.
+
+    Defined here rather than imported from the acs module so that the network access fix below
+    reaches anyone running this extension, whose azure-cli core may predate it.
+    """
+    dce_resource_id = (
+        f"/subscriptions/{subscription}/resourceGroups/{resource_group}/"
+        f"providers/Microsoft.Insights/dataCollectionEndpoints/{endpoint_name}"
+    )
+    public_network_access = "Disabled" if is_ampls else "Enabled"
+    if not is_ampls:
+        # This is a create_or_update, and an endpoint that is already private has to stay private.
+        # --ampls-resource-id is only supplied on the command that links the scope, so any later
+        # reconfiguration of an onboarded cluster ('az aks update --enable-syslog', for example)
+        # arrives here with is_ampls False and would otherwise reopen public network access on an
+        # existing private ingestion endpoint. The network configuration is only changed when the
+        # caller explicitly asks for it.
+        existing_dce = get_existing_data_collection_endpoint(cmd, dce_resource_id)
+        existing_network_acls = (existing_dce.get("properties") or {}).get("networkAcls") or {}
+        existing_public_network_access = existing_network_acls.get("publicNetworkAccess")
+        if existing_public_network_access:
+            public_network_access = existing_public_network_access
+
+    # create the DCE
+    dce_creation_body_common = {
+        "location": region,
+        "kind": "Linux",
+        "properties": {
+            "networkAcls": {
+                "publicNetworkAccess": public_network_access
+            }
+        }
+    }
+    dce_creation_body_ = json.dumps(dce_creation_body_common)
+    resources = get_resources_client(cmd.cli_ctx, subscription)
+    for _ in range(3):
+        try:
+            resources.begin_create_or_update_by_id(
+                dce_resource_id,
+                "2022-06-01",
+                json.loads(dce_creation_body_)
+            )
+            error = None
+            break
+        except CLIError as e:
+            error = e
+    else:
+        raise error
+    return dce_resource_id
+
+
+def _resolve_dcr_settings_from_existing(
+    existing_dcr, enable_syslog, data_collection_settings, enable_high_log_scale_mode
+):
+    """Carry over DCR settings the caller did not specify from the DCR that already exists.
+
+    The DCR is rebuilt from scratch on every reconfiguration, so a setting that is not supplied on
+    the command line is otherwise silently dropped: 'az aks update --enable-syslog' on a cluster
+    using high log scale mode would rebuild the DCR without the high scale streams, its custom data
+    collection settings and its ingestion DCE, and '--data-collection-settings' on its own would
+    drop syslog. Only explicitly supplied settings should change anything.
+
+    None means "not specified"; an explicit True or False always wins. Returns the resolved
+    (enable_syslog, existing_data_collection_settings, enable_high_log_scale_mode), where the
+    middle value is an already-parsed settings dict to fall back on, or None.
+    """
+    properties = (existing_dcr or {}).get("properties") or {}
+    data_sources = properties.get("dataSources") or {}
+    ci_extension = next(
+        (
+            extension
+            for extension in (data_sources.get("extensions") or [])
+            if extension.get("extensionName") == "ContainerInsights"
+        ),
+        {},
+    )
+
+    if enable_syslog is None:
+        enable_syslog = bool(data_sources.get("syslog"))
+
+    if enable_high_log_scale_mode is None:
+        enable_high_log_scale_mode = "Microsoft-ContainerLogV2-HighScale" in (
+            ci_extension.get("streams") or []
+        )
+
+    existing_data_collection_settings = None
+    if data_collection_settings is None:
+        existing_data_collection_settings = (
+            ci_extension.get("extensionSettings") or {}
+        ).get("dataCollectionSettings") or None
+
+    return enable_syslog, existing_data_collection_settings, enable_high_log_scale_mode
+
+
 def ensure_container_insights_for_monitoring_preview(
     cmd,
     addon,
@@ -232,7 +429,8 @@ def ensure_container_insights_for_monitoring_preview(
     data_collection_settings=None,
     is_private_cluster=False,
     ampls_resource_id=None,
-    enable_high_log_scale_mode=False,
+    enable_high_log_scale_mode=None,
+    preserve_existing_dcr_settings=False,
 ):
     """
     Preview extension version of ensure_container_insights_for_monitoring that uses REST API
@@ -360,6 +558,30 @@ def ensure_container_insights_for_monitoring_preview(
             f"/subscriptions/{cluster_subscription}/resourceGroups/{cluster_resource_group_name}/"
             f"providers/Microsoft.Insights/dataCollectionRules/{dataCollectionRuleName}"
         )
+        dcr_url = cmd.cli_ctx.cloud.endpoints.resource_manager + \
+            f"{dcr_resource_id}?api-version=2022-06-01"
+
+        existing_dcr = {}
+        existing_data_collection_settings = None
+        if create_dcr:
+            # The DCR is rebuilt from scratch below, so read the one that already exists to keep
+            # customer-added tags.
+            existing_dcr = get_existing_container_insights_extension_dcr(cmd, dcr_url)
+            if preserve_existing_dcr_settings:
+                # Reconfiguring a cluster that is already onboarded: carry over any setting the
+                # caller did not supply instead of dropping it. A fresh onboarding deliberately
+                # skips this. Disabling monitoring leaves the DCR behind, so inheriting from it
+                # would make re-enabling pick up the previous onboarding's syslog, high log scale
+                # mode and custom data collection settings, when re-enabling is meant to start
+                # from the documented defaults just like the container insights profile does.
+                (
+                    enable_syslog,
+                    existing_data_collection_settings,
+                    enable_high_log_scale_mode,
+                ) = _resolve_dcr_settings_from_existing(
+                    existing_dcr, enable_syslog, data_collection_settings, enable_high_log_scale_mode
+                )
+        existing_tags = existing_dcr.get("tags") or {}
 
         # ingestion DCE MUST be in workspace region
         ingestionDataCollectionEndpointName = f"MSCI-ingest-{location}-{cluster_name}"
@@ -406,22 +628,35 @@ def ensure_container_insights_for_monitoring_preview(
                     "name"
                 ]
 
-            dcr_url = cmd.cli_ctx.cloud.endpoints.resource_manager + \
-                f"{dcr_resource_id}?api-version=2022-06-01"
-            # get existing tags on the container insights extension DCR if the customer added any
-            existing_tags = get_existing_container_insights_extension_dcr_tags(
-                cmd, dcr_url)
             # get data collection settings
             extensionSettings = {}
             cistreams = ["Microsoft-ContainerInsights-Group-Default"]
             if enable_high_log_scale_mode:
-                cistreams = ContainerInsightsStreams
+                cistreams = list(ContainerInsightsStreams)
             if data_collection_settings is not None:
                 dataCollectionSettings = _get_data_collection_settings(data_collection_settings)
                 validate_data_collection_settings(dataCollectionSettings)
                 dataCollectionSettings.setdefault("enableContainerLogV2", True)
                 extensionSettings["dataCollectionSettings"] = dataCollectionSettings
                 cistreams = dataCollectionSettings["streams"]
+            elif existing_data_collection_settings is not None:
+                # inherited from the existing DCR, which was validated when it was first written
+                dataCollectionSettings = dict(existing_data_collection_settings)
+                dataCollectionSettings.setdefault("enableContainerLogV2", True)
+                if dataCollectionSettings.get("streams"):
+                    # the stored streams were rewritten to match the high log scale mode the DCR
+                    # was written with, so normalise them back to whichever mode applies now
+                    inherited_streams = list(dataCollectionSettings["streams"])
+                    if not enable_high_log_scale_mode:
+                        inherited_streams = [
+                            "Microsoft-ContainerLogV2"
+                            if stream == "Microsoft-ContainerLogV2-HighScale"
+                            else stream
+                            for stream in inherited_streams
+                        ]
+                    dataCollectionSettings["streams"] = inherited_streams
+                    cistreams = inherited_streams
+                extensionSettings["dataCollectionSettings"] = dataCollectionSettings
             else:
                 # If data_collection_settings is None, set default dataCollectionSettings
                 dataCollectionSettings = {
@@ -551,26 +786,12 @@ def ensure_container_insights_for_monitoring_preview(
             )
 
             resources = get_resources_client(cmd.cli_ctx, cluster_subscription)
-            for _ in range(3):
-                try:
-                    if enable_syslog:
-                        resources.begin_create_or_update_by_id(
-                            dcr_resource_id,
-                            "2022-06-01",
-                            json.loads(dcr_creation_body_with_syslog)
-                        )
-                    else:
-                        resources.begin_create_or_update_by_id(
-                            dcr_resource_id,
-                            "2022-06-01",
-                            json.loads(dcr_creation_body_without_syslog)
-                        )
-                    error = None
-                    break
-                except CLIError as e:
-                    error = e
-            else:
-                raise error
+            _create_or_update_dcr_with_table_readiness_retry(
+                resources,
+                dcr_resource_id,
+                "2022-06-01",
+                json.loads(dcr_creation_body_with_syslog) if enable_syslog else json.loads(dcr_creation_body_without_syslog),
+            )
 
         if create_dcra:
             # only create or delete the association between the DCR and cluster
@@ -873,7 +1094,8 @@ def aks_maintenanceconfiguration_add(
     duration_hours=None,
     utc_offset=None,
     start_date=None,
-    start_time=None
+    start_time=None,
+    maintenance_window_id=None
 ):
     configs = client.list_by_managed_cluster(resource_group_name, cluster_name)
     for config in configs:
@@ -906,7 +1128,8 @@ def aks_maintenanceconfiguration_update(
     duration_hours=None,
     utc_offset=None,
     start_date=None,
-    start_time=None
+    start_time=None,
+    maintenance_window_id=None
 ):
     configs = client.list_by_managed_cluster(resource_group_name, cluster_name)
     found = False
@@ -922,6 +1145,246 @@ def aks_maintenanceconfiguration_update(
     # DO NOT MOVE: get all the original parameters and save them as a dictionary
     raw_parameters = locals()
     return aks_maintenanceconfiguration_update_internal(cmd, client, raw_parameters)
+
+
+# ---------------------------------------------------------------------------
+# aks maintenancewindow (peer ARM resource, preview API only)
+# ---------------------------------------------------------------------------
+
+def aks_maintenancewindow_list(
+    cmd,  # pylint: disable=unused-argument
+    client,
+    resource_group_name=None,
+):
+    if resource_group_name is None or resource_group_name == "":
+        return client.list_by_subscription()
+    return client.list(resource_group_name)
+
+
+def aks_maintenancewindow_show(
+    cmd,  # pylint: disable=unused-argument
+    client,
+    resource_group_name,
+    maintenance_window_name,
+):
+    return client.get(resource_group_name, maintenance_window_name)
+
+
+# pylint: disable=unused-argument
+def aks_maintenancewindow_create(
+    cmd,
+    client,
+    resource_group_name,
+    maintenance_window_name,
+    location=None,
+    schedule_type=None,
+    interval_days=None,
+    interval_weeks=None,
+    interval_months=None,
+    day_of_week=None,
+    day_of_month=None,
+    week_index=None,
+    duration_hours=None,
+    utc_offset=None,
+    start_date=None,
+    start_time=None,
+    tags=None,
+    config_file=None,
+    no_wait=False,
+):
+    # Mirror aks_nodepool_snapshot_create: default --location to the
+    # resource group's location when the caller doesn't specify one.
+    if location is None:
+        location = get_rg_location(cmd.cli_ctx, resource_group_name)
+
+    # --config-file path (mirrors `aks maintenanceconfiguration add`): when
+    # supplied, the JSON body wholly defines the MaintenanceWindow resource;
+    # individual schedule flags are ignored. This is the only way to express
+    # fields the dedicated flags don't cover (e.g. notAllowedDates / blackout
+    # date ranges) until those get their own flags.
+    if config_file is not None:
+        body = get_file_json(config_file)
+        # Stamp location + tags from CLI args onto the parsed body so the
+        # caller doesn't need to repeat them in the JSON.
+        if isinstance(body, dict):
+            body.setdefault("location", location)
+            if tags is not None:
+                body["tags"] = tags
+        return sdk_no_wait(
+            no_wait,
+            client.begin_create_or_update,
+            resource_group_name,
+            maintenance_window_name,
+            body,
+        )
+
+    # DO NOT MOVE: get all the original parameters and save them as a dictionary
+    raw_parameters = locals()
+    resource = constructMaintenanceWindowResource(cmd, raw_parameters)
+    return sdk_no_wait(
+        no_wait,
+        client.begin_create_or_update,
+        resource_group_name,
+        maintenance_window_name,
+        resource,
+    )
+
+
+# pylint: disable=unused-argument
+def aks_maintenancewindow_update(
+    cmd,
+    client,
+    resource_group_name,
+    maintenance_window_name,
+    schedule_type=None,
+    interval_days=None,
+    interval_weeks=None,
+    interval_months=None,
+    day_of_week=None,
+    day_of_month=None,
+    week_index=None,
+    duration_hours=None,
+    utc_offset=None,
+    start_date=None,
+    start_time=None,
+    tags=None,
+    location=None,
+    config_file=None,
+    no_wait=False,
+):
+    """Read-modify-write update for the MaintenanceWindow peer resource.
+
+    Mirrors the CLI convention used by `az aks update`,
+    `az aks nodepool update`, and `az containerapp update`: fetch the
+    existing resource, apply user-supplied changes on top, then PUT.
+    Fields the caller didn't supply are preserved as-is. Tags follow the
+    `aks` family convention — when `--tags` is passed, the whole tags dict
+    is replaced (no additive merge); otherwise existing tags are kept.
+
+    `--config-file` (mirrors MTC's pattern): when supplied, the JSON file's
+    `properties` block replaces existing.properties wholesale (this is the
+    only path that can set/clear notAllowedDates today, until a dedicated
+    flag lands). location + tags from the existing resource are preserved
+    unless overridden by --tags or by `location`/`tags` keys in the JSON.
+
+    `--location` cannot be changed (TrackedResource semantics — ARM rejects
+    location changes with a 400); if supplied it must match the existing
+    location, otherwise it's silently ignored in favor of the existing one.
+    """
+    existing = client.get(resource_group_name, maintenance_window_name)
+    if existing.properties is None:
+        # Defensive — every MW the RP returns must have properties; if it
+        # doesn't, surface a clear local error rather than crashing on a
+        # None attribute access during the merge.
+        raise CLIError(
+            f'Existing MaintenanceWindow "{maintenance_window_name}" in resource group '
+            f'"{resource_group_name}" has no properties; refusing to merge.'
+        )
+
+    # --config-file path: JSON's `properties` (if present) replaces the
+    # whole properties block; remaining individual schedule args are
+    # ignored. Tags + location follow the same precedence rules as the
+    # non-config-file path below.
+    if config_file is not None:
+        body = get_file_json(config_file)
+        if not isinstance(body, dict):
+            raise CLIError(
+                f'--config-file must contain a JSON object (got: {type(body).__name__}).'
+            )
+        if "properties" in body:
+            # Re-marshal the dict into the typed model so the SDK can serialize
+            # it correctly on PUT. Cheapest path is to send the raw dict
+            # directly — the SDK accepts dict bodies for create_or_update.
+            existing_as_dict = existing.as_dict() if hasattr(existing, "as_dict") else dict(existing)
+            existing_as_dict["properties"] = body["properties"]
+            if tags is not None:
+                existing_as_dict["tags"] = tags
+            elif "tags" in body:
+                existing_as_dict["tags"] = body["tags"]
+            # location stays immutable
+            return sdk_no_wait(
+                no_wait,
+                client.begin_create_or_update,
+                resource_group_name,
+                maintenance_window_name,
+                existing_as_dict,
+            )
+
+    # Tags: caller-supplied replaces the whole dict, matching `aks update`
+    # semantics (managed_cluster_decorator.update_tags). Existing tags are
+    # preserved when --tags is omitted.
+    if tags is not None:
+        existing.tags = tags
+
+    # Schedule: if any schedule arg was supplied, the caller is changing the
+    # schedule shape end-to-end (you can't partially specify a Weekly+Daily
+    # mix; constructSchedule rejects cross-type args). Build a fresh
+    # Schedule from the user's args and replace existing.properties.schedule.
+    # Otherwise, leave the existing schedule untouched.
+    raw_parameters = locals()
+    schedule_arg_keys = (
+        "schedule_type",
+        "interval_days",
+        "interval_weeks",
+        "interval_months",
+        "day_of_week",
+        "day_of_month",
+        "week_index",
+    )
+    if any(raw_parameters.get(k) is not None for k in schedule_arg_keys):
+        # constructSchedule validates exclusivity (raises on cross-type args)
+        # and requires schedule_type to be one of the four known values.
+        existing.properties.schedule = constructSchedule(cmd, raw_parameters)
+
+    # Per-window scalars: assign only when the caller supplied a value.
+    # `is not None` so passing --start-date "" or --start-time "" still
+    # reaches the validator (which decides whether empty is valid).
+    if duration_hours is not None:
+        existing.properties.duration_hours = duration_hours
+    if utc_offset is not None:
+        existing.properties.utc_offset = utc_offset
+    if start_date is not None:
+        existing.properties.start_date = start_date
+    if start_time is not None:
+        existing.properties.start_time = start_time
+
+    # --location is ignored on update by ARM contract; surface a clear
+    # local warning if the caller asked for a mismatching location instead
+    # of letting ARM reject the PUT with an opaque 400.
+    if location is not None and location.lower() != (existing.location or "").lower():
+        logger.warning(
+            "--location cannot be changed on an existing MaintenanceWindow "
+            "(it is immutable post-create). Ignoring --location=%s; keeping "
+            "existing location %s.",
+            location, existing.location,
+        )
+
+    return sdk_no_wait(
+        no_wait,
+        client.begin_create_or_update,
+        resource_group_name,
+        maintenance_window_name,
+        existing,
+    )
+
+
+def aks_maintenancewindow_delete(
+    cmd,  # pylint: disable=unused-argument
+    client,
+    resource_group_name,
+    maintenance_window_name,
+    no_wait=False,
+):
+    # Confirmation is handled by the CLI core via `confirmation=True` on the
+    # command registration in commands.py (which auto-injects --yes/-y and
+    # respects AZURE_CORE_DISABLE_CONFIRM_PROMPT). No need for a hand-rolled
+    # prompt here — matches `aks delete` / `aks nodepool delete` shape.
+    return sdk_no_wait(
+        no_wait,
+        client.begin_delete,
+        resource_group_name,
+        maintenance_window_name,
+    )
 
 
 # pylint: disable=too-many-locals, unused-argument
@@ -955,6 +1418,10 @@ def aks_create(
     load_balancer_backend_pool_type=None,
     nat_gateway_managed_outbound_ip_count=None,
     nat_gateway_idle_timeout=None,
+    nat_gateway_managed_outbound_ipv6_count=None,
+    nat_gateway_outbound_ip_ids=None,
+    nat_gateway_outbound_ip_prefix_ids=None,
+    nat_gateway_sku=None,
     outbound_type=None,
     network_plugin=None,
     network_plugin_mode=None,
@@ -981,6 +1448,7 @@ def aks_create(
     aad_tenant_id=None,
     aad_admin_group_object_ids=None,
     enable_oidc_issuer=False,
+    disable_oidc_issuer=False,
     windows_admin_username=None,
     windows_admin_password=None,
     enable_ahub=False,
@@ -994,7 +1462,7 @@ def aks_create(
     nrg_lockdown_restriction_level=None,
     enable_defender=False,
     defender_config=None,
-    disk_driver_version=None,
+    enable_disk_driver=False,
     disable_disk_driver=False,
     disable_file_driver=False,
     enable_blob_driver=None,
@@ -1003,7 +1471,7 @@ def aks_create(
     azure_keyvault_kms_key_id=None,
     azure_keyvault_kms_key_vault_network_access=None,
     azure_keyvault_kms_key_vault_resource_id=None,
-    kms_infrastructure_encryption="Disabled",
+    kms_infrastructure_encryption=None,
     http_proxy_config=None,
     bootstrap_artifact_source=CONST_ARTIFACT_SOURCE_DIRECT,
     bootstrap_container_registry_resource_id=None,
@@ -1012,10 +1480,13 @@ def aks_create(
     enable_azure_monitor_logs=False,
     workspace_resource_id=None,
     enable_msi_auth_for_monitoring=True,
-    enable_syslog=False,
+    enable_syslog=None,
     data_collection_settings=None,
     ampls_resource_id=None,
-    enable_high_log_scale_mode=False,
+    enable_high_log_scale_mode=None,
+    syslog_port=None,
+    enable_prometheus_metrics_scraping=False,
+    disable_prometheus_metrics_scraping=False,
     aci_subnet_name=None,
     appgw_name=None,
     appgw_subnet_cidr=None,
@@ -1028,6 +1499,7 @@ def aks_create(
     enable_application_load_balancer=False,
     enable_app_routing=False,
     app_routing_default_nginx_controller=None,
+    enable_default_domain=False,
     # nodepool paramerters
     nodepool_name="nodepool1",
     node_vm_size=None,
@@ -1038,6 +1510,7 @@ def aks_create(
     pod_ip_allocation_mode=None,
     enable_node_public_ip=False,
     node_public_ip_prefix_id=None,
+    node_public_ip_prefix_ids=None,
     enable_cluster_autoscaler=False,
     min_count=None,
     max_count=None,
@@ -1048,6 +1521,7 @@ def aks_create(
     nodepool_initialization_taints=None,
     node_osdisk_type=None,
     node_osdisk_size=0,
+    enable_os_disk_full_caching=False,
     vm_set_type=None,
     zones=None,
     ppg=None,
@@ -1055,6 +1529,8 @@ def aks_create(
     enable_encryption_at_host=False,
     enable_ultra_ssd=False,
     enable_fips_image=False,
+    enable_fips=False,
+    enable_node_hardening=False,
     kubelet_config=None,
     linux_os_config=None,
     host_group_id=None,
@@ -1075,6 +1551,8 @@ def aks_create(
     enable_image_cleaner=False,
     image_cleaner_interval_hours=None,
     enable_image_integrity=False,
+    enable_service_account_image_pull=False,
+    service_account_image_pull_default_managed_identity_id=None,
     cluster_snapshot_id=None,
     enable_apiserver_vnet_integration=False,
     apiserver_subnet_id=None,
@@ -1117,19 +1595,23 @@ def aks_create(
     ksm_metric_annotations_allow_list=None,
     grafana_resource_id=None,
     enable_windows_recording_rules=False,
+    enable_control_plane_metrics=False,
     # azure monitor profile - app monitoring
     enable_azure_monitor_app_monitoring=False,
     # opentelemetry parameters
     enable_opentelemetry_metrics=False,
     opentelemetry_metrics_port=None,
+    opentelemetry_metrics_port_grpc=None,
     disable_opentelemetry_metrics=False,
     enable_opentelemetry_logs=False,
     opentelemetry_logs_port=None,
+    opentelemetry_logs_traces_port_grpc=None,
     disable_opentelemetry_logs=False,
     # metrics profile
     enable_cost_analysis=False,
     # AI toolchain operator
     enable_ai_toolchain_operator=False,
+    enable_azure_managed_lustre=False,
     # azure container storage
     enable_azure_container_storage=None,
     container_storage_version=None,
@@ -1141,6 +1623,8 @@ def aks_create(
     ephemeral_disk_nvme_perf_tier=None,
     node_provisioning_mode=None,
     node_provisioning_default_pools=None,
+    # node disruption policy
+    node_disruption_policy=None,
     ssh_access=CONST_SSH_ACCESS_LOCALUSER,
     # trusted launch
     enable_secure_boot=False,
@@ -1159,7 +1643,23 @@ def aks_create(
     enable_upstream_kubescheduler_user_configuration=False,
     # managed gateway installation
     enable_gateway_api=False,
-    enable_hosted_system=False
+    # app routing istio
+    enable_app_routing_istio=False,
+    enable_hosted_system=False,
+    system_node_subnet_id=None,
+    node_subnet_id=None,
+    control_plane_scaling_size=None,
+    # health monitor
+    enable_continuous_control_plane_and_addon_monitor=False,
+    # backup (delegates to the dataprotection extension)
+    enable_backup=False,
+    backup_strategy=None,
+    backup_configuration_file=None,
+    enable_on_demand_monitor=False,
+    # prepared image specification
+    prepared_image_specification_id=None,
+    # upgrade gate
+    enable_upgrade_gate=False,
 ):
     # DO NOT MOVE: get all the original parameters and save them as a dictionary
     raw_parameters = locals()
@@ -1194,6 +1694,8 @@ def aks_create(
         # exit gracefully
         return None
 
+    ensure_pis_managed_identity_permission_for_cluster(cmd, mc)
+
     # send request to create a real managed cluster
     return aks_create_decorator.create_mc(mc)
 
@@ -1216,12 +1718,19 @@ def aks_update(
     load_balancer_backend_pool_type=None,
     nat_gateway_managed_outbound_ip_count=None,
     nat_gateway_idle_timeout=None,
+    nat_gateway_managed_outbound_ipv6_count=None,
+    nat_gateway_outbound_ip_ids=None,
+    nat_gateway_outbound_ip_prefix_ids=None,
+    nat_gateway_sku=None,
     kube_proxy_config=None,
     auto_upgrade_channel=None,
     node_os_upgrade_channel=None,
     enable_force_upgrade=False,
     disable_force_upgrade=False,
     upgrade_override_until=None,
+    # upgrade gate
+    enable_upgrade_gate=False,
+    disable_upgrade_gate=False,
     cluster_autoscaler_profile=None,
     sku=None,
     tier=None,
@@ -1251,7 +1760,6 @@ def aks_update(
     disable_defender=False,
     defender_config=None,
     enable_disk_driver=False,
-    disk_driver_version=None,
     disable_disk_driver=False,
     enable_file_driver=False,
     disable_file_driver=False,
@@ -1275,10 +1783,13 @@ def aks_update(
     disable_azure_monitor_logs=False,
     workspace_resource_id=None,
     enable_msi_auth_for_monitoring=None,
-    enable_syslog=False,
+    enable_syslog=None,
     data_collection_settings=None,
-    enable_high_log_scale_mode=False,
+    enable_high_log_scale_mode=None,
     ampls_resource_id=None,
+    syslog_port=None,
+    enable_prometheus_metrics_scraping=False,
+    disable_prometheus_metrics_scraping=False,
     enable_secret_rotation=False,
     disable_secret_rotation=False,
     rotation_poll_interval=None,
@@ -1316,6 +1827,13 @@ def aks_update(
     image_cleaner_interval_hours=None,
     enable_image_integrity=False,
     disable_image_integrity=False,
+    enable_fips=False,
+    disable_fips=False,
+    enable_node_hardening=False,
+    disable_node_hardening=False,
+    enable_service_account_image_pull=False,
+    disable_service_account_image_pull=False,
+    service_account_image_pull_default_managed_identity_id=None,
     enable_apiserver_vnet_integration=False,
     apiserver_subnet_id=None,
     enable_keda=False,
@@ -1332,15 +1850,19 @@ def aks_update(
     enable_windows_recording_rules=False,
     disable_azuremonitormetrics=False,
     disable_azure_monitor_metrics=False,
+    enable_control_plane_metrics=False,
+    disable_control_plane_metrics=False,
     # azure monitor profile - app monitoring
     enable_azure_monitor_app_monitoring=False,
     disable_azure_monitor_app_monitoring=False,
     # opentelemetry parameters
     enable_opentelemetry_metrics=False,
     opentelemetry_metrics_port=None,
+    opentelemetry_metrics_port_grpc=None,
     disable_opentelemetry_metrics=False,
     enable_opentelemetry_logs=False,
     opentelemetry_logs_port=None,
+    opentelemetry_logs_traces_port_grpc=None,
     disable_opentelemetry_logs=False,
     enable_vpa=False,
     disable_vpa=False,
@@ -1372,6 +1894,8 @@ def aks_update(
     # AI toolchain operator
     enable_ai_toolchain_operator=False,
     disable_ai_toolchain_operator=False,
+    enable_azure_managed_lustre=False,
+    disable_azure_managed_lustre=False,
     # azure container storage
     enable_azure_container_storage=None,
     disable_azure_container_storage=None,
@@ -1400,9 +1924,29 @@ def aks_update(
     # managed gateway installation
     enable_gateway_api=False,
     disable_gateway_api=False,
+    # app routing istio
+    enable_app_routing_istio=False,
+    disable_app_routing_istio=False,
     # application load balancer
     enable_application_load_balancer=False,
     disable_application_load_balancer=False,
+    # health monitor
+    enable_continuous_control_plane_and_addon_monitor=False,
+    enable_on_demand_monitor=False,
+    disable_on_demand_monitor=False,
+    disable_continuous_control_plane_and_addon_monitor=False,
+    # backup (delegates to the dataprotection extension)
+    enable_backup=False,
+    backup_strategy=None,
+    backup_configuration_file=None,
+    # node disruption policy
+    node_disruption_policy=None,
+    # control plane scaling
+    control_plane_scaling_size=None,
+    # hosted system (Managed System Pool)
+    enable_hosted_system=False,
+    system_node_subnet_id=None,
+    node_subnet_id=None,
 ):
     # DO NOT MOVE: get all the original parameters and save them as a dictionary
     raw_parameters = locals()
@@ -1434,6 +1978,25 @@ def aks_show(cmd, client, resource_group_name, name, aks_custom_headers=None):
     return _remove_nulls([mc])[0]
 
 
+def aks_delete(cmd, client, resource_group_name, name, no_wait=False,
+               if_match=None, if_none_match=None, ignore_pod_disruption_budget=None):
+    if if_none_match is not None:
+        logger.warning(
+            "The '--if-none-match' option is not applicable to delete operations and will be ignored."
+        )
+    etag = if_match
+    match_condition = MatchConditions.IfNotModified if if_match is not None else None
+    return sdk_no_wait(
+        no_wait,
+        client.begin_delete,
+        resource_group_name,
+        name,
+        etag=etag,
+        match_condition=match_condition,
+        ignore_pod_disruption_budget=ignore_pod_disruption_budget,
+    )
+
+
 # pylint: disable=unused-argument
 def aks_stop(cmd, client, resource_group_name, name, no_wait=False):
     instance = client.get(resource_group_name, name)
@@ -1456,6 +2019,7 @@ def aks_list(cmd, client, resource_group_name=None):
     return _remove_nulls(list(managed_clusters))
 
 
+# pylint: disable=too-many-nested-blocks
 def _remove_nulls(managed_clusters):
     """
     Remove some often-empty fields from a list of ManagedClusters, so the JSON representation
@@ -1470,15 +2034,24 @@ def _remove_nulls(managed_clusters):
     for managed_cluster in managed_clusters:
         for attr in attrs:
             if getattr(managed_cluster, attr, None) is None:
-                delattr(managed_cluster, attr)
+                try:
+                    delattr(managed_cluster, attr)
+                except AttributeError:
+                    pass
         if managed_cluster.agent_pool_profiles is not None:
             for ap_profile in managed_cluster.agent_pool_profiles:
                 for attr in ap_attrs:
                     if getattr(ap_profile, attr, None) is None:
-                        delattr(ap_profile, attr)
+                        try:
+                            delattr(ap_profile, attr)
+                        except AttributeError:
+                            pass
         for attr in sp_attrs:
             if getattr(managed_cluster.service_principal_profile, attr, None) is None:
-                delattr(managed_cluster.service_principal_profile, attr)
+                try:
+                    delattr(managed_cluster.service_principal_profile, attr)
+                except AttributeError:
+                    pass
     return managed_clusters
 
 
@@ -1507,14 +2080,14 @@ def aks_get_credentials(
             raise InvalidArgumentValueError("--format can only be specified when requesting clusterUser credential.")
     if admin:
         credentialResults = client.list_cluster_admin_credentials(
-            resource_group_name, name, serverType, headers=headers)
+            resource_group_name, name, server_fqdn=serverType, headers=headers)
     else:
         if user.lower() == 'clusteruser':
             credentialResults = client.list_cluster_user_credentials(
-                resource_group_name, name, serverType, credential_format, headers=headers)
+                resource_group_name, name, server_fqdn=serverType, format=credential_format, headers=headers)
         elif user.lower() == 'clustermonitoringuser':
             credentialResults = client.list_cluster_monitoring_user_credentials(
-                resource_group_name, name, serverType, headers=headers)
+                resource_group_name, name, server_fqdn=serverType, headers=headers)
         else:
             raise InvalidArgumentValueError("The value of option --user is invalid.")
 
@@ -1538,19 +2111,20 @@ def aks_get_credentials(
         print_or_merge_credentials(
             path, kubeconfig, overwrite_existing, context_name)
         # Check if kubeconfig requires kubelogin with devicecode and convert it
-        if uses_kubelogin_devicecode(kubeconfig):
-            if which("kubelogin"):
+        if path != "-" and uses_kubelogin_devicecode(kubeconfig):
+            kubelogin_path = which("kubelogin")
+            if kubelogin_path:
                 try:
                     # Run kubelogin convert-kubeconfig -l azurecli
                     subprocess.run(
-                        ["kubelogin", "convert-kubeconfig", "-l", "azurecli"],
-                        cwd=os.path.dirname(path),
+                        [kubelogin_path, "convert-kubeconfig", "-l", "azurecli",
+                         "--kubeconfig", os.path.realpath(path)],
                         check=True,
                     )
                     logger.warning("Converted kubeconfig to use Azure CLI authentication.")
                 except subprocess.CalledProcessError as e:
                     logger.warning("Failed to convert kubeconfig with kubelogin: %s", str(e))
-                except Exception as e:  # pylint: disable=broad-except
+                except OSError as e:
                     logger.warning("Error running kubelogin: %s", str(e))
             else:
                 logger.warning(
@@ -1576,14 +2150,21 @@ def aks_scale(cmd,  # pylint: disable=unused-argument
     instance = client.get(resource_group_name, name)
     _fill_defaults_for_pod_identity_profile(instance.pod_identity_profile)
 
-    if len(instance.agent_pool_profiles) > 1 and nodepool_name == "":
+    agent_pool_profiles = instance.agent_pool_profiles or []
+    if not agent_pool_profiles:
+        raise CLIError(
+            "The cluster has no scalable node pools (this may be a Managed System Pool for "
+            "an Automatic cluster). Use az aks nodepool add/scale against a user node pool instead."
+        )
+
+    if len(agent_pool_profiles) > 1 and nodepool_name == "":
         raise CLIError(
             "There are more than one node pool in the cluster. "
             "Please specify nodepool name or use az aks nodepool command to scale node pool"
         )
 
-    for agent_profile in (instance.agent_pool_profiles or []):
-        if agent_profile.name == nodepool_name or (nodepool_name == "" and instance.agent_pool_profiles and len(instance.agent_pool_profiles) == 1):
+    for agent_profile in agent_pool_profiles:
+        if agent_profile.name == nodepool_name or (nodepool_name == "" and len(agent_pool_profiles) == 1):
             if agent_profile.enable_auto_scaling:
                 raise CLIError(
                     "Cannot scale cluster autoscaler enabled node pool.")
@@ -1622,6 +2203,8 @@ def aks_upgrade(cmd,
                 enable_force_upgrade=False,
                 disable_force_upgrade=False,
                 upgrade_override_until=None,
+                tier=None,
+                k8s_support_plan=None,
                 yes=False,
                 if_match=None,
                 if_none_match=None):
@@ -1652,8 +2235,15 @@ def aks_upgrade(cmd,
         # nodepools of a cluster. The SDK only support upgrade single nodepool at a time.
         for agent_pool_profile in (instance.agent_pool_profiles or []):
             if vmas_cluster:
-                raise CLIError('This cluster is not using VirtualMachineScaleSets. Node image upgrade only operation '
-                               'can only be applied on VirtualMachineScaleSets and VirtualMachines(Preview) cluster.')
+                raise CLIError('This cluster is using AvailabilitySet. Node image upgrade only operation '
+                               'can only be applied on VirtualMachineScaleSets and VirtualMachines cluster.')
+            # Skip Machines mode pools to avoid a known client-side error: these pools are containers of individual machines and do not support node image version upgrade.
+            if agent_pool_profile.mode == CONST_NODEPOOL_MODE_MACHINES:
+                logger.warning("Skipping node image upgrade for agent pool '%s': Machines mode pools do not support node image version upgrade.", agent_pool_profile.name)
+                continue
+            if agent_pool_profile.type == CONST_FLEX_NODES:
+                logger.warning("Skipping node image upgrade for FlexNodes pool '%s'.", agent_pool_profile.name)
+                continue
             agent_pool_client = cf_agent_pools(cmd.cli_ctx)
             _upgrade_single_nodepool_image_version(
                 True, agent_pool_client, resource_group_name, name, agent_pool_profile.name, None)
@@ -1679,6 +2269,18 @@ def aks_upgrade(cmd,
         disable_force_upgrade=disable_force_upgrade,
         upgrade_override_until=upgrade_override_until)
 
+    if tier is not None:
+        instance.sku.tier = tier
+
+    if k8s_support_plan is not None:
+        instance.support_plan = k8s_support_plan
+
+    if (
+        instance.support_plan == KubernetesSupportPlan.AKS_LONG_TERM_SUPPORT
+        and instance.sku.tier is not None
+        and instance.sku.tier.lower() != CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM.lower()
+    ):
+        raise CLIError("AKS Long Term Support is only available for Premium tier clusters.")
     if instance.kubernetes_version == kubernetes_version:
         if instance.provisioning_state == "Succeeded":
             logger.warning("The cluster is already on version %s and is not in a failed state. No operations "
@@ -1722,6 +2324,10 @@ def aks_upgrade(cmd,
 
     if upgrade_all:
         for agent_profile in (instance.agent_pool_profiles or []):
+            # Skip Machines mode pools to avoid a known client-side error: these pools are containers of individual machines and do not support Kubernetes version upgrade.
+            if agent_profile.mode == CONST_NODEPOOL_MODE_MACHINES:
+                logger.warning("Skipping Kubernetes version upgrade for agent pool '%s': Machines mode pools do not support Kubernetes version upgrade.", agent_profile.name)
+                continue
             agent_profile.orchestrator_version = kubernetes_version
             agent_profile.creation_data = None
 
@@ -1730,6 +2336,7 @@ def aks_upgrade(cmd,
 
     headers = get_aks_custom_headers(aks_custom_headers)
 
+    etag, match_condition = _get_etag_match_condition(if_match, if_none_match)
     return sdk_no_wait(
         no_wait,
         client.begin_create_or_update,
@@ -1737,8 +2344,8 @@ def aks_upgrade(cmd,
         name,
         instance,
         headers=headers,
-        if_match=if_match,
-        if_none_match=if_none_match)
+        etag=etag,
+        match_condition=match_condition)
 
 
 def _update_upgrade_settings(cmd, instance,
@@ -1843,6 +2450,7 @@ def aks_agentpool_add(
     pod_ip_allocation_mode=None,
     enable_node_public_ip=False,
     node_public_ip_prefix_id=None,
+    node_public_ip_prefix_ids=None,
     enable_cluster_autoscaler=False,
     min_count=None,
     max_count=None,
@@ -1855,6 +2463,7 @@ def aks_agentpool_add(
     node_taints=None,
     node_osdisk_type=None,
     node_osdisk_size=0,
+    enable_os_disk_full_caching=False,
     max_surge=None,
     drain_timeout=None,
     node_soak_duration=None,
@@ -1890,11 +2499,16 @@ def aks_agentpool_add(
     disable_windows_outbound_nat=False,
     allowed_host_ports=None,
     asg_ids=None,
+    enable_managed_dranet=False,
     node_public_ip_tags=None,
     enable_artifact_streaming=False,
+    enable_managed_gpu=False,
+    managed_gpu_driver_mode=None,
     skip_gpu_driver_install=False,
     gpu_driver=None,
     driver_type=None,
+    gpu_mig_strategy=None,
+    gpu_mig_profiles=None,
     ssh_access=CONST_SSH_ACCESS_LOCALUSER,
     # trusted launch
     enable_secure_boot=False,
@@ -1907,6 +2521,13 @@ def aks_agentpool_add(
     vm_sizes=None,
     # local DNS
     localdns_config=None,
+    # secondary network interfaces
+    secondary_network_interfaces=None,
+    # prepared image specification
+    prepared_image_specification_id=None,
+    # upgrade gate
+    enable_upgrade_gate=False,
+    disable_upgrade_gate=False,
 ):
     # DO NOT MOVE: get all the original parameters and save them as a dictionary
     raw_parameters = locals()
@@ -1927,6 +2548,9 @@ def aks_agentpool_add(
     except DecoratorEarlyExitException:
         # exit gracefully
         return None
+
+    ensure_pis_managed_identity_permission_for_agentpool(cmd, agentpool, resource_group_name, cluster_name)
+
     # send request to add a real agentpool
     return aks_agentpool_add_decorator.add_agentpool(agentpool)
 
@@ -1965,7 +2589,12 @@ def aks_agentpool_update(
     # extensions
     allowed_host_ports=None,
     asg_ids=None,
+    enable_managed_dranet=False,
+    node_public_ip_prefix_ids=None,
     enable_artifact_streaming=False,
+    disable_artifact_streaming=False,
+    enable_managed_gpu=None,
+    managed_gpu_driver_mode=None,
     os_sku=None,
     ssh_access=None,
     yes=False,
@@ -1981,7 +2610,17 @@ def aks_agentpool_update(
     # local DNS
     localdns_config=None,
     node_vm_size=None,
+    zones=None,
     gpu_driver=None,
+    gpu_mig_strategy=None,
+    gpu_mig_profiles=None,
+    # crg
+    crg_id=None,
+    # prepared image specification
+    prepared_image_specification_id=None,
+    # upgrade gate
+    enable_upgrade_gate=False,
+    disable_upgrade_gate=False,
 ):
     # DO NOT MOVE: get all the original parameters and save them as a dictionary
     raw_parameters = locals()
@@ -2002,6 +2641,9 @@ def aks_agentpool_update(
     except DecoratorEarlyExitException:
         # exit gracefully
         return None
+
+    ensure_pis_managed_identity_permission_for_agentpool(cmd, agentpool, resource_group_name, cluster_name)
+
     # send request to update the real agentpool
     return aks_agentpool_update_decorator.update_agentpool(agentpool)
 
@@ -2012,6 +2654,7 @@ def aks_agentpool_scale(cmd,    # pylint: disable=unused-argument
                         cluster_name,
                         nodepool_name,
                         node_count=3,
+                        use_patch_api=False,
                         no_wait=False,
                         aks_custom_headers=None):
     headers = get_aks_custom_headers(aks_custom_headers)
@@ -2029,6 +2672,21 @@ def aks_agentpool_scale(cmd,    # pylint: disable=unused-argument
             raise ClientRequestError("Cannot scale virtual machines node pool with more than one size.")
     else:
         instance.count = new_node_count  # pylint: disable=no-member
+
+    # By default scale via the PUT agent pool API (begin_create_or_update).
+    # When --use-patch-api is set, scale the node pool via the preview PATCH agent
+    # pool API, which scales to the target count without a full reconciliation.
+    if use_patch_api:
+        return _aks_agentpool_scale_patch(
+            cmd,
+            client,
+            resource_group_name,
+            cluster_name,
+            nodepool_name,
+            instance,
+            headers=headers,
+            no_wait=no_wait,
+        )
     return sdk_no_wait(
         no_wait,
         client.begin_create_or_update,
@@ -2036,6 +2694,71 @@ def aks_agentpool_scale(cmd,    # pylint: disable=unused-argument
         cluster_name,
         nodepool_name,
         instance,
+        headers=headers,
+    )
+
+
+def _aks_agentpool_scale_patch(cmd,
+                               client,
+                               resource_group_name,
+                               cluster_name,
+                               nodepool_name,
+                               instance,
+                               headers=None,
+                               no_wait=False):
+    """Scale an agent pool via the dedicated PATCH agent pool API.
+
+    Sends only the already-updated target count (VMSS) or manual scale profiles
+    (VirtualMachines) on ``instance`` so the pool scales without triggering a full
+    agent pool reconciliation.
+    """
+    AgentPoolUpdate = cmd.get_models(
+        "AgentPoolUpdate",
+        resource_type=CUSTOM_MGMT_AKS_PREVIEW,
+        operation_group="agent_pools",
+    )
+    AgentPoolUpdateProperties = cmd.get_models(
+        "AgentPoolUpdateProperties",
+        resource_type=CUSTOM_MGMT_AKS_PREVIEW,
+        operation_group="agent_pools",
+    )
+
+    if instance.type_properties_type == CONST_VIRTUAL_MACHINES:
+        AgentPoolUpdateVirtualMachinesProfile = cmd.get_models(
+            "AgentPoolUpdateVirtualMachinesProfile",
+            resource_type=CUSTOM_MGMT_AKS_PREVIEW,
+            operation_group="agent_pools",
+        )
+        AgentPoolUpdateScaleProfile = cmd.get_models(
+            "AgentPoolUpdateScaleProfile",
+            resource_type=CUSTOM_MGMT_AKS_PREVIEW,
+            operation_group="agent_pools",
+        )
+        AgentPoolUpdateManualScaleProfile = cmd.get_models(
+            "AgentPoolUpdateManualScaleProfile",
+            resource_type=CUSTOM_MGMT_AKS_PREVIEW,
+            operation_group="agent_pools",
+        )
+        manual = [
+            AgentPoolUpdateManualScaleProfile(size=m.size, count=m.count)
+            for m in instance.virtual_machines_profile.scale.manual
+        ]
+        properties = AgentPoolUpdateProperties(
+            virtual_machines_profile=AgentPoolUpdateVirtualMachinesProfile(
+                scale=AgentPoolUpdateScaleProfile(manual=manual)
+            )
+        )
+    else:
+        properties = AgentPoolUpdateProperties(count=instance.count)
+
+    parameters = AgentPoolUpdate(properties=properties)
+    return sdk_no_wait(
+        no_wait,
+        client.begin_update,
+        resource_group_name,
+        cluster_name,
+        nodepool_name,
+        parameters,
         headers=headers,
     )
 
@@ -2064,6 +2787,7 @@ def aks_agentpool_upgrade(cmd,
                           yes=False,
                           if_match=None,
                           if_none_match=None):
+    raw_parameters = locals().copy()
     AgentPoolUpgradeSettings = cmd.get_models(
         "AgentPoolUpgradeSettings",
         resource_type=CUSTOM_MGMT_AKS_PREVIEW,
@@ -2112,8 +2836,10 @@ def aks_agentpool_upgrade(cmd,
             "--undrainable-node-behavior/--max-unavailable/--max-blocked-nodes/"
             "--upgrade-strategy/--drain-batch-size/--drain-timeout-bg/--batch-soak-duration/--final-soak-duration'."
         )
-
+    instance = client.get(resource_group_name, cluster_name, nodepool_name)
     if node_image_only:
+        if instance.type_properties_type == CONST_FLEX_NODES:
+            raise ClientRequestError("Node image-only upgrade is not supported for FlexNodes pools.")
         return _upgrade_single_nodepool_image_version(no_wait,
                                                       client,
                                                       resource_group_name,
@@ -2121,6 +2847,15 @@ def aks_agentpool_upgrade(cmd,
                                                       nodepool_name,
                                                       snapshot_id)
 
+    if instance.type_properties_type == CONST_FLEX_NODES:
+        validate_flexnodes_options(
+            cmd,
+            raw_parameters,
+            {
+                "kubernetes_version": "--kubernetes-version",
+                "max_unavailable": "--max-unavailable",
+            },
+        )
     # load model CreationData, for nodepool snapshot
     CreationData = cmd.get_models(
         "CreationData",
@@ -2137,8 +2872,6 @@ def aks_agentpool_upgrade(cmd,
         creationData = CreationData(
             source_resource_id=snapshot_id
         )
-
-    instance = client.get(resource_group_name, cluster_name, nodepool_name)
 
     if kubernetes_version != '' or instance.orchestrator_version == kubernetes_version:
         msg = "The new kubernetes version is the same as the current kubernetes version."
@@ -2180,7 +2913,11 @@ def aks_agentpool_upgrade(cmd,
         instance.upgrade_settings.max_blocked_nodes = max_blocked_nodes
 
     # Blue-green upgrade settings
-    if not instance.upgrade_settings_blue_green:
+    blue_green_settings = (drain_batch_size, drain_timeout_bg, batch_soak_duration, final_soak_duration)
+    if not instance.upgrade_settings_blue_green and (
+        instance.type_properties_type != CONST_FLEX_NODES
+        or any(setting is not None for setting in blue_green_settings)
+    ):
         instance.upgrade_settings_blue_green = AgentPoolBlueGreenUpgradeSettings()
 
     if drain_batch_size:
@@ -2201,6 +2938,7 @@ def aks_agentpool_upgrade(cmd,
         allow_appending_values_to_same_key=True,
     )
 
+    etag, match_condition = _get_etag_match_condition(if_match, if_none_match)
     return sdk_no_wait(
         no_wait,
         client.begin_create_or_update,
@@ -2209,8 +2947,8 @@ def aks_agentpool_upgrade(cmd,
         nodepool_name,
         instance,
         headers=aks_custom_headers,
-        if_match=if_match,
-        if_none_match=if_none_match,
+        etag=etag,
+        match_condition=match_condition,
     )
 
 
@@ -2220,6 +2958,142 @@ def aks_agentpool_get_upgrade_profile(cmd,   # pylint: disable=unused-argument
                                       cluster_name,
                                       nodepool_name):
     return client.get_upgrade_profile(resource_group_name, cluster_name, nodepool_name)
+
+
+def aks_agentpool_get_rollback_versions(cmd,   # pylint: disable=unused-argument
+                                        client,
+                                        resource_group_name,
+                                        cluster_name,
+                                        nodepool_name):
+    """Get rollback versions for a nodepool."""
+    upgrade_profile = client.get_upgrade_profile(resource_group_name, cluster_name, nodepool_name)
+    return upgrade_profile.recently_used_versions
+
+
+def aks_agentpool_get_bootstrap_data(cmd,  # pylint: disable=unused-argument
+                                     client,
+                                     resource_group_name,
+                                     cluster_name,
+                                     nodepool_name):
+    """Get bootstrap data for a FlexNodes pool."""
+    result = client.list_bootstrap_data(
+        resource_group_name,
+        cluster_name,
+        nodepool_name,
+        logging_enable=False,
+    )
+    return result.as_dict()
+
+
+def aks_agentpool_rollback(cmd,   # pylint: disable=unused-argument
+                           client,
+                           resource_group_name,
+                           cluster_name,
+                           nodepool_name,
+                           aks_custom_headers=None,
+                           if_match=None,
+                           if_none_match=None,
+                           no_wait=False):
+    """Rollback a nodepool to the most recent previous version configuration."""
+    from azext_aks_preview._client_factory import cf_managed_clusters
+
+    # Warn users when auto-upgrade is enabled
+    if cmd and getattr(cmd, "cli_ctx", None):
+        try:
+            managed_clusters_client = cf_managed_clusters(cmd.cli_ctx)
+            managed_cluster = managed_clusters_client.get(resource_group_name, cluster_name)
+            auto_upgrade_profile = getattr(managed_cluster, "auto_upgrade_profile", None)
+
+            upgrade_channel = getattr(auto_upgrade_profile, "upgrade_channel", None) if auto_upgrade_profile else None
+            node_os_upgrade_channel = (
+                getattr(auto_upgrade_profile, "node_os_upgrade_channel", None)
+                if auto_upgrade_profile
+                else None
+            )
+
+            upgrade_channel_value = getattr(upgrade_channel, "value", upgrade_channel)
+            node_os_upgrade_channel_value = getattr(node_os_upgrade_channel, "value", node_os_upgrade_channel)
+
+            upgrade_channel_enabled = (
+                upgrade_channel_value and str(upgrade_channel_value).lower() != "none"
+            )
+            node_os_channel_enabled = (
+                node_os_upgrade_channel_value and
+                str(node_os_upgrade_channel_value).lower() not in ["none", "unmanaged"]
+            )
+
+            if upgrade_channel_enabled:
+                logger.warning(
+                    "Auto-upgrade is enabled on cluster '%s' (upgradeChannel=%s, nodeOSUpgradeChannel=%s). "
+                    "Rollback will not succeed until auto-upgrade is disabled. Please disable auto-upgrade to roll back the node pool.",
+                    cluster_name,
+                    upgrade_channel_value or "none",
+                    node_os_upgrade_channel_value or "Unmanaged",
+                )
+            if node_os_channel_enabled:
+                logger.warning(
+                    "nodeOSUpgradeChannel is enabled on cluster '%s' (nodeOSUpgradeChannel=%s). "
+                    "The orchestrator version rollback will proceed, but the node image rollback "
+                    "will not succeed. Please disable nodeOSUpgradeChannel if you want to roll back the node image.",
+                    cluster_name,
+                    node_os_upgrade_channel_value,
+                )
+        except Exception as ex:  # pylint: disable=broad-except
+            logger.debug("Unable to retrieve auto-upgrade configuration before rollback: %s", ex)
+
+    logger.info("Fetching the most recent rollback version...")
+
+    # Get upgrade profile to retrieve recently used versions
+    upgrade_profile = client.get_upgrade_profile(resource_group_name, cluster_name, nodepool_name)
+
+    if not upgrade_profile.recently_used_versions or len(upgrade_profile.recently_used_versions) == 0:
+        raise CLIError(
+            "No rollback versions available. The nodepool must have been upgraded at least once "
+            "to have rollback history available."
+        )
+
+    # Sort by timestamp (most recent first) and get the most recent version
+    sorted_versions = sorted(
+        upgrade_profile.recently_used_versions,
+        key=lambda v: v.timestamp if v.timestamp else datetime.datetime.min,
+        reverse=True
+    )
+    most_recent = sorted_versions[0]
+
+    kubernetes_version = most_recent.orchestrator_version
+    node_image_version = most_recent.node_image_version
+
+    logger.info(
+        "Rolling back to the most recent version: "
+        "Kubernetes version: %s, Node image version: %s (timestamp: %s)",
+        kubernetes_version, node_image_version, most_recent.timestamp
+    )
+
+    # Get the current agent pool
+    current_agentpool = client.get(resource_group_name, cluster_name, nodepool_name)
+
+    # Update the agent pool configuration with rollback versions
+    current_agentpool.orchestrator_version = kubernetes_version
+    current_agentpool.node_image_version = node_image_version
+
+    # Set custom headers if provided
+    headers = get_aks_custom_headers(aks_custom_headers)
+    if if_match:
+        headers['If-Match'] = if_match
+    if if_none_match:
+        headers['If-None-Match'] = if_none_match
+
+    # Perform the rollback by updating the agent pool
+    # Server-side will validate the versions
+    return sdk_no_wait(
+        no_wait,
+        client.begin_create_or_update,
+        resource_group_name,
+        cluster_name,
+        nodepool_name,
+        current_agentpool,
+        headers=headers if headers else None
+    )
 
 
 def aks_agentpool_stop(cmd,   # pylint: disable=unused-argument
@@ -2321,13 +3195,16 @@ def aks_agentpool_delete(cmd,   # pylint: disable=unused-argument
             "use 'aks nodepool list' to get current node pool list"
         )
 
+    etag = if_match
+    match_condition = MatchConditions.IfNotModified if if_match is not None else None
     return sdk_no_wait(
         no_wait,
         client.begin_delete,
         resource_group_name,
         cluster_name,
         nodepool_name,
-        if_match=if_match,
+        etag=etag,
+        match_condition=match_condition,
         ignore_pod_disruption_budget=ignore_pod_disruption_budget,
     )
 
@@ -2418,6 +3295,7 @@ def aks_agentpool_manual_scale_add(cmd,
                                    nodepool_name,
                                    vm_sizes,
                                    node_count,
+                                   use_patch_api=False,
                                    no_wait=False):
     instance = client.get(resource_group_name, cluster_name, nodepool_name)
     if instance.type_properties_type != CONST_VIRTUAL_MACHINES:
@@ -2433,6 +3311,18 @@ def aks_agentpool_manual_scale_add(cmd,
     new_manual_scale_profile = ManualScaleProfile(size=sizes[0], count=int(node_count))
     instance.virtual_machines_profile.scale.manual.append(new_manual_scale_profile)
 
+    # When --use-patch-api is set, add the manual scale profile via the preview
+    # PATCH agent pool API instead of the default PUT API.
+    if use_patch_api:
+        return _aks_agentpool_scale_patch(
+            cmd,
+            client,
+            resource_group_name,
+            cluster_name,
+            nodepool_name,
+            instance,
+            no_wait=no_wait,
+        )
     return sdk_no_wait(
         no_wait,
         client.begin_create_or_update,
@@ -2443,7 +3333,7 @@ def aks_agentpool_manual_scale_add(cmd,
     )
 
 
-def aks_agentpool_manual_scale_update(cmd,    # pylint: disable=unused-argument
+def aks_agentpool_manual_scale_update(cmd,
                                       client,
                                       resource_group_name,
                                       cluster_name,
@@ -2451,6 +3341,7 @@ def aks_agentpool_manual_scale_update(cmd,    # pylint: disable=unused-argument
                                       current_vm_sizes,
                                       vm_sizes=None,
                                       node_count=None,
+                                      use_patch_api=False,
                                       no_wait=False):
     if vm_sizes is None and node_count is None:
         raise RequiredArgumentMissingError("specify --vm-sizes or --node-count or both.")
@@ -2481,6 +3372,18 @@ def aks_agentpool_manual_scale_update(cmd,    # pylint: disable=unused-argument
             f"Manual with size {current_vm_sizes[0]} doesn't exist in node pool {nodepool_name}"
         )
 
+    # When --use-patch-api is set, update the manual scale profiles via the preview
+    # PATCH agent pool API instead of the default PUT API.
+    if use_patch_api:
+        return _aks_agentpool_scale_patch(
+            cmd,
+            client,
+            resource_group_name,
+            cluster_name,
+            nodepool_name,
+            instance,
+            no_wait=no_wait,
+        )
     return sdk_no_wait(
         no_wait,
         client.begin_create_or_update,
@@ -2491,12 +3394,13 @@ def aks_agentpool_manual_scale_update(cmd,    # pylint: disable=unused-argument
     )
 
 
-def aks_agentpool_manual_scale_delete(cmd,    # pylint: disable=unused-argument
+def aks_agentpool_manual_scale_delete(cmd,
                                       client,
                                       resource_group_name,
                                       cluster_name,
                                       nodepool_name,
                                       current_vm_sizes,
+                                      use_patch_api=False,
                                       no_wait=False):
     instance = client.get(resource_group_name, cluster_name, nodepool_name)
     if instance.type_properties_type != CONST_VIRTUAL_MACHINES:
@@ -2515,6 +3419,131 @@ def aks_agentpool_manual_scale_delete(cmd,    # pylint: disable=unused-argument
     if not manual_exists:
         raise InvalidArgumentValueError(
             f"Manual with size {current_vm_sizes[0]} doesn't exist in node pool {nodepool_name}"
+        )
+
+    # When --use-patch-api is set, delete the manual scale profile via the preview
+    # PATCH agent pool API instead of the default PUT API.
+    if use_patch_api:
+        return _aks_agentpool_scale_patch(
+            cmd,
+            client,
+            resource_group_name,
+            cluster_name,
+            nodepool_name,
+            instance,
+            no_wait=no_wait,
+        )
+    return sdk_no_wait(
+        no_wait,
+        client.begin_create_or_update,
+        resource_group_name,
+        cluster_name,
+        nodepool_name,
+        instance
+    )
+
+
+def aks_agentpool_auto_scale_add(cmd,
+                                 client,
+                                 resource_group_name,
+                                 cluster_name,
+                                 nodepool_name,
+                                 node_vm_size,
+                                 min_count,
+                                 max_count,
+                                 no_wait=False):
+    instance = client.get(resource_group_name, cluster_name, nodepool_name)
+    if instance.type_properties_type != CONST_VIRTUAL_MACHINES:
+        raise ClientRequestError("Cannot add autoscale profile to a non-virtualmachines node pool.")
+    AutoScaleProfile = cmd.get_models(
+        "AutoScaleProfile",
+        resource_type=CUSTOM_MGMT_AKS_PREVIEW,
+        operation_group="managed_clusters",
+    )
+    new_autoscale_profile = AutoScaleProfile(
+        size=node_vm_size,
+        min_count=int(min_count),
+        max_count=int(max_count),
+    )
+    if instance.virtual_machines_profile.scale.autoscale is None:
+        instance.virtual_machines_profile.scale.autoscale = []
+    instance.virtual_machines_profile.scale.autoscale.append(new_autoscale_profile)
+
+    return sdk_no_wait(
+        no_wait,
+        client.begin_create_or_update,
+        resource_group_name,
+        cluster_name,
+        nodepool_name,
+        instance
+    )
+
+
+def aks_agentpool_auto_scale_update(cmd,    # pylint: disable=unused-argument
+                                    client,
+                                    resource_group_name,
+                                    cluster_name,
+                                    nodepool_name,
+                                    current_node_vm_size,
+                                    node_vm_size=None,
+                                    min_count=None,
+                                    max_count=None,
+                                    no_wait=False):
+    if node_vm_size is None and min_count is None and max_count is None:
+        raise RequiredArgumentMissingError(
+            "specify --node-vm-size, --min-count, or --max-count (or a combination)."
+        )
+
+    instance = client.get(resource_group_name, cluster_name, nodepool_name)
+    if instance.type_properties_type != CONST_VIRTUAL_MACHINES:
+        raise ClientRequestError("Cannot update autoscale profile in a non-virtualmachines node pool.")
+
+    autoscale_exists = False
+    for a in instance.virtual_machines_profile.scale.autoscale:
+        if a.size == current_node_vm_size:
+            autoscale_exists = True
+            if node_vm_size is not None:
+                a.size = node_vm_size
+            if min_count is not None:
+                a.min_count = int(min_count)
+            if max_count is not None:
+                a.max_count = int(max_count)
+            break
+    if not autoscale_exists:
+        raise InvalidArgumentValueError(
+            f"Autoscale profile with size {current_node_vm_size} doesn't exist in node pool {nodepool_name}"
+        )
+
+    return sdk_no_wait(
+        no_wait,
+        client.begin_create_or_update,
+        resource_group_name,
+        cluster_name,
+        nodepool_name,
+        instance
+    )
+
+
+def aks_agentpool_auto_scale_delete(cmd,    # pylint: disable=unused-argument
+                                    client,
+                                    resource_group_name,
+                                    cluster_name,
+                                    nodepool_name,
+                                    current_node_vm_size,
+                                    no_wait=False):
+    instance = client.get(resource_group_name, cluster_name, nodepool_name)
+    if instance.type_properties_type != CONST_VIRTUAL_MACHINES:
+        raise ClientRequestError("Cannot delete autoscale profile from a non-virtualmachines node pool.")
+
+    autoscale_exists = False
+    for a in instance.virtual_machines_profile.scale.autoscale:
+        if a.size == current_node_vm_size:
+            autoscale_exists = True
+            instance.virtual_machines_profile.scale.autoscale.remove(a)
+            break
+    if not autoscale_exists:
+        raise InvalidArgumentValueError(
+            f"Autoscale profile with size {current_node_vm_size} doesn't exist in node pool {nodepool_name}"
         )
 
     return sdk_no_wait(
@@ -2546,6 +3575,26 @@ def aks_operation_show_latest(cmd,
     if nodepool_name:
         return client.get_by_agent_pool(resource_group_name, name, nodepool_name, "latest")
     return client.get(resource_group_name, name, "latest")
+
+
+def aks_operation_list(cmd,   # pylint: disable=unused-argument
+                       client,
+                       resource_group_name,
+                       name,
+                       nodepool_name="",
+                       active_only=False):
+    if not nodepool_name:
+        operations = client.list(resource_group_name, name)
+        if active_only:
+            # There is no cluster-scope API to return only active operations, so filter locally.
+            # Terminal states are Succeeded/Failed/Canceled; anything else is still in progress.
+            terminal_states = {"succeeded", "failed", "canceled"}
+            return [
+                op for op in operations
+                if (getattr(op, "status", None) or "").lower() not in terminal_states
+            ]
+        return operations
+    return client.list_by_agent_pool(resource_group_name, name, nodepool_name, active_only=active_only)
 
 
 def aks_operation_abort(cmd,   # pylint: disable=unused-argument
@@ -2601,7 +3650,14 @@ def aks_machine_add(
     node_public_ip_tags=None,
     vm_size=None,
     kubernetes_version=None,
+    labels=None,
+    node_taints=None,
+    max_pods=None,
     no_wait=False,
+    spot_max_price=float("nan"),
+    enable_ultra_ssd=False,
+    eviction_policy=None,
+    capacity_reservation_group=None,
 ):
     existedMachine = None
     try:
@@ -2614,8 +3670,36 @@ def aks_machine_add(
             f"Machine '{machine_name}' already exists. Please use 'az aks machine update' to update it."
         )
 
-    # DO NOT MOVE: get all the original parameters and save them as a dictionary
-    raw_parameters = locals()
+    raw_parameters = locals().copy()
+    agentpool = cf_agent_pools(cmd.cli_ctx).get(resource_group_name, cluster_name, nodepool_name)
+    if agentpool.type_properties_type == CONST_FLEX_NODES:
+        validate_flexnodes_options(
+            cmd,
+            raw_parameters,
+            {
+                "kubernetes_version": "--kubernetes-version",
+                "labels": "--labels",
+                "max_pods": "--max-pods",
+                "node_taints": "--node-taints",
+            },
+        )
+        return add_flexnode_machine(cmd, client, raw_parameters, no_wait)
+
+    supplied_options = get_user_supplied_argument_options(cmd)
+    flexnode_only_options = [
+        option for name, option in supplied_options.items()
+        if name in {"labels", "node_taints", "max_pods"}
+    ]
+    if flexnode_only_options:
+        raise InvalidArgumentValueError(
+            "The following options on 'az aks machine add' are only supported for FlexNode machines: {}."
+            .format(", ".join(sorted(flexnode_only_options)))
+        )
+
+    if isnan(spot_max_price):
+        spot_max_price = -1
+
+    raw_parameters["spot_max_price"] = spot_max_price
     return add_machine(cmd, client, raw_parameters, no_wait)
 
 
@@ -2630,6 +3714,7 @@ def aks_machine_update(
     tags=None,
     node_taints=None,
     labels=None,
+    kubernetes_version=None,
     no_wait=False,
 ):
     existedMachine = None
@@ -2643,6 +3728,20 @@ def aks_machine_update(
     if existedMachine:
         # DO NOT MOVE: get all the original parameters and save them as a dictionary
         raw_parameters = locals()
+        if existedMachine.properties is not None and existedMachine.properties.hardware is None:
+            validate_flexnodes_options(
+                cmd,
+                raw_parameters,
+                {
+                    "kubernetes_version": "--kubernetes-version",
+                    "labels": "--labels",
+                    "node_taints": "--node-taints",
+                },
+            )
+            return update_flexnode_machine(cmd, client, raw_parameters, existedMachine, no_wait)
+        if kubernetes_version is not None:
+            raise InvalidArgumentValueError(
+                "--kubernetes-version on 'az aks machine update' is only supported for FlexNode machines.")
         return update_machine(client, raw_parameters, existedMachine, no_wait)
 
 
@@ -2758,11 +3857,15 @@ def aks_addon_enable(
     enable_msi_auth_for_monitoring=True,
     dns_zone_resource_id=None,
     dns_zone_resource_ids=None,
-    enable_syslog=False,
+    enable_syslog=None,
     data_collection_settings=None,
     ampls_resource_id=None,
-    enable_high_log_scale_mode=False
+    enable_high_log_scale_mode=None
 ):
+    # Warn with the value the user supplied. aks_addon_update normalizes an omitted flag to False
+    # on service principal clusters, so the shared helper cannot tell "not supplied" from
+    # "explicitly false" by the time it runs.
+    warn_on_legacy_monitoring_auth(enable_msi_auth_for_monitoring, addon)
     return enable_addons(
         cmd,
         client,
@@ -2816,11 +3919,14 @@ def aks_addon_update(
     enable_msi_auth_for_monitoring=None,
     dns_zone_resource_id=None,
     dns_zone_resource_ids=None,
-    enable_syslog=False,
+    enable_syslog=None,
     data_collection_settings=None,
     ampls_resource_id=None,
-    enable_high_log_scale_mode=False
+    enable_high_log_scale_mode=None
 ):
+    # Warn before the service principal normalization below turns an omitted flag into False,
+    # which would otherwise warn users who never passed --enable-msi-auth-for-monitoring.
+    warn_on_legacy_monitoring_auth(enable_msi_auth_for_monitoring, addon)
     instance = client.get(resource_group_name, name)
     addon_profiles = instance.addon_profiles
 
@@ -2874,19 +3980,79 @@ def aks_addon_update(
     )
 
 
-def aks_disable_addons(cmd, client, resource_group_name, name, addons, no_wait=False):
+def _validate_addons_for_disable(instance, addons):
+    """Validate every addon name and installed state before any cleanup runs.
+
+    aks_disable_addons deletes the monitoring data collection rule association before it builds the
+    updated cluster payload. _update_addons rejects unknown or not-installed addons, but by then the
+    association is already gone, and the raised error skips the cluster PUT — leaving monitoring
+    enabled on the cluster with nothing for the agent to collect into. Fail here instead, before
+    anything is deleted. The checks mirror _update_addons so the two cannot drift.
+    """
+    addon_profiles = instance.addon_profiles or {}
+    installed = {key.lower() for key in addon_profiles}
+    for addon_arg in addons.split(','):
+        # These two live in the ingress profile rather than the addon profiles, and _update_addons
+        # handles them before it validates anything, so neither check below applies to them.
+        if addon_arg in ("applicationloadbalancer", "web_application_routing"):
+            continue
+        if addon_arg not in ADDONS:
+            raise CLIError("Invalid addon name: {}.".format(addon_arg))
+        addon = ADDONS[addon_arg]
+        if addon == CONST_VIRTUAL_NODE_ADDON_NAME:
+            # Only Linux is supported for now, matching _update_addons.
+            addon += 'Linux'
+        # kube-dashboard is exempt: _update_addons synthesizes a disabled profile for it rather
+        # than failing, so disabling it on a cluster that never had it is not an error.
+        if addon.lower() not in installed and addon != CONST_KUBE_DASHBOARD_ADDON_NAME:
+            raise CLIError("The addon {} is not installed.".format(addon))
+
+
+def aks_disable_addons(cmd, client, resource_group_name, name, addons, no_wait=False, yes=False):
+    from azext_aks_preview.managed_cluster_decorator import (
+        _is_opentelemetry_logs_traces_enabled,
+        _reset_container_insights_to_defaults,
+    )
+
     instance = client.get(resource_group_name, name)
     subscription_id = get_subscription_id(cmd.cli_ctx)
 
+    # Every addon is validated up front, because the cleanup below is destructive and a later
+    # failure would skip the cluster PUT that is supposed to accompany it.
+    _validate_addons_for_disable(instance, addons)
+
+    # --addons takes a comma separated list, so an exact string compare silently skips the
+    # monitoring cleanup for 'monitoring,azure-policy' and leaves the DCR association behind.
+    disabling_monitoring = CONST_MONITORING_ADDON_NAME in [
+        ADDONS.get(addon) for addon in addons.split(",")
+    ]
+
+    # OpenTelemetry logs and traces are collected by the Container Insights agent, so disabling the
+    # monitoring addon necessarily turns them off too. The confirmation is taken before any cleanup
+    # runs, otherwise declining the prompt would leave the DCR association already deleted.
+    opentelemetry_logs_traces_enabled = (
+        disabling_monitoring and _is_opentelemetry_logs_traces_enabled(instance)
+    )
+    if opentelemetry_logs_traces_enabled and not yes:
+        msg = (
+            "OpenTelemetry logs and traces are enabled on this cluster and are collected by "
+            "Azure Monitor logs. Disabling the monitoring addon will also disable OpenTelemetry "
+            "logs and traces. Do you want to continue?"
+        )
+        if not prompt_y_n(msg, default="n"):
+            return None
+
     try:
+        addon_profiles = instance.addon_profiles or {}
+        monitoring_addon_key = get_monitoring_addon_key(addon_profiles, CONST_MONITORING_ADDON_NAME)
         if (
-            addons == "monitoring" and
-            CONST_MONITORING_ADDON_NAME in instance.addon_profiles and
-            instance.addon_profiles[CONST_MONITORING_ADDON_NAME].enabled and
+            disabling_monitoring and
+            monitoring_addon_key in addon_profiles and
+            addon_profiles[monitoring_addon_key].enabled and
             CONST_MONITORING_USING_AAD_MSI_AUTH in
-            instance.addon_profiles[CONST_MONITORING_ADDON_NAME].config and
+            addon_profiles[monitoring_addon_key].config and
             str(
-                instance.addon_profiles[CONST_MONITORING_ADDON_NAME].config[
+                addon_profiles[monitoring_addon_key].config[
                     CONST_MONITORING_USING_AAD_MSI_AUTH
                 ]
             ).lower() == "true"
@@ -2894,7 +4060,7 @@ def aks_disable_addons(cmd, client, resource_group_name, name, addons, no_wait=F
             # remove the DCR association because otherwise the DCR can't be deleted
             ensure_container_insights_for_monitoring(
                 cmd,
-                instance.addon_profiles[CONST_MONITORING_ADDON_NAME],
+                addon_profiles[monitoring_addon_key],
                 subscription_id,
                 resource_group_name,
                 name,
@@ -2922,6 +4088,26 @@ def aks_disable_addons(cmd, client, resource_group_name, name, addons, no_wait=F
         no_wait=no_wait
     )
 
+    if disabling_monitoring:
+        # The legacy addon and the AMP containerInsights profile are two views of the same feature,
+        # and the RP only copies a containerInsights field onto the cluster when that field is
+        # present on the request. Disabling therefore has to reset them explicitly, otherwise a
+        # later --enable-azure-monitor-logs silently re-onboards with the old syslog port, scraping
+        # choice and container network logs setting.
+        if instance.azure_monitor_profile and instance.azure_monitor_profile.container_insights:
+            _reset_container_insights_to_defaults(
+                instance.azure_monitor_profile.container_insights
+            )
+        # OpenTelemetry logs and traces ride on the Container Insights agent, so they go down with
+        # it. The confirmation for this was taken above.
+        if opentelemetry_logs_traces_enabled:
+            open_telemetry_logs_and_traces = (
+                instance.azure_monitor_profile.app_monitoring.open_telemetry_logs_and_traces
+            )
+            open_telemetry_logs_and_traces.enabled = False
+            open_telemetry_logs_and_traces.http_port = None
+            open_telemetry_logs_and_traces.grpc_port = None
+
     # send the managed cluster representation to update the addon profiles
     return sdk_no_wait(no_wait, client.begin_create_or_update, resource_group_name, name, instance)
 
@@ -2947,12 +4133,13 @@ def aks_enable_addons(
     enable_msi_auth_for_monitoring=True,
     dns_zone_resource_id=None,
     dns_zone_resource_ids=None,
-    enable_syslog=False,
+    enable_syslog=None,
     data_collection_settings=None,
     ampls_resource_id=None,
-    enable_high_log_scale_mode=False,
+    enable_high_log_scale_mode=None,
     aks_custom_headers=None,
 ):
+    warn_on_legacy_monitoring_auth(enable_msi_auth_for_monitoring, addons)
     headers = get_aks_custom_headers(aks_custom_headers)
     instance = client.get(resource_group_name, name)
     # this is overwritten by _update_addons(), so the value needs to be recorded here
@@ -2997,11 +4184,13 @@ def aks_enable_addons(
     if (
         is_monitoring_addon_enabled
     ):
+        addon_profiles = instance.addon_profiles or {}
+        monitoring_addon_key = get_monitoring_addon_key(addon_profiles, CONST_MONITORING_ADDON_NAME)
         if (
             CONST_MONITORING_USING_AAD_MSI_AUTH in
-            instance.addon_profiles[CONST_MONITORING_ADDON_NAME].config and
+            addon_profiles[monitoring_addon_key].config and
             str(
-                instance.addon_profiles[CONST_MONITORING_ADDON_NAME].config[
+                addon_profiles[monitoring_addon_key].config[
                     CONST_MONITORING_USING_AAD_MSI_AUTH
                 ]
             ).lower() == "true"
@@ -3009,10 +4198,15 @@ def aks_enable_addons(
             if not msi_auth:
                 raise ArgumentUsageError(
                     "--enable-msi-auth-for-monitoring can not be used on clusters with service principal auth.")
+            # Auto-enable HLSM when CNL is active and HLSM wasn't explicitly set
+            if enable_high_log_scale_mode is None and \
+               (addon_profiles[monitoring_addon_key].config or {}).get(
+                   "enableRetinaNetworkFlags", "").lower() == "true":
+                enable_high_log_scale_mode = True
             # create a Data Collection Rule (DCR) and associate it with the cluster
             ensure_container_insights_for_monitoring(
                 cmd,
-                instance.addon_profiles[CONST_MONITORING_ADDON_NAME],
+                addon_profiles[monitoring_addon_key],
                 subscription_id,
                 resource_group_name,
                 name,
@@ -3040,7 +4234,7 @@ def aks_enable_addons(
                 raise ArgumentUsageError("--ampls-resource-id can not be used without MSI auth.")
             ensure_container_insights_for_monitoring(
                 cmd,
-                instance.addon_profiles[CONST_MONITORING_ADDON_NAME],
+                addon_profiles[monitoring_addon_key],
                 subscription_id,
                 resource_group_name,
                 name,
@@ -3314,6 +4508,35 @@ def _update_addons(cmd,  # pylint: disable=too-many-branches,too-many-statements
 
 def aks_get_versions(cmd, client, location):    # pylint: disable=unused-argument
     return client.list_kubernetes_versions(location)
+
+
+def aks_list_vm_skus(cmd, client, location, size=None, zone=None, show_all=None):  # pylint: disable=unused-argument
+    """Lists the VM SKUs accepted by AKS when creating node pools in a specified location.
+
+    AKS will perform a best effort approach to provision the requested VM SKUs, but availability is not guaranteed.
+
+    :param location: Azure region to query.
+    :param size: Optional partial VM size name filter (case-insensitive).
+    :param zone: When True, show only SKUs that support availability zones.
+    :param show_all: When True, include SKUs not available to the current subscription.
+    """
+    from azext_aks_preview.vm_skus_util import _aks_is_vm_sku_available
+
+    result = list(client.list(location))
+
+    if not show_all:
+        result = [sku for sku in result if _aks_is_vm_sku_available(sku, zone)]
+
+    if size:
+        result = [sku for sku in result if sku.name and size.lower() in sku.name.lower()]
+
+    if zone:
+        result = [
+            sku for sku in result
+            if sku.location_info and sku.location_info[0].zones
+        ]
+
+    return result
 
 
 def get_aks_custom_headers(aks_custom_headers=None):
@@ -4206,6 +5429,7 @@ def aks_approuting_enable(
         enable_kv=False,
         keyvault_id=None,
         nginx=None,
+        enable_default_domain=False
 ):
     return _aks_approuting_update(
         cmd,
@@ -4215,7 +5439,8 @@ def aks_approuting_enable(
         enable_app_routing=True,
         keyvault_id=keyvault_id,
         enable_kv=enable_kv,
-        nginx=nginx)
+        nginx=nginx,
+        enable_default_domain=enable_default_domain)
 
 
 def aks_approuting_disable(
@@ -4232,6 +5457,38 @@ def aks_approuting_disable(
         enable_app_routing=False)
 
 
+def aks_approuting_gateway_istio_enable(
+        cmd,
+        client,
+        resource_group_name,
+        name,
+        aks_custom_headers=None
+):
+    return _aks_approuting_update(
+        cmd,
+        client,
+        resource_group_name,
+        name,
+        enable_app_routing_istio=True,
+        aks_custom_headers=aks_custom_headers)
+
+
+def aks_approuting_gateway_istio_disable(
+        cmd,
+        client,
+        resource_group_name,
+        name,
+        aks_custom_headers=None
+):
+    return _aks_approuting_update(
+        cmd,
+        client,
+        resource_group_name,
+        name,
+        disable_app_routing_istio=True,
+        aks_custom_headers=aks_custom_headers)
+
+
 def aks_approuting_update(
         cmd,
         client,
@@ -4239,8 +5496,14 @@ def aks_approuting_update(
         name,
         keyvault_id=None,
         enable_kv=False,
-        nginx=None
+        nginx=None,
+        enable_default_domain=False,
+        disable_default_domain=False
 ):
+
+    if enable_default_domain and disable_default_domain:
+        raise CLIError("Conflicting flags. Cannot --enable-default-domain and --disable-default-domain at the same time.")
+
     return _aks_approuting_update(
         cmd,
         client,
@@ -4248,7 +5511,9 @@ def aks_approuting_update(
         name,
         keyvault_id=keyvault_id,
         enable_kv=enable_kv,
-        nginx=nginx)
+        nginx=nginx,
+        enable_default_domain=enable_default_domain,
+        disable_default_domain=disable_default_domain)
 
 
 def aks_approuting_zone_add(
@@ -4330,6 +5595,21 @@ def aks_approuting_zone_list(
     raise CLIError('App routing addon is not enabled')
 
 
+def aks_approuting_default_domain_show(
+        cmd,
+        client,
+        resource_group_name,
+        name
+):
+    mc = client.get(resource_group_name, name)
+
+    if mc.ingress_profile and mc.ingress_profile.web_app_routing and mc.ingress_profile.web_app_routing.enabled:
+        if mc.ingress_profile.web_app_routing.default_domain:
+            return mc.ingress_profile.web_app_routing.default_domain
+        raise CLIError('Default domain is not configured for this cluster')
+    raise CLIError('App routing addon is not enabled')
+
+
 # pylint: disable=unused-argument
 def _aks_applicationloadbalancer_update(
         cmd,
@@ -4374,7 +5654,12 @@ def _aks_approuting_update(
         update_dns_zone=None,
         dns_zone_resource_ids=None,
         attach_zones=None,
-        nginx=None
+        nginx=None,
+        enable_default_domain=None,
+        disable_default_domain=None,
+        enable_app_routing_istio=None,
+        disable_app_routing_istio=None,
+        aks_custom_headers=None,
 ):
     from azure.cli.command_modules.acs._consts import DecoratorEarlyExitException
     from azext_aks_preview.managed_cluster_decorator import AKSPreviewManagedClusterUpdateDecorator
@@ -4391,6 +5676,7 @@ def _aks_approuting_update(
     try:
         mc = aks_update_decorator.fetch_mc()
         mc = aks_update_decorator.update_app_routing_profile(mc)
+        mc = aks_update_decorator.update_ingress_profile_app_routing_istio(mc)
     except DecoratorEarlyExitException:
         return None
 
@@ -4412,29 +5698,34 @@ def _aks_run_command(
             command += f" {all_endpoints}"
             logger.debug("Full command: %s", command)
 
-        compute_client = get_compute_client(cmd.cli_ctx)
-
         if vm_set_type == CONST_VIRTUAL_MACHINE_SCALE_SETS:
-            RunCommandInput = cmd.get_models('RunCommandInput',
-                                             resource_type=ResourceType.MGMT_COMPUTE,
-                                             operation_group="virtual_machine_scale_sets")
+            from azure.cli.command_modules.vm.aaz.latest.vmss.run_command import Invoke as VMSSRunInvoke
+            command_args = {
+                'instance_id': instance_id,
+                'resource_group': managed_resource_group,
+                'vmss_name': vmss_name,
+                'command_id': "RunShellScript",
+                'script': [command]
+            }
             command_result = LongRunningOperation(cmd.cli_ctx)(
-                compute_client.virtual_machine_scale_set_vms.begin_run_command(
-                    managed_resource_group, vmss_name, instance_id,
-                    RunCommandInput(command_id="RunShellScript", script=[command])))
+                VMSSRunInvoke(cli_ctx=cmd.cli_ctx)(command_args=command_args))
         elif vm_set_type == CONST_AVAILABILITY_SET:
-            RunCommandInput = cmd.get_models('RunCommandInput',
-                                             resource_type=ResourceType.MGMT_COMPUTE,
-                                             operation_group="virtual_machine_run_commands")
+            from azure.cli.command_modules.vm.aaz.latest.vm.run_command import Invoke as VMRunInvoke
+            command_args = {
+                'resource_group': managed_resource_group,
+                'vm_name': vm_name,
+                'command_id': "RunShellScript",
+                'script': [command]
+            }
             command_result = LongRunningOperation(cmd.cli_ctx)(
-                compute_client.virtual_machines.begin_run_command(
-                    managed_resource_group, vm_name,
-                    RunCommandInput(command_id="RunShellScript", script=[command])))
+                VMRunInvoke(cli_ctx=cmd.cli_ctx)(command_args=command_args))
         else:
             raise ValidationError(f"VM set type {vm_set_type} is not supported!")
 
-        display_status = command_result.value[0].display_status
-        message = command_result.value[0].message
+        display_status, message = '', ''
+        if len(command_result.get('value', [])) > 0:
+            display_status = command_result['value'][0].get('displayStatus')
+            message = command_result['value'][0].get('message')
         if display_status != "Provisioning succeeded":
             raise InvalidArgumentValueError(
                 f"Can not run command with returned code {display_status} and message {message}")
@@ -4472,13 +5763,44 @@ def _aks_verify_resource(resource, resource_type):
                               f"Image version must be at least {CONST_MIN_NODE_IMAGE_VERSION}.")
 
 
+def _aks_verify_resource_by_aaz(resource, resource_type):
+    if resource.get('provisioningState') != CONST_NODE_PROVISIONING_STATE_SUCCEEDED:
+        raise ValidationError(f"Node pool {resource.get('name')} is in {resource.get('provisioningState')} state!")
+
+    node_image_version = ""
+    os_type = ""
+    if resource_type == CONST_VIRTUAL_MACHINE_SCALE_SETS:
+        node_image_version = resource.get('nodeImageVersion')
+        os_type = resource.get('osType')
+    else:
+        node_image_version = resource.get('storageProfile', {}).get('imageReference', {}).get('id')
+        os_type = resource.get('storageProfile', {}).get('osDisk', {}).get('osType')
+
+    if not os_type or os_type != CONST_DEFAULT_NODE_OS_TYPE:
+        raise ValidationError(f"Resource must be of type {CONST_DEFAULT_NODE_OS_TYPE}!")
+
+    if not node_image_version:
+        raise ValidationError(f"No image version found for {resource.get('name')}! Cannot verify supported versions.")
+
+    if resource_type == CONST_VIRTUAL_MACHINE_SCALE_SETS:
+        version = node_image_version.split("-")[-1]
+    else:
+        version = node_image_version.split("/")[-1]
+
+    if version < CONST_MIN_NODE_IMAGE_VERSION:
+        raise ValidationError(f"Node image version {version} is not supported! "
+                              f"Image version must be at least {CONST_MIN_NODE_IMAGE_VERSION}.")
+
+
 def _aks_get_node_name_vmss(
         cmd,
         resource_group,
         cluster_name,
         node_name,
         managed_resource_group):
-    compute_client = get_compute_client(cmd.cli_ctx)
+    from azure.cli.command_modules.vm.aaz.latest.vmss import List as VMSSList
+    from azure.cli.command_modules.vm.operations.vmss import VMSSListInstances
+    from azure.cli.command_modules.vm.operations.vmss_vms import VMSSVMSShow
 
     if not node_name:
         logger.debug("No node name specified, will randomly select a node from the cluster")
@@ -4502,35 +5824,45 @@ def _aks_get_node_name_vmss(
         if not nodepool_name:
             raise ValidationError("No suitable node pool found in the cluster.")
 
-        vmss_list = compute_client.virtual_machine_scale_sets.list(managed_resource_group)
+        vmss_list = VMSSList(cli_ctx=cmd.cli_ctx)({
+            'resource_group': managed_resource_group
+        })
         if not vmss_list:
             raise ValidationError(f"No VMSS found in the managed resource group {managed_resource_group}!")
 
         for vmss in vmss_list:
-            vmss_tag = vmss.tags.get("aks-managed-poolName")
+            vmss_tag = vmss.get('tags', {}).get("aks-managed-poolName")
             if vmss_tag and vmss_tag == nodepool_name:
-                vmss_name = vmss.name
+                vmss_name = vmss.get('name')
                 logger.debug("Select VMSS: %s", vmss_name)
                 break
         if not vmss_name:
             raise ValidationError(f"No VMSS pool matched AKS node pool {nodepool_name}!")
 
-        instances = list(compute_client.virtual_machine_scale_set_vms.list(managed_resource_group, vmss_name))
-        if not instances:
+        command_args = {
+            'resource_group': managed_resource_group,
+            'virtual_machine_scale_set_name': vmss_name
+        }
+        instances = list(VMSSListInstances(cli_ctx=cmd.cli_ctx)(command_args=command_args))
+        if not instances or len(instances) < 1:
             raise ValidationError(f"No instances found in the VMSS {vmss_name}!")
 
-        instance_id = instances[0].instance_id
+        instance_id = instances[0].get('instanceId')
         logger.debug("Select instance id: %s", instance_id)
     else:
         index = node_name.find("vmss")
         if index != -1:
             vmss_name = node_name[:index + 4]
-            instance_id = int(node_name[index + 4:], base=36)
-            instance_info = compute_client.virtual_machine_scale_set_vms.get(
-                managed_resource_group, vmss_name, instance_id)
+            instance_id = str(int(node_name[index + 4:], base=36))
+            command_args = {
+                'instance_id': instance_id,
+                'resource_group': managed_resource_group,
+                'vm_scale_set_name': vmss_name
+            }
+            instance_info = VMSSVMSShow(cli_ctx=cmd.cli_ctx)(command_args=command_args)
             if not instance_info:
                 raise ValidationError(f"Instance id {instance_id} not found in VMSS {vmss_name}!")
-            _aks_verify_resource(instance_info, CONST_VIRTUAL_MACHINES)
+            _aks_verify_resource_by_aaz(instance_info, CONST_VIRTUAL_MACHINES)
         else:
             raise ValidationError(f"Node name {node_name} is invalid!")
 
@@ -4541,20 +5873,22 @@ def _aks_get_node_name_as(
         cmd,
         node_name,
         managed_resource_group):
-    compute_client = get_compute_client(cmd.cli_ctx)
-
+    from azure.cli.command_modules.vm.aaz.latest.vm import List as VMList
+    from azure.cli.command_modules.vm.operations.vm import VMShow
     if not node_name:
         logger.debug("No node name specified, will randomly select a node from the cluster")
 
-        vm_list = compute_client.virtual_machines.list(managed_resource_group)
+        vm_list = VMList(cli_ctx=cmd.cli_ctx)(command_args={
+            'resource_group': managed_resource_group
+        })
         if not vm_list:
             raise ValidationError(f"No VM found in the managed resource group {managed_resource_group}!")
 
         vm_name = ""
         for vm in vm_list:
             try:
-                _aks_verify_resource(vm, CONST_VIRTUAL_MACHINES)
-                vm_name = vm.name
+                _aks_verify_resource_by_aaz(vm, CONST_VIRTUAL_MACHINES)
+                vm_name = vm.get('name')
                 logger.debug("Select VM: %s", vm_name)
                 break
             except ValidationError as ex:
@@ -4565,10 +5899,14 @@ def _aks_get_node_name_as(
             raise ValidationError("No suitable VM found in the managed resource!")
     else:
         vm_name = node_name
-        vm_info = compute_client.virtual_machines.get(managed_resource_group, vm_name)
+        command_args = {
+            'resource_group': managed_resource_group,
+            'vm_name': vm_name
+        }
+        vm_info = VMShow(cli_ctx=cmd.cli_ctx)(command_args=command_args)
         if not vm_info:
             raise ValidationError(f"VM {vm_name} not found in the managed resource group {managed_resource_group}!")
-        _aks_verify_resource(vm_info, CONST_VIRTUAL_MACHINES)
+        _aks_verify_resource_by_aaz(vm_info, CONST_VIRTUAL_MACHINES)
 
     return vm_name
 
@@ -5082,7 +6420,88 @@ def aks_loadbalancer_rebalance_nodes(
     return aks_loadbalancer_rebalance_internal(managed_clusters_client, parameters)
 
 
-def aks_bastion(cmd, client, resource_group_name, name, bastion=None, port=None, admin=False, yes=False):
+def aks_bastion_enable(
+    cmd,
+    client,
+    resource_group_name,
+    name,
+    no_wait=False,
+    aks_custom_headers=None,
+    bastion_sku=None,
+    bastion_public_ip=None,
+    bastion_scale_units=None,
+):
+    from azext_aks_preview.managedbastion import (
+        update_managed_bastion_profile,
+    )
+    headers = get_aks_custom_headers(aks_custom_headers)
+    return update_managed_bastion_profile(
+        cmd,
+        client,
+        resource_group_name,
+        name,
+        no_wait=no_wait,
+        aks_custom_headers=headers,
+        enabled=True,
+        enabling=True,
+        bastion_sku=bastion_sku,
+        bastion_public_ip=bastion_public_ip,
+        bastion_scale_units=bastion_scale_units,
+    )
+
+
+def aks_bastion_disable(
+    cmd,
+    client,
+    resource_group_name,
+    name,
+    no_wait=False,
+    aks_custom_headers=None,
+):
+    from azext_aks_preview.managedbastion import (
+        update_managed_bastion_profile,
+    )
+    headers = get_aks_custom_headers(aks_custom_headers)
+    return update_managed_bastion_profile(
+        cmd,
+        client,
+        resource_group_name,
+        name,
+        no_wait=no_wait,
+        aks_custom_headers=headers,
+        enabled=False
+    )
+
+
+def aks_bastion_update(
+    cmd,
+    client,
+    resource_group_name,
+    name,
+    no_wait=False,
+    aks_custom_headers=None,
+    bastion_sku=None,
+    bastion_scale_units=None,
+):
+    from azext_aks_preview.managedbastion import (
+        update_managed_bastion_profile,
+    )
+    headers = get_aks_custom_headers(aks_custom_headers)
+    return update_managed_bastion_profile(
+        cmd,
+        client,
+        resource_group_name,
+        name,
+        no_wait=no_wait,
+        aks_custom_headers=headers,
+        enabled=True,
+        require_enabled=True,
+        bastion_sku=bastion_sku,
+        bastion_scale_units=bastion_scale_units,
+    )
+
+
+def aks_bastion_tunnel(cmd, client, resource_group_name, name, bastion=None, port=None, admin=False, kubeconfig_path=None, yes=False):
     import asyncio
     import tempfile
 
@@ -5094,31 +6513,75 @@ def aks_bastion(cmd, client, resource_group_name, name, bastion=None, port=None,
         logger.error(ex)
         return
 
-    with tempfile.TemporaryDirectory() as temp_dir:
+    temp_dir = None
+    # Validate kubeconfig if provided, otherwise create temp
+    if kubeconfig_path:
+        if not os.path.exists(kubeconfig_path):
+            raise CLIError(f"Kubeconfig file '{kubeconfig_path}' does not exist.")
+        logger.info("Using kubeconfig from: %s", kubeconfig_path)
+    else:
+        temp_dir = tempfile.mkdtemp()
         logger.info("creating temporary directory: %s", temp_dir)
-        try:
-            kubeconfig_path = os.path.join(temp_dir, ".kube", "config")
-            mc = client.get(resource_group_name, name)
-            mc_id = mc.id
-            nrg = mc.node_resource_group
-            bastion_resource = aks_bastion_parse_bastion_resource(bastion, [nrg])
-            port = aks_bastion_get_local_port(port)
+        kubeconfig_path = os.path.join(temp_dir, ".kube", "config")
+
+    try:
+        subscription_id = get_subscription_id(cmd.cli_ctx)
+        mc = client.get(resource_group_name, name)
+        mc_id = mc.id
+        nrg = mc.node_resource_group
+
+        # Use managed bastion if not explicitly provided
+        connectivity_profile = mc.network_profile.cluster_api_connectivity_profile if mc.network_profile else None
+        managed_bastion = connectivity_profile.bastion if connectivity_profile else None
+        if not bastion and managed_bastion and managed_bastion.enabled:
+            logger.info("using managed bastion with id: %s", managed_bastion.bastion_id)
+            bastion = managed_bastion.bastion_id
+
+        bastion_resource = aks_bastion_parse_bastion_resource(bastion, [nrg], subscription_id)
+        port = aks_bastion_get_local_port(port)
+
+        # Fetch credentials only if kubeconfig not provided
+        is_new_kubeconfig = temp_dir is not None
+        if is_new_kubeconfig:
             aks_get_credentials(cmd, client, resource_group_name, name, admin=admin, path=kubeconfig_path)
-            aks_bastion_set_kubeconfig(kubeconfig_path, port)
-            asyncio.run(
-                aks_bastion_runner(
-                    bastion_resource,
-                    port,
-                    mc_id,
-                    kubeconfig_path,
-                    test_hook=os.getenv("AKS_BASTION_TEST_HOOK"),
-                )
+
+        # Pass cluster_name only for existing kubeconfigs to search for exact match
+        # For new kubeconfigs, don't pass cluster_name so it uses current context
+        aks_bastion_set_kubeconfig(
+            kubeconfig_path,
+            port,
+            cluster_name=name if not is_new_kubeconfig else None
+        )
+
+        # Warn user about kubeconfig modifications after successful modification
+        if not is_new_kubeconfig:
+            logger.warning(
+                "The server URL for cluster '%s' in your kubeconfig has been modified to point to the bastion tunnel. "
+                "Once the bastion tunnel is closed, this cluster configuration will no longer work. "
+                "To re-establish connectivity via bastion, rerun this command; this will update the server URL in your kubeconfig to point to a new bastion tunnel. "
+                "If you no longer want to use the bastion tunnel, restore your original kubeconfig from backup instead.",
+                name
             )
-        finally:
-            aks_batsion_clean_up()
+
+        asyncio.run(
+            aks_bastion_runner(
+                bastion_resource,
+                port,
+                mc_id,
+                kubeconfig_path,
+                subscription_id=subscription_id,
+                test_hook=os.getenv("AKS_BASTION_TEST_HOOK"),
+            )
+        )
+    finally:
+        aks_batsion_clean_up()
+        if temp_dir:
+            import shutil
+            shutil.rmtree(temp_dir, ignore_errors=True)
 
 
 aks_identity_binding_create = aks_ib_cmd_create
+aks_identity_binding_update = aks_ib_cmd_update
 aks_identity_binding_delete = aks_ib_cmd_delete
 aks_identity_binding_show = aks_ib_cmd_show
 aks_identity_binding_list = aks_ib_cmd_list
@@ -5204,5 +6667,182 @@ def aks_jwtauthenticator_list(cmd, client, resource_group_name, cluster_name, ak
 
 
 def aks_jwtauthenticator_show(cmd, client, resource_group_name, cluster_name, name, aks_custom_headers=None):
+    headers = get_aks_custom_headers(aks_custom_headers)
+    return client.get(resource_group_name, cluster_name, name, headers=headers)
+
+
+def aks_prepared_image_specification_create(
+    cmd,
+    client,
+    resource_group_name,
+    name,
+    location=None,
+    tags=None,
+    container_images=None,
+    customization_scripts=None,
+    assign_identity=None,
+    version=None,
+    no_wait=False,
+):
+    PreparedImageSpecification = cmd.get_models(
+        "PreparedImageSpecification",
+        resource_type=CUSTOM_MGMT_AKS_PIS_PREVIEW,
+        operation_group="prepared_image_specifications",
+    )
+
+    PreparedImageSpecificationProperties = cmd.get_models(
+        "PreparedImageSpecificationProperties",
+        resource_type=CUSTOM_MGMT_AKS_PIS_PREVIEW,
+        operation_group="prepared_image_specifications",
+    )
+
+    PreparedImageSpecificationManagedIdentityProfile = cmd.get_models(
+        "PreparedImageSpecificationManagedIdentityProfile",
+        resource_type=CUSTOM_MGMT_AKS_PIS_PREVIEW,
+        operation_group="prepared_image_specifications",
+    )
+
+    if location is None:
+        location = get_rg_location(cmd.cli_ctx, resource_group_name)
+
+    identity_profile = None
+    if assign_identity is not None:
+        identity_profile = PreparedImageSpecificationManagedIdentityProfile(
+            resource_id=assign_identity,
+        )
+
+    pis = PreparedImageSpecification(
+        name=name,
+        location=location,
+        tags=tags,
+        properties=PreparedImageSpecificationProperties(
+            container_images=container_images,
+            customization_scripts=customization_scripts,
+            identity_profile=identity_profile,
+            version=version,
+        ),
+    )
+
+    return sdk_no_wait(no_wait, client.begin_create_or_update, resource_group_name, name, pis)
+
+
+def aks_prepared_image_specification_update(
+    cmd,
+    client,
+    resource_group_name,
+    name,
+    tags=None,
+):
+    PreparedImageSpecificationPatch = cmd.get_models(
+        "PreparedImageSpecificationPatch",
+        resource_type=CUSTOM_MGMT_AKS_PIS_PREVIEW,
+        operation_group="prepared_image_specifications",
+    )
+
+    patch = PreparedImageSpecificationPatch(
+        tags=tags,
+    )
+
+    return client.update(resource_group_name, name, patch)
+
+
+def aks_prepared_image_specification_delete(cmd, client, resource_group_name, name, no_wait=False):
+    return sdk_no_wait(no_wait, client.begin_delete, resource_group_name, name)
+
+
+def aks_prepared_image_specification_show(cmd, client, resource_group_name, name):
+    return client.get(resource_group_name, name)
+
+
+def aks_prepared_image_specification_list(cmd, client, resource_group_name=None):
+    if resource_group_name is None:
+        return client.list_by_subscription()
+
+    return client.list_by_resource_group(resource_group_name)
+
+
+def aks_prepared_image_specification_version_delete(cmd, client, resource_group_name, pis_name, name, no_wait=False):
+    return sdk_no_wait(no_wait, client.begin_delete_version, resource_group_name, pis_name, name)
+
+
+def aks_prepared_image_specification_version_show(cmd, client, resource_group_name, pis_name, name):
+    return client.get_version(resource_group_name, pis_name, name)
+
+
+def aks_prepared_image_specification_version_list(cmd, client, resource_group_name, pis_name):
+    return client.list_versions(resource_group_name, pis_name)
+
+
+# Alert configuration commands
+def aks_alert_config_add(
+        cmd,
+        client,
+        resource_group_name,
+        cluster_name,
+        name,
+        mode=None,
+        action_group_id=None,
+        aks_custom_headers=None,
+        no_wait=False
+):
+    headers = get_aks_custom_headers(aks_custom_headers)
+    raw_parameters = locals()
+    return aks_alert_config_add_internal(
+        cmd,
+        client,
+        raw_parameters,
+        headers,
+        no_wait,
+    )
+
+
+def aks_alert_config_update(
+        cmd,
+        client,
+        resource_group_name,
+        cluster_name,
+        name,
+        mode=None,
+        action_group_id=None,
+        aks_custom_headers=None,
+        no_wait=False
+):
+    headers = get_aks_custom_headers(aks_custom_headers)
+    raw_parameters = locals()
+    return aks_alert_config_update_internal(
+        cmd,
+        client,
+        raw_parameters,
+        headers,
+        no_wait,
+    )
+
+
+def aks_alert_config_delete(
+        cmd,
+        client,
+        resource_group_name,
+        cluster_name,
+        name,
+        aks_custom_headers=None,
+        no_wait=False
+):
+    headers = get_aks_custom_headers(aks_custom_headers)
+    return sdk_no_wait(
+        no_wait,
+        client.begin_delete,
+        resource_group_name,
+        cluster_name,
+        name,
+        headers=headers,
+    )
+
+
+def aks_alert_config_list(cmd, client, resource_group_name, cluster_name, aks_custom_headers=None):
+    headers = get_aks_custom_headers(aks_custom_headers)
+    return client.list_by_managed_cluster(resource_group_name, cluster_name, headers=headers)
+
+
+def aks_alert_config_show(cmd, client, resource_group_name, cluster_name, name, aks_custom_headers=None):
     headers = get_aks_custom_headers(aks_custom_headers)
     return client.get(resource_group_name, cluster_name, name, headers=headers)

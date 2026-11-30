@@ -1,0 +1,206 @@
+interactions:
+- request:
+    body: '{"scanActivity": "Skip"}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud cluster inspect
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '24'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --name --resource-group --additional-actions --filter-devices
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-6.5.0-1024-azure-x86_64-with-glibc2.35)
+    method: POST
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000002/providers/Microsoft.NetworkCloud/clusters/simdev-2422238-cluster/inspect?api-version=2026-08-01-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415438616728&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '4'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 08 Aug 2024 19:19:03 GMT
+      etag:
+      - '"00000000-0000-0000-0000-e25c5dcef75a"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415438616728&c=REDACTED&s=REDACTED&h=REDACTED
+      mise-correlation-id:
+      - 00000000-0000-0000-0000-cbdfb4ec1a78
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20240808T191903Z-16cbcfc96b59swtd18s1yrn25800000003t00000000035bd
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '1199'
+      x-msedge-ref:
+      - 'Ref A: 5604F5A952F242B19EEA4E42C747BDF5 Ref B: SN4AA2022304053 Ref C: 2024-08-08T19:19:03Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud cluster inspect
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group --additional-actions --filter-devices
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-6.5.0-1024-azure-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415438616728&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000002/providers/Microsoft.NetworkCloud/clusters/simdev-2422238-cluster","status":"Accepted","startTime":"2024-08-08T19:19:03.5853809Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415440723160&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '585'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 08 Aug 2024 19:19:03 GMT
+      etag:
+      - '"00000000-0000-0000-0000-788da2f69924"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415440723160&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: F96E609662254C99B076CF0E819EF29E Ref B: SN4AA2022302025 Ref C: 2024-08-08T19:19:03Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud cluster inspect
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group --additional-actions --filter-devices
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-6.5.0-1024-azure-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415438616728&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000002/providers/Microsoft.NetworkCloud/clusters/simdev-2422238-cluster","status":"Succeeded","startTime":"2024-08-08T19:19:03.5853809Z","endTime":"2024-08-08T19:19:06.8666354Z","properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '645'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 08 Aug 2024 19:19:33 GMT
+      etag:
+      - '"00000000-0000-0000-0000-4ec1e8829590"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: 5F32A2940A364D1AAE47F008B1582C16 Ref B: SN4AA2022303025 Ref C: 2024-08-08T19:19:34Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud cluster inspect
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group --additional-actions --filter-devices
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-6.5.0-1024-azure-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415438616728&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-f7fdaeae8173*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000002/providers/Microsoft.NetworkCloud/clusters/simdev-2422238-cluster","status":"Succeeded","startTime":"2024-08-08T19:19:03.5853809Z","endTime":"2024-08-08T19:19:06.8666354Z","properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '645'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 08 Aug 2024 19:19:34 GMT
+      etag:
+      - '"00000000-0000-0000-0000-4ec1e8829590"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: 581AE1AC7F4E4801A626C91009124423 Ref B: SN4AA2022304039 Ref C: 2024-08-08T19:19:34Z'
+    status:
+      code: 200
+      message: OK
+version: 1

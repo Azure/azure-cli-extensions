@@ -8,17 +8,12 @@ from azure.cli.core._profile import Profile
 import azext_dataprotection.manual.helpers as helper
 
 
-def get_selected_subscription():
+def get_selected_subscription(cli_ctx=None):
+    # Honor --subscription when a CLI context is available; otherwise use the default subscription.
+    if cli_ctx is not None:
+        from azure.cli.core.commands.client_factory import get_subscription_id
+        return get_subscription_id(cli_ctx)
     return Profile().get_subscription_id()
-
-
-def get_deleted_backup_instance_query(deleted_vault_name):
-    query = "recoveryservicesresources | where type =~ 'microsoft.dataprotection/locations/deletedvaults/deletedbackupinstances'"
-    query += "| extend deletedVaultName = split(properties['backupInstanceExtendedProperties']['vaultId'], '/Microsoft.DataProtection/backupVaults/')[1]"
-
-    query = add_filter_to_query(query, "deletedVaultName", deleted_vault_name)
-
-    return query
 
 
 def get_backup_instance_query(datasource_type, resource_groups, vaults, protection_status, datasource_id,

@@ -1,3 +1,27 @@
+afd origin create:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
+afd origin update:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
+afd route create:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
+afd route update:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
+afd secret create:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
+afd secret update:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
+afd security-policy create:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
+afd security-policy update:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
 account create:
   parameters:
     enrollment_account_name:
@@ -35,6 +59,9 @@ aks create:
       rule_exclusions:
       - option_length_too_long
     node_public_ip_prefix_id:
+      rule_exclusions:
+        - option_length_too_long
+    node_public_ip_prefix_ids:
       rule_exclusions:
         - option_length_too_long
     enable_private_cluster:
@@ -124,6 +151,17 @@ aks create:
     cluster_service_load_balancer_health_probe_mode:
       rule_exclusions:
       - option_length_too_long
+    enable_service_account_image_pull:
+      rule_exclusions:
+      - option_length_too_long
+    service_account_image_pull_default_managed_identity_id:
+      rule_exclusions:
+      - option_length_too_long
+aks nodepool add:
+  parameters:
+    node_public_ip_prefix_ids:
+      rule_exclusions:
+        - option_length_too_long
 aks update:
   parameters:
     aad_admin_group_object_ids:
@@ -205,6 +243,15 @@ aks update:
       rule_exclusions:
       - option_length_too_long
     disable_application_load_balancer:
+      rule_exclusions:
+      - option_length_too_long
+    enable_service_account_image_pull:
+      rule_exclusions:
+      - option_length_too_long
+    disable_service_account_image_pull:
+      rule_exclusions:
+      - option_length_too_long
+    service_account_image_pull_default_managed_identity_id:
       rule_exclusions:
       - option_length_too_long
 aks agent:
@@ -401,6 +448,83 @@ codespace plan create:
 confidentialledger managedccfs update:
   rule_exclusions:
   - missing_command_test_coverage
+cdn origin-group create:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
+  - unrecognized_help_parameter_rule
+cdn origin-group update:
+  rule_exclusions:
+  - faulty_help_example_parameters_rule
+  - unrecognized_help_parameter_rule
+confluent organization environment:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
+confluent organization environment cluster:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
+confluent organization environment cluster connector:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
+confluent organization environment cluster topic:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
+confluent agreement default create:
+  rule_exclusions:
+  - missing_command_example
+confluent organization environment create:
+  rule_exclusions:
+  - missing_command_example
+  parameters:
+    stream_governance_config:
+      rule_exclusions:
+      - option_length_too_long
+confluent organization environment update:
+  rule_exclusions:
+  - missing_command_example
+  parameters:
+    stream_governance_config:
+      rule_exclusions:
+      - option_length_too_long
+confluent organization environment cluster create:
+  rule_exclusions:
+  - missing_command_example
+confluent organization environment cluster update:
+  rule_exclusions:
+  - missing_command_example
+confluent organization environment cluster connector create:
+  rule_exclusions:
+  - missing_command_example
+  parameters:
+    connector_service_type_info:
+      rule_exclusions:
+      - option_length_too_long
+confluent organization environment cluster connector update:
+  rule_exclusions:
+  - missing_command_example
+  parameters:
+    connector_service_type_info:
+      rule_exclusions:
+      - option_length_too_long
+confluent organization environment cluster topic create:
+  rule_exclusions:
+  - missing_command_example
+  parameters:
+    partitions_reassignments:
+      rule_exclusions:
+      - option_length_too_long
+confluent organization environment cluster topic update:
+  rule_exclusions:
+  - missing_command_example
+  parameters:
+    partitions_reassignments:
+      rule_exclusions:
+      - option_length_too_long
+confluent validation orgvalidate:
+  rule_exclusions:
+  - missing_command_example
+confluent validation orgvalidate-v2:
+  rule_exclusions:
+  - missing_command_example
 containerapp env create:
   parameters:
     infrastructure_subnet_resource_id:
@@ -452,6 +576,18 @@ costmanagement query:
     dataset_configuration:
       rule_exclusions:
       - option_length_too_long
+cu analyzer copy:
+  parameters:
+    destination_resource_group:
+      rule_exclusions:
+      - option_length_too_long
+      - parameter_should_not_end_in_resource_group
+    destination_subscription:
+      rule_exclusions:
+      - option_length_too_long
+    source_resource_group:
+      rule_exclusions:
+      - parameter_should_not_end_in_resource_group
 databox job create:
   parameters:
     resource_group_for_managed_disk:
@@ -835,6 +971,9 @@ dt data-history connection create adx:
     eh_resource_group:
       rule_exclusions:
       - parameter_should_not_end_in_resource_group
+dt endpoint create:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
 dt endpoint create servicebus:
   parameters:
     servicebus_resource_group:
@@ -1224,6 +1363,9 @@ iot adr ns policy update:
     certificate_validity_days:
       rule_exclusions:
       - no_parameter_defaults_for_update_commands
+iot adr ns report:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
 iot central enrollment-group update:
   parameters:
     api_version:
@@ -1351,6 +1493,9 @@ iot dps enrollment-group update:
     auth_type_dataplane:
       rule_exclusions:
       - no_parameter_defaults_for_update_commands
+iot dps linked-hub:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
 iot dps linked-hub create:
   parameters:
     apply_allocation_policy:
@@ -1364,9 +1509,15 @@ iot dps linked-hub update:
     apply_allocation_policy:
       rule_exclusions:
       - option_length_too_long
+iot dps policy:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
 iot dps registration list:
   rule_exclusions:
   - no_ids_for_list_commands
+iot hub:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
 iot hub certificate list:
   rule_exclusions:
   - no_ids_for_list_commands
@@ -1384,6 +1535,11 @@ iot hub device-identity update:
       rule_exclusions:
       - no_parameter_defaults_for_update_commands
 iot hub device-twin update:
+  parameters:
+    auth_type_dataplane:
+      rule_exclusions:
+      - no_parameter_defaults_for_update_commands
+iot hub digital-twin update:
   parameters:
     auth_type_dataplane:
       rule_exclusions:
@@ -1462,6 +1618,9 @@ iot hub module-twin update:
     auth_type_dataplane:
       rule_exclusions:
       - no_parameter_defaults_for_update_commands
+iot hub policy:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
 iot hub policy list:
   rule_exclusions:
   - no_ids_for_list_commands
@@ -1479,11 +1638,14 @@ iot hub routing-endpoint list:
 iot hub state migrate:
   parameters:
     orig_resource_group_name:
-      rule exclusions:
+      rule_exclusions:
       - parameter_should_not_end_in_resource_group
     resource_group_name:
-      rule exclusions:
+      rule_exclusions:
       - parameter_should_not_end_in_resource_group
+iot hub topic-group list:
+  rule_exclusions:
+  - no_ids_for_list_commands
 iot edge deployment update:
   parameters:
     auth_type_dataplane:
@@ -2197,6 +2359,36 @@ network front-door waf-policy update:
     captcha_expiration_in_minutes:
       rule_exclusions:
       - option_length_too_long
+network front-door waf-policy managed-rules:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
+network front-door waf-policy managed-rules exclusion:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
+network front-door waf-policy managed-rules exclusion list:
+  rule_exclusions:
+  - no_ids_for_list_commands
+network front-door waf-policy managed-rules list:
+  rule_exclusions:
+  - no_ids_for_list_commands
+network front-door waf-policy managed-rules override:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
+network front-door waf-policy managed-rules override list:
+  rule_exclusions:
+  - no_ids_for_list_commands
+network front-door waf-policy rule:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
+network front-door waf-policy rule list:
+  rule_exclusions:
+  - no_ids_for_list_commands
+network front-door waf-policy rule match-condition:
+  rule_exclusions:
+  - require_wait_command_if_no_wait
+network front-door waf-policy rule match-condition list:
+  rule_exclusions:
+  - no_ids_for_list_commands
 network manager connect-config create:
   parameters:
     delete_existing_peering:
@@ -3474,45 +3666,11 @@ eventgrid namespace topic update:
       rule_exclusions:
       - option_length_too_long
 
-neon postgres endpoint create:
-  rule_exclusions:
-  - missing_command_example
-
-neon postgres neon-role create:
-  rule_exclusions:
-  - missing_command_example
-
-neon postgres neon-database create:
-  rule_exclusions:
-  - missing_command_example
-
-neon postgres get-postgres-version:
-  rule_exclusions:
-  - missing_command_example
-
-neon postgres branch:
-  rule_exclusions:
-  - require_wait_command_if_no_wait
-
-neon postgres endpoint:
-  rule_exclusions:
-  - require_wait_command_if_no_wait
-
-neon postgres neon-database:
-  rule_exclusions:
-  - require_wait_command_if_no_wait
-
-neon postgres neon-role:
-  rule_exclusions:
-  - require_wait_command_if_no_wait
-
-neon postgres organization:
-  rule_exclusions:
-  - require_wait_command_if_no_wait
-
-neon postgres project:
-  rule_exclusions:
-  - require_wait_command_if_no_wait
+confcom containers from_vn2:
+  parameters:
+    template:
+      rule_exclusions:
+        - no_positional_parameters
 
 confcom fragment push:
   parameters:
@@ -3525,3 +3683,131 @@ confcom fragment attach:
     signed_fragment:
       rule_exclusions:
         - no_positional_parameters
+
+confcom containers from_image:
+  parameters:
+    image:
+      rule_exclusions:
+        - no_positional_parameters
+
+confcom containers from_radius:
+  parameters:
+    template:
+      rule_exclusions:
+        - no_positional_parameters
+
+confcom radius policy_insert:
+  parameters:
+    policy_file:
+      rule_exclusions:
+        - no_positional_parameters
+
+relationship dependency-of create:
+  rule_exclusions:
+    - missing_command_example
+relationship service-group-member create:
+  rule_exclusions:
+    - missing_command_example
+
+cosmosdb sql softdeleted-database list:
+  rule_exclusions:
+    - no_ids_for_list_commands
+
+cosmosdb sql softdeleted-container list:
+  rule_exclusions:
+    - no_ids_for_list_commands
+
+oracle-database autonomous-database update:
+  parameters:
+    is_schedule_az_update_to_earliest:
+      rule_exclusions: [option_length_too_long]
+    time_scheduled_az_update:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database cloud-exadata-infrastructure create:
+  parameters:
+    proximity_placement_group:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database cloud-vm-cluster create:
+  parameters:
+    is_accelerated_network_enabled:
+      rule_exclusions: [option_length_too_long]
+    proximity_placement_group:
+      rule_exclusions: [option_length_too_long]
+    reco_storage_percentage:
+      rule_exclusions: [option_length_too_long]
+    sparse_storage_percentage:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database cloud-vm-cluster update:
+  parameters:
+    is_accelerated_network_enabled:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database db-system create:
+  parameters:
+    data_collection_options:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database gi-minor-version list:
+  parameters:
+    is_gi_version_for_provisioning:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-connection assign-deployment:
+  parameters:
+    golden_gate_connection_name:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-connection assigned-deployment list:
+  parameters:
+    golden_gate_connection_name:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-connection assigned-deployment show:
+  parameters:
+    golden_gate_connection_name:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-connection unassign-deployment:
+  parameters:
+    golden_gate_connection_name:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-deployment assign-connection:
+  parameters:
+    golden_gate_deployment_name:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-deployment assigned-connection list:
+  parameters:
+    golden_gate_deployment_name:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-deployment assigned-connection show:
+  parameters:
+    golden_gate_deployment_name:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-deployment create:
+  parameters:
+    is_auto_scaling_enabled:
+      rule_exclusions: [option_length_too_long]
+    maintenance_configuration:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-deployment unassign-connection:
+  parameters:
+    golden_gate_deployment_name:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database golden-gate-deployment update:
+  parameters:
+    maintenance_configuration:
+      rule_exclusions: [option_length_too_long]
+
+oracle-database network-anchor create:
+  parameters:
+    proximity_placement_group:
+      rule_exclusions: [option_length_too_long]

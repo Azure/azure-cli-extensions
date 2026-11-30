@@ -9,6 +9,7 @@ import os
 from azure.cli.testsdk import ScenarioTest
 from azure.cli.testsdk import ResourceGroupPreparer
 from azure.cli.testsdk.scenario_tests import AllowLargeResponse, live_only
+from .recording_processors import RedisEnterpriseKeyReplacer
 from .example_steps import step_create
 from .example_steps import step_show
 from .example_steps import step_database_show
@@ -20,6 +21,7 @@ from .example_steps import step_database_create
 from .example_steps import step_database_delete
 from .example_steps import step_database_force_unlink
 from .example_steps import step_database_update
+from .example_steps import step_update
 from .example_steps import step_database_access_policy_assignment_create
 from .example_steps import step_database_access_policy_assignment_list
 from .example_steps import step_database_access_policy_assignment_delete
@@ -43,16 +45,6 @@ def setup_scenario1(test):
 @try_manual
 def cleanup_scenario1(test):
     pass
-
-# EXAMPLE: /RedisEnterprise/get/RedisEnterpriseList
-@try_manual
-def step_list(test, checks=None):
-    if checks is None:
-        checks = []
-    test.cmd('az redisenterprise list '
-             '-g ""',
-             checks=checks)
-
 
 # EXAMPLE: /RedisEnterprise/get/RedisEnterpriseListByResourceGroup
 @try_manual
@@ -82,7 +74,7 @@ def call_scenario1(test, rg):
     step_show(test, checks=[
         test.check("name", "{cluster}"),
         test.check("resourceGroup", "{rg}"),
-        test.check("location", "Central US EUAP"),
+        test.check("location", "East US 2 EUAP"),
         test.check("sku.name", "Balanced_B10"),
         test.check("tags.tag1", "value1"),
        # test.check("zones", ["1", "2", "3"]),
@@ -101,7 +93,6 @@ def call_scenario1(test, rg):
         test.check("databases[0].resourceState", "Running"),
         test.check("databases[0].type", "Microsoft.Cache/redisEnterprise/databases")
     ])
-    step_list(test, checks=[])
     step_list2(test, checks=[
         test.check("length(@)", 1)
     ])
@@ -130,6 +121,7 @@ class Redisenterprisescenario1Test(ScenarioTest):
     
     def __init__(self, *args, **kwargs):
         super(Redisenterprisescenario1Test, self).__init__(*args, **kwargs)
+        self.recording_processors.append(RedisEnterpriseKeyReplacer())
 
         self.kwargs.update({
             'cluster': self.create_random_name(prefix='clitest-cache1-', length=21)
@@ -137,7 +129,7 @@ class Redisenterprisescenario1Test(ScenarioTest):
 
     @AllowLargeResponse(size_kb=9999)
     @ResourceGroupPreparer(name_prefix='clitest-redisenterprise-rg1-', key='rg', parameter_name='rg',
-                           location='centraluseuap', random_name_length=34)
+                           location='eastus2euap', random_name_length=34)
     def test_redisenterprise_scenario1(self, rg):
         call_scenario1(self, rg)
         calc_coverage(__file__)
@@ -161,7 +153,7 @@ def call_scenario2(test):
     step_create(test, checks=[
         test.check("name", "{cluster}"),
         test.check("resourceGroup", "{rg}"),
-        test.check("location", "Central US EUAP"),
+        test.check("location", "East US 2 EUAP"),
         test.check("sku.name", "Balanced_B10"),
         test.check("tags.tag1", "value1"),
         test.check("zones", None),
@@ -173,7 +165,7 @@ def call_scenario2(test):
     step_show(test,checks=[
         test.check("name", "{cluster}"),
         test.check("resourceGroup", "{rg}"),
-        test.check("location", "Central US EUAP"),
+        test.check("location", "East US 2 EUAP"),
         test.check("sku.name", "Balanced_B10"),
         test.check("tags.tag1", "value1"),
         test.check("zones", None),
@@ -183,7 +175,6 @@ def call_scenario2(test):
         test.check("type", "Microsoft.Cache/redisEnterprise"),
         test.check("length(databases)", 0),
     ])
-    step_list(test, checks=[])
     step_list2(test, checks=[
         test.check("length(@)", 1)
     ])
@@ -224,6 +215,7 @@ class Redisenterprisescenario2Test(ScenarioTest):
 
     def __init__(self, *args, **kwargs):
         super(Redisenterprisescenario2Test, self).__init__(*args, **kwargs)
+        self.recording_processors.append(RedisEnterpriseKeyReplacer())
 
         self.kwargs.update({
             'cluster': self.create_random_name(prefix='clitest-cache2-', length=21),
@@ -232,7 +224,7 @@ class Redisenterprisescenario2Test(ScenarioTest):
 
     @AllowLargeResponse(size_kb=9999)
     @ResourceGroupPreparer(name_prefix='clitest-redisenterprise-rg2-', key='rg', parameter_name='rg',
-                           location='centraluseuap', random_name_length=34)
+                           location='eastus2euap', random_name_length=34)
     def test_redisenterprise_scenario2(self):
         call_scenario2(self)
         calc_coverage(__file__)
@@ -285,6 +277,7 @@ class Redisenterprisescenario3Test(ScenarioTest):
     
     def __init__(self, *args, **kwargs):
         super(Redisenterprisescenario3Test, self).__init__(*args, **kwargs)
+        self.recording_processors.append(RedisEnterpriseKeyReplacer())
 
         self.kwargs.update({
             'subscription': self.get_subscription_id(),
@@ -294,9 +287,9 @@ class Redisenterprisescenario3Test(ScenarioTest):
             'database': 'default',
         }) 
     @ResourceGroupPreparer(name_prefix='clitest-redisenterprise-rg31-', key='rg31', parameter_name='rg31',
-                           location='centraluseuap', random_name_length=34)
+                           location='eastus2euap', random_name_length=34)
     @ResourceGroupPreparer(name_prefix='clitest-redisenterprise-rg32-', key='rg32', parameter_name='rg32',
-                           location='centraluseuap', random_name_length=34)
+                           location='eastus2euap', random_name_length=34)
     @AllowLargeResponse(size_kb=9999)
     def test_redisenterprise_scenario3(self):
         call_scenario3(self)
@@ -319,7 +312,7 @@ def call_scenario4(test, rg):
     step_show(test, checks=[
         test.check("name", "{cluster}"),
         test.check("resourceGroup", "{rg}"),
-        test.check("location", "Central US EUAP"),
+        test.check("location", "East US 2 EUAP"),
         test.check("sku.name", "Balanced_B10"),
         test.check("tags.tag1", "value1"),
         test.check("minimumTlsVersion", "1.2"),
@@ -337,7 +330,6 @@ def call_scenario4(test, rg):
         test.check("databases[0].resourceState", "Running"),
         test.check("databases[0].type", "Microsoft.Cache/redisEnterprise/databases")
     ])
-    step_list(test, checks=[])
     step_list2(test, checks=[
         test.check("length(@)", 1)
     ])
@@ -381,6 +373,7 @@ class Redisenterprisescenario4Test(ScenarioTest):
     
     def __init__(self, *args, **kwargs):
         super(Redisenterprisescenario4Test, self).__init__(*args, **kwargs)
+        self.recording_processors.append(RedisEnterpriseKeyReplacer())
 
         self.kwargs.update({
             'cluster': self.create_random_name(prefix='clitest-cache4-', length=21),
@@ -389,7 +382,7 @@ class Redisenterprisescenario4Test(ScenarioTest):
 
     @AllowLargeResponse(size_kb=9999)
     @ResourceGroupPreparer(name_prefix='clitest-redisenterprise-rg4-', key='rg', parameter_name='rg',
-                           location='centraluseuap', random_name_length=34)
+                           location='eastus2euap', random_name_length=34)
     def test_redisenterprise_scenario4(self, rg):
         call_scenario4(self, rg)
         calc_coverage(__file__)
@@ -411,7 +404,6 @@ def call_scenario5(test, rg):
         test.check("type", "Microsoft.Cache/redisEnterprise/databases")
     ])
 
-    step_list(test, checks=[])
     step_list2(test, checks=[
         test.check("length(@)", 1)
     ])
@@ -481,6 +473,7 @@ class Redisenterprisescenario5Test(ScenarioTest):
     
     def __init__(self, *args, **kwargs):
         super(Redisenterprisescenario5Test, self).__init__(*args, **kwargs)
+        self.recording_processors.append(RedisEnterpriseKeyReplacer())
 
         self.kwargs.update({
             'cluster': self.create_random_name(prefix='clitest-cache5-', length=21),
@@ -489,7 +482,7 @@ class Redisenterprisescenario5Test(ScenarioTest):
 
     @AllowLargeResponse(size_kb=9999)
     @ResourceGroupPreparer(name_prefix='clitest-redisenterprise-rg5-', key='rg', parameter_name='rg',
-                           location='centraluseuap', random_name_length=34)
+                           location='eastus2euap', random_name_length=34)
     def test_redisenterprise_scenario5(self, rg):
         call_scenario5(self, rg)
         calc_coverage(__file__)
@@ -525,7 +518,7 @@ def call_scenario6(test, rg):
     step_show(test, checks=[
         test.check("name", "{cluster}"),
         test.check("resourceGroup", "{rg}"),
-        test.check("location", "Central US EUAP"),
+        test.check("location", "East US 2 EUAP"),
         test.check("sku.name", "Balanced_B10"),
         test.check("tags.tag1", "value1"),
         # test.check("zones", ["1", "2", "3"]),
@@ -544,7 +537,6 @@ def call_scenario6(test, rg):
         test.check("databases[0].resourceState", "Running"),
         test.check("databases[0].type", "Microsoft.Cache/redisEnterprise/databases")
     ])
-    step_list(test, checks=[])
     step_list2(test, checks=[
         test.check("length(@)", 1)
     ])
@@ -575,6 +567,7 @@ class Redisenterprisescenario6Test(ScenarioTest):
 
     def __init__(self, *args, **kwargs):
         super(Redisenterprisescenario6Test, self).__init__(*args, **kwargs)
+        self.recording_processors.append(RedisEnterpriseKeyReplacer())
 
         self.kwargs.update({
             'cluster': self.create_random_name(prefix='clitest-cache6-', length=21),
@@ -583,8 +576,102 @@ class Redisenterprisescenario6Test(ScenarioTest):
 
     @AllowLargeResponse(size_kb=9999)
     @ResourceGroupPreparer(name_prefix='clitest-redisenterprise-rg1-', key='rg', parameter_name='rg',
-                           location='centraluseuap', random_name_length=34)
+                           location='eastus2euap', random_name_length=34)
     def test_redisenterprise_scenario6(self, rg):
         call_scenario6(self, rg)
+        calc_coverage(__file__)
+        raise_if()
+
+
+# Env setup_scenario7
+@try_manual
+def setup_scenario7(test):
+    pass
+
+
+# Env cleanup_scenario7
+@try_manual
+def cleanup_scenario7(test):
+    pass
+
+
+# Testcase: scenario7 - SKU Update Testing for RedisEnterpriseUpdate
+def call_scenario7(test, rg):
+    """Test scenario specifically for SKU update functionality with RedisEnterpriseUpdate class"""
+    setup_scenario7(test)
+    
+    # Create initial cluster
+    step_create(test, checks=[
+        test.check("name", "default"),
+        test.check("resourceGroup", "{rg}"),
+        test.check("clientProtocol", "Encrypted"),
+        test.check("clusteringPolicy", "EnterpriseCluster"),
+        test.check("evictionPolicy", "NoEviction"),
+        test.check("port", 10000),
+        test.check("provisioningState", "Succeeded"),
+        test.check("resourceState", "Running"),
+        test.check("type", "Microsoft.Cache/redisEnterprise/databases")
+    ])
+    
+    # Verify initial cluster with Enterprise SKU has capacity and zones
+    step_show(test, checks=[
+        test.check("name", "{cluster}"),
+        test.check("resourceGroup", "{rg}"),
+        test.check("location", "East US 2 EUAP"),
+        test.check("sku.name", "Balanced_B5"),
+        test.check("sku.capacity", None),
+        test.check("zones", None),
+        test.check("provisioningState", "Succeeded"),
+        test.check("resourceState", "Running"),
+        test.check("type", "Microsoft.Cache/redisEnterprise"),
+        test.check("databases[0].name", "default")
+    ])
+    
+    step_update(test, checks=[
+        test.check("name", "{cluster}"),
+        test.check("resourceGroup", "{rg}"),
+        test.check("sku.name", "ComputeOptimized_X5"),
+        test.check("sku.capacity", None),
+        test.check("zones", None),
+        test.check("provisioningState", "Succeeded"),
+        test.check("resourceState", "Running"),
+        test.check("type", "Microsoft.Cache/redisEnterprise")
+    ])
+    
+    # Verify the updated cluster state
+    step_show(test, checks=[
+        test.check("name", "{cluster}"),
+        test.check("resourceGroup", "{rg}"),
+        test.check("sku.name", "ComputeOptimized_X5"),
+        test.check("sku.capacity", None),
+        test.check("zones", None),
+        test.check("provisioningState", "Succeeded"),
+        test.check("resourceState", "Running"),
+        test.check("type", "Microsoft.Cache/redisEnterprise")
+    ])
+    
+    step_delete(test, checks=[])
+    cleanup_scenario7(test)
+
+
+# Test class for scenario7 - SKU Update Testing
+class Redisenterprisescenario7Test(ScenarioTest):
+    
+    def __init__(self, *args, **kwargs):
+        super(Redisenterprisescenario7Test, self).__init__(*args, **kwargs)
+        self.recording_processors.append(RedisEnterpriseKeyReplacer())
+
+        self.kwargs.update({
+            'cluster': self.create_random_name(prefix='clitest-cache7-', length=21),
+            'sku-update': True,
+            'initial_sku': 'Balanced_B5',
+            'new_sku': 'ComputeOptimized_X5'
+        })
+
+    @AllowLargeResponse(size_kb=9999)
+    @ResourceGroupPreparer(name_prefix='clitest-redisenterprise-rg7-', key='rg', parameter_name='rg',
+                           location='eastus2euap', random_name_length=34)
+    def test_redisenterprise_scenario7(self, rg):
+        call_scenario7(self, rg)
         calc_coverage(__file__)
         raise_if()

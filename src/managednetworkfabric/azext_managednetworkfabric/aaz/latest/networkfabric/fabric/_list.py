@@ -25,10 +25,10 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-07-15",
+        "version": "2026-07-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.managednetworkfabric/networkfabrics", "2025-07-15"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkfabrics", "2025-07-15"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.managednetworkfabric/networkfabrics", "2026-07-15-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkfabrics", "2026-07-15-preview"],
         ]
     }
 
@@ -115,7 +115,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-07-15",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }
@@ -272,6 +272,11 @@ class List(AAZCommand):
                 serialized_name="managementNetworkConfiguration",
                 flags={"required": True},
             )
+            properties.network_bootstrap_device_id = AAZStrType(
+                serialized_name="networkBootstrapDeviceId",
+                nullable=True,
+                flags={"read_only": True},
+            )
             properties.network_fabric_controller_id = AAZStrType(
                 serialized_name="networkFabricControllerId",
                 flags={"required": True},
@@ -281,9 +286,16 @@ class List(AAZCommand):
                 serialized_name="networkFabricSku",
                 flags={"required": True},
             )
+            properties.operational_state = AAZStrType(
+                serialized_name="operationalState",
+                flags={"read_only": True},
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
+            )
+            properties.public_connectivity = AAZObjectType(
+                serialized_name="publicConnectivity",
             )
             properties.qos_configuration = AAZObjectType(
                 serialized_name="qosConfiguration",
@@ -297,6 +309,9 @@ class List(AAZCommand):
             properties.router_ids = AAZListType(
                 serialized_name="routerIds",
                 flags={"read_only": True},
+            )
+            properties.secret_archive_settings = AAZObjectType(
+                serialized_name="secretArchiveSettings",
             )
             properties.secret_rotation_summary = AAZObjectType(
                 serialized_name="secretRotationSummary",
@@ -321,6 +336,9 @@ class List(AAZCommand):
             )
             properties.unique_rd_configuration = AAZObjectType(
                 serialized_name="uniqueRdConfiguration",
+            )
+            properties.upgrade_profile = AAZListType(
+                serialized_name="upgradeProfile",
             )
 
             active_commit_batches = cls._schema_on_200.value.Element.properties.active_commit_batches
@@ -353,6 +371,9 @@ class List(AAZCommand):
             _element.feature_flag_name = AAZStrType(
                 serialized_name="featureFlagName",
             )
+            _element.feature_flag_state = AAZStrType(
+                serialized_name="featureFlagState",
+            )
             _element.feature_flag_value = AAZStrType(
                 serialized_name="featureFlagValue",
             )
@@ -364,7 +385,30 @@ class List(AAZCommand):
             l3_isolation_domains.Element = AAZStrType()
 
             last_operation = cls._schema_on_200.value.Element.properties.last_operation
+            last_operation.completed_at = AAZStrType(
+                serialized_name="completedAt",
+                flags={"read_only": True},
+            )
+            last_operation.correlation_id = AAZStrType(
+                serialized_name="correlationId",
+                flags={"read_only": True},
+            )
             last_operation.details = AAZStrType(
+                flags={"read_only": True},
+            )
+            last_operation.operation_type = AAZStrType(
+                serialized_name="operationType",
+                flags={"read_only": True},
+            )
+            last_operation.result_blob_url = AAZStrType(
+                serialized_name="resultBlobUrl",
+                flags={"read_only": True},
+            )
+            last_operation.started_at = AAZStrType(
+                serialized_name="startedAt",
+                flags={"read_only": True},
+            )
+            last_operation.status = AAZStrType(
                 flags={"read_only": True},
             )
 
@@ -380,6 +424,47 @@ class List(AAZCommand):
             )
             _ListHelper._build_schema_vpn_configuration_properties_read(management_network_configuration.workload_vpn_configuration)
 
+            public_connectivity = cls._schema_on_200.value.Element.properties.public_connectivity
+            public_connectivity.infra_vpn_tunnels = AAZListType(
+                serialized_name="infraVpnTunnels",
+                flags={"read_only": True},
+            )
+            public_connectivity.peering = AAZObjectType(
+                flags={"required": True},
+            )
+            public_connectivity.tenant_vpn_tunnels = AAZListType(
+                serialized_name="tenantVpnTunnels",
+                flags={"read_only": True},
+            )
+
+            infra_vpn_tunnels = cls._schema_on_200.value.Element.properties.public_connectivity.infra_vpn_tunnels
+            infra_vpn_tunnels.Element = AAZObjectType()
+            _ListHelper._build_schema_vpn_tunnel_read(infra_vpn_tunnels.Element)
+
+            peering = cls._schema_on_200.value.Element.properties.public_connectivity.peering
+            peering.peering_type = AAZStrType(
+                serialized_name="peeringType",
+            )
+            peering.public_peering_configuration = AAZObjectType(
+                serialized_name="publicPeeringConfiguration",
+            )
+
+            public_peering_configuration = cls._schema_on_200.value.Element.properties.public_connectivity.peering.public_peering_configuration
+            public_peering_configuration.infrastructure_local_network_gateways = AAZObjectType(
+                serialized_name="infrastructureLocalNetworkGateways",
+                flags={"required": True},
+            )
+            _ListHelper._build_schema_public_peering_local_network_gateways_read(public_peering_configuration.infrastructure_local_network_gateways)
+            public_peering_configuration.tenant_local_network_gateways = AAZObjectType(
+                serialized_name="tenantLocalNetworkGateways",
+                flags={"required": True},
+            )
+            _ListHelper._build_schema_public_peering_local_network_gateways_read(public_peering_configuration.tenant_local_network_gateways)
+
+            tenant_vpn_tunnels = cls._schema_on_200.value.Element.properties.public_connectivity.tenant_vpn_tunnels
+            tenant_vpn_tunnels.Element = AAZObjectType()
+            _ListHelper._build_schema_vpn_tunnel_read(tenant_vpn_tunnels.Element)
+
             qos_configuration = cls._schema_on_200.value.Element.properties.qos_configuration
             qos_configuration.qos_configuration_state = AAZStrType(
                 serialized_name="qosConfigurationState",
@@ -390,6 +475,17 @@ class List(AAZCommand):
 
             router_ids = cls._schema_on_200.value.Element.properties.router_ids
             router_ids.Element = AAZStrType()
+
+            secret_archive_settings = cls._schema_on_200.value.Element.properties.secret_archive_settings
+            secret_archive_settings.associated_identity = AAZObjectType(
+                serialized_name="associatedIdentity",
+                flags={"required": True},
+            )
+            _ListHelper._build_schema_identity_selector_read(secret_archive_settings.associated_identity)
+            secret_archive_settings.vault_uri = AAZStrType(
+                serialized_name="vaultUri",
+                flags={"required": True},
+            )
 
             secret_rotation_summary = cls._schema_on_200.value.Element.properties.secret_rotation_summary
             secret_rotation_summary.active_password_set_count = AAZIntType(
@@ -405,16 +501,7 @@ class List(AAZCommand):
             storage_account_configuration.storage_account_identity = AAZObjectType(
                 serialized_name="storageAccountIdentity",
             )
-
-            storage_account_identity = cls._schema_on_200.value.Element.properties.storage_account_configuration.storage_account_identity
-            storage_account_identity.identity_type = AAZStrType(
-                serialized_name="identityType",
-                flags={"required": True},
-            )
-            storage_account_identity.user_assigned_identity_resource_id = AAZStrType(
-                serialized_name="userAssignedIdentityResourceId",
-                nullable=True,
-            )
+            _ListHelper._build_schema_identity_selector_read(storage_account_configuration.storage_account_identity)
 
             terminal_server_configuration = cls._schema_on_200.value.Element.properties.terminal_server_configuration
             terminal_server_configuration.network_device_id = AAZStrType(
@@ -508,6 +595,30 @@ class List(AAZCommand):
 
             unique_rds = cls._schema_on_200.value.Element.properties.unique_rd_configuration.unique_rds
             unique_rds.Element = AAZStrType()
+
+            upgrade_profile = cls._schema_on_200.value.Element.properties.upgrade_profile
+            upgrade_profile.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.upgrade_profile.Element
+            _element.post_upgrade_profile = AAZObjectType(
+                serialized_name="postUpgradeProfile",
+            )
+            _element.pre_upgrade_profile = AAZObjectType(
+                serialized_name="preUpgradeProfile",
+            )
+
+            post_upgrade_profile = cls._schema_on_200.value.Element.properties.upgrade_profile.Element.post_upgrade_profile
+            post_upgrade_profile.max_exiting_maintenance_timeout_in_seconds = AAZIntType(
+                serialized_name="maxExitingMaintenanceTimeoutInSeconds",
+            )
+            post_upgrade_profile.mlag_reload_delay_timeout_in_seconds = AAZIntType(
+                serialized_name="mlagReloadDelayTimeoutInSeconds",
+            )
+
+            pre_upgrade_profile = cls._schema_on_200.value.Element.properties.upgrade_profile.Element.pre_upgrade_profile
+            pre_upgrade_profile.max_entering_maintenance_timeout_in_seconds = AAZIntType(
+                serialized_name="maxEnteringMaintenanceTimeoutInSeconds",
+            )
 
             system_data = cls._schema_on_200.value.Element.system_data
             system_data.created_at = AAZStrType(
@@ -578,7 +689,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-07-15",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }
@@ -735,6 +846,11 @@ class List(AAZCommand):
                 serialized_name="managementNetworkConfiguration",
                 flags={"required": True},
             )
+            properties.network_bootstrap_device_id = AAZStrType(
+                serialized_name="networkBootstrapDeviceId",
+                nullable=True,
+                flags={"read_only": True},
+            )
             properties.network_fabric_controller_id = AAZStrType(
                 serialized_name="networkFabricControllerId",
                 flags={"required": True},
@@ -744,9 +860,16 @@ class List(AAZCommand):
                 serialized_name="networkFabricSku",
                 flags={"required": True},
             )
+            properties.operational_state = AAZStrType(
+                serialized_name="operationalState",
+                flags={"read_only": True},
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
+            )
+            properties.public_connectivity = AAZObjectType(
+                serialized_name="publicConnectivity",
             )
             properties.qos_configuration = AAZObjectType(
                 serialized_name="qosConfiguration",
@@ -760,6 +883,9 @@ class List(AAZCommand):
             properties.router_ids = AAZListType(
                 serialized_name="routerIds",
                 flags={"read_only": True},
+            )
+            properties.secret_archive_settings = AAZObjectType(
+                serialized_name="secretArchiveSettings",
             )
             properties.secret_rotation_summary = AAZObjectType(
                 serialized_name="secretRotationSummary",
@@ -784,6 +910,9 @@ class List(AAZCommand):
             )
             properties.unique_rd_configuration = AAZObjectType(
                 serialized_name="uniqueRdConfiguration",
+            )
+            properties.upgrade_profile = AAZListType(
+                serialized_name="upgradeProfile",
             )
 
             active_commit_batches = cls._schema_on_200.value.Element.properties.active_commit_batches
@@ -816,6 +945,9 @@ class List(AAZCommand):
             _element.feature_flag_name = AAZStrType(
                 serialized_name="featureFlagName",
             )
+            _element.feature_flag_state = AAZStrType(
+                serialized_name="featureFlagState",
+            )
             _element.feature_flag_value = AAZStrType(
                 serialized_name="featureFlagValue",
             )
@@ -827,7 +959,30 @@ class List(AAZCommand):
             l3_isolation_domains.Element = AAZStrType()
 
             last_operation = cls._schema_on_200.value.Element.properties.last_operation
+            last_operation.completed_at = AAZStrType(
+                serialized_name="completedAt",
+                flags={"read_only": True},
+            )
+            last_operation.correlation_id = AAZStrType(
+                serialized_name="correlationId",
+                flags={"read_only": True},
+            )
             last_operation.details = AAZStrType(
+                flags={"read_only": True},
+            )
+            last_operation.operation_type = AAZStrType(
+                serialized_name="operationType",
+                flags={"read_only": True},
+            )
+            last_operation.result_blob_url = AAZStrType(
+                serialized_name="resultBlobUrl",
+                flags={"read_only": True},
+            )
+            last_operation.started_at = AAZStrType(
+                serialized_name="startedAt",
+                flags={"read_only": True},
+            )
+            last_operation.status = AAZStrType(
                 flags={"read_only": True},
             )
 
@@ -843,6 +998,47 @@ class List(AAZCommand):
             )
             _ListHelper._build_schema_vpn_configuration_properties_read(management_network_configuration.workload_vpn_configuration)
 
+            public_connectivity = cls._schema_on_200.value.Element.properties.public_connectivity
+            public_connectivity.infra_vpn_tunnels = AAZListType(
+                serialized_name="infraVpnTunnels",
+                flags={"read_only": True},
+            )
+            public_connectivity.peering = AAZObjectType(
+                flags={"required": True},
+            )
+            public_connectivity.tenant_vpn_tunnels = AAZListType(
+                serialized_name="tenantVpnTunnels",
+                flags={"read_only": True},
+            )
+
+            infra_vpn_tunnels = cls._schema_on_200.value.Element.properties.public_connectivity.infra_vpn_tunnels
+            infra_vpn_tunnels.Element = AAZObjectType()
+            _ListHelper._build_schema_vpn_tunnel_read(infra_vpn_tunnels.Element)
+
+            peering = cls._schema_on_200.value.Element.properties.public_connectivity.peering
+            peering.peering_type = AAZStrType(
+                serialized_name="peeringType",
+            )
+            peering.public_peering_configuration = AAZObjectType(
+                serialized_name="publicPeeringConfiguration",
+            )
+
+            public_peering_configuration = cls._schema_on_200.value.Element.properties.public_connectivity.peering.public_peering_configuration
+            public_peering_configuration.infrastructure_local_network_gateways = AAZObjectType(
+                serialized_name="infrastructureLocalNetworkGateways",
+                flags={"required": True},
+            )
+            _ListHelper._build_schema_public_peering_local_network_gateways_read(public_peering_configuration.infrastructure_local_network_gateways)
+            public_peering_configuration.tenant_local_network_gateways = AAZObjectType(
+                serialized_name="tenantLocalNetworkGateways",
+                flags={"required": True},
+            )
+            _ListHelper._build_schema_public_peering_local_network_gateways_read(public_peering_configuration.tenant_local_network_gateways)
+
+            tenant_vpn_tunnels = cls._schema_on_200.value.Element.properties.public_connectivity.tenant_vpn_tunnels
+            tenant_vpn_tunnels.Element = AAZObjectType()
+            _ListHelper._build_schema_vpn_tunnel_read(tenant_vpn_tunnels.Element)
+
             qos_configuration = cls._schema_on_200.value.Element.properties.qos_configuration
             qos_configuration.qos_configuration_state = AAZStrType(
                 serialized_name="qosConfigurationState",
@@ -853,6 +1049,17 @@ class List(AAZCommand):
 
             router_ids = cls._schema_on_200.value.Element.properties.router_ids
             router_ids.Element = AAZStrType()
+
+            secret_archive_settings = cls._schema_on_200.value.Element.properties.secret_archive_settings
+            secret_archive_settings.associated_identity = AAZObjectType(
+                serialized_name="associatedIdentity",
+                flags={"required": True},
+            )
+            _ListHelper._build_schema_identity_selector_read(secret_archive_settings.associated_identity)
+            secret_archive_settings.vault_uri = AAZStrType(
+                serialized_name="vaultUri",
+                flags={"required": True},
+            )
 
             secret_rotation_summary = cls._schema_on_200.value.Element.properties.secret_rotation_summary
             secret_rotation_summary.active_password_set_count = AAZIntType(
@@ -868,16 +1075,7 @@ class List(AAZCommand):
             storage_account_configuration.storage_account_identity = AAZObjectType(
                 serialized_name="storageAccountIdentity",
             )
-
-            storage_account_identity = cls._schema_on_200.value.Element.properties.storage_account_configuration.storage_account_identity
-            storage_account_identity.identity_type = AAZStrType(
-                serialized_name="identityType",
-                flags={"required": True},
-            )
-            storage_account_identity.user_assigned_identity_resource_id = AAZStrType(
-                serialized_name="userAssignedIdentityResourceId",
-                nullable=True,
-            )
+            _ListHelper._build_schema_identity_selector_read(storage_account_configuration.storage_account_identity)
 
             terminal_server_configuration = cls._schema_on_200.value.Element.properties.terminal_server_configuration
             terminal_server_configuration.network_device_id = AAZStrType(
@@ -972,6 +1170,30 @@ class List(AAZCommand):
             unique_rds = cls._schema_on_200.value.Element.properties.unique_rd_configuration.unique_rds
             unique_rds.Element = AAZStrType()
 
+            upgrade_profile = cls._schema_on_200.value.Element.properties.upgrade_profile
+            upgrade_profile.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.upgrade_profile.Element
+            _element.post_upgrade_profile = AAZObjectType(
+                serialized_name="postUpgradeProfile",
+            )
+            _element.pre_upgrade_profile = AAZObjectType(
+                serialized_name="preUpgradeProfile",
+            )
+
+            post_upgrade_profile = cls._schema_on_200.value.Element.properties.upgrade_profile.Element.post_upgrade_profile
+            post_upgrade_profile.max_exiting_maintenance_timeout_in_seconds = AAZIntType(
+                serialized_name="maxExitingMaintenanceTimeoutInSeconds",
+            )
+            post_upgrade_profile.mlag_reload_delay_timeout_in_seconds = AAZIntType(
+                serialized_name="mlagReloadDelayTimeoutInSeconds",
+            )
+
+            pre_upgrade_profile = cls._schema_on_200.value.Element.properties.upgrade_profile.Element.pre_upgrade_profile
+            pre_upgrade_profile.max_entering_maintenance_timeout_in_seconds = AAZIntType(
+                serialized_name="maxEnteringMaintenanceTimeoutInSeconds",
+            )
+
             system_data = cls._schema_on_200.value.Element.system_data
             system_data.created_at = AAZStrType(
                 serialized_name="createdAt",
@@ -1000,6 +1222,54 @@ class List(AAZCommand):
 
 class _ListHelper:
     """Helper class for List"""
+
+    _schema_identity_selector_read = None
+
+    @classmethod
+    def _build_schema_identity_selector_read(cls, _schema):
+        if cls._schema_identity_selector_read is not None:
+            _schema.identity_type = cls._schema_identity_selector_read.identity_type
+            _schema.user_assigned_identity_resource_id = cls._schema_identity_selector_read.user_assigned_identity_resource_id
+            return
+
+        cls._schema_identity_selector_read = _schema_identity_selector_read = AAZObjectType()
+
+        identity_selector_read = _schema_identity_selector_read
+        identity_selector_read.identity_type = AAZStrType(
+            serialized_name="identityType",
+            flags={"required": True},
+        )
+        identity_selector_read.user_assigned_identity_resource_id = AAZStrType(
+            serialized_name="userAssignedIdentityResourceId",
+            nullable=True,
+        )
+
+        _schema.identity_type = cls._schema_identity_selector_read.identity_type
+        _schema.user_assigned_identity_resource_id = cls._schema_identity_selector_read.user_assigned_identity_resource_id
+
+    _schema_public_peering_local_network_gateways_read = None
+
+    @classmethod
+    def _build_schema_public_peering_local_network_gateways_read(cls, _schema):
+        if cls._schema_public_peering_local_network_gateways_read is not None:
+            _schema.primary_local_network_gateway_ip_v4_address = cls._schema_public_peering_local_network_gateways_read.primary_local_network_gateway_ip_v4_address
+            _schema.secondary_local_network_gateway_ip_v4_address = cls._schema_public_peering_local_network_gateways_read.secondary_local_network_gateway_ip_v4_address
+            return
+
+        cls._schema_public_peering_local_network_gateways_read = _schema_public_peering_local_network_gateways_read = AAZObjectType()
+
+        public_peering_local_network_gateways_read = _schema_public_peering_local_network_gateways_read
+        public_peering_local_network_gateways_read.primary_local_network_gateway_ip_v4_address = AAZStrType(
+            serialized_name="primaryLocalNetworkGatewayIpV4Address",
+            flags={"required": True},
+        )
+        public_peering_local_network_gateways_read.secondary_local_network_gateway_ip_v4_address = AAZStrType(
+            serialized_name="secondaryLocalNetworkGatewayIpV4Address",
+            flags={"required": True},
+        )
+
+        _schema.primary_local_network_gateway_ip_v4_address = cls._schema_public_peering_local_network_gateways_read.primary_local_network_gateway_ip_v4_address
+        _schema.secondary_local_network_gateway_ip_v4_address = cls._schema_public_peering_local_network_gateways_read.secondary_local_network_gateway_ip_v4_address
 
     _schema_vpn_configuration_properties_read = None
 
@@ -1119,6 +1389,45 @@ class _ListHelper:
         _schema.option_a_properties = cls._schema_vpn_configuration_properties_read.option_a_properties
         _schema.option_b_properties = cls._schema_vpn_configuration_properties_read.option_b_properties
         _schema.peering_option = cls._schema_vpn_configuration_properties_read.peering_option
+
+    _schema_vpn_tunnel_read = None
+
+    @classmethod
+    def _build_schema_vpn_tunnel_read(cls, _schema):
+        if cls._schema_vpn_tunnel_read is not None:
+            _schema.ip_sec_tunnel_name = cls._schema_vpn_tunnel_read.ip_sec_tunnel_name
+            _schema.local_network_gateway_id = cls._schema_vpn_tunnel_read.local_network_gateway_id
+            _schema.vpn_gateway_connection_id = cls._schema_vpn_tunnel_read.vpn_gateway_connection_id
+            _schema.vpn_gateway_id = cls._schema_vpn_tunnel_read.vpn_gateway_id
+            return
+
+        cls._schema_vpn_tunnel_read = _schema_vpn_tunnel_read = AAZObjectType()
+
+        vpn_tunnel_read = _schema_vpn_tunnel_read
+        vpn_tunnel_read.ip_sec_tunnel_name = AAZStrType(
+            serialized_name="ipSecTunnelName",
+            flags={"read_only": True},
+        )
+        vpn_tunnel_read.local_network_gateway_id = AAZStrType(
+            serialized_name="localNetworkGatewayId",
+            nullable=True,
+            flags={"read_only": True},
+        )
+        vpn_tunnel_read.vpn_gateway_connection_id = AAZStrType(
+            serialized_name="vpnGatewayConnectionId",
+            nullable=True,
+            flags={"read_only": True},
+        )
+        vpn_tunnel_read.vpn_gateway_id = AAZStrType(
+            serialized_name="vpnGatewayId",
+            nullable=True,
+            flags={"read_only": True},
+        )
+
+        _schema.ip_sec_tunnel_name = cls._schema_vpn_tunnel_read.ip_sec_tunnel_name
+        _schema.local_network_gateway_id = cls._schema_vpn_tunnel_read.local_network_gateway_id
+        _schema.vpn_gateway_connection_id = cls._schema_vpn_tunnel_read.vpn_gateway_connection_id
+        _schema.vpn_gateway_id = cls._schema_vpn_tunnel_read.vpn_gateway_id
 
 
 __all__ = ["List"]

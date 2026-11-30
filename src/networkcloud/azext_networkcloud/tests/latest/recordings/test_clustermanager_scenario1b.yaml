@@ -1,0 +1,3571 @@
+interactions:
+- request:
+    body: '{"identity": {"type": "None"}, "location": "uksouth", "properties": {"analyticsWorkspaceId":
+      "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.OperationalInsights/workspaces/cm-test-law",
+      "fabricControllerId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.Network/virtualNetworks/cm-vnet/subnets/fabric-controller-subnet",
+      "managedResourceGroupConfiguration": {"name": "cli-test-cm-mrg-000002"}}, "tags":
+      {"DisableFabricIntegration": "true", "EnableManagedIdentity": "true"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '607'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --cluster-manager-name --location --resource-group --fabric-controller-id --tags --mrg
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","name":"cli-test-cm-000001","type":"microsoft.networkcloud/clustermanagers","location":"uksouth","tags":{"DisableFabricIntegration":"true","EnableManagedIdentity":"true"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-17T19:22:27.5392545Z","lastModifiedBy":"user-973dfe463ec8@example.invalid","lastModifiedByType":"User","lastModifiedAt":"2025-07-17T19:22:27.5392545Z"},"identity":{"type":"None"},"properties":{"analyticsWorkspaceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.OperationalInsights/workspaces/cm-test-law","fabricControllerId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.Network/virtualNetworks/cm-vnet/subnets/fabric-controller-subnet","managedResourceGroupConfiguration":{"location":"uksouth","name":"cli-test-cm-mrg-000002"},"provisioningState":"Accepted"}}'
+    headers:
+      accept-ranges:
+      - bytes
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '1098'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:22:27 GMT
+      etag:
+      - '"00000000-0000-0000-0000-3707d87ef1c4"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20250717T192227Z-166956f9c45628pwhC1DB15qh0000000065g000000003fr8
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-71058b2299b2
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '11999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+      x-msedge-ref:
+      - 'Ref A: C648135458EB4EA98B1A84C224D1B308 Ref B: CO6AA3150218047 Ref C: 2025-07-17T19:22:26Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:22:28 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-c235328384e7
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 681CAF9EBF98413DAEC7F458E1A562EA Ref B: CO6AA3150220039 Ref C: 2025-07-17T19:22:28Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:22:56 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-f7d633e7a772
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 062DBEC3263242E2AA6B9292A01E35E8 Ref B: CO6AA3150218011 Ref C: 2025-07-17T19:22:57Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id --identity
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:23:26 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-afeeecb4e93b
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 91E3F6EB36294A078CB987669C179164 Ref B: CO6AA3150219033 Ref C: 2025-07-17T19:23:27Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:23:56 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-bbef976107c9
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: C53D6EEDB8DD4B4BB6A55B2BA30BCD4C Ref B: CO6AA3150219009 Ref C: 2025-07-17T19:23:56Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:24:25 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-e8704a53fbaa
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: CF8E8CBEB1734DE4A90A6618CF662D8B Ref B: CO6AA3150218049 Ref C: 2025-07-17T19:24:25Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:24:54 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-50727f59f8b9
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 643474103B234BE28B247546CA406695 Ref B: CO6AA3150218037 Ref C: 2025-07-17T19:24:54Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:25:24 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-c8d5505d010f
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: C2D25C5E7AA04FE69FCAF19758F3BAB5 Ref B: CO6AA3150219017 Ref C: 2025-07-17T19:25:24Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:25:53 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-0febc3bfbfec
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 9DA4522C19CC4AE1A05E1FF349B15D2D Ref B: CO6AA3150217011 Ref C: 2025-07-17T19:25:53Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:26:23 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-eb9a66545dd7
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 98FC07697D1D478C8145B2E980B646C1 Ref B: CO6AA3150220045 Ref C: 2025-07-17T19:26:23Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:26:51 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/southcentralus/00000000-0000-0000-0000-a606a4334c38
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 5172D911FA9A4CB682BFB0AD877E4865 Ref B: MWH011020809040 Ref C: 2025-07-17T19:26:52Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:27:21 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-306bc31df265
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 08D5A0D315DE4A158C690DE9C030683E Ref B: CO6AA3150217045 Ref C: 2025-07-17T19:27:21Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:27:51 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-69fc9e8ae998
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 3131F3B170404274A990BD33991CB805 Ref B: CO6AA3150220045 Ref C: 2025-07-17T19:27:50Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:28:20 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus2/00000000-0000-0000-0000-5a82330015e5
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: DDEBFD6123794BAB8470DC9C5F8CC839 Ref B: MWH011020808060 Ref C: 2025-07-17T19:28:20Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:28:49 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-6562d6034f5b
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 7DFCA9493A9E47949CA5AD2FE71166E1 Ref B: CO6AA3150218025 Ref C: 2025-07-17T19:28:49Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:29:19 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus2/00000000-0000-0000-0000-4a64c06df274
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: FB87EDB4F46D4F1FB9D8716BF9576AE2 Ref B: MWH011020809034 Ref C: 2025-07-17T19:29:19Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:29:48 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-e7359b2dab59
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 70AE96698DCE4B7F8806D3374CB9FBFC Ref B: CO6AA3150217053 Ref C: 2025-07-17T19:29:48Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:30:17 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-b4621793a6f2
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: B0584193492B488D8451396400CA01D5 Ref B: MWH011020807029 Ref C: 2025-07-17T19:30:17Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:30:46 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-689782d2206c
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 3957BD8C8C144D97A53BA79C98094219 Ref B: CO6AA3150219039 Ref C: 2025-07-17T19:30:46Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:31:16 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus2/00000000-0000-0000-0000-b2f412087935
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 480C8F1303614E83B059A53297389297 Ref B: MWH011020808025 Ref C: 2025-07-17T19:31:15Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:31:44 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-5b8fca9c5588
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: BA4EF9141AF04D938676465643A109A6 Ref B: CO6AA3150220017 Ref C: 2025-07-17T19:31:45Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:32:14 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-b5a2674580cd
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 9EDD35FF3B5B477EAEBE966407583AAC Ref B: CO6AA3150219049 Ref C: 2025-07-17T19:32:14Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:32:43 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus2/00000000-0000-0000-0000-16dbab5d1a1b
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: B69E4AF688FC4661A2288D9FC0462CFA Ref B: MWH011020808040 Ref C: 2025-07-17T19:32:43Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:33:12 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/southcentralus/00000000-0000-0000-0000-ac9d3bae3eb0
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 4FCB4EEE211942D09252B808258C67F0 Ref B: MWH011020809040 Ref C: 2025-07-17T19:33:13Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:33:41 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-3c4fdeeb5c0a
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: AA760C0C34F0400AB339D7E6A9340A61 Ref B: CO6AA3150219025 Ref C: 2025-07-17T19:33:42Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:34:11 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-bec9615eee5f
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 09FFCDD2EDF2483A9975B496ABE3BB10 Ref B: CO6AA3150219033 Ref C: 2025-07-17T19:34:11Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:34:40 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus2/00000000-0000-0000-0000-3ec1a87336d4
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 56B25CBA290F4066B52F5622DB537B8B Ref B: MWH011020809034 Ref C: 2025-07-17T19:34:40Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:35:09 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-c327266d8cf3
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 0C2034AC50554774A694DCAE3BA32DA1 Ref B: MWH011020807054 Ref C: 2025-07-17T19:35:09Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:35:39 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/southcentralus/00000000-0000-0000-0000-31a2f974b080
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: CC55FEF2E70B4590ACA7FE1FAB215E59 Ref B: MWH011020809054 Ref C: 2025-07-17T19:35:39Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:36:07 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-2927ad80ff10
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 0894105D971040F6B688CE6950686B4C Ref B: CO6AA3150217017 Ref C: 2025-07-17T19:36:08Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:36:37 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus2/00000000-0000-0000-0000-fe7e42219bed
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 1F00594CBF154C3C96054D81FA13DC4A Ref B: MWH011020808025 Ref C: 2025-07-17T19:36:37Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:37:06 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-7f66af94954b
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: A502F6F10A1645A29A3F31AA90606BD2 Ref B: CO6AA3150217053 Ref C: 2025-07-17T19:37:06Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:37:36 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-7ef055d5b047
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: E6435C20A08F4A10B6162C8637FD2611 Ref B: CO6AA3150218027 Ref C: 2025-07-17T19:37:36Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:38:05 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-17e03b7ec029
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 032DC78A3E17421C9400434D1E14F3BA Ref B: CO6AA3150218039 Ref C: 2025-07-17T19:38:05Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:38:34 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-d5732d72801a
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 79D034AC72964CEA8F81674B0C5D1E6E Ref B: CO6AA3150219029 Ref C: 2025-07-17T19:38:34Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:39:03 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-57848f9a6daf
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 4FDDABDCC2DE49C793EC45E2B039CAF3 Ref B: CO6AA3150220011 Ref C: 2025-07-17T19:39:03Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:39:32 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus2/00000000-0000-0000-0000-3ffa21d9c102
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 516E5190B0BA4FCC8524EB6F583876E5 Ref B: MWH011020808029 Ref C: 2025-07-17T19:39:33Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:40:01 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus2/00000000-0000-0000-0000-b273c18e005c
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: F642869744334D3EB6CD881F29593BC2 Ref B: MWH011020809025 Ref C: 2025-07-17T19:40:02Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Accepted","startTime":"2025-07-17T19:22:27.9815205Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:40:31 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fd433240439c"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-01378d2bac7a
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 08AE802CA7014F11810795384CC0CAF2 Ref B: MWH011020808025 Ref C: 2025-07-17T19:40:31Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883769482111730&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-721379be9397*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Succeeded","startTime":"2025-07-17T19:22:27.9815205Z","endTime":"2025-07-17T19:40:10.74761Z","properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '627'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:41:00 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fedd12588118"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-f37ffa7412b6
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: ED72CECDB223448EAADCBEB4AC142184 Ref B: CO6AA3150220009 Ref C: 2025-07-17T19:41:00Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --location --resource-group --fabric-controller-id --tags --managed-resource-group-configuration
+        --analytics-workspace-id
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","name":"cli-test-cm-000001","type":"microsoft.networkcloud/clustermanagers","location":"uksouth","etag":"\"00000000-0000-0000-0000-95ef23370395\"","tags":{"DisableFabricIntegration":"true","EnableManagedIdentity":"true","nc:environment":"sandbox"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-17T19:22:27.5392545Z","lastModifiedBy":"user-973dfe463ec8@example.invalid","lastModifiedByType":"User","lastModifiedAt":"2025-07-17T19:22:27.5392545Z"},"identity":{"type":"None"},"properties":{"analyticsWorkspaceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.OperationalInsights/workspaces/cm-test-law","fabricControllerId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.Network/virtualNetworks/cm-vnet/subnets/fabric-controller-subnet","managedResourceGroupConfiguration":{"location":"uksouth","name":"cli-test-cm-mrg-000002"},"provisioningState":"Succeeded","availabilityZones":["1","2","3"],"vmSize":"Standard_D4_v2","clusterVersions":[{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.4"},{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.6"},{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.7"},{"supportExpiryDate":"2026-06-30","targetClusterVersion":"4.4.1"},{"supportExpiryDate":"2026-06-30","targetClusterVersion":"4.4.3"},{"supportExpiryDate":"2025-06-30","targetClusterVersion":"4.6.0"}],"managerExtendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli-test-cm-mrg-000002/providers/Microsoft.ExtendedLocation/customLocations/cli-test-cm-000001-cl","type":"CustomLocation"}}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1878'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:41:00 GMT
+      etag:
+      - '"00000000-0000-0000-0000-95ef23370395"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 6511E4A0C23A40188EFF1E6E4E82CED6 Ref B: MWH011020806060 Ref C: 2025-07-17T19:41:00Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"tags": {"DisableFabricIntegration": "true", "tagUpdate": "NewTag"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager update
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '69'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --name --tags --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: PATCH
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","name":"cli-test-cm-000001","type":"microsoft.networkcloud/clustermanagers","location":"uksouth","etag":"\"00000000-0000-0000-0000-95ef23370395\"","tags":{"DisableFabricIntegration":"true","tagUpdate":"NewTag"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-17T19:22:27.5392545Z","lastModifiedBy":"user-973dfe463ec8@example.invalid","lastModifiedByType":"User","lastModifiedAt":"2025-07-17T19:41:02.2108083Z"},"identity":{"type":"None"},"properties":{"analyticsWorkspaceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.OperationalInsights/workspaces/cm-test-law","availabilityZones":["1","2","3"],"clusterVersions":[{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.4"},{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.6"},{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.7"},{"supportExpiryDate":"2026-06-30","targetClusterVersion":"4.4.1"},{"supportExpiryDate":"2026-06-30","targetClusterVersion":"4.4.3"},{"supportExpiryDate":"2025-06-30","targetClusterVersion":"4.6.0"}],"fabricControllerId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.Network/virtualNetworks/cm-vnet/subnets/fabric-controller-subnet","provisioningState":"Succeeded","managedResourceGroupConfiguration":{"location":"uksouth","name":"cli-test-cm-mrg-000002"},"managerExtendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli-test-cm-mrg-000002/providers/Microsoft.ExtendedLocation/customLocations/cli-test-cm-000001-cl","type":"CustomLocation"},"vmSize":"Standard_D4_v2"}}'
+    headers:
+      accept-ranges:
+      - bytes
+      cache-control:
+      - no-cache
+      content-length:
+      - '1841'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:41:02 GMT
+      etag:
+      - '"00000000-0000-0000-0000-bb660fc910a2"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20250717T194102Z-166956f9c456544nhC1DB1n2cs0000000b2g00000000c67f
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-e3842483a53f
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '11999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+      x-msedge-ref:
+      - 'Ref A: 229327525B3440AC9842C5F50179FC88 Ref B: MWH011020808042 Ref C: 2025-07-17T19:41:01Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","name":"cli-test-cm-000001","type":"microsoft.networkcloud/clustermanagers","location":"uksouth","etag":"\"00000000-0000-0000-0000-bb660fc910a2\"","tags":{"DisableFabricIntegration":"true","tagUpdate":"NewTag"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-17T19:22:27.5392545Z","lastModifiedBy":"user-973dfe463ec8@example.invalid","lastModifiedByType":"User","lastModifiedAt":"2025-07-17T19:41:02.2108083Z"},"identity":{"type":"None"},"properties":{"analyticsWorkspaceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.OperationalInsights/workspaces/cm-test-law","availabilityZones":["1","2","3"],"clusterVersions":[{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.4"},{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.6"},{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.7"},{"supportExpiryDate":"2026-06-30","targetClusterVersion":"4.4.1"},{"supportExpiryDate":"2026-06-30","targetClusterVersion":"4.4.3"},{"supportExpiryDate":"2025-06-30","targetClusterVersion":"4.6.0"}],"fabricControllerId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.Network/virtualNetworks/cm-vnet/subnets/fabric-controller-subnet","provisioningState":"Succeeded","managedResourceGroupConfiguration":{"location":"uksouth","name":"cli-test-cm-mrg-000002"},"managerExtendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli-test-cm-mrg-000002/providers/Microsoft.ExtendedLocation/customLocations/cli-test-cm-000001-cl","type":"CustomLocation"},"vmSize":"Standard_D4_v2"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1841'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:41:03 GMT
+      etag:
+      - '"00000000-0000-0000-0000-bb660fc910a2"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: A6B9DB01CE9C45E595BBB850F06842A6 Ref B: MWH011020809031 Ref C: 2025-07-17T19:41:03Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","name":"cli-test-cm-000001","type":"microsoft.networkcloud/clustermanagers","location":"uksouth","etag":"\"00000000-0000-0000-0000-bb660fc910a2\"","tags":{"DisableFabricIntegration":"true","tagUpdate":"NewTag"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-17T19:22:27.5392545Z","lastModifiedBy":"user-973dfe463ec8@example.invalid","lastModifiedByType":"User","lastModifiedAt":"2025-07-17T19:41:02.2108083Z"},"identity":{"type":"None"},"properties":{"analyticsWorkspaceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.OperationalInsights/workspaces/cm-test-law","availabilityZones":["1","2","3"],"clusterVersions":[{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.4"},{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.6"},{"supportExpiryDate":"2026-02-28","targetClusterVersion":"4.1.7"},{"supportExpiryDate":"2026-06-30","targetClusterVersion":"4.4.1"},{"supportExpiryDate":"2026-06-30","targetClusterVersion":"4.4.3"},{"supportExpiryDate":"2025-06-30","targetClusterVersion":"4.6.0"}],"fabricControllerId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/mathfoster-cm-cli-testing/providers/Microsoft.Network/virtualNetworks/cm-vnet/subnets/fabric-controller-subnet","provisioningState":"Succeeded","managedResourceGroupConfiguration":{"location":"uksouth","name":"cli-test-cm-mrg-000002"},"managerExtendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli-test-cm-mrg-000002/providers/Microsoft.ExtendedLocation/customLocations/cli-test-cm-000001-cl","type":"CustomLocation"},"vmSize":"Standard_D4_v2"}}]}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1853'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:41:04 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-original-request-ids:
+      - 00000000-0000-0000-0000-0938e74099c7
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: D09B2513412E42CA8FF7DA80146C312C Ref B: MWH011020807031 Ref C: 2025-07-17T19:41:04Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '0'
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: DELETE
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001?api-version=2026-08-01-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      accept-ranges:
+      - bytes
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '4'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:41:06 GMT
+      etag:
+      - '"00000000-0000-0000-0000-75901ff50967"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666767565&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20250717T194106Z-166956f9c45swskshC1DB1yefw0000000ktg0000000090n9
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/southcentralus/00000000-0000-0000-0000-5cba6cfa2bc5
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-deletes:
+      - '799'
+      x-ms-ratelimit-remaining-subscription-global-deletes:
+      - '11999'
+      x-msedge-ref:
+      - 'Ref A: 6615D7AE853841EF8C155FF8584B3050 Ref B: MWH011020809054 Ref C: 2025-07-17T19:41:05Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780672071185&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:41:06 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780672071185&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-fa9cd75fd1da
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16498'
+      x-msedge-ref:
+      - 'Ref A: 768B6BE3D91440B393EF3B318B583DE6 Ref B: MWH011020806025 Ref C: 2025-07-17T19:41:07Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780967514652&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:41:36 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780967514652&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-41053eb250a0
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 298DF9C4362846139AB5CA1A59C26825 Ref B: CO6AA3150217019 Ref C: 2025-07-17T19:41:36Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883781259641300&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:42:05 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883781259797561&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-02af4a70c04c
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: BC37CD2E843944018A34D0FCEB9C59FC Ref B: CO6AA3150219011 Ref C: 2025-07-17T19:42:05Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883781552356712&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:42:35 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883781552512940&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-faf2382eb5b1
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: EAE0356A863746609C32AC91E562A04E Ref B: CO6AA3150220021 Ref C: 2025-07-17T19:42:35Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883781844321904&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:43:04 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883781844478174&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-970557143f5b
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 6F9B4D377ECB4B36A67D0E8135F786BB Ref B: CO6AA3150217039 Ref C: 2025-07-17T19:43:04Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883782137788546&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:43:33 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883782137788546&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-25f67d818917
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: CEC6BE5B2F0A415E80E2CAD5081A2397 Ref B: MWH011020809029 Ref C: 2025-07-17T19:43:33Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883782431881488&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:44:03 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883782432037759&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-c3cb8ff4b264
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 8AE53D0DB0D945D3B055BD7B3D3EAEEE Ref B: CO6AA3150219017 Ref C: 2025-07-17T19:44:02Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883782725572863&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:44:31 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883782725572863&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-23bdb83fca42
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 5BD2C599620D4214BB746F914DC3A5A4 Ref B: CO6AA3150219053 Ref C: 2025-07-17T19:44:32Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883783018779566&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:45:01 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883783018935793&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-853f5ff7f4e7
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: EC7EE3D36B72409292AFA1A96FEC1604 Ref B: MWH011020809034 Ref C: 2025-07-17T19:45:01Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883783313167667&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:45:30 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883783313167667&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-f852637b0504
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 7380BA4A34A24F6FA2339ADA37970339 Ref B: CO6AA3150218019 Ref C: 2025-07-17T19:45:31Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883783606823348&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:46:00 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883783606823348&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-de4fbbe10fd8
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 1F076B749A76487A9BC9B3544AF5C333 Ref B: CO6AA3150217053 Ref C: 2025-07-17T19:46:00Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883783900648640&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:46:29 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883783900804962&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-5592c387f204
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 618D2F12DD9E4DF9AB1885AFAA86513E Ref B: CO6AA3150218031 Ref C: 2025-07-17T19:46:29Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883784203587378&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:47:00 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883784203587378&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-278307bb4bae
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: B9B2F1BCF1FC47AE917D5282066534F3 Ref B: CO6AA3150220025 Ref C: 2025-07-17T19:47:00Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883784496825990&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:47:29 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883784496982909&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-f82b1fe17dbf
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 999AC4BB573646E5A30A3E51BE0F05EE Ref B: MWH011020809062 Ref C: 2025-07-17T19:47:29Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883784789199474&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:47:58 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883784789355698&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-442d4faee198
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 38909CEBBF47446AA12025F84F39C691 Ref B: MWH011020806054 Ref C: 2025-07-17T19:47:58Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883785082376300&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:48:27 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883785082532572&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-bc289ae3304a
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 4DB4DC743272462A8C124F09E04E83C7 Ref B: CO6AA3150218031 Ref C: 2025-07-17T19:48:27Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883785375133156&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:48:56 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883785375133156&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-8ff1021a6746
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 2384324425CE4ACF923679AA0917F70C Ref B: CO6AA3150218033 Ref C: 2025-07-17T19:48:57Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883785666628224&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:49:26 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883785666784475&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-7338342a338e
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 73A1E0546AEA49F6879CDF3C3E832D11 Ref B: CO6AA3150218031 Ref C: 2025-07-17T19:49:26Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883785959162172&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:49:55 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883785959162172&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-d55f74788b06
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: BE4854644454442E9BA1740F56FF642D Ref B: CO6AA3150217027 Ref C: 2025-07-17T19:49:55Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883786252278639&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:50:24 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883786252278639&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-af64b4f4a2f6
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 4FFD6054845E4AF3B847B13693E39B33 Ref B: CO6AA3150218031 Ref C: 2025-07-17T19:50:25Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Deleting","startTime":"2025-07-17T19:41:06.4702963Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883786545395342&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '569'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:50:53 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f9961e2bf046"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/uksouth/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883786545395342&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/westus/00000000-0000-0000-0000-b087744dd30e
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 4357FE9598A24540B7469F811532B6A6 Ref B: MWH011020809031 Ref C: 2025-07-17T19:50:54Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666611281&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Succeeded","startTime":"2025-07-17T19:41:06.4702963Z","endTime":"2025-07-17T19:51:06.4679293Z","properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '629'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:51:23 GMT
+      etag:
+      - '"00000000-0000-0000-0000-bc6dbf13876f"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-2b2063fc37a7
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: B679BB689D4A44A99052F9F5C330B89A Ref B: MWH011020807029 Ref C: 2025-07-17T19:51:23Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud clustermanager delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --resource-group
+      User-Agent:
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638883780666767565&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-02873c4f61ed*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/clusterManagers/cli-test-cm-000001","status":"Succeeded","startTime":"2025-07-17T19:41:06.4702963Z","endTime":"2025-07-17T19:51:06.4679293Z","properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '629'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 17 Jul 2025 19:51:24 GMT
+      etag:
+      - '"00000000-0000-0000-0000-bc6dbf13876f"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-2ae8f8066baa,objectId=00000000-0000-0000-0000-82e246853e36/eastus/00000000-0000-0000-0000-23c4e0a0547b
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 91B1BD6090C740FFB513D25BD89971AF Ref B: MWH011020806040 Ref C: 2025-07-17T19:51:24Z'
+    status:
+      code: 200
+      message: OK
+version: 1

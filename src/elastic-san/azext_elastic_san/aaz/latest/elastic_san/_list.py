@@ -22,10 +22,10 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2024-07-01-preview",
+        "version": "2026-05-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.elasticsan/elasticsans", "2024-07-01-preview"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.elasticsan/elasticsans", "2024-07-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.elasticsan/elasticsans", "2026-05-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.elasticsan/elasticsans", "2026-05-01-preview"],
         ]
     }
 
@@ -112,7 +112,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2024-07-01-preview",
+                    "api-version", "2026-05-01-preview",
                     required=True,
                 ),
             }
@@ -147,9 +147,10 @@ class List(AAZCommand):
             _schema_on_200 = cls._schema_on_200
             _schema_on_200.next_link = AAZStrType(
                 serialized_name="nextLink",
-                flags={"read_only": True},
             )
-            _schema_on_200.value = AAZListType()
+            _schema_on_200.value = AAZListType(
+                flags={"required": True},
+            )
 
             value = cls._schema_on_200.value
             value.Element = AAZObjectType()
@@ -186,11 +187,9 @@ class List(AAZCommand):
             )
             properties.base_size_ti_b = AAZIntType(
                 serialized_name="baseSizeTiB",
-                flags={"required": True},
             )
             properties.extended_capacity_size_ti_b = AAZIntType(
                 serialized_name="extendedCapacitySizeTiB",
-                flags={"required": True},
             )
             properties.private_endpoint_connections = AAZListType(
                 serialized_name="privateEndpointConnections",
@@ -208,20 +207,30 @@ class List(AAZCommand):
             )
             properties.total_iops = AAZIntType(
                 serialized_name="totalIops",
-                flags={"read_only": True},
             )
             properties.total_m_bps = AAZIntType(
                 serialized_name="totalMBps",
+            )
+            properties.total_reserved_iops = AAZIntType(
+                serialized_name="totalReservedIops",
+                flags={"read_only": True},
+            )
+            properties.total_reserved_m_bps = AAZIntType(
+                serialized_name="totalReservedMBps",
                 flags={"read_only": True},
             )
             properties.total_size_ti_b = AAZIntType(
                 serialized_name="totalSizeTiB",
-                flags={"read_only": True},
             )
             properties.total_volume_size_gi_b = AAZIntType(
                 serialized_name="totalVolumeSizeGiB",
                 flags={"read_only": True},
             )
+            properties.used_capacity_gi_b = AAZIntType(
+                serialized_name="usedCapacityGiB",
+                flags={"read_only": True},
+            )
+            properties.version = AAZStrType()
             properties.volume_group_count = AAZIntType(
                 serialized_name="volumeGroupCount",
                 flags={"read_only": True},
@@ -357,7 +366,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2024-07-01-preview",
+                    "api-version", "2026-05-01-preview",
                     required=True,
                 ),
             }
@@ -392,9 +401,10 @@ class List(AAZCommand):
             _schema_on_200 = cls._schema_on_200
             _schema_on_200.next_link = AAZStrType(
                 serialized_name="nextLink",
-                flags={"read_only": True},
             )
-            _schema_on_200.value = AAZListType()
+            _schema_on_200.value = AAZListType(
+                flags={"required": True},
+            )
 
             value = cls._schema_on_200.value
             value.Element = AAZObjectType()
@@ -431,11 +441,9 @@ class List(AAZCommand):
             )
             properties.base_size_ti_b = AAZIntType(
                 serialized_name="baseSizeTiB",
-                flags={"required": True},
             )
             properties.extended_capacity_size_ti_b = AAZIntType(
                 serialized_name="extendedCapacitySizeTiB",
-                flags={"required": True},
             )
             properties.private_endpoint_connections = AAZListType(
                 serialized_name="privateEndpointConnections",
@@ -453,20 +461,30 @@ class List(AAZCommand):
             )
             properties.total_iops = AAZIntType(
                 serialized_name="totalIops",
-                flags={"read_only": True},
             )
             properties.total_m_bps = AAZIntType(
                 serialized_name="totalMBps",
+            )
+            properties.total_reserved_iops = AAZIntType(
+                serialized_name="totalReservedIops",
+                flags={"read_only": True},
+            )
+            properties.total_reserved_m_bps = AAZIntType(
+                serialized_name="totalReservedMBps",
                 flags={"read_only": True},
             )
             properties.total_size_ti_b = AAZIntType(
                 serialized_name="totalSizeTiB",
-                flags={"read_only": True},
             )
             properties.total_volume_size_gi_b = AAZIntType(
                 serialized_name="totalVolumeSizeGiB",
                 flags={"read_only": True},
             )
+            properties.used_capacity_gi_b = AAZIntType(
+                serialized_name="usedCapacityGiB",
+                flags={"read_only": True},
+            )
+            properties.version = AAZStrType()
             properties.volume_group_count = AAZIntType(
                 serialized_name="volumeGroupCount",
                 flags={"read_only": True},

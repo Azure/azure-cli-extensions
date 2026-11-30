@@ -25,9 +25,9 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2024-07-01-preview",
+        "version": "2026-05-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.elasticsan/elasticsans/{}/volumegroups", "2024-07-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.elasticsan/elasticsans/{}/volumegroups", "2026-05-01-preview"],
         ]
     }
 
@@ -49,9 +49,8 @@ class List(AAZCommand):
 
         _args_schema = cls._args_schema
         _args_schema.x_ms_access_soft_deleted_resources = AAZStrArg(
-            options=["--soft-deleted-only", "--access-soft-deleted-resources", "--x-ms-access-soft-deleted-resources"],
+            options=["--access-soft-deleted-resources", "--x-ms-access-soft-deleted-resources"],
             help="Optional, returns only soft deleted volume groups if set to true. If set to false or if not specified, returns only active volume groups.",
-            is_preview=True,
             enum={"false": "false", "true": "true"},
         )
         _args_schema.elastic_san_name = AAZStrArg(
@@ -101,7 +100,7 @@ class List(AAZCommand):
         @property
         def url(self):
             return self.client.format_url(
-                "/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ElasticSan/elasticSans/{elasticSanName}/volumeGroups",
+                "/subscriptions/{subscriptionId}/resourceGroups/{resourceGroupName}/providers/Microsoft.ElasticSan/elasticSans/{elasticSanName}/volumegroups",
                 **self.url_parameters
             )
 
@@ -135,7 +134,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2024-07-01-preview",
+                    "api-version", "2026-05-01-preview",
                     required=True,
                 ),
             }
@@ -173,9 +172,10 @@ class List(AAZCommand):
             _schema_on_200 = cls._schema_on_200
             _schema_on_200.next_link = AAZStrType(
                 serialized_name="nextLink",
-                flags={"read_only": True},
             )
-            _schema_on_200.value = AAZListType()
+            _schema_on_200.value = AAZListType(
+                flags={"required": True},
+            )
 
             value = cls._schema_on_200.value
             value.Element = AAZObjectType()
@@ -234,6 +234,9 @@ class List(AAZCommand):
                 serialized_name="deleteRetentionPolicy",
             )
             properties.encryption = AAZStrType()
+            properties.encryption_in_transit = AAZBoolType(
+                serialized_name="encryptionInTransit",
+            )
             properties.encryption_properties = AAZObjectType(
                 serialized_name="encryptionProperties",
             )
@@ -253,6 +256,15 @@ class List(AAZCommand):
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
+            )
+            properties.quality_of_service = AAZStrType(
+                serialized_name="qualityOfService",
+            )
+            properties.reserved_iops = AAZIntType(
+                serialized_name="reservedIops",
+            )
+            properties.reserved_m_bps = AAZIntType(
+                serialized_name="reservedMBps",
             )
 
             delete_retention_policy = cls._schema_on_200.value.Element.properties.delete_retention_policy

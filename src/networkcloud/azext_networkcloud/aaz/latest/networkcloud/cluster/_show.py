@@ -23,9 +23,9 @@ class Show(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-09-01",
+        "version": "2026-08-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2025-09-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2026-08-01-preview"],
         ]
     }
 
@@ -124,7 +124,7 @@ class Show(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01",
+                    "api-version", "2026-08-01-preview",
                     required=True,
                 ),
             }
@@ -164,11 +164,11 @@ class Show(AAZCommand):
                 serialized_name="extendedLocation",
                 flags={"required": True},
             )
-            _ShowHelper._build_schema_extended_location_read(_schema_on_200.extended_location)
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
             )
             _schema_on_200.identity = AAZIdentityObjectType()
+            _schema_on_200.kind = AAZStrType()
             _schema_on_200.location = AAZStrType(
                 flags={"required": True},
             )
@@ -185,6 +185,14 @@ class Show(AAZCommand):
             _schema_on_200.tags = AAZDictType()
             _schema_on_200.type = AAZStrType(
                 flags={"read_only": True},
+            )
+
+            extended_location = cls._schema_on_200.extended_location
+            extended_location.name = AAZStrType(
+                flags={"required": True},
+            )
+            extended_location.type = AAZStrType(
+                flags={"required": True},
             )
 
             identity = cls._schema_on_200.identity
@@ -250,7 +258,7 @@ class Show(AAZCommand):
                 serialized_name="clusterExtendedLocation",
                 flags={"read_only": True},
             )
-            _ShowHelper._build_schema_extended_location_read(properties.cluster_extended_location)
+            _ShowHelper._build_schema_azure_resource_manager_common_types_extended_location_read(properties.cluster_extended_location)
             properties.cluster_location = AAZStrType(
                 serialized_name="clusterLocation",
             )
@@ -290,11 +298,23 @@ class Show(AAZCommand):
                 serialized_name="detailedStatusMessage",
                 flags={"read_only": True},
             )
+            properties.edge_management_service_ca_certificate = AAZObjectType(
+                serialized_name="edgeManagementServiceCaCertificate",
+                flags={"read_only": True},
+            )
             properties.hybrid_aks_extended_location = AAZObjectType(
                 serialized_name="hybridAksExtendedLocation",
                 flags={"read_only": True},
             )
-            _ShowHelper._build_schema_extended_location_read(properties.hybrid_aks_extended_location)
+            _ShowHelper._build_schema_azure_resource_manager_common_types_extended_location_read(properties.hybrid_aks_extended_location)
+            properties.last_successful_version_update_time = AAZStrType(
+                serialized_name="lastSuccessfulVersionUpdateTime",
+                flags={"read_only": True},
+            )
+            properties.managed_credentials = AAZListType(
+                serialized_name="managedCredentials",
+                flags={"read_only": True},
+            )
             properties.managed_resource_group_configuration = AAZObjectType(
                 serialized_name="managedResourceGroupConfiguration",
             )
@@ -509,11 +529,25 @@ class Show(AAZCommand):
             compute_rack_definitions.Element = AAZObjectType()
             _ShowHelper._build_schema_rack_definition_read(compute_rack_definitions.Element)
 
+            edge_management_service_ca_certificate = cls._schema_on_200.properties.edge_management_service_ca_certificate
+            edge_management_service_ca_certificate.hash = AAZStrType(
+                flags={"read_only": True},
+            )
+            edge_management_service_ca_certificate.value = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            managed_credentials = cls._schema_on_200.properties.managed_credentials
+            managed_credentials.Element = AAZStrType()
+
             managed_resource_group_configuration = cls._schema_on_200.properties.managed_resource_group_configuration
             managed_resource_group_configuration.location = AAZStrType()
             managed_resource_group_configuration.name = AAZStrType()
 
             runtime_protection_configuration = cls._schema_on_200.properties.runtime_protection_configuration
+            runtime_protection_configuration.definition_update_mode = AAZStrType(
+                serialized_name="definitionUpdateMode",
+            )
             runtime_protection_configuration.enforcement_level = AAZStrType(
                 serialized_name="enforcementLevel",
             )
@@ -532,8 +566,79 @@ class Show(AAZCommand):
                 serialized_name="associatedIdentity",
             )
             _ShowHelper._build_schema_identity_selector_read(secret_archive_settings.associated_identity)
+            secret_archive_settings.encryption_public_key = AAZStrType(
+                serialized_name="encryptionPublicKey",
+            )
+            secret_archive_settings.provider_configuration = AAZObjectType(
+                serialized_name="providerConfiguration",
+            )
             secret_archive_settings.vault_uri = AAZStrType(
                 serialized_name="vaultUri",
+            )
+
+            provider_configuration = cls._schema_on_200.properties.secret_archive_settings.provider_configuration
+            provider_configuration.provider = AAZStrType(
+                flags={"required": True},
+            )
+
+            disc_cyber_ark = cls._schema_on_200.properties.secret_archive_settings.provider_configuration.discriminate_by("provider", "CyberArk")
+            disc_cyber_ark.application_id = AAZStrType(
+                serialized_name="applicationId",
+                flags={"required": True},
+            )
+            disc_cyber_ark.folder_name = AAZStrType(
+                serialized_name="folderName",
+            )
+            disc_cyber_ark.object_name_template = AAZStrType(
+                serialized_name="objectNameTemplate",
+            )
+            disc_cyber_ark.safe_name = AAZStrType(
+                serialized_name="safeName",
+                flags={"required": True},
+            )
+
+            disc_hashi_corp_vault = cls._schema_on_200.properties.secret_archive_settings.provider_configuration.discriminate_by("provider", "HashiCorpVault")
+            disc_hashi_corp_vault.application_role_id = AAZStrType(
+                serialized_name="applicationRoleId",
+            )
+            disc_hashi_corp_vault.authentication_method = AAZStrType(
+                serialized_name="authenticationMethod",
+                flags={"required": True},
+            )
+            disc_hashi_corp_vault.authentication_mount_path = AAZStrType(
+                serialized_name="authenticationMountPath",
+            )
+            disc_hashi_corp_vault.key_value_version = AAZStrType(
+                serialized_name="keyValueVersion",
+            )
+            disc_hashi_corp_vault.mount_path = AAZStrType(
+                serialized_name="mountPath",
+            )
+            disc_hashi_corp_vault.namespace = AAZStrType()
+            disc_hashi_corp_vault.path_template = AAZStrType(
+                serialized_name="pathTemplate",
+            )
+
+            disc_open_bao = cls._schema_on_200.properties.secret_archive_settings.provider_configuration.discriminate_by("provider", "OpenBao")
+            disc_open_bao.application_role_id = AAZStrType(
+                serialized_name="applicationRoleId",
+            )
+            disc_open_bao.authentication_method = AAZStrType(
+                serialized_name="authenticationMethod",
+                flags={"required": True},
+            )
+            disc_open_bao.authentication_mount_path = AAZStrType(
+                serialized_name="authenticationMountPath",
+            )
+            disc_open_bao.key_value_version = AAZStrType(
+                serialized_name="keyValueVersion",
+            )
+            disc_open_bao.mount_path = AAZStrType(
+                serialized_name="mountPath",
+            )
+            disc_open_bao.namespace = AAZStrType()
+            disc_open_bao.path_template = AAZStrType(
+                serialized_name="pathTemplate",
             )
 
             update_strategy = cls._schema_on_200.properties.update_strategy
@@ -615,27 +720,29 @@ class _ShowHelper:
         _schema.password = cls._schema_administrative_credentials_read.password
         _schema.username = cls._schema_administrative_credentials_read.username
 
-    _schema_extended_location_read = None
+    _schema_azure_resource_manager_common_types_extended_location_read = None
 
     @classmethod
-    def _build_schema_extended_location_read(cls, _schema):
-        if cls._schema_extended_location_read is not None:
-            _schema.name = cls._schema_extended_location_read.name
-            _schema.type = cls._schema_extended_location_read.type
+    def _build_schema_azure_resource_manager_common_types_extended_location_read(cls, _schema):
+        if cls._schema_azure_resource_manager_common_types_extended_location_read is not None:
+            _schema.name = cls._schema_azure_resource_manager_common_types_extended_location_read.name
+            _schema.type = cls._schema_azure_resource_manager_common_types_extended_location_read.type
             return
 
-        cls._schema_extended_location_read = _schema_extended_location_read = AAZObjectType()
-
-        extended_location_read = _schema_extended_location_read
-        extended_location_read.name = AAZStrType(
-            flags={"required": True},
-        )
-        extended_location_read.type = AAZStrType(
-            flags={"required": True},
+        cls._schema_azure_resource_manager_common_types_extended_location_read = _schema_azure_resource_manager_common_types_extended_location_read = AAZObjectType(
+            flags={"read_only": True}
         )
 
-        _schema.name = cls._schema_extended_location_read.name
-        _schema.type = cls._schema_extended_location_read.type
+        azure_resource_manager_common_types_extended_location_read = _schema_azure_resource_manager_common_types_extended_location_read
+        azure_resource_manager_common_types_extended_location_read.name = AAZStrType(
+            flags={"required": True},
+        )
+        azure_resource_manager_common_types_extended_location_read.type = AAZStrType(
+            flags={"required": True},
+        )
+
+        _schema.name = cls._schema_azure_resource_manager_common_types_extended_location_read.name
+        _schema.type = cls._schema_azure_resource_manager_common_types_extended_location_read.type
 
     _schema_identity_selector_read = None
 
@@ -654,7 +761,6 @@ class _ShowHelper:
         )
         identity_selector_read.user_assigned_identity_resource_id = AAZStrType(
             serialized_name="userAssignedIdentityResourceId",
-            nullable=True,
         )
 
         _schema.identity_type = cls._schema_identity_selector_read.identity_type

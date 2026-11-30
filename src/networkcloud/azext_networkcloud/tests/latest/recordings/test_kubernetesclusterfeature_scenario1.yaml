@@ -1,0 +1,809 @@
+interactions:
+- request:
+    body: '{"location": "eastus2euap", "tags": {"tag1": "tag1"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '53'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --location --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","name":"csi-volume","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","tags":{"tag1":"tag1"},"systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2024-08-07T01:35:37.1300493Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2024-08-07T01:35:37.1300493Z"},"properties":{"provisioningState":"Accepted"}}'
+    headers:
+      accept-ranges:
+      - bytes
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585913384269319&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '621'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:35:38 GMT
+      etag:
+      - '"00000000-0000-0000-0000-4e21f03cd21b"'
+      expires:
+      - '-1'
+      mise-correlation-id:
+      - 00000000-0000-0000-0000-e56ad21231f1
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20240807T013537Z-1799c76cdbcwmrhw1xbsuk8se800000004vg0000000112gd
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '1199'
+      x-msedge-ref:
+      - 'Ref A: 1B554631ACC643EF855EBC674EA43319 Ref B: SN4AA2022303053 Ref C: 2024-08-07T01:35:36Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --location --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585913384269319&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","status":"Accepted","startTime":"2024-08-07T01:35:37.5105739Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '625'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:35:38 GMT
+      etag:
+      - '"00000000-0000-0000-0000-4b5c9bf477ae"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: B3F86906F0C84FEAA0E0EF7CE6580495 Ref B: SN4AA2022304047 Ref C: 2024-08-07T01:35:38Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --location --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585913384269319&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","status":"Accepted","startTime":"2024-08-07T01:35:37.5105739Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '625'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:36:08 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f65365582e0d"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: 877D56187DAE44679DC3989C03F5ED36 Ref B: SN4AA2022303051 Ref C: 2024-08-07T01:36:08Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --location --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585913384269319&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","status":"Accepted","startTime":"2024-08-07T01:35:37.5105739Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '625'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:36:39 GMT
+      etag:
+      - '"00000000-0000-0000-0000-f65365582e0d"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: C413367B699A49EEA89D532855A987AF Ref B: SN4AA2022305009 Ref C: 2024-08-07T01:36:39Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --location --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585913384269319&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-fc33b1190f62*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","status":"Succeeded","startTime":"2024-08-07T01:35:37.5105739Z","endTime":"2024-08-07T01:36:46.5469834Z","properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '685'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:09 GMT
+      etag:
+      - '"00000000-0000-0000-0000-43e0a5587d96"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: B6233DFFEC8C49318F162F5E02ADC5DF Ref B: SN4AA2022303027 Ref C: 2024-08-07T01:37:09Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --location --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","name":"csi-volume","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","tags":{"tag1":"tag1"},"systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2024-08-07T01:35:37.1300493Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-07T01:36:47.7038512Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"False","version":"v1.0.8"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '818'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:09 GMT
+      etag:
+      - '"00000000-0000-0000-0000-8a30adbd89cf"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-msedge-ref:
+      - 'Ref A: 1F52F6F6769540F5837E1730D9F501DB Ref B: SN4AA2022303039 Ref C: 2024-08-07T01:37:09Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"tags": {"tag1": "tag1", "tag2": "tag2update"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature update
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '48'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: PATCH
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume?api-version=2026-08-01-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-3de15eaed1a5*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914321665029&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '4'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:11 GMT
+      etag:
+      - '"00000000-0000-0000-0000-086c3292e3a4"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-3de15eaed1a5*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914321821242&c=REDACTED&s=REDACTED&h=REDACTED
+      mise-correlation-id:
+      - 00000000-0000-0000-0000-024f35d739fc
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20240807T013711Z-1799c76cdbc6nf2l75fyqp5ne800000004s0000000021fe0
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '1199'
+      x-msedge-ref:
+      - 'Ref A: 549653A0C94F4CB7A49786797C647C0E Ref B: SN4AA2022302053 Ref C: 2024-08-07T01:37:10Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-3de15eaed1a5*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914321665029&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-3de15eaed1a5*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-3de15eaed1a5*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","status":"Accepted","startTime":"2024-08-07T01:37:11.7000198Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '625'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:11 GMT
+      etag:
+      - '"00000000-0000-0000-0000-508e2e113f83"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: A21C30BD1B184F7BBCE5068C3CFB5DA0 Ref B: SN4AA2022303047 Ref C: 2024-08-07T01:37:12Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-3de15eaed1a5*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914321665029&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-3de15eaed1a5*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-3de15eaed1a5*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","status":"Succeeded","startTime":"2024-08-07T01:37:11.7000198Z","endTime":"2024-08-07T01:37:16.1396756Z","properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '685'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:42 GMT
+      etag:
+      - '"00000000-0000-0000-0000-6acaea850b22"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: F9ADF2D4C4FD4215A04FF1FAB924F2B4 Ref B: SN4AA2022303047 Ref C: 2024-08-07T01:37:42Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --tags
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","name":"csi-volume","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","tags":{"tag1":"tag1","tag2":"tag2update"},"systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2024-08-07T01:35:37.1300493Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-07T01:37:16.8649777Z"},"properties":{"options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"False","version":"v1.0.8","provisioningState":"Succeeded"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '838'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:43 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fe59fd7b05ce"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-msedge-ref:
+      - 'Ref A: 42E22A8A06F843FEA3F160C38C38882C Ref B: SN4AA2022303011 Ref C: 2024-08-07T01:37:43Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","name":"csi-volume","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","tags":{"tag1":"tag1","tag2":"tag2update"},"systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2024-08-07T01:35:37.1300493Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-07T01:37:16.8649777Z"},"properties":{"options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"False","version":"v1.0.8","provisioningState":"Succeeded"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '838'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:43 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fe59fd7b05ce"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-msedge-ref:
+      - 'Ref A: 95FD16AEFD814E54865F149FA7ED4652 Ref B: SN4AA2022304037 Ref C: 2024-08-07T01:37:44Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --kubernetes-cluster-name --resource-group
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features?api-version=2026-08-01-preview
+  response:
+    body:
+      string: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-metallb","name":"res-test-standard-naks-d0d24-7ae34d6b-metallb","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:38.2635686Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:09:17.2478835Z"},"properties":{"provisioningState":"Failed","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"True","version":"v1.2.0"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-cloud-provider-kubevirt","name":"res-test-standard-naks-d0d24-7ae34d6b-cloud-provider-kubevirt","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:38.4416247Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:09:17.5505502Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"True","version":"v1.0.3"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-calico","name":"res-test-standard-naks-d0d24-7ae34d6b-calico","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:38.5055695Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:09:17.2321772Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"True","version":"v1.5.0"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-csi-nfs","name":"res-test-standard-naks-d0d24-7ae34d6b-csi-nfs","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:38.5573977Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:09:16.9724203Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"False","version":"v1.0.7"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-metrics-server","name":"res-test-standard-naks-d0d24-7ae34d6b-metrics-server","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:38.6795024Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:09:17.4099282Z"},"properties":{"provisioningState":"Failed","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"False","version":"v1.0.2"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-ipam-cni-plugin","name":"res-test-standard-naks-d0d24-7ae34d6b-ipam-cni-plugin","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:38.695048Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:09:16.9705613Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"True","version":"v1.0.4"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-sriov-dp","name":"res-test-standard-naks-d0d24-7ae34d6b-sriov-dp","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:39.1511745Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T17:49:38.0237849Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"True","version":"v1.0.4"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-node-local-dns","name":"res-test-standard-naks-d0d24-7ae34d6b-node-local-dns","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:39.6844902Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:09:17.9892266Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"True","version":"v1.1.1"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-multus","name":"res-test-standard-naks-d0d24-7ae34d6b-multus","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:43.8051781Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:09:17.3822245Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"True","version":"v1.2.0"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-azure-arc-k8sagents","name":"res-test-standard-naks-d0d24-7ae34d6b-azure-arc-k8sagents","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:43.8167339Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:09:18.0138431Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"True","version":"1.17.5"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/res-test-standard-naks-d0d24-7ae34d6b-azure-arc-servers","name":"res-test-standard-naks-d0d24-7ae34d6b-azure-arc-servers","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"00000000-0000-0000-0000-2a55b425ebfc","createdByType":"Application","createdAt":"2024-08-06T15:52:43.8573407Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-06T16:07:31.2638745Z"},"properties":{"provisioningState":"Succeeded","options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"False","version":"v1.1.0"}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/test-azure-arc-k8sagents","name":"test-azure-arc-k8sagents","type":"microsoft.networkcloud/kubernetesclusters/features","location":"eastus2euap","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2024-08-06T18:58:56.9820495Z","lastModifiedBy":"REDACTED","createdByType":"User","createdAt":"2024-08-07T01:35:37.1300493Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2024-08-07T01:37:16.8649777Z"},"properties":{"options":[],"availabilityLifecycle":"GenerallyAvailable","detailedStatus":"Installed","detailedStatusMessage":"The
+        feature is installed","required":"False","version":"v1.0.8","provisioningState":"Succeeded"}}]}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '12708'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:44 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-msedge-ref:
+      - 'Ref A: 00B3B1AB436343929606F0B79DFC6B6E Ref B: SN4AA2022304019 Ref C: 2024-08-07T01:37:44Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature delete
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '0'
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --yes
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: DELETE
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume?api-version=2026-08-01-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914665716292&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '4'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:46 GMT
+      etag:
+      - '"00000000-0000-0000-0000-fb61c734433a"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914665716292&c=REDACTED&s=REDACTED&h=REDACTED
+      mise-correlation-id:
+      - 00000000-0000-0000-0000-7733ddc559a0
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20240807T013745Z-r197bfdf7f7lxqxgrw5ffw72bn0000000520000000000zkc
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-deletes:
+      - '14999'
+      x-msedge-ref:
+      - 'Ref A: C9196AE46D66440A812DF65574ED045A Ref B: SN4AA2022303035 Ref C: 2024-08-07T01:37:45Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --yes
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914665716292&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","status":"Deleting","startTime":"2024-08-07T01:37:45.9746032Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus2euap/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914669791220&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '625'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:37:46 GMT
+      etag:
+      - '"00000000-0000-0000-0000-338e471654d1"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus2euap/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914669947513&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: A92F575DA4D649BBAB6E3DE0AD56390A Ref B: SN4AA2022303039 Ref C: 2024-08-07T01:37:46Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --yes
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914665716292&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","status":"Succeeded","startTime":"2024-08-07T01:37:45.9746032Z","endTime":"2024-08-07T01:37:53.7904213Z","properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '685'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:38:17 GMT
+      etag:
+      - '"00000000-0000-0000-0000-a3fd49bd26ba"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: B5854EF8188D499EBA787A16147B6567 Ref B: SN4AA2022305045 Ref C: 2024-08-07T01:38:17Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud kubernetescluster feature delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --name --kubernetes-cluster-name --resource-group --yes
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-5.15.153.1-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638585914665716292&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS2EUAP/operationStatuses/00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-60eb32e01357*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-resource-testing-dev01-8c3c06/providers/Microsoft.NetworkCloud/kubernetesClusters/res-test-standard-naks-d0d24/features/csi-volume","status":"Succeeded","startTime":"2024-08-07T01:37:45.9746032Z","endTime":"2024-08-07T01:37:53.7904213Z","properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '685'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 07 Aug 2024 01:38:17 GMT
+      etag:
+      - '"00000000-0000-0000-0000-a3fd49bd26ba"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: 5BE2EC6EFBB64333AEB820C2E1D62F90 Ref B: SN4AA2022304027 Ref C: 2024-08-07T01:38:17Z'
+    status:
+      code: 200
+      message: OK
+version: 1

@@ -3,6 +3,103 @@
 Release History
 ===============
 
+1.0.0b31
+++++++++++++++
+* Made ``--storage-account`` optional for ``az quantum workspace create``. When omitted, Azure Quantum provisions managed storage.
+* Made ``az quantum workspace create`` wait for provisioning to finish, including when ``--skip-role-assignment`` is used with a user-provided storage account. Using that flag without ``--storage-account`` reports a missing required argument.
+
+1.0.0b30
+++++++++++++++
+* Fixed crashes in ``az quantum offerings list -o table`` and ``az quantum workspace create`` when a V2-only provider lacks a legacy marketplace ManagedApplication association.
+
+1.0.0b29
+++++++++++++++
+* Clarified which suite-offer and workspace quota commands apply to V2 providers and workspaces.
+
+1.0.0b28
+++++++++++++++
+* Fixed an issue where setting a default workspace with ``az quantum workspace set`` prevented commands from accessing other workspaces.
+* [BREAKING CHANGE] ``az quantum workspace update`` no longer changes the saved default workspace. Use ``az quantum workspace set`` to save the default workspace.
+* Fixed ``az quantum workspace delete`` clearing the saved default workspace in some cases where it wasn't the workspace that was deleted.
+
+1.0.0b27
+++++++++++++++
+* [BREAKING CHANGE] Renamed ``az quantum workspace user create/delete`` to ``add/remove`` and limited both commands to users identified by email address. The ``--assignee``, ``--assignee-object-id``, ``--assignee-principal-type``, and ``--role`` parameters are replaced by ``--email``.
+
+1.0.0b26
+++++++++++++++
+* Added the ``az quantum suite-offer quotas`` command to view quota allocations merged with their consumed usages for a suite offer in the subscription.
+* Added the ``az quantum suite-offer target list`` command to list the targets, availability, and overall, Standard, and High average queue times available through a suite offer, without requiring a workspace.
+* Updated the ``az quantum workspace quotas`` command to include v2 target quota allocations and usages while preserving the existing response fields for v1 workspaces.
+* Added always-on validation for V2 workspace target quota allocations on create and update, allowing requested Standard and High values between current workspace usage and suite target allocation, inclusive.
+
+1.0.0b25
+++++++++++++++
+* Added the ``az quantum suite-offer list`` command to list the suite offers available to the subscription, including provider, location, and subscription-level quota allocations.
+
+1.0.0b24
++++++++++++++++
+* Added the ``az quantum workspace user list`` command to list the users with access to an Azure Quantum workspace.
+
+1.0.0b23
+++++++++++++++
+* Added ``--quota`` support to ``az quantum workspace create`` and ``az quantum workspace update`` for managing V2 provider target quota allocations.
+* Updated control plane related commands to use API version 2026-06-15-preview.
+
+1.0.0b22
++++++++++++++++
+* Added the ``az quantum job file list`` command to list the files stored in a job's output storage container.
+* Added the ``az quantum job file download`` command to download a file from a job's output storage container.
+
+1.0.0b21
+++++++++++++++
+* Added the ``az quantum job update`` command to update a submitted job's name, priority, and tags.
+
+1.0.0b20
++++++++++++++++
+* Added the ``az quantum workspace user create`` and ``az quantum workspace user delete`` commands to manage user access to an Azure Quantum workspace.
+
+1.0.0b19
++++++++++++++++
+* Added the ``az quantum job delete`` command to delete a job from an Azure Quantum workspace.
+
+1.0.0b18
++++++++++++++++
+* Added support for the explicit V1 and V2 workspace creation through the ``--workspace-kind`` parameter on ``az quantum workspace create``.
+
+1.0.0b17
++++++++++++++++
+* Fixed bug where Quantum workspace creation flow uses plain (JSON-serializable) primitive values instead of SDK enum objects in ARM-template deployment parameters, preventing serialization issues and test failures.
+
+1.0.0b16
++++++++++++++++
+* Removed deprecated ``--location``/``-l`` parameter from ``quantum execute``, ``quantum run``, ``quantum job submit``, ``quantum job cancel``, ``quantum job list``, ``quantum job output``, ``quantum job show``, ``quantum job wait``, ``quantum target list``, ``quantum workspace set``, and ``quantum workspace quotas`` commands.
+
+1.0.0b15
++++++++++++++++
+* Fixed bug where workspace providers were appended to wrong property causing workspace creation to fail
+* Improved error handling for `az quantum workspace set` to provide a clear error message when a workspace is not yet fully provisioned
+
+1.0.0b14
++++++++++++++++
+* Updated control plane related commands to use latest API version 2025-12-15-preview
+* Updated data plane related commands to use latest API version 2026-01-15-preview
+* Fixed bug where storage variable is initialized and not used in job submission command
+
+1.0.0b13
++++++++++++++++
+* Updated workspace create command to support job submissions with disabled access keys on linked storage account
+* Updated new storage account to be v2 in workspace creation because of the retirement of General-Purpose v1 (GPv1) storage accounts on October 13, 2026
+
+1.0.0b12
++++++++++++++++
+* Added support for Data Plane v2 including specifying priority parameter as part of job params when submitting a job
+* Removed container creation logic when retrieving linked storage account from the service
+
+1.0.0b11
++++++++++++++++
+* Remove `__import__('pkg_resources').declare_namespace(__name__)` to fix the namespace package issue.
+
 1.0.0b10
 ++++++
 * Fixed broken dependency on blob_data_service_factory and replaced with vendored_sdk for azure_storage_blob

@@ -1,0 +1,64 @@
+interactions:
+- request:
+    body: '{"skipValidationsForMachines": []}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud cluster deploy
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '34'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --no-wait --name --resource-group --skip-validations-for-machines
+      User-Agent:
+      - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-6.5.0-1024-azure-x86_64-with-glibc2.35)
+    method: POST
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing_id-simdev-2416749/providers/Microsoft.NetworkCloud/clusters/simdev-2416749-cluster/deploy?api-version=2026-08-01-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-de2594eaefb3*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415230342429&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '4'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 08 Aug 2024 19:18:42 GMT
+      etag:
+      - '"00000000-0000-0000-0000-1765d51b5ff7"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-de2594eaefb3*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415230342429&c=REDACTED&s=REDACTED&h=REDACTED
+      mise-correlation-id:
+      - 00000000-0000-0000-0000-e685f1c9a5a8
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20240808T191842Z-16cbcfc96b56lhhguxb0mgqts000000003rg00000000nm85
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '1199'
+      x-msedge-ref:
+      - 'Ref A: 193450D806B249F0862A8FFFCD8614B0 Ref B: SN4AA2022305009 Ref C: 2024-08-08T19:18:41Z'
+    status:
+      code: 202
+      message: Accepted
+version: 1

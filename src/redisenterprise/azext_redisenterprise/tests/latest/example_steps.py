@@ -16,7 +16,7 @@ def step_create(test, checks=None, cache_num=1):
     if test.kwargs.get('no_database'):
         test.cmd('az redisenterprise create '
                  '--cluster-name "{cluster}" '
-                 '--location "centraluseuap" '
+                 '--location "eastus2euap" '
                  '--sku "Balanced_B10" '
                  '--public-network-access "Enabled" '
                  '--tags tag1="value1" '
@@ -28,7 +28,7 @@ def step_create(test, checks=None, cache_num=1):
             test.cmd('az redisenterprise create '
                         '--cluster-name "{cluster31}" '
                         '--sku "Balanced_B10" '
-                        '--location "centraluseuap" '
+                        '--location "eastus2euap" '
                         '--public-network-access "Enabled" '
                         '--tags tag1="value1" '
                         '--no-database '
@@ -36,7 +36,7 @@ def step_create(test, checks=None, cache_num=1):
                         checks=checks)
         elif cache_num == 2:
                 test.cmd('az redisenterprise create '
-                     '--location "centraluseuap" '
+                     '--location "eastus2euap" '
                      '--cluster-name "{cluster32}" '
                      '--sku "Balanced_B10" '
                      '--client-protocol "Encrypted" '
@@ -54,7 +54,7 @@ def step_create(test, checks=None, cache_num=1):
         test.cmd('az redisenterprise create '
                  '--cluster-name "{cluster}" '
                  '--sku "Balanced_B10" '
-                 '--location "centraluseuap" '
+                 '--location "eastus2euap" '
                  '--tags tag1="value1" '
                  '--resource-group "{rg}" '
                  '--high-availability "Disabled" '
@@ -69,7 +69,7 @@ def step_create(test, checks=None, cache_num=1):
         test.cmd('az redisenterprise create '
                  '--cluster-name "{cluster}" '
                  '--sku "Balanced_B10" '
-                 '--location "centraluseuap" '
+                 '--location "eastus2euap" '
                  '--tags tag1="value1" '
                  '--public-network-access "Enabled" '
                  '--access-keys-auth Disabled '
@@ -83,7 +83,7 @@ def step_create(test, checks=None, cache_num=1):
         test.cmd('az redisenterprise create '
                  '--cluster-name "{cluster}" '
                  '--sku "Balanced_B10" '
-                 '--location "centraluseuap" '
+                 '--location "eastus2euap" '
                  '--tags tag1="value1" '
                  '--minimum-tls-version "1.2" '
                  '--client-protocol "Encrypted" '
@@ -97,11 +97,26 @@ def step_create(test, checks=None, cache_num=1):
                  '--port 10000 '
                  '--resource-group "{rg}"',
                  checks=checks)
+    elif test.kwargs.get('sku-update'):
+        test.cmd('az redisenterprise create '
+                 '--cluster-name "{cluster}" '
+                 '--sku "{initial_sku}" '
+                 '--location "eastus2euap" '
+                 '--tags tag1="value1" '
+                 '--minimum-tls-version "1.2" '
+                 '--client-protocol "Encrypted" '
+                 '--clustering-policy "EnterpriseCluster" '
+                 '--public-network-access "Enabled" '
+                 '--access-keys-auth Enabled '
+                 '--eviction-policy "NoEviction" '
+                 '--port 10000 '
+                 '--resource-group "{rg}"',
+                 checks=checks)
     else:
         test.cmd('az redisenterprise create '
                  '--cluster-name "{cluster}" '
                  '--sku "Balanced_B10" '
-                 '--location "centraluseuap" '
+                 '--location "eastus2euap" '
                  '--tags tag1="value1" '
                  #'--zones "1" "2" "3" '
                  '--minimum-tls-version "1.2" '
@@ -162,6 +177,16 @@ def step_delete(test, checks=None):
     else:
         test.cmd('az redisenterprise delete -y '
                  '--cluster-name "{cluster}" '
+                 '--resource-group "{rg}"',
+                 checks=checks)
+
+def step_update(test, checks=None):
+    if checks is None:
+        checks = []
+    if test.kwargs.get('sku-update'):
+        test.cmd('az redisenterprise update '
+                 '--cluster-name "{cluster}" '
+                 '--sku "{new_sku}" '
                  '--resource-group "{rg}"',
                  checks=checks)
 

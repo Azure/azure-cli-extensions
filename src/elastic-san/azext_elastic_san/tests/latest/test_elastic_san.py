@@ -6,10 +6,32 @@
 # --------------------------------------------------------------------------------------------
 
 from azure.cli.testsdk import (ScenarioTest, JMESPathCheck, ResourceGroupPreparer)
+from azure.core.exceptions import HttpResponseError
 import time
+import unittest
+from unittest.mock import patch
+
+from azext_elastic_san.custom import ElasticSanCreate, VolumeGroupCreate, VolumeGroupUpdate
 
 
 class ElasticSanScenario(ScenarioTest):
+    def setUp(self):
+        super().setUp()
+        # These recordings use the canary ARM endpoint; keep the override scoped to this test CLI.
+        self.cli_ctx.cloud.endpoints.resource_manager = 'https://eastus2euap.management.azure.com/'
+
+    def _volume_group_cmd_with_request_checks(self, command, operation_type, properties, checks=None):
+        make_request = operation_type.make_request
+
+        def checked_make_request(operation):
+            body = operation.content
+            for name, value in properties.items():
+                self.assertEqual(body["properties"][name], value)
+            return make_request(operation)
+
+        with patch.object(operation_type, "make_request", checked_make_request):
+            return self.cmd(command, checks=checks)
+
     @ResourceGroupPreparer(location='eastus2euap', name_prefix='clitest.rg.testelasticsan')
     def test_elastic_san_scenarios(self, resource_group):
         self.kwargs.update({
@@ -64,9 +86,130 @@ class ElasticSanScenario(ScenarioTest):
                  '--auto-scale-policy-enforcement Enabled --capacity-unit-scale-up-limit-tib 17 '
                  '--increase-capacity-unit-by-tib 4 --unused-size-tib 14 --availability-zones 1',
                  checks=[JMESPathCheck('name', self.kwargs.get('san_2_name', '')),
+                         JMESPathCheck('version', 'V1'),
                          JMESPathCheck('baseSizeTiB', 20),
                          JMESPathCheck('extendedCapacitySizeTiB', 0)])
         self.cmd('az elastic-san delete -g {rg} -n {san_2_name} -y')
+
+    @ResourceGroupPreparer(location='eastus2euap', name_prefix='clitest.rg.testelasticsan.v2.')
+    def test_elastic_san_v2_scenarios(self, resource_group):
+        self.kwargs.update({
+            "san_name": self.create_random_name('elastic-san', 24),
+            "vg_name": self.create_random_name('volume-group', 24),
+            "invalid_vg_name": self.create_random_name('volume-group', 24),
+        })
+        self.cmd('az elastic-san create -n {san_name} -g {rg} -l eastus2euap '
+                 '--sku {{name:ElasticSAN_LRS}} --version V2 '
+                 '--total-iops 100000 --total-mbps 2000 --total-size-tib 25 '
+                 '--auto-scale-policy-enforcement Enabled --capacity-unit-scale-up-limit-tib 30 '
+                 '--increase-capacity-unit-by-tib 4 --unused-size-tib 14',
+                 checks=[JMESPathCheck('name', self.kwargs['san_name']),
+                         JMESPathCheck('location', 'eastus2euap'),
+                         JMESPathCheck('sku.name', 'ElasticSAN_LRS'),
+                         JMESPathCheck('version', 'V2'),
+                         JMESPathCheck('totalIops', 100000),
+                         JMESPathCheck('totalMBps', 2000),
+                         JMESPathCheck('totalSizeTiB', 25),
+                         JMESPathCheck('autoScaleProperties.scaleUpProperties.autoScalePolicyEnforcement', 'Enabled'),
+                         JMESPathCheck('autoScaleProperties.scaleUpProperties.capacityUnitScaleUpLimitTiB', 30),
+                         JMESPathCheck('autoScaleProperties.scaleUpProperties.increaseCapacityUnitByTiB', 4),
+                         JMESPathCheck('autoScaleProperties.scaleUpProperties.unusedSizeTiB', 14)])
+        self.cmd('az elastic-san show -n {san_name} -g {rg}',
+                 checks=[JMESPathCheck('version', 'V2'),
+                         JMESPathCheck('sku.name', 'ElasticSAN_LRS'),
+                         JMESPathCheck('totalIops', 100000),
+                         JMESPathCheck('totalMBps', 2000),
+                         JMESPathCheck('totalSizeTiB', 25)])
+        self.cmd('az elastic-san list -g {rg}',
+                 checks=[JMESPathCheck('length(@)', 1),
+                         JMESPathCheck('[0].name', self.kwargs['san_name']),
+                         JMESPathCheck('[0].version', 'V2')])
+        self.cmd('az elastic-san update -n {san_name} -g {rg} '
+                 '--total-iops 110000 --total-mbps 2200 --total-size-tib 26',
+                 checks=[JMESPathCheck('version', 'V2'),
+                         JMESPathCheck('sku.name', 'ElasticSAN_LRS'),
+                         JMESPathCheck('totalIops', 110000),
+                         JMESPathCheck('totalMBps', 2200),
+                         JMESPathCheck('totalSizeTiB', 26)])
+        self.cmd('az elastic-san show -n {san_name} -g {rg}',
+                 checks=[JMESPathCheck('version', 'V2'),
+                         JMESPathCheck('totalIops', 110000),
+                         JMESPathCheck('totalMBps', 2200),
+                         JMESPathCheck('totalSizeTiB', 26)])
+        self._volume_group_cmd_with_request_checks(
+            'az elastic-san volume-group create -e {san_name} -g {rg} -n {vg_name} '
+            '--protocol-type DirectAttach --quality-of-service PerformanceCritical '
+            '--reserved-iops 10000 --reserved-mbps 200',
+            VolumeGroupCreate.VolumeGroupsCreate,
+            {"protocolType": "DirectAttach", "qualityOfService": "PerformanceCritical",
+             "reservedIops": 10000, "reservedMBps": 200},
+            checks=[JMESPathCheck('qualityOfService', 'PerformanceCritical'),
+                    JMESPathCheck('reservedIops', 10000),
+                    JMESPathCheck('reservedMBps', 200)],
+        )
+        self._volume_group_cmd_with_request_checks(
+            'az elastic-san volume-group update -e {san_name} -g {rg} -n {vg_name} '
+            '--reserved-iops 12000 --reserved-mbps 250',
+            VolumeGroupUpdate.VolumeGroupsUpdate,
+            {"reservedIops": 12000, "reservedMBps": 250},
+            checks=[JMESPathCheck('qualityOfService', 'PerformanceCritical'),
+                    JMESPathCheck('reservedIops', 12000),
+                    JMESPathCheck('reservedMBps', 250)],
+        )
+        self.cmd('az elastic-san volume-group show -e {san_name} -g {rg} -n {vg_name}',
+                 checks=[JMESPathCheck('qualityOfService', 'PerformanceCritical'),
+                         JMESPathCheck('reservedIops', 12000),
+                         JMESPathCheck('reservedMBps', 250)])
+        with self.assertRaisesRegex(HttpResponseError, r'(?i)reserv'):
+            self._volume_group_cmd_with_request_checks(
+                'az elastic-san volume-group create -e {san_name} -g {rg} -n {invalid_vg_name} '
+                '--protocol-type Iscsi --quality-of-service GeneralPurpose '
+                '--reserved-iops 10000 --reserved-mbps 200',
+                VolumeGroupCreate.VolumeGroupsCreate,
+                {"qualityOfService": "GeneralPurpose", "reservedIops": 10000, "reservedMBps": 200},
+            )
+        self.cmd('az elastic-san volume-group delete -e {san_name} -g {rg} -n {vg_name} -y')
+        self.cmd('az elastic-san delete -n {san_name} -g {rg} -y')
+
+    @ResourceGroupPreparer(location='eastus2euap', name_prefix='clitest.rg.testelasticsan.v2defaults.')
+    def test_elastic_san_v2_autoscale_defaults(self, resource_group):
+        self.kwargs.update({"san_name": self.create_random_name('elastic-san', 24)})
+        regional_limits = []
+        request_bodies = []
+        discover_limit = ElasticSanCreate._get_v2_regional_capacity_limit
+        make_request = ElasticSanCreate.ElasticSansCreate.make_request
+
+        def capture_limit(command):
+            limit = discover_limit(command)
+            regional_limits.append(limit)
+            return limit
+
+        def capture_request(operation):
+            request_bodies.append(operation.content)
+            return make_request(operation)
+
+        with patch.object(ElasticSanCreate, "_get_v2_regional_capacity_limit", capture_limit), \
+                patch.object(ElasticSanCreate.ElasticSansCreate, "make_request", capture_request):
+            result = self.cmd(
+                'az elastic-san create -n {san_name} -g {rg} -l eastus2euap '
+                '--sku {{name:ElasticSAN_LRS}} --version V2 '
+                '--total-iops 100000 --total-mbps 2000 --total-size-tib 25',
+                checks=[JMESPathCheck('version', 'V2'),
+                        JMESPathCheck('totalSizeTiB', 25)],
+            ).get_output_in_json()
+
+        self.assertEqual(len(regional_limits), 1)
+        self.assertEqual(len(request_bodies), 1)
+        expected = {
+            "autoScalePolicyEnforcement": "Enabled",
+            "capacityUnitScaleUpLimitTiB": min(125, regional_limits[0]),
+            "increaseCapacityUnitByTiB": 1,
+            "unusedSizeTiB": 1,
+        }
+        self.assertEqual(request_bodies[0]["properties"]["autoScaleProperties"]["scaleUpProperties"], expected)
+        for field, value in expected.items():
+            self.assertEqual(result["autoScaleProperties"]["scaleUpProperties"][field], value)
+        self.cmd('az elastic-san delete -n {san_name} -g {rg} -y')
 
     @ResourceGroupPreparer(location='eastus2euap', name_prefix='clitest.rg.testelasticsan.volumegroup')
     def test_elastic_san_volume_group_and_volume_scenarios(self, resource_group):
@@ -105,10 +248,9 @@ class ElasticSanScenario(ScenarioTest):
                                '--service-endpoints Microsoft.Storage').get_output_in_json()["id"]
         self.kwargs.update({"subnet_id_2": subnet_id_2})
         self.cmd('az elastic-san volume-group update -e {san_name} -n {vg_name} -g {rg} '
-                 '--protocol-type None '
                  '--network-acls {{virtual-network-rules:[{{id:{subnet_id_2},action:Allow}}]}} '
                  '--enforce-data-integrity-check-for-iscsi false',
-                 checks=[JMESPathCheck('protocolType', "None"),
+                 checks=[JMESPathCheck('protocolType', "iSCSI"),
                          JMESPathCheck('networkAcls.virtualNetworkRules[0].id', subnet_id_2),
                          JMESPathCheck('enforceDataIntegrityCheckForIscsi', False)])
 
@@ -157,7 +299,9 @@ class ElasticSanScenario(ScenarioTest):
                              '-n {volume_name}').get_output_in_json()["id"]
         self.kwargs.update({"volume_id": volume_id})
         self.cmd('az elastic-san volume snapshot create -g {rg} -e {san_name} -v {vg_name} -n {snapshot_name} '
-                 '--creation-data {{source-id:{volume_id}}}')
+                 '--creation-data {{source-id:{volume_id}}}',
+                 checks=[JMESPathCheck('name', self.kwargs.get('snapshot_name', '')),
+                         JMESPathCheck('creationData.sourceId', self.kwargs.get("volume_id"))])
         self.cmd('az elastic-san volume snapshot show -g {rg} -e {san_name} -v {vg_name} -n {snapshot_name}',
                  checks=[JMESPathCheck('name', self.kwargs.get('snapshot_name', '')),
                          JMESPathCheck('creationData.sourceId', self.kwargs.get("volume_id"))])
@@ -203,7 +347,7 @@ class ElasticSanScenario(ScenarioTest):
                  '--base-size-tib 23 --extended-capacity-size-tib 14 '
                  '--sku {{name:Premium_LRS,tier:Premium}} --availability-zones 1')
         # 1. Create a key vault with a key in it. Key type should be RSA
-        self.cmd('az keyvault create --name {kv_name} --resource-group {rg} --location eastus2 '
+        self.cmd('az keyvault create --name {kv_name} --resource-group {rg} --location eastus2euap '
                  '--enable-purge-protection --retention-days 7 --enable-rbac-authorization false')
         kv = self.cmd('az keyvault show --name {kv_name} --resource-group {rg}').get_output_in_json()
         self.kwargs.update({"vault_uri": kv["properties"]["vaultUri"]})
@@ -261,7 +405,7 @@ class ElasticSanScenario(ScenarioTest):
         self.kwargs.update({"uai_principal_id": uai["principalId"],
                             "uai_id": uai["id"],
                             "uai_client_id": uai["clientId"]})
-        self.cmd('az keyvault create --name {kv_name} --resource-group {rg} --location eastus2 '
+        self.cmd('az keyvault create --name {kv_name} --resource-group {rg} --location eastus2euap '
                  '--enable-purge-protection --retention-days 7 --enable-rbac-authorization false')
         kv = self.cmd('az keyvault show --name {kv_name} --resource-group {rg}').get_output_in_json()
         self.kwargs.update({"vault_uri": kv["properties"]["vaultUri"]})
@@ -296,8 +440,18 @@ class ElasticSanScenario(ScenarioTest):
                             "uai_2_client_id": uai_2["clientId"]})
         self.cmd('az keyvault set-policy -n {kv_name} --object-id {uai_2_principal_id} '
                  '--key-permissions get wrapkey unwrapkey ')
+        # Release the encryption dependency before removing the current identity.
+        self.cmd("az elastic-san volume-group update -e {san_name} -n {vg_name} -g {rg} "
+                 "--encryption EncryptionAtRestWithPlatformKey",
+                 checks=[JMESPathCheck('encryption', "EncryptionAtRestWithPlatformKey")])
+        self.cmd("az elastic-san volume-group update -e {san_name} -n {vg_name} -g {rg} "
+                 "--identity {{type:None}}",
+                 checks=[JMESPathCheck('encryption', "EncryptionAtRestWithPlatformKey"),
+                         JMESPathCheck("identity.type || 'None'", "None"),
+                         JMESPathCheck('length(keys(identity.userAssignedIdentities || `{}`))', 0)])
         self.cmd("az elastic-san volume-group update -e {san_name} -n {vg_name} -g {rg} --identity "
-                 "{{type:UserAssigned,user-assigned-identity:{uai_2_id}}} --encryption-properties "
+                 "{{type:UserAssigned,user-assigned-identity:{uai_2_id}}} "
+                 "--encryption EncryptionAtRestWithCustomerManagedKey --encryption-properties "
                  "\"{{key-vault-properties:{{key-name:{key_name},key-vault-uri:\'{vault_uri}\'}},"
                  "identity:{{user-assigned-identity:{uai_2_id}}}}}\"",
                  checks=[JMESPathCheck('encryption', "EncryptionAtRestWithCustomerManagedKey"),
@@ -314,13 +468,21 @@ class ElasticSanScenario(ScenarioTest):
                  "--encryption EncryptionAtRestWithPlatformKey",
                  checks=[JMESPathCheck('encryption', "EncryptionAtRestWithPlatformKey"),
                          ]).get_output_in_json()
+        self.cmd("az elastic-san volume-group update -e {san_name} -n {vg_name} -g {rg} "
+                 "--identity {{type:None}}",
+                 checks=[JMESPathCheck('encryption', "EncryptionAtRestWithPlatformKey"),
+                         JMESPathCheck("identity.type || 'None'", "None"),
+                         JMESPathCheck('length(keys(identity.userAssignedIdentities || `{}`))', 0)])
 
         # 5. Change to system assigned identity
         self.cmd("az elastic-san volume-group update -e {san_name} -n {vg_name} -g {rg} "
                  "--identity {{type:SystemAssigned}}",
-                 checks=[JMESPathCheck('identity.type', "SystemAssigned")
+                 checks=[JMESPathCheck('encryption', "EncryptionAtRestWithPlatformKey"),
+                         JMESPathCheck('identity.type', "SystemAssigned"),
+                         JMESPathCheck('length(keys(identity.userAssignedIdentities || `{}`))', 0)
                          ]).get_output_in_json()
 
+    @unittest.skip("Soft delete has been disabled in service for this release, skipping until later")
     @ResourceGroupPreparer(location='eastus2euap', name_prefix='clitest.rg.testelasticsan.softdelete')
     def test_elastic_san_soft_delete_scenarios(self, resource_group):
         self.kwargs.update({
@@ -345,12 +507,12 @@ class ElasticSanScenario(ScenarioTest):
         self.cmd('az elastic-san volume-group create -e {san_name} -n {vg_name} -g {rg} '
                  '--encryption EncryptionAtRestWithPlatformKey --protocol-type Iscsi '
                  '--network-acls {{virtual-network-rules:[{{id:{subnet_id},action:Allow}}]}} '
-                 '--delete-retention-policy-state Enabled --delete-retention-period-days 7')
+                 '--delete-retention-policy {{policy-state:Enabled,retention-period-days:7}}')
         self.cmd('az elastic-san volume-group create -e {san_name} -n {vg2_name} -g {rg} '
                  '--encryption EncryptionAtRestWithPlatformKey --protocol-type Iscsi '
                  '--network-acls {{virtual-network-rules:[{{id:{subnet_id},action:Allow}}]}} '
                  '--enforce-data-integrity-check-for-iscsi true '
-                 '--delete-retention-policy-state Enabled --delete-retention-period-days 7')
+                 '--delete-retention-policy {{policy-state:Enabled,retention-period-days:7}}')
         self.cmd('az elastic-san volume-group list -g {rg} -e {san_name}', checks=[JMESPathCheck('length(@)', 2)])
         # soft delete
         self.cmd('az elastic-san volume-group delete -g {rg} -e {san_name} -n {vg2_name} -y')
@@ -400,16 +562,15 @@ class ElasticSanScenario(ScenarioTest):
                  '--base-size-tib 23 --extended-capacity-size-tib 14 '
                  '--sku {{name:Premium_LRS,tier:Premium}} --availability-zones 1 '
                  '--auto-scale-policy-enforcement Enabled --capacity-unit-scale-up-limit-tib 40 '
-                 '--increase-capacity-unit-by-tib 4 --unused-size-tib 24 --availability-zones 1')
+                 '--increase-capacity-unit-by-tib 4 --unused-size-tib 24')
         self.cmd('az network vnet create -g {rg} -n {vnet_name} --address-prefix 10.0.0.0/16')
         subnet_id = self.cmd('az network vnet subnet create -g {rg} --vnet-name {vnet_name} --name {subnet_name} '
-                             '--address-prefixes 10.0.0.0/24 '
+                             '--address-prefixes 10.0.0.0/24 --default-outbound false '
                              '--service-endpoints Microsoft.Storage').get_output_in_json()["id"]
         self.kwargs.update({"subnet_id": subnet_id})
         self.cmd('az elastic-san volume-group create -e {san_name} -n {vg_name} -g {rg} '
                  '--encryption EncryptionAtRestWithPlatformKey --protocol-type Iscsi '
-                 '--network-acls {{virtual-network-rules:[{{id:{subnet_id},action:Allow}}]}} '
-                 '--delete-retention-policy-state Enabled --delete-retention-period-days 7')
+                 '--network-acls {{virtual-network-rules:[{{id:{subnet_id},action:Allow}}]}}')
         self.cmd('az elastic-san volume create -g {rg} -e {san_name} -v {vg_name} -n {volume_name} --size-gib 2')
         # test backup
         self.cmd('az elastic-san volume-group test-backup -g {rg} -e {san_name} -n {vg_name} '
