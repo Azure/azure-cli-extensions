@@ -17,6 +17,9 @@ from azure.cli.core.aaz import *
 )
 class OperationalStatus(AAZCommand):
     """Gets the operational status for the Sovereign View resource.
+
+    :example: Get the operational health of a Sovereign View.
+        az sovereign sovereign-view operational-status --subscription 00000000-0000-0000-0000-000000000000 --resource-group myResourceGroup --sovereign-view-name myView --mode Summary
     """
 
     _aaz_info = {

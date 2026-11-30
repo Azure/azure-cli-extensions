@@ -17,6 +17,9 @@ from azure.cli.core.aaz import *
 )
 class RemediationResult(AAZCommand):
     """Fetches the result of a previously triggered remediation.
+
+    :example: Get the result using an identifier actually returned by remediate.
+        az sovereign sovereign-view remediation-result --subscription 00000000-0000-0000-0000-000000000000 --resource-group myResourceGroup --sovereign-view-name myView --remediation-id 11111111-1111-4111-8111-111111111111
     """
 
     _aaz_info = {

@@ -17,6 +17,9 @@ from azure.cli.core.aaz import *
 )
 class ComplianceDetail(AAZCommand):
     """Gets compliance details for the Sovereign View resource.
+
+    :example: Get a page of evaluated resources for a Sovereign View.
+        az sovereign sovereign-view compliance-detail --subscription 00000000-0000-0000-0000-000000000000 --resource-group myResourceGroup --sovereign-view-name myView --top 10 --skip 0
     """
 
     _aaz_info = {

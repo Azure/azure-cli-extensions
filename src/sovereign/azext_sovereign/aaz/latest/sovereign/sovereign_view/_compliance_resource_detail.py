@@ -17,6 +17,9 @@ from azure.cli.core.aaz import *
 )
 class ComplianceResourceDetail(AAZCommand):
     """Gets the compliance reasoning for given resource and dimension, including the reasoning for its linked and replica resources.
+
+    :example: Get DataResidency reasoning for an evaluated resource.
+        az sovereign sovereign-view compliance-resource-detail --subscription 00000000-0000-0000-0000-000000000000 --resource-group myResourceGroup --sovereign-view-name myView --dimension DataResidency --resource-id /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/myResourceGroup/providers/Microsoft.Compute/virtualMachines/myVM
     """
 
     _aaz_info = {

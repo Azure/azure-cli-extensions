@@ -42,6 +42,8 @@ Copy the JSON templates from `examples` into your working directory:
 | `scope.json` | Replace `<evaluation-subscription-id>` with the approved subscription ID. |
 | `initiatives-create.json` | Review the real built-in initiative/version and Audit parameters; allowed locations are `uksouth` only. |
 | `initiatives-existing.json` | Replace the subscription ID and dedicated assignment name. Do not use shared assignments. |
+| `tags.json` | Tags for the generated update example. |
+| `residency-request.json` | Replace all placeholders with explicitly approved disposable remediation resources; do not run against existing workloads. |
 
 Use an existing test resource group in UK South, or explicitly create an
 isolated test group there. Replace the deployment subscription, group and view
@@ -266,6 +268,11 @@ operation files. REST payload examples in Swagger are separate from runnable
 CLI orchestration examples. The focused offline suite executes every CREATE
 help example against the real CLI parser with mocked ARM requests and the
 companion JSON templates.
+
+Generated non-trivial commands also contain AAZ-model help examples for tag
+updates, operational status, compliance summary/detail/reasoning, filters,
+remediation and result lookup. Remediation examples describe syntax only;
+live remediation remains deferred and requires separate explicit approval.
 
 ## AAZ warning about remediate wait
 

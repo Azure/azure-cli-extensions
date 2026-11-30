@@ -17,6 +17,9 @@ from azure.cli.core.aaz import *
 )
 class FilterValue(AAZCommand):
     """Gets filter values for the Sovereign View resource.
+
+    :example: Get the region filter values from an evaluated Sovereign View.
+        az sovereign sovereign-view filter-value --subscription 00000000-0000-0000-0000-000000000000 --resource-group myResourceGroup --sovereign-view-name myView --requested-filter Region
     """
 
     _aaz_info = {

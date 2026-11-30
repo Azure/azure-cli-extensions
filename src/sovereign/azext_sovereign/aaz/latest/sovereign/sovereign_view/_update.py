@@ -17,6 +17,9 @@ from azure.cli.core.aaz import *
 )
 class Update(AAZCommand):
     """Update the Sovereign View resource.
+
+    :example: Update tags on an existing Sovereign View.
+        az sovereign sovereign-view update --subscription 00000000-0000-0000-0000-000000000000 --resource-group myResourceGroup --name myView --tags "@tags.json"
     """
 
     _aaz_info = {

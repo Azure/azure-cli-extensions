@@ -236,6 +236,46 @@ def test_cli_short_remediation_alias_parses_without_execution(cli, monkeypatch, 
     assert json.loads(output.getvalue())['residency_remediation_request']['configuration']['target_region'] == 'uksouth'
 
 
+@pytest.mark.parametrize('command_name', [
+    'update', 'operational-status', 'compliance-summary', 'compliance-detail',
+    'compliance-resource-detail', 'filter-value', 'remediate', 'remediation-result',
+])
+def test_generated_help_examples_parse_without_azure_calls(cli, monkeypatch, tmp_path, command_name):
+    from importlib import import_module
+
+    module = import_module(
+        'azext_sovereign.aaz.latest.sovereign.sovereign_view._' + command_name.replace('-', '_'))
+    command_type = next(value for value in vars(module).values()
+                        if isinstance(value, type) and issubclass(value, AAZCommand)
+                        and value.AZ_NAME == 'sovereign sovereign-view ' + command_name)
+
+    def parse_only(command, arguments):
+        AAZCommand._handler(command, arguments)
+        return command.ctx.args.to_serialized_data()
+
+    monkeypatch.setattr(command_type, '_handler', parse_only)
+    monkeypatch.chdir(tmp_path)
+    templates = Path(custom.__file__).resolve().parents[1] / 'examples'
+    for template in templates.glob('*.json'):
+        text = template.read_text(encoding='utf-8')
+        for old, new in (('<subscription-id>', SUBSCRIPTION), ('<resource-group>', 'myResourceGroup'),
+                         ('<approved-resource-name>', 'myVM'), ('<actual-source-region>', 'uksouth')):
+            text = text.replace(old, new)
+        (tmp_path / template.name).write_text(text, encoding='utf-8')
+    example = command_type.AZ_HELP['examples'][0]['text']
+    output = io.StringIO()
+    code = cli.invoke([*shlex.split(example)[1:], '-o', 'json'], out_file=output)
+
+    assert code == 0
+    parsed = json.loads(output.getvalue())
+    assert parsed['sovereign_view_name'] == 'myView'
+    assert parsed['resource_group'] == 'myResourceGroup'
+    if command_name == 'update':
+        assert parsed['tags'] == {'environment': 'test'}
+    if command_name == 'remediate':
+        assert parsed['residency_remediation_request']['configuration']['target_region'] == 'uksouth'
+
+
 @pytest.mark.parametrize('example_index', range(4))
 def test_create_help_examples_execute_with_companion_json(
         cli, arm, generated_put, monkeypatch, tmp_path, example_index):
