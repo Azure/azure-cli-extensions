@@ -5,7 +5,6 @@
 import json
 import re
 import os
-import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -42,7 +41,7 @@ def convert_bicep_to_arm(bicep_template_path: Path) -> dict:
         try:
             subprocess.run(
                 [
-                    str(shutil.which("az")),
+                    resolve_executable("az"),
                     "bicep",
                     "build",
                     "--file",
@@ -117,19 +116,21 @@ def is_within_directory(directory, target):
     """
     Ensure the target path is within the intended directory
     """
-    abs_directory = os.path.abspath(directory)
-    abs_target = os.path.abspath(target)
+    abs_directory = os.path.realpath(directory)
+    abs_target = os.path.realpath(target)
     return os.path.commonpath([abs_directory]) == os.path.commonpath([abs_directory, abs_target])
 
 
 def safe_extract(tar, path="."):
     """
-    Validates each file's path before extraction to prevent malicious files from escaping the target directory
+    Reject escaping paths, links and special files before extracting a chart.
     """
     for member in tar.getmembers():
         member_path = os.path.join(path, member.name)
         if not is_within_directory(path, member_path):
-            raise Exception("Attempted Path Traversal in Tar File")  # pylint: disable=broad-exception-raised
+            raise CLIError("Attempted Path Traversal in Tar File")
+        if not member.isfile() and not member.isdir():
+            raise CLIError("Links and special files are not allowed in Helm chart archives.")
     tar.extractall(path)
 
 
@@ -139,14 +140,50 @@ def snake_case_to_camel_case(text):
     return components[0] + "".join(x[0].upper() + x[1:] for x in components[1:])
 
 
-def check_tool_installed(tool_name: str) -> None:
+def resolve_executable(tool_name: str) -> str:
     """
-    Check whether a tool such as docker or helm is installed.
+    Resolve an executable from PATH without searching the current directory.
 
-    :param tool_name: name of the tool to check, e.g. docker
+    :param tool_name: name of the executable to resolve, e.g. helm
+    :return: canonical absolute path to the executable
     """
-    if shutil.which(tool_name) is None:
-        raise MissingDependency(f"You must install {tool_name} to use this command.")
+    current_directory = Path.cwd().resolve()
+
+    if os.name == "nt":
+        path_extensions = [
+            extension
+            for extension in os.environ.get(
+                "PATHEXT", ".COM;.EXE;.BAT;.CMD"
+            ).split(os.pathsep)
+            if extension
+        ]
+        if any(tool_name.lower().endswith(extension.lower()) for extension in path_extensions):
+            executable_names = [tool_name]
+        else:
+            executable_names = [
+                f"{tool_name}{extension}" for extension in path_extensions
+            ]
+    else:
+        executable_names = [tool_name]
+
+    for path_entry in os.environ.get("PATH", "").split(os.pathsep):
+        if not path_entry:
+            continue
+
+        path_directory = Path(path_entry.strip('"')).expanduser().resolve()
+        if os.path.normcase(str(path_directory)) == os.path.normcase(
+            str(current_directory)
+        ):
+            continue
+
+        for executable_name in executable_names:
+            executable_path = path_directory / executable_name
+            if executable_path.is_file() and (
+                os.name == "nt" or os.access(executable_path, os.X_OK)
+            ):
+                return str(executable_path.resolve())
+
+    raise MissingDependency(f"You must install {tool_name} to use this command.")
 
 
 def call_subprocess_raise_output(cmd: list) -> str:
@@ -216,12 +253,13 @@ def push_image_from_local_registry_to_acr(
     """
 
     target = f"{target_acr}/{target_image}"
+    docker_path = resolve_executable("docker")
     logger.debug("Target ACR: %s", target)
 
     # To push the image to the target registry, we need to tag the source image
     logger.info("Tagging source image %s as %s", local_docker_image, target)
     tag_image_cmd = [
-        str(shutil.which("docker")),
+        docker_path,
         "tag",
         local_docker_image,
         target,
@@ -233,7 +271,7 @@ def push_image_from_local_registry_to_acr(
     try:
         logger.info("Pushing target image %s using docker push", target)
         push_target_image_cmd = [
-            str(shutil.which("docker")),
+            docker_path,
             "push",
             target,
         ]
@@ -245,7 +283,7 @@ def push_image_from_local_registry_to_acr(
         ) from error
     finally:
         docker_logout_cmd = [
-            str(shutil.which("docker")),
+            docker_path,
             "logout",
             target_acr,
         ]
@@ -263,12 +301,13 @@ def login_to_artifact_store_registry(
     :param password: The password to use for logging in
     """
     logger.info("Logging into artifact store registry %s", registry)
+    az_path = resolve_executable("az")
     # ACR login seems to work intermittently, so we retry on failure
     retries = 0
     while True:
         try:
             target_acr_login_cmd = [
-                str(shutil.which("az")),
+                az_path,
                 "acr",
                 "login",
                 "--name",

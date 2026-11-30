@@ -4,7 +4,6 @@
 # --------------------------------------------------------------------------------------------
 import json
 import math
-import shutil
 from abc import ABC, abstractmethod
 from functools import lru_cache
 from pathlib import Path
@@ -18,7 +17,7 @@ from azext_aosm.common.utils import (
     clean_registry_name,
     push_image_from_local_registry_to_acr,
     call_subprocess_raise_output,
-    check_tool_installed,
+    resolve_executable,
 )
 from azext_aosm.configuration_models.common_parameters_config import (
     BaseCommonParametersConfig,
@@ -263,15 +262,16 @@ class LocalFileACRArtifact(BaseACRArtifact):
             username = manifest_credentials["username"]
             password = manifest_credentials["acr_token"]
 
-            check_tool_installed("docker")
-            check_tool_installed("helm")
+            resolve_executable("docker")
+            helm_path = resolve_executable("helm")
+            az_path = resolve_executable("az")
 
             # tmpdir is only used if file_path is dir, but `with` context manager is cleaner to use, so we always
             # set up the tmpdir, even if it doesn't end up being used.
             with tempfile.TemporaryDirectory() as tmpdir:
                 if self.file_path.is_dir():
                     helm_package_cmd = [
-                        str(shutil.which("helm")),
+                        helm_path,
                         "package",
                         self.file_path,
                         "--destination",
@@ -284,7 +284,7 @@ class LocalFileACRArtifact(BaseACRArtifact):
 
                 # This seems to prevent occasional helm login failures
                 acr_login_cmd = [
-                    str(shutil.which("az")),
+                    az_path,
                     "acr",
                     "login",
                     "--name",
@@ -298,7 +298,7 @@ class LocalFileACRArtifact(BaseACRArtifact):
 
                 try:
                     helm_login_cmd = [
-                        str(shutil.which("helm")),
+                        helm_path,
                         "registry",
                         "login",
                         target_acr,
@@ -310,7 +310,7 @@ class LocalFileACRArtifact(BaseACRArtifact):
                     call_subprocess_raise_output(helm_login_cmd)
 
                     push_command = [
-                        str(shutil.which("helm")),
+                        helm_path,
                         "push",
                         self.file_path,
                         target_acr_with_protocol,
@@ -318,7 +318,7 @@ class LocalFileACRArtifact(BaseACRArtifact):
                     call_subprocess_raise_output(push_command)
                 finally:
                     helm_logout_cmd = [
-                        str(shutil.which("helm")),
+                        helm_path,
                         "registry",
                         "logout",
                         target_acr,
@@ -422,7 +422,7 @@ class RemoteACRArtifact(BaseACRArtifact):
                 "Using docker pull and push to copy image artifact: %s",
                 self.artifact_name,
             )
-            check_tool_installed("docker")
+            resolve_executable("docker")
             self.source_registry.pull_image_to_local_registry(source_image=source_image)
 
             # We do not want the namespace to be included in the target image

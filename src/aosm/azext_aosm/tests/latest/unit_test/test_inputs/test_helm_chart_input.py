@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 from unittest import TestCase
 import tempfile
+import tarfile
+import yaml
 from azext_aosm.common.exceptions import (
     TemplateValidationError
 )
@@ -23,6 +25,81 @@ MOCK_NF_AGENT_HELM_CHART = os.path.join(helm_charts_directory, "nf-agent-cnf-0.1
 VALID_CHART_NAME = "nf-agent-cnf"
 INVALID_VALUES_CHART_NAME = "nf-agent-cnf-invalid-values"
 INVALID_NO_VALUES_CHART_NAME = "nf-agent-cnf-no-values"
+
+
+class TestHelmChartMetadataSecurity(TestCase):
+    @staticmethod
+    def _write_chart(path, name="test-chart", version="1.0.0"):
+        path.mkdir(parents=True, exist_ok=True)
+        (path / "Chart.yaml").write_text(
+            yaml.safe_dump({"name": name, "version": version}), encoding="utf-8"
+        )
+        (path / "values.yaml").write_text("{}\n", encoding="utf-8")
+
+    def test_rejects_invalid_metadata_before_artifact_creation(self):
+        invalid_metadata = [
+            ("name", value) for value in (
+                "--post-renderer=sh", "-chart", "chart-", "Chart", "chart.name",
+                "chart_name", "a" * 64, "chart\n", "", 123, None,
+            )
+        ] + [
+            ("version", value) for value in (
+                "1.0.0'\n", "--flag", "1.0", "01.0.0", "1.0.0-01",
+                "1.0.0\n", "", 123, None,
+            )
+        ]
+        for field, value in invalid_metadata:
+            for packaged in (False, True):
+                with self.subTest(field=field, value=value, packaged=packaged):
+                    with tempfile.TemporaryDirectory() as temp_dir:
+                        chart = Path(temp_dir) / "chart"
+                        self._write_chart(chart, **{field: value})
+                        source = chart
+                        if packaged:
+                            source = Path(temp_dir) / "chart.tgz"
+                            with tarfile.open(source, "w:gz") as archive:
+                                archive.add(chart, arcname="chart")
+                        with self.assertRaisesRegex(InvalidArgumentValueError, field):
+                            HelmChartInput.from_chart_path(source)
+
+    def test_direct_construction_validates_artifact_and_chart_metadata(self):
+        for field in ("name", "version"):
+            for invalid_chart in (False, True):
+                with self.subTest(field=field, invalid_chart=invalid_chart):
+                    with tempfile.TemporaryDirectory() as temp_dir:
+                        chart = Path(temp_dir)
+                        self._write_chart(
+                            chart, **({field: "--flag"} if invalid_chart else {})
+                        )
+                        kwargs = {"artifact_name": "test-chart", "artifact_version": "1.0.0"}
+                        if not invalid_chart:
+                            kwargs[f"artifact_{field}"] = "--flag"
+                        with self.assertRaisesRegex(InvalidArgumentValueError, field):
+                            HelmChartInput(chart_path=chart, **kwargs)
+
+    def test_dependency_chart_metadata_is_validated(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            chart = Path(temp_dir)
+            self._write_chart(chart)
+            self._write_chart(chart / "charts" / "dependency", version="1.0.0'\n")
+            chart_input = HelmChartInput.from_chart_path(chart)
+            with self.assertRaisesRegex(InvalidArgumentValueError, "version"):
+                chart_input.get_dependencies()
+
+    def test_preserves_valid_metadata_including_semver_extensions(self):
+        for name, version in (
+            ("a", "0.0.0"), ("a" * 63, "1.2.3-rc.1+build.01"),
+            ("chart-1", "1.2.3"),
+        ):
+            with self.subTest(name=name, version=version):
+                with tempfile.TemporaryDirectory() as temp_dir:
+                    chart = Path(temp_dir)
+                    self._write_chart(chart, name, version)
+                    chart_input = HelmChartInput.from_chart_path(chart)
+                    self.assertEqual(chart_input.artifact_name, name)
+                    self.assertEqual(chart_input.artifact_version, version)
+                    self.assertEqual(chart_input.metadata.name, name)
+                    self.assertEqual(chart_input.metadata.version, version)
 
 
 class TestHelmChartInput(TestCase):
