@@ -229,7 +229,7 @@ class Create(AAZCommand):
             options=["--soft-delete-state"],
             arg_group="SoftDeleteSettings",
             help="State of soft delete",
-            default="On",
+            default="AlwaysOn",
             enum={"AlwaysOn": "AlwaysOn", "Off": "Off", "On": "On"},
         )
         return cls._args_schema
