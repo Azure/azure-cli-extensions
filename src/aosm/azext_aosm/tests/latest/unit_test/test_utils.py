@@ -130,6 +130,37 @@ class TestUtils(unittest.TestCase):
 
             self.assertEqual(result, str(trusted_executable.resolve()))
 
+    def test_resolve_executable_rejects_relative_path_entries(self):
+        executable_name = "helm.exe" if os.name == "nt" else "helm"
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            package_directory = root / "package"
+            relative_directory = package_directory / "bin"
+            trusted_directory = root / "trusted"
+            relative_directory.mkdir(parents=True)
+            trusted_directory.mkdir()
+            (relative_directory / executable_name).touch(mode=0o755)
+            trusted_executable = trusted_directory / executable_name
+            trusted_executable.touch(mode=0o755)
+
+            for path_entry in ("bin", "./bin"):
+                for include_trusted in (False, True):
+                    with self.subTest(path_entry=path_entry, include_trusted=include_trusted):
+                        entries = [path_entry]
+                        if include_trusted:
+                            entries.append(str(trusted_directory))
+                        with patch.dict(os.environ, {"PATH": os.pathsep.join(entries)}):
+                            with patch("os.getcwd", return_value=str(package_directory)):
+                                if include_trusted:
+                                    self.assertEqual(
+                                        resolve_executable("helm"),
+                                        str(trusted_executable.resolve()),
+                                    )
+                                else:
+                                    with self.assertRaises(MissingDependency):
+                                        resolve_executable("helm")
+
     def test_resolve_executable_rejects_executable_in_current_directory(self):
         executable_name = "helm.exe" if os.name == "nt" else "helm"
 
