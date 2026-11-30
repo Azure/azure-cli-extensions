@@ -2685,6 +2685,7 @@ def load_arguments(self, _):
             'secondary_network_interfaces',
             options_list=['--secondary-network-interfaces', '--secondary-nics'],
             help='Secondary network interface configurations as a JSON string or `@filename` to load from a file. '
+                 'For Standard NICs, use publicIPAddressConfigurations to request IPv4 or dual-stack public IPs. '
                  'Example: \'[{"type":"Standard","vnetSubnetId":"/subscriptions/.../subnets/mysubnet"}]\'',
             is_preview=True,
         )

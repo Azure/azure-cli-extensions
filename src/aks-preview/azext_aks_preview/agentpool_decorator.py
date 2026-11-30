@@ -1104,10 +1104,26 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
                     f"--secondary-network-interfaces: element at index {idx} "
                     f"must be a JSON object, got {type(item).__name__}."
                 )
+            if "publicIPAddressConfiguration" in item:
+                raise InvalidArgumentValueError(
+                    f"--secondary-network-interfaces: element at index {idx} uses "
+                    "publicIPAddressConfiguration. Use publicIPAddressConfigurations "
+                    "with an explicit publicIPAddressVersion for each configuration."
+                )
+            public_ips = item.get("publicIPAddressConfigurations")
+            if public_ips is not None and (
+                not isinstance(public_ips, list) or
+                any(not isinstance(config, dict) for config in public_ips)
+            ):
+                raise InvalidArgumentValueError(
+                    f"--secondary-network-interfaces: publicIPAddressConfigurations "
+                    f"at index {idx} must be a JSON array of objects."
+                )
             result.append(self.models.AgentPoolNetworkInterface(
                 type=item.get("type"),
                 vnet_subnet_id=item.get("vnetSubnetId"),
                 enable_accelerated_networking=item.get("enableAcceleratedNetworking"),
+                public_ip_address_configurations=public_ips,
             ))
         return result
 

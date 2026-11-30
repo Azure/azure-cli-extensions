@@ -2733,6 +2733,14 @@ helps['aks nodepool add'] = """
             Specify secondary NICs to attach to each node. Accepts inline JSON or `@filename`.
             Example: '[{"type":"Standard","vnetSubnetId":"/subscriptions/.../subnets/mysubnet","enableAcceleratedNetworking":true}]'
             Supported NIC types are "Standard" (requires vnetSubnetId) and "Dynamic".
+            For a Standard NIC on a VirtualMachineScaleSets pool, publicIPAddressConfigurations accepts
+            an IPv4 configuration, or IPv4 and IPv6 configurations in either order. Each entry requires
+            publicIPAddressVersion. IPv6 requires a dual-stack cluster and secondary subnet.
+            Example: '[{"type":"Standard","vnetSubnetId":"/subscriptions/.../subnets/mysubnet","publicIPAddressConfigurations":[{"publicIPAddressVersion":"IPv4"}]}]'
+            Each configuration may specify ipTags or publicIPPrefixID, but tags and prefixes cannot be
+            combined on the same NIC. An IPv6 prefix requires an IPv4 prefix on that NIC.
+            Public-IP configurations are immutable after creation and require MultiNIC preview enablement
+            and the 2026-10-02-preview API in the target region. AKS Automatic and NAP are unsupported.
         - name: --enable-managed-dranet
           type: bool
           short-summary: Enable Managed DRANET on the node pool.

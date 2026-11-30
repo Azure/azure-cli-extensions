@@ -964,13 +964,14 @@ class AgentPoolNetworkInterface(TypedDict, total=False):
      NIC. If omitted, this defaults to true only when the agent pool VM SKU supports accelerated
      networking. Validation will fail if it is enabled on an unsupported SKU or NIC configuration.
     :vartype enableAcceleratedNetworking: bool
-    :ivar publicIPAddressConfiguration: Public IP configuration for this secondary NIC. Only valid
-     when ``type`` is ``Standard``. Set ``publicIPAddressVersion`` to provision a per-VM
-     instance-level public IP for the NIC, then optionally shape it with ``ipTags`` or
-     ``publicIPPrefixID``. If omitted, no public IP is provisioned. Idle timeout is not
-     configurable. For more information, see `https://aka.ms/aks/multi-nic
+    :ivar publicIPAddressConfigurations: Public IP configurations for a Standard secondary NIC on a
+     VirtualMachineScaleSets pool. Specify IPv4 alone, or IPv4 and IPv6 in either order. IPv6
+     requires a dual-stack cluster and secondary subnet. AKS Automatic and node auto-provisioning
+     are unsupported. Configurations are immutable after creation. If omitted on creation, no public
+     IP is provisioned. Older APIs expose IPv4 only; unchanged GET/PUT round trips preserve the full
+     stored configuration. For more information, see `https://aka.ms/aks/multi-nic
      <https://aka.ms/aks/multi-nic>`_.
-    :vartype publicIPAddressConfiguration: "AgentPoolNICPublicIPAddressConfiguration"
+    :vartype publicIPAddressConfigurations: list["AgentPoolNICPublicIPAddressConfiguration"]
     """
 
     type: Union[str, "AgentPoolNetworkInterfaceType"]
@@ -983,12 +984,13 @@ class AgentPoolNetworkInterface(TypedDict, total=False):
     """Whether accelerated networking is enabled on this secondary NIC. If omitted, this defaults to
      true only when the agent pool VM SKU supports accelerated networking. Validation will fail if
      it is enabled on an unsupported SKU or NIC configuration."""
-    publicIPAddressConfiguration: "AgentPoolNICPublicIPAddressConfiguration"
-    """Public IP configuration for this secondary NIC. Only valid when ``type`` is ``Standard``. Set
-     ``publicIPAddressVersion`` to provision a per-VM instance-level public IP for the NIC, then
-     optionally shape it with ``ipTags`` or ``publicIPPrefixID``. If omitted, no public IP is
-     provisioned. Idle timeout is not configurable. For more information, see
-     `https://aka.ms/aks/multi-nic <https://aka.ms/aks/multi-nic>`_."""
+    publicIPAddressConfigurations: list["AgentPoolNICPublicIPAddressConfiguration"]
+    """Public IP configurations for a Standard secondary NIC on a VirtualMachineScaleSets pool.
+     Specify IPv4 alone, or IPv4 and IPv6 in either order. IPv6 requires a dual-stack cluster and
+     secondary subnet. AKS Automatic and node auto-provisioning are unsupported. Configurations are
+     immutable after creation. If omitted on creation, no public IP is provisioned. Older APIs
+     expose IPv4 only; unchanged GET/PUT round trips preserve the full stored configuration. For
+     more information, see `https://aka.ms/aks/multi-nic <https://aka.ms/aks/multi-nic>`_."""
 
 
 class AgentPoolNetworkProfile(TypedDict, total=False):
@@ -1049,34 +1051,39 @@ class AgentPoolNetworkProfile(TypedDict, total=False):
 
 
 class AgentPoolNICPublicIPAddressConfiguration(TypedDict, total=False):
-    """Public IP configuration applied to a secondary NIC on an agent pool. ``ipTags`` and
-    ``publicIPPrefixID`` are mutually exclusive, matching the primary NIC's behavior. For more
-    information, see `https://aka.ms/aks/multi-nic <https://aka.ms/aks/multi-nic>`_.
+    """Public IP configuration for one address family on a Standard secondary NIC. Each NIC requires
+    IPv4 and may also configure IPv6 on a dual-stack cluster and secondary subnet. IP tags cannot
+    be combined with a public IP prefix on any configuration of the same NIC. For more information,
+    see `https://aka.ms/aks/multi-nic <https://aka.ms/aks/multi-nic>`_.
 
-    :ivar publicIPAddressVersion: IP version of the public IP provisioned for this NIC. Required:
-     its presence is what enables public IP provisioning, so an empty configuration allocates
-     nothing. ``IPv4`` is the only accepted value. Required. "IPv4"
+    :ivar publicIPAddressVersion: Address family of this public IP configuration. IPv4 is required
+     on the NIC; an additional IPv6 configuration requires a dual-stack cluster and secondary
+     subnet. Each family may appear at most once. Required. Known values are: "IPv4" and "IPv6".
     :vartype publicIPAddressVersion: Union[str, "AgentPoolNICPublicIPAddressVersion"]
-    :ivar ipTags: IP tags to attach to the public IP allocated for this NIC. Each tag's
-     ``ipTagType`` must be ``FirstPartyUsage``, ``NetworkDomain``, or ``RoutingPreference``.
-     Mutually exclusive with ``publicIPPrefixID``.
+    :ivar ipTags: IP tags supported for the address family of this public IP configuration. Each
+     tag's ``ipTagType`` must be ``FirstPartyUsage``, ``NetworkDomain``, or ``RoutingPreference``.
+     RoutingPreference=Internet is supported only for IPv4. No configuration on the same NIC may use
+     a public IP prefix when tags are specified.
     :vartype ipTags: list["IPTag"]
-    :ivar publicIPPrefixID: The resource ID of a public IP prefix to draw this NIC's public IP
-     from. Mutually exclusive with ``ipTags``.
+    :ivar publicIPPrefixID: The resource ID of a public IP prefix with the same address family as
+     this configuration. An IPv6 prefix requires an IPv4 prefix on the same NIC. No configuration on
+     that NIC may use IP tags when a prefix is specified.
     :vartype publicIPPrefixID: str
     """
 
     publicIPAddressVersion: Required[Union[str, "AgentPoolNICPublicIPAddressVersion"]]
-    """IP version of the public IP provisioned for this NIC. Required: its presence is what enables
-     public IP provisioning, so an empty configuration allocates nothing. ``IPv4`` is the only
-     accepted value. Required. \"IPv4\""""
+    """Address family of this public IP configuration. IPv4 is required on the NIC; an additional IPv6
+     configuration requires a dual-stack cluster and secondary subnet. Each family may appear at
+     most once. Required. Known values are: \"IPv4\" and \"IPv6\"."""
     ipTags: list["IPTag"]
-    """IP tags to attach to the public IP allocated for this NIC. Each tag's ``ipTagType`` must be
-     ``FirstPartyUsage``, ``NetworkDomain``, or ``RoutingPreference``. Mutually exclusive with
-     ``publicIPPrefixID``."""
+    """IP tags supported for the address family of this public IP configuration. Each tag's
+     ``ipTagType`` must be ``FirstPartyUsage``, ``NetworkDomain``, or ``RoutingPreference``.
+     RoutingPreference=Internet is supported only for IPv4. No configuration on the same NIC may use
+     a public IP prefix when tags are specified."""
     publicIPPrefixID: str
-    """The resource ID of a public IP prefix to draw this NIC's public IP from. Mutually exclusive
-     with ``ipTags``."""
+    """The resource ID of a public IP prefix with the same address family as this configuration. An
+     IPv6 prefix requires an IPv4 prefix on the same NIC. No configuration on that NIC may use IP
+     tags when a prefix is specified."""
 
 
 class AgentPoolSecurityProfile(TypedDict, total=False):
@@ -6685,7 +6692,7 @@ class ManagedClusterWindowsProfile(TypedDict, total=False):
     """Specifies the password of the administrator account. <br><br> **Minimum-length:** 8 characters
      <br><br> **Max-length:** 123 characters <br><br> **Complexity requirements:** 3 out of 4
      conditions below need to be fulfilled <br> Has lower characters <br>Has upper characters <br>
-     Has a digit <br> Has a special character (Regex match [\\W_]) <br><br> **Disallowed values:**
+     Has a digit <br> Has a special character (Regex match [\W_]) <br><br> **Disallowed values:**
      \"abc@123\", \"P@$$w0rd\", \"P@ssw0rd\", \"P@ssword123\", \"Pa$$word\", \"pass@word1\",
      \"Password!\", \"Password1\", \"Password22\", \"iloveyou!\"."""
     licenseType: Union[str, "LicenseType"]

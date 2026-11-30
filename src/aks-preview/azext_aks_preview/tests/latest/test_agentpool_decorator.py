@@ -3,6 +3,8 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 
+import json
+import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
@@ -1457,8 +1459,6 @@ class AKSPreviewAgentPoolContextCommonTestCase(unittest.TestCase):
             ctx_4.get_secondary_network_interfaces()
 
         # @file input
-        import tempfile
-        import json
         nics_data = [{"type": "Dynamic"}, {"type": "Standard", "vnetSubnetId": "/subscriptions/sub1/resourceGroups/rg1/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/subnet1"}]
         with tempfile.NamedTemporaryFile(mode="w", suffix=".json", delete=False) as f:
             json.dump(nics_data, f)
@@ -1643,6 +1643,87 @@ class AKSPreviewAgentPoolContextStandaloneModeTestCase(
 
     def test_get_secondary_network_interfaces(self):
         self.common_get_secondary_network_interfaces()
+
+    def test_secondary_network_interfaces_public_ip_wire_format(self):
+        network_id = "/subscriptions/sub1/resourceGroups/rg1/providers/Microsoft.Network"
+        configurations = [
+            [{"publicIPAddressVersion": "IPv4"}],
+            [{
+                "publicIPAddressVersion": "IPv4",
+                "ipTags": [{"ipTagType": "RoutingPreference", "tag": "Internet"}],
+            }],
+            [
+                {
+                    "publicIPAddressVersion": "IPv6",
+                    "publicIPPrefixID": f"{network_id}/publicIPPrefixes/ipv6",
+                },
+                {
+                    "publicIPAddressVersion": "IPv4",
+                    "publicIPPrefixID": f"{network_id}/publicIPPrefixes/ipv4",
+                },
+            ],
+            [
+                {
+                    "publicIPAddressVersion": "IPv6",
+                    "ipTags": [{"ipTagType": "FirstPartyUsage", "tag": "Storage"}],
+                },
+                {
+                    "publicIPAddressVersion": "IPv4",
+                    "ipTags": [{"ipTagType": "RoutingPreference", "tag": "Internet"}],
+                },
+            ],
+        ]
+        for public_ips in configurations:
+            nics = [{
+                "type": "Standard",
+                "vnetSubnetId": f"{network_id}/virtualNetworks/vnet1/subnets/subnet1",
+                "enableAcceleratedNetworking": False,
+                "publicIPAddressConfigurations": public_ips,
+            }]
+            with tempfile.TemporaryDirectory() as directory:
+                path = f"{directory}/secondary-nics.json"
+                with open(path, "w", encoding="utf-8") as json_file:
+                    json.dump(nics, json_file)
+                for raw in (nics, json.dumps(nics), f"@{path}"):
+                    with self.subTest(public_ips=public_ips, raw=raw):
+                        decorator = AKSPreviewAgentPoolAddDecorator(
+                            self.cmd,
+                            MockClient(),
+                            {"secondary_network_interfaces": raw},
+                            self.resource_type,
+                            self.agentpool_decorator_mode,
+                        )
+                        agentpool = self.create_initialized_agentpool_instance(restore_defaults=False)
+                        decorator.context.attach_agentpool(agentpool)
+                        decorator.set_up_agentpool_network_profile(agentpool)
+                        wire_profile = agentpool.as_dict(exclude_readonly=True)["properties"]["networkProfile"]
+                        self.assertEqual(wire_profile["secondaryNetworkInterfaces"], nics)
+                        typed_configs = agentpool.network_profile.secondary_network_interfaces[0].public_ip_address_configurations
+                        self.assertEqual(
+                            [config.public_ip_address_version for config in typed_configs],
+                            [config["publicIPAddressVersion"] for config in public_ips],
+                        )
+
+    def test_get_secondary_network_interfaces_invalid_public_ips(self):
+        ipv4 = {"publicIPAddressVersion": "IPv4"}
+        for invalid in (
+            {"publicIPAddressConfiguration": ipv4},
+            {"publicIPAddressConfiguration": ipv4, "publicIPAddressConfigurations": [ipv4]},
+            {"publicIPAddressConfigurations": ipv4},
+            {"publicIPAddressConfigurations": "IPv4"},
+            {"publicIPAddressConfigurations": [None]},
+            {"publicIPAddressConfigurations": ["IPv4"]},
+        ):
+            with self.subTest(invalid=invalid):
+                context = AKSPreviewAgentPoolContext(
+                    self.cmd,
+                    AKSAgentPoolParamDict({"secondary_network_interfaces": [{"type": "Standard", **invalid}]}),
+                    self.models,
+                    DecoratorMode.CREATE,
+                    self.agentpool_decorator_mode,
+                )
+                with self.assertRaisesRegex(InvalidArgumentValueError, "publicIPAddressConfigurations"):
+                    context.get_secondary_network_interfaces()
 
 
 class AKSPreviewAgentPoolContextManagedClusterModeTestCase(

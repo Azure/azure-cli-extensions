@@ -14,6 +14,44 @@ Install this extension using the following CLI command `az extension add --name 
 
 Remove this extension using the following CLI command `az extension remove --name aks-preview`.
 
+Secondary NIC public IPs
+=======================
+
+``az aks nodepool add --secondary-network-interfaces`` (alias ``--secondary-nics``)
+accepts inline JSON or ``@filename``. To request public IPs on a Standard secondary
+NIC, use the October preview ``publicIPAddressConfigurations`` array, not the older
+singular ``publicIPAddressConfiguration`` property. For example, save this as
+``secondary-nics.json``::
+
+    [
+      {
+        "type": "Standard",
+        "vnetSubnetId": "/subscriptions/<subscription>/resourceGroups/<group>/providers/Microsoft.Network/virtualNetworks/<vnet>/subnets/<dual-stack-subnet>",
+        "publicIPAddressConfigurations": [
+          {"publicIPAddressVersion": "IPv6"},
+          {"publicIPAddressVersion": "IPv4"}
+        ]
+      }
+    ]
+
+Then add the pool::
+
+    az aks nodepool add --resource-group MyResourceGroup --cluster-name MyCluster \
+      --name pool2 --secondary-network-interfaces @secondary-nics.json
+
+IPv4 is required; IPv6 is optional and requires a dual-stack cluster and secondary
+subnet. Either order is accepted. Each configuration may include ``ipTags`` or
+``publicIPPrefixID``. Tags and prefixes cannot be combined anywhere on the same NIC,
+and an IPv6 prefix requires an IPv4 prefix on that NIC. ``RoutingPreference=Internet``
+is supported only for IPv4.
+
+This feature requires a VirtualMachineScaleSets pool, registration of
+``Microsoft.ContainerService/NetworkingMultiNICPreview``, and regional availability
+of both the ``2026-10-02-preview`` API and per-NIC public IP support. AKS Automatic
+and node auto-provisioning are unsupported. Public-IP configurations are immutable:
+recreate the pool to change them. Omitting the array preserves the existing
+no-public-IP behavior.
+
 Upgrade Insights
 ================
 
@@ -377,6 +415,9 @@ Released version and adopted API version
     * - 22.0.0b14 ~ 22.0.0b16
       - 2026-08-02-preview
       -
-    * - 22.0.0b17 ~ latest
+    * - 22.0.0b17 ~ 22.0.0b18
       - 2026-09-02-preview
+      -
+    * - Pending (unreleased)
+      - 2026-10-02-preview
       -
