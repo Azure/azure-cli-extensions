@@ -1213,6 +1213,7 @@ def load_policy_from_image_name(
 
         container[config.ACI_FIELD_CONTAINERS_CONTAINERIMAGE] = image_name
         container[config.ACI_FIELD_CONTAINERS_ALLOW_STDIO_ACCESS] = not disable_stdio
+        container[config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES] = get_debug_mode_exec_procs(debug_mode, platform)
 
         container["platform"] = platform
 

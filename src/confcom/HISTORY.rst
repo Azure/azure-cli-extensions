@@ -10,6 +10,7 @@ Release History
 * Add ``--env-rule-format`` to ``acifragmentgen`` to generate environment rules with separate name and value fields
 * Update bundled integrity-vhd to v2.5 and cosesign1go to v1.9.0
 * Prevent executing an ORAS binary from the current directory
+* Fix ``--debug-mode`` to include debug exec processes when generating a policy with ``--image``
 
 2.4.1
 +++++
