@@ -61,14 +61,15 @@ class DeletedVaultScenarioTest(ScenarioTest):
 
         # Configure the required permissions for the Backup Instance. Only for live tests
         import time
-        # time.sleep(60) # Wait for MSI to propagate
-        # test.cmd('az dataprotection backup-instance update-msi-permissions '
-        #          '-g "{rg}" --vault-name "{vaultName}" '
-        #          '--datasource-type "{dataSourceType}" '
-        #          '--operation "{operation}" '
-        #          '--permissions-scope "{permissionsScope}" '
-        #          '--backup-instance "{backupInstanceJson}" --yes')
-        # time.sleep(30)  # Wait for a while to allow permissions to propagate
+        if test.is_live:
+            time.sleep(60)  # Wait for MSI to propagate
+            test.cmd('az dataprotection backup-instance update-msi-permissions '
+                     '-g "{rg}" --vault-name "{vaultName}" '
+                     '--datasource-type "{dataSourceType}" '
+                     '--operation "{operation}" '
+                     '--permissions-scope "{permissionsScope}" '
+                     '--backup-instance "{backupInstanceJson}" --yes')
+            time.sleep(30)  # Wait for a while to allow permissions to propagate
 
         test.cmd('az dataprotection backup-instance create -g "{rg}" --vault-name "{vaultName}" --backup-instance "{backupInstanceJson}"',
                  checks=[
@@ -76,7 +77,8 @@ class DeletedVaultScenarioTest(ScenarioTest):
                  ])
 
         # Sleep to ensure backup instance is fully created before proceeding
-        time.sleep(90)
+        if test.is_live:
+            time.sleep(90)
 
         # 3. Delete Backup Instance
         test.cmd('az dataprotection backup-instance delete -g "{rg}" --vault-name "{vaultName}" --name "{backupInstanceName}" -y')
@@ -85,7 +87,8 @@ class DeletedVaultScenarioTest(ScenarioTest):
         test.cmd('az dataprotection backup-vault delete -g "{rg}" --vault-name "{vaultName}" -y')
 
         # Wait for vault to appear in deleted vaults list
-        time.sleep(30)
+        if test.is_live:
+            time.sleep(30)
 
         # 5. List deleted Backup Vaults
         # Verify our vault is in the list. The list returns DeletedBackupVaultResource where name is a GUID, so check originalBackupVaultName.
@@ -108,7 +111,8 @@ class DeletedVaultScenarioTest(ScenarioTest):
         ])
 
         # 7. List Backup Instances in Deleted Vault
-        time.sleep(60)  # Wait for deleted backup instances to be indexed
+        if test.is_live:
+            time.sleep(60)  # Wait for deleted backup instances to be indexed
         test.cmd('az dataprotection backup-vault deleted-vault list-deleted-backup-instances --deleted-vault-name "{deletedVaultName}"', checks=[
             test.greater_than("length([])", 0),
             test.check("[0].properties.dataSourceInfo.resourceName", "{dataSourceName}")
@@ -120,25 +124,26 @@ class DeletedVaultScenarioTest(ScenarioTest):
             test.check('properties.provisioningState', "Succeeded")
         ])
 
-        # 9. Add System Identity to Vault. Onlyt for live tests
-        # test.cmd('az dataprotection backup-vault update -g "{rg}" -v "{vaultName}" --type SystemAssigned', checks=[
-        #     test.check('identity.type', "SystemAssigned")
-        # ])
-        # time.sleep(30)  # Wait for new MSI to propagate to AAD after re-assigning identity
+        # 9. Add System Identity to Vault and reconfigure permissions. Only for live tests
+        if test.is_live:
+            test.cmd('az dataprotection backup-vault update -g "{rg}" -v "{vaultName}" --type SystemAssigned', checks=[
+                test.check('identity.type', "SystemAssigned")
+            ])
+            time.sleep(30)  # Wait for new MSI to propagate to AAD after re-assigning identity
 
-        # 9.5 Configure the required permissions for the Backup Instance. Only for live tests
-        # test.cmd('az dataprotection backup-instance update-msi-permissions '
-        #          '-g "{rg}" --vault-name "{vaultName}" '
-        #          '--datasource-type "{dataSourceType}" '
-        #          '--operation "{operation}" '
-        #          '--permissions-scope "{permissionsScope}" '
-        #          '--backup-instance "{backupInstanceJson}" --yes')
-        # time.sleep(30)  # Wait for a while to allow permissions to propagate
+            test.cmd('az dataprotection backup-instance update-msi-permissions '
+                     '-g "{rg}" --vault-name "{vaultName}" '
+                     '--datasource-type "{dataSourceType}" '
+                     '--operation "{operation}" '
+                     '--permissions-scope "{permissionsScope}" '
+                     '--backup-instance "{backupInstanceJson}" --yes')
+            time.sleep(30)  # Wait for a while to allow permissions to propagate
 
         # 10. Undelete (Reprotect) Backup Instance
         test.cmd('az dataprotection backup-instance deleted-backup-instance undelete -g "{rg}" -v "{vaultName}" -n "{backupInstanceName}"')
         test.cmd('az dataprotection backup-instance resume-protection -g "{rg}" -v "{vaultName}" -n "{backupInstanceName}"')
-        time.sleep(120)  # Wait longer for backup instance to fully stabilize after resuming protection
+        if test.is_live:
+            time.sleep(120)  # Wait longer for backup instance to fully stabilize after resuming protection
 
         # Cleanup: Delete Backup Instance again
         test.cmd('az dataprotection backup-instance delete -g "{rg}" --vault-name "{vaultName}" --name "{backupInstanceName}" -y')
