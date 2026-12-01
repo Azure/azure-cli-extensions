@@ -5,7 +5,11 @@ Release History
 
 1.0.0
 +++++
-* Use the stable ``2026-11-01`` API, remove preview markings, support entity signal aggregation groups and nested recommendation configurations, and remove ``lookBackWindow`` from threshold rules.
+* Use the stable ``2026-11-01`` API and remove preview markings.
+* Adds support for entity signal aggregation groups
+* BREAKING CHANGE: ``az monitor health-models entity ingest-health-report --health-state`` no longer accepts ``Deleted``. 
+* BREAKING CHANGE: Remove ``lookBackWindow`` from threshold rules. 
+* BREAKING CHANGE: Signal recommendations now return their configuration fields under ``configuration``.
 
 1.0.0b2
 ++++++
