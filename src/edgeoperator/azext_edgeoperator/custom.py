@@ -138,9 +138,9 @@ def _collection_time_range(from_date, to_date):
     return {"fromDate": _format_utc_datetime(start), "toDate": _format_utc_datetime(end)}
 
 
-def _validate_job_id(job_id):
+def _normalize_job_id(job_id):
     try:
-        uuid.UUID(job_id)
+        return str(uuid.UUID(job_id))
     except ValueError:
         raise InvalidArgumentValueError("--job-id must be a GUID.") from None
 
@@ -267,7 +267,7 @@ def collect_logs_indirect(cmd, from_date, to_date, save_to_path, username=None, 
 
 
 def show_log_collection(cmd, job_id):
-    _validate_job_id(job_id)
+    job_id = _normalize_job_id(job_id)
     url = _subscription_url(cmd, "logCollections/{}".format(job_id), API_VERSION)
     return send_raw_request(cmd.cli_ctx, "GET", url).json()
 

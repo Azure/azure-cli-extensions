@@ -457,6 +457,23 @@ class LogCollectionCustomTest(TestCase):
             show_log_collection(self.cmd, "not-a-guid")
         self.send_raw_request.assert_not_called()
 
+    def test_show_and_wait_normalize_job_id(self):
+        self.send_raw_request.return_value = _response({
+            "name": JOB_ID, "properties": {"provisioningState": "Succeeded"},
+        })
+        for job_id in (JOB_ID.upper(), JOB_ID.replace("-", ""), "{" + JOB_ID + "}"):
+            for command in ("show", "wait"):
+                with self.subTest(job_id=job_id, command=command):
+                    self.send_raw_request.reset_mock()
+                    if command == "show":
+                        show_log_collection(self.cmd, job_id)
+                    else:
+                        wait_log_collection(self.cmd, job_id=job_id, created=True)
+                    self.send_raw_request.assert_called_once_with(
+                        self.cli_ctx, "GET",
+                        PROVIDER_URL + "logCollections/{}?api-version={}".format(JOB_ID, API_VERSION),
+                    )
+
     def test_list_encodes_from_date_and_follows_next_link(self):
         next_link = PROVIDER_URL + "logCollections?api-version=" + API_VERSION + "&page=2"
         self.send_raw_request.side_effect = [

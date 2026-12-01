@@ -74,9 +74,9 @@ helps["aldo log-collection collect"] = """
     short-summary: Start collecting logs for a time range.
     long-summary: >-
         Starts a log collection job, waits for it to finish, and returns the job.
-        Use the returned name with 'az aldo log-collection show --job-id <job ID>' to view the result later.
+        Use the returned name with 'az aldo log-collection show --job-id JOB_ID' to view the result later.
         With --no-wait, returns status Accepted and operationStatusUrl.
-        Pass that URL to 'az aldo log-collection wait --operation-status-url <URL>'
+        Pass that URL to 'az aldo log-collection wait --operation-status-url OPERATION_STATUS_URL'
         to wait for completion and return the job.
     examples:
       - name: Collect logs for one day and wait for the job to finish.
@@ -93,9 +93,9 @@ helps["aldo log-collection collect-indirect"] = """
     long-summary: >-
         Starts a log collection job that saves logs to --save-to-path, waits for it
         to finish and returns the job. If --username is given without --password, you are prompted for the password.
-        Use the returned name with 'az aldo log-collection show --job-id <job ID>' to view the result later.
+        Use the returned name with 'az aldo log-collection show --job-id JOB_ID' to view the result later.
         With --no-wait, returns status Accepted and operationStatusUrl.
-        Pass that URL to 'az aldo log-collection wait --operation-status-url <URL>'
+        Pass that URL to 'az aldo log-collection wait --operation-status-url OPERATION_STATUS_URL'
         to wait for completion and return the job.
     examples:
       - name: Collect logs to a destination path that requires credentials.
@@ -134,5 +134,5 @@ helps["aldo log-collection wait"] = """
         Use the returned name with show --job-id to view the result later.
     examples:
       - name: Wait for a collection submitted with --no-wait and return the result.
-        text: az aldo log-collection wait --operation-status-url "<operationStatusUrl>"
+        text: az aldo log-collection wait --operation-status-url "OPERATION_STATUS_URL"
 """

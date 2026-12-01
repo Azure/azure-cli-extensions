@@ -61,4 +61,5 @@ and signed log-collection operation-status query parameters are scrubbed.
 Before recording log collection, set ``FROM_DATE`` and ``TO_DATE`` in
 ``test_log_collection_scenario.py`` to a recent one-minute UTC interval. The direct scenario
 collects logs, polls the operation, waits for the job, retrieves it, and lists job history.
-Only run the indirect scenario with a valid destination and credentials.
+The indirect scenario is live-only because no playback recording is available.
+Run it only with a valid backend-accessible destination and credentials.
