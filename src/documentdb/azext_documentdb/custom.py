@@ -110,6 +110,36 @@ class UserAssign(_UserAssign):
         _build_identity_provider(self.ctx.args)
 
 
+@register_command(_MongoClusterUpdate.AZ_NAME)
+class Update(_MongoClusterUpdate):
+    """Update a mongo cluster.
+
+    Only the properties specified in the request are modified; all other properties
+    are left unchanged (HTTP PATCH). Generic update arguments (--set, --add, --remove)
+    are supported.
+
+    :example: Update compute tier without requesting a server-version change.
+        az documentdb mongocluster update -n MyCluster -g MyResourceGroup --tier M40
+    """
+
+    # Refresh the docstring help with register_command, inheriting the generated
+    # command's release stage. commands.py replaces its command-table entry.
+    # Keep both schema caches independent of update and reset-password.
+    _arguments_schema = None
+    _args_schema = None
+
+    @classmethod
+    def _build_arguments_schema(cls, *args, **kwargs):
+        args_schema = super()._build_arguments_schema(*args, **kwargs)
+        args_schema.server_version._help["short-summary"] = (
+            "The MongoDB server version to request for the cluster. If omitted, this "
+            "argument leaves the current version unchanged unless generic --set or "
+            "--remove arguments separately edit it. Specifying a lower version requests "
+            "a downgrade; the CLI does not validate whether that transition is supported. "
+            "Confirm the transition with the service owner before changing versions.")
+        return args_schema
+
+
 @register_command(
     "documentdb mongocluster reset-password",
     is_preview=True,
