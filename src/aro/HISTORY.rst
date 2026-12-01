@@ -15,6 +15,7 @@ Pending
 * Fix etcd encryption arguments for both `az aro hcp cluster create` and `az aro hcp cluster update`
 * Update `az aro hcp cluster create` example command in help text.
 * Fix bug causing public cloud ARM endpoints to be used when set to use government cloud
+* Upstreamed everything in azure-cli
 
 1.0.14
 ++++++
