@@ -3,12 +3,44 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 
+import json
 import re
 
 from azure.cli.testsdk.scenario_tests import RecordingProcessor
 
 
 _ARM_HOST = re.compile(r"https?://(?:armmanagement|management)\.autonomous\.cloud\.private", re.IGNORECASE)
+
+
+class LogCollectionDestinationScrubber(RecordingProcessor):
+
+    SAVE_TO_PATH = r"\\192.0.2.1\edgeoperator-logs"
+    USERNAME = "recording-user"
+    PASSWORD = "recording-placeholder"
+
+    def process_request(self, request):
+        if request.body:
+            body = json.loads(request.body)
+            for key, value in (
+                ("saveToPath", self.SAVE_TO_PATH),
+                ("userName", self.USERNAME),
+                ("userPassword", self.PASSWORD),
+            ):
+                if key in body:
+                    body[key] = value
+            request.body = json.dumps(body).encode("utf-8")
+        return request
+
+    def process_response(self, response):
+        body = response.get("body", {}).get("string")
+        if body:
+            payload = json.loads(body)
+            properties = (payload or {}).get("properties", {})
+            if "saveToPath" in properties:
+                properties["saveToPath"] = self.SAVE_TO_PATH
+                sanitized = json.dumps(payload)
+                response["body"]["string"] = sanitized.encode("utf-8") if isinstance(body, bytes) else sanitized
+        return response
 
 
 class PrivateAuthRequestFilter(RecordingProcessor):

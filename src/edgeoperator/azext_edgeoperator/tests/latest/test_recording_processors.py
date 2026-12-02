@@ -3,13 +3,44 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 
+import json
 from types import SimpleNamespace
 from unittest import TestCase
 
-from ._recording_processors import ArmEndpointNormalizer, PrivateAuthRequestFilter
+from ._recording_processors import (
+    ArmEndpointNormalizer,
+    LogCollectionDestinationScrubber,
+    PrivateAuthRequestFilter,
+)
 
 
 class RecordingProcessorsTest(TestCase):
+
+    def test_scrubs_indirect_destination_credentials(self):
+        request = SimpleNamespace(body=json.dumps({
+            "saveToPath": r"\\private-server\logs",
+            "userName": "private-user",
+            "userPassword": "private-password",
+            "filterRoles": ["Agents"],
+        }).encode("utf-8"))
+        result = json.loads(LogCollectionDestinationScrubber().process_request(request).body)
+        self.assertEqual(result, {
+            "saveToPath": LogCollectionDestinationScrubber.SAVE_TO_PATH,
+            "userName": LogCollectionDestinationScrubber.USERNAME,
+            "userPassword": LogCollectionDestinationScrubber.PASSWORD,
+            "filterRoles": ["Agents"],
+        })
+
+    def test_scrubs_indirect_response_destination_without_changing_body_type(self):
+        payload = json.dumps({"properties": {"saveToPath": r"\\private-server\logs", "storageKind": "FileShare"}})
+        for body in (payload, payload.encode("utf-8")):
+            with self.subTest(body_type=type(body)):
+                response = {"body": {"string": body}}
+                result = LogCollectionDestinationScrubber().process_response(response)["body"]["string"]
+                self.assertIsInstance(result, type(body))
+                self.assertEqual(json.loads(result)["properties"], {
+                    "saveToPath": LogCollectionDestinationScrubber.SAVE_TO_PATH, "storageKind": "FileShare",
+                })
 
     def test_normalizes_arm_request_hosts(self):
         for host in ("management", "armmanagement"):

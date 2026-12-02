@@ -1,0 +1,596 @@
+interactions:
+- request:
+    body: '{"fromDate": "2026-12-02T02:00:00Z", "toDate": "2026-12-02T02:01:00Z",
+      "saveToPath": "\\\\192.0.2.1\\edgeoperator-logs", "userName": "recording-user",
+      "userPassword": "recording-placeholder", "filterRoles": ["Agents"]}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection collect-indirect
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '218'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --from-date --to-date --save-to-path --username --filter-roles --no-wait
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: POST
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/collectLogsIndirect?api-version=2026-06-01-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '4'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:13:46 GMT
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+      x-ms-async-operation-timeout:
+      - P1D
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '2397'
+      x-ms-response-source:
+      - OperatorRPHost
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:13:46 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:13:51 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:13:56 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:01 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:06 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:11 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:16 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:21 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:27 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Running","startTime":"2026-12-02T02:13:46.0159636Z"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      content-length:
+      - '434'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:32 GMT
+      etag:
+      - '"020057e1-0000-2300-0000-6b0f7eda0000"'
+      location:
+      - https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/providers/Microsoft.EdgeOperator/locations/AUTONOMOUS/operationStatuses/8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","name":"8a4cafcd-e757-4ab3-bd17-ed1f0900d746*D8B3CCCD1BFC7765C1BD4BFCBAE2BD01FABB9DA1E3E03B803800431784C60560","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/","status":"Succeeded","startTime":"2026-12-02T02:13:46.0159636Z","endTime":"2026-12-02T02:14:33.9085888Z","properties":{"resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c"}}'
+    headers:
+      content-length:
+      - '644'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:37 GMT
+      etag:
+      - '"0200aae1-0000-2300-0000-6b0f7f090000"'
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --operation-status-url --interval --timeout
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c","name":"8cc95d21-7261-4137-9c82-6e7e73a7a50c","type":"Microsoft.EdgeOperator/logCollections","properties":{"provisioningState":"Succeeded","startTime":"2026-12-02T02:13:56.1716874+00:00","endTime":"2026-12-02T02:14:26.9053128+00:00","collectionTime":"2026-12-02T02:13:56.172+00:00","collectionEndTime":"2026-12-02T02:14:26.904+00:00","fromDate":"2026-12-02T02:00:00+00:00","toDate":"2026-12-02T02:01:00+00:00","jobType":"OnDemand","storageKind":"Azure","reason":"User
+        initiated","uploadDetails":{"uploadStartTime":"2026-12-02T02:13:56.172+00:00","uploadSizeInMb":0,"uploadNumberOfFiles":0}}}'
+    headers:
+      content-length:
+      - '736'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:37 GMT
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-response-source:
+      - OperatorRPHost
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - aldo log-collection show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --job-id
+      User-Agent:
+      - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c?api-version=2026-06-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c","name":"8cc95d21-7261-4137-9c82-6e7e73a7a50c","type":"Microsoft.EdgeOperator/logCollections","properties":{"provisioningState":"Succeeded","startTime":"2026-12-02T02:13:56.1716874+00:00","endTime":"2026-12-02T02:14:26.9053128+00:00","collectionTime":"2026-12-02T02:13:56.172+00:00","collectionEndTime":"2026-12-02T02:14:26.904+00:00","fromDate":"2026-12-02T02:00:00+00:00","toDate":"2026-12-02T02:01:00+00:00","jobType":"OnDemand","storageKind":"Azure","reason":"User
+        initiated","uploadDetails":{"uploadStartTime":"2026-12-02T02:13:56.172+00:00","uploadSizeInMb":0,"uploadNumberOfFiles":0}}}'
+    headers:
+      content-length:
+      - '736'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 02:14:37 GMT
+      server:
+      - Microsoft-HTTPAPI/2.0
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-response-source:
+      - OperatorRPHost
+    status:
+      code: 200
+      message: OK
+version: 1

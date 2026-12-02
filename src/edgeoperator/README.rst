@@ -57,9 +57,16 @@ The scenarios under ``azext_edgeoperator/tests/latest`` use the Azure CLI test S
 Authenticate to AzureLocal and select the Operator subscription before recording live.
 Private-cloud authentication traffic is excluded, ARM endpoints are normalized for playback,
 and signed log-collection operation-status query parameters are scrubbed.
+Indirect destination paths, usernames, and passwords are replaced with playback placeholders.
 
 Before recording log collection, set ``FROM_DATE`` and ``TO_DATE`` in
 ``test_log_collection_scenario.py`` to a recent one-minute UTC interval. The direct scenario
 collects logs, polls the operation, waits for the job, retrieves it, and lists job history.
-The indirect scenario is live-only because no playback recording is available.
-Run it only with a valid backend-accessible destination and credentials.
+For indirect collection, update ``INDIRECT_FROM_DATE`` and ``INDIRECT_TO_DATE`` to a recent
+one-minute UTC interval and supply ``EDGEOPERATOR_LOG_SHARE`` (a backend-accessible UNC path),
+``EDGEOPERATOR_LOG_USERNAME``, and ``EDGEOPERATOR_LOG_PASSWORD`` through the test process environment.
+The password is supplied through a mocked interactive prompt, not a command-line argument.
+The scenario starts collection with ``--no-wait``, waits using the operation-status URL, and
+verifies a successful job with ``show``. Playback needs no share or credentials.
+Verify that nonempty log files reached the destination after the live run; an HTTP 202 alone
+does not establish that collection succeeded. Remove temporary shares and accounts afterward.

@@ -3,21 +3,25 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 
-import json
+import os
 import re
 from unittest.mock import patch
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from azure.cli.testsdk import ScenarioTest, live_only
+from azure.cli.testsdk import ScenarioTest
 from azure.cli.testsdk.scenario_tests import RecordingProcessor
 
-from ._recording_processors import ArmEndpointNormalizer, PrivateAuthRequestFilter
+from ._recording_processors import (
+    ArmEndpointNormalizer,
+    LogCollectionDestinationScrubber,
+    PrivateAuthRequestFilter,
+)
 
 # Fixed values keep playback requests identical to the recording. Adjust them before recording live.
 FROM_DATE = "2026-11-10T19:09:00Z"
 TO_DATE = "2026-11-10T19:10:00Z"
-SAVE_TO_PATH = "C:\\Logs\\IndirectCollection"
-PASSWORD_PLACEHOLDER = "recording-placeholder"
+INDIRECT_FROM_DATE = "2026-12-02T02:00:00Z"
+INDIRECT_TO_DATE = "2026-12-02T02:01:00Z"
 _JOB_NAME = re.compile(r"/logCollections/([0-9a-fA-F-]{36})$")
 
 
@@ -43,16 +47,6 @@ class OperationStatusUrlScrubber(RecordingProcessor):
         return response
 
 
-class PasswordBodyScrubber(RecordingProcessor):
-
-    def process_request(self, request):
-        if request.body and b"userPassword" in request.body:
-            body = json.loads(request.body)
-            body["userPassword"] = PASSWORD_PLACEHOLDER
-            request.body = json.dumps(body).encode("utf-8")
-        return request
-
-
 class LogCollectionScenarioTest(ScenarioTest):
 
     def __init__(self, method_name, **kwargs):
@@ -62,7 +56,7 @@ class LogCollectionScenarioTest(ScenarioTest):
             method_name,
             recording_processors=[
                 PrivateAuthRequestFilter(), ArmEndpointNormalizer(),
-                OperationStatusUrlScrubber(), PasswordBodyScrubber(),
+                OperationStatusUrlScrubber(), LogCollectionDestinationScrubber(),
             ] + recording_processors,
             replay_processors=[ArmEndpointNormalizer(), OperationStatusUrlScrubber()] + replay_processors,
             **kwargs
@@ -77,7 +71,7 @@ class LogCollectionScenarioTest(ScenarioTest):
             )
             token_patch.start()
             self.addCleanup(token_patch.stop)
-        self.kwargs.update({"from": FROM_DATE, "to": TO_DATE, "path": SAVE_TO_PATH})
+        self.kwargs.update({"from": FROM_DATE, "to": TO_DATE})
 
     def _assert_job(self, job):
         self.assertTrue(_JOB_NAME.search(job["id"]), job["id"])
@@ -101,14 +95,35 @@ class LogCollectionScenarioTest(ScenarioTest):
         if not self.in_recording:
             self.assertTrue(self.cassette.all_played)
 
-    @live_only()
     def test_log_collection_collect_indirect(self):
-        self.kwargs["password"] = PASSWORD_PLACEHOLDER
+        destination = LogCollectionDestinationScrubber
+        path, username, password = destination.SAVE_TO_PATH, destination.USERNAME, destination.PASSWORD
+        if self.in_recording:
+            required = ("EDGEOPERATOR_LOG_SHARE", "EDGEOPERATOR_LOG_USERNAME", "EDGEOPERATOR_LOG_PASSWORD")
+            missing = [name for name in required if not os.environ.get(name)]
+            self.assertFalse(missing, "Set live indirect collection inputs: {}".format(", ".join(missing)))
+            path, username, password = (os.environ[name] for name in required)
+        self.kwargs.update({
+            "from": INDIRECT_FROM_DATE, "to": INDIRECT_TO_DATE, "path": path, "username": username,
+        })
+        with patch("knack.prompting.prompt_pass", return_value=password):
+            accepted = self.cmd(
+                "aldo log-collection collect-indirect --from-date {from} --to-date {to} "
+                "--save-to-path '{path}' --username '{username}' --filter-roles Agents --no-wait"
+            ).get_output_in_json()
+        self.assertEqual(accepted["status"], "Accepted")
+        self.kwargs["operation"] = accepted["operationStatusUrl"]
         job = self.cmd(
-            "aldo log-collection collect-indirect --from-date {from} --to-date {to} "
-            "--save-to-path \"{path}\" --username operator --password {password} --filter-roles Agents"
+            "aldo log-collection wait --operation-status-url \"{operation}\" --interval 5 --timeout 600"
         ).get_output_in_json()
-        self._assert_job(job)
+        self.kwargs["job"] = self._assert_job(job)
+        self.assertEqual(job["properties"]["provisioningState"], "Succeeded")
+        self.cmd("aldo log-collection show --job-id {job}", checks=[
+            self.check("name", "{job}"),
+            self.check("properties.provisioningState", "Succeeded"),
+        ])
+        if not self.in_recording:
+            self.assertTrue(self.cassette.all_played)
 
     def test_log_collection_show_rejects_unknown_job(self):
         self.cmd("aldo log-collection show --job-id 00000000-0000-0000-0000-000000000001", expect_failure=True)
