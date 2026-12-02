@@ -10,8 +10,8 @@ Release History
 * Bugfix - Resolve Helm (and other executables) from a trusted PATH location to prevent executable hijacking.
 * Bugfix - Validate chart names as lowercase DNS-1123 labels (1-63 characters) and chart versions as SemVer before generating artifacts.
 * Bugfix - Reject links, special files and escaping paths in Helm chart archives.
-* Updating dependency to fix CVE's on the urllib3 package.
-* Resolve Helm from a trusted PATH location to prevent executable hijacking.
+* Bugfix - pdating dependency to fix CVE's on the urllib3 package.
+* Bugfix - Resolve Helm from a trusted PATH location to prevent executable hijacking.
 
 2.0.0b6
 ++++++++
