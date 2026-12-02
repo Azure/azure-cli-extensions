@@ -2,6 +2,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
+from dataclasses import replace
 from unittest import TestCase
 from azext_aosm.configuration_models.onboarding_sns_input_config import OnboardingSNSInputConfig, NSDVReferenceConfig
 from azure.cli.core.azclierror import ValidationError
@@ -22,6 +23,17 @@ class TestOnboardingSNSInputConfig(TestCase):
         self.sns_config.location = ""
         with self.assertRaises(ValidationError):
             self.sns_config.validate()
+
+    def test_validate_sns_config_with_reference_object(self):
+        config = replace(self.sns_config, nsd_reference=self.nsdv_config)
+        config.validate()
+
+    def test_validate_sns_config_without_reference_details(self):
+        for reference in (None, {}):
+            with self.subTest(reference=reference):
+                config = replace(self.sns_config, nsd_reference=reference)
+                with self.assertRaisesRegex(ValidationError, "Publisher Name must be set"):
+                    config.validate()
 
 
 class TestNSDVReferenceConfig(TestCase):
