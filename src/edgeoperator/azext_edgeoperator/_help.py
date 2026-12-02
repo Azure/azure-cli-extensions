@@ -126,15 +126,13 @@ helps["aldo log-collection list"] = """
 
 helps["aldo log-collection wait"] = """
     type: command
-    short-summary: Wait for an existing log collection operation or job condition.
+    short-summary: Wait for completion of a previously started log collection operation.
     long-summary: >-
         Does not start a new collection. The collect and collect-indirect commands already wait by default.
         Pass operationStatusUrl from collect --no-wait or collect-indirect --no-wait to --operation-status-url.
         Waits for completion and returns the collection; reports failed or canceled operations.
-        Alternatively, use --job-id with --created, --deleted, --updated, --exists, or --custom
-        to wait for the specified job condition rather than polling the operation-status URL.
         Use the same cloud and subscription as the collection request.
-        Use the returned name with show --job-id to view the result later.
+        Use --interval to override the service's polling interval and --timeout to limit the wait.
     examples:
       - name: Wait for a collection submitted with --no-wait and return the result.
         text: az aldo log-collection wait --operation-status-url "OPERATION_STATUS_URL"

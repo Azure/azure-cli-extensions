@@ -34,12 +34,13 @@ To start collection and wait for the result later::
     $job = az aldo log-collection wait --operation-status-url $result.operationStatusUrl | ConvertFrom-Json
     az aldo log-collection show --job-id $job.name
 
-This wait mode returns the completed collection and reports failed or canceled operations.
+The ``wait`` command requires ``--operation-status-url``, returns the completed collection,
+and reports failed or canceled operations. It does not start a new collection.
 Use ``--timeout`` to set the maximum wait in seconds (default: 3600).
 Polling follows the service's retry interval unless ``--interval`` is supplied.
 Use the same cloud and subscription as the original collection request.
-When waiting by ``--job-id``, a missing job satisfies ``--deleted``; ``--created`` and
-``--exists`` continue polling through an initial 404 until their condition is met or the wait times out.
+Waiting by job ID or generic resource conditions is not supported. Use ``show --job-id`` to
+retrieve an existing job without polling.
 
 To collect logs and wait for the result::
 

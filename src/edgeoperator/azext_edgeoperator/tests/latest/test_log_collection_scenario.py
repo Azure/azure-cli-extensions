@@ -85,7 +85,6 @@ class LogCollectionScenarioTest(ScenarioTest):
         ).get_output_in_json()
         self.kwargs["job"] = self._assert_job(job)
 
-        self.cmd("aldo log-collection wait --job-id {job} --created --interval 5 --timeout 600")
         self.cmd("aldo log-collection show --job-id {job}", checks=[
             self.check("name", "{job}"),
             self.check("properties.provisioningState", "Succeeded"),

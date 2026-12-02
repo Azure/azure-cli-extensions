@@ -22,6 +22,8 @@ def load_arguments(self, _):
                                          "Must be later than --from-date.")
         context.argument("filter_roles", options_list=["--filter-roles", "--roles"], nargs="+",
                          help="Space-separated roles to collect logs from. Omit to use the service's default roles.")
+
+    with self.argument_context("aldo log-collection show") as context:
         context.argument("job_id", options_list=["--job-id", "--name", "-n"],
                          help="Log collection job ID (the name returned by collect, wait, show, or list).")
 
@@ -45,11 +47,7 @@ def load_arguments(self, _):
     with self.argument_context("aldo log-collection wait") as context:
         context.argument("operation_status_url",
                          help="operationStatusUrl returned by collect --no-wait or collect-indirect --no-wait.")
-        context.argument("timeout", type=int, help="Maximum wait in seconds. Default: 3600.")
+        context.argument("timeout", type=int, help="Maximum wait in seconds.")
         context.argument("interval", type=int,
-                         help="Polling interval in seconds. By default, honors Retry-After for operations; "
-                              "uses 30 seconds for collection jobs.")
-        for condition in ("created", "deleted", "updated", "exists"):
-            context.argument(condition, action="store_true",
-                             help="Wait condition for --job-id: {}.".format(condition))
-        context.argument("custom", help="JMESPath wait condition for --job-id.")
+                         help="Polling interval in seconds. By default, honors Retry-After from the service, "
+                              "falling back to 30 seconds.")

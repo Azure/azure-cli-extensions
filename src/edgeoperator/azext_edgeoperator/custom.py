@@ -14,14 +14,11 @@ from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from azure.cli.core.azclierror import (
     AzureResponseError,
-    HTTPError,
     InvalidArgumentValueError,
-    MutuallyExclusiveArgumentError,
     RequiredArgumentMissingError,
 )
 from azure.cli.core.commands.client_factory import get_subscription_id
 from azure.cli.core.util import send_raw_request
-from azure.core.exceptions import HttpResponseError
 from knack.log import get_logger
 
 
@@ -307,44 +304,13 @@ def show_log_collection(cmd, job_id):
     return send_raw_request(cmd.cli_ctx, "GET", url).json()
 
 
-def wait_log_collection(cmd, job_id=None, operation_status_url=None, created=False, deleted=False,
-                        updated=False, exists=False, custom=None, interval=None, timeout=3600):
-    if job_id and operation_status_url:
-        raise MutuallyExclusiveArgumentError("Use either --job-id or --operation-status-url, not both.")
-    if not job_id and not operation_status_url:
-        raise RequiredArgumentMissingError("Specify --job-id or --operation-status-url.")
+def wait_log_collection(cmd, operation_status_url, interval=None, timeout=3600):
     if timeout <= 0 or (interval is not None and interval <= 0):
         raise InvalidArgumentValueError("--timeout and --interval must be positive.")
-    if operation_status_url:
-        if any((created, deleted, updated, exists, custom)):
-            raise MutuallyExclusiveArgumentError(
-                "--operation-status-url waits for completion; do not combine it with wait-condition flags."
-            )
-        return _wait_for_log_collection(
-            cmd, status_url=_unsigned_operation_status_url(cmd, operation_status_url),
-            interval=interval, timeout=timeout,
-        )
-
-    from azure.cli.core.commands.command_operation import WaitCommandOperation
-
-    def get_job(cmd, job_id):
-        try:
-            return show_log_collection(cmd, job_id)
-        except HTTPError as ex:
-            if ex.response.status_code != 404:
-                raise
-            error = HttpResponseError(str(ex))
-            error.status_code = 404
-            raise error from ex
-
-    result = WaitCommandOperation.wait({
-        "cmd": cmd, "job_id": job_id, "created": created, "deleted": deleted,
-        "updated": updated, "exists": exists, "custom": custom,
-        "interval": interval if interval is not None else 30, "timeout": timeout,
-    }, cli_ctx=cmd.cli_ctx, getter=get_job)
-    if isinstance(result, Exception):
-        raise result
-    return result
+    return _wait_for_log_collection(
+        cmd, status_url=_unsigned_operation_status_url(cmd, operation_status_url),
+        interval=interval, timeout=timeout,
+    )
 
 
 def list_log_collections(cmd, from_date):

@@ -18,7 +18,6 @@ from azure.cli.core.azclierror import (
     HTTPError,
     InvalidArgumentValueError,
     RequiredArgumentMissingError,
-    MutuallyExclusiveArgumentError,
 )
 from knack.log import get_logger
 from requests import Response
@@ -348,12 +347,31 @@ class LogCollectionCustomTest(TestCase):
                     self.assertEqual(self.send_raw_request.call_args_list[1].args[1:], ("GET", STATUS_URL))
                     self.sleep.assert_called_once_with(5)
                     self.send_raw_request.reset_mock(side_effect=True)
-                    self.send_raw_request.return_value = _response(job)
-                    output = io.StringIO()
-                    self.assertEqual(cli.invoke([
-                        "aldo", "log-collection", "wait", "--job-id", JOB_ID, "--created",
-                    ], out_file=output), 0)
-                    self.send_raw_request.assert_called_once()
+                    for obsolete_args in (
+                        ["--job-id", JOB_ID], ["--name", JOB_ID], ["-n", JOB_ID],
+                        ["--created"], ["--deleted"], ["--updated"], ["--exists"],
+                        ["--custom", "properties.provisioningState=='Succeeded'"],
+                    ):
+                        with self.subTest(obsolete_args=obsolete_args), self.assertRaises(SystemExit) as caught:
+                            cli.invoke([
+                                "aldo", "log-collection", "wait",
+                                "--operation-status-url", STATUS_URL.split("&")[0],
+                            ] + obsolete_args, out_file=io.StringIO())
+                        self.assertEqual(caught.exception.code, 2)
+                    with self.assertRaises(SystemExit) as caught:
+                        cli.invoke(["aldo", "log-collection", "wait"], out_file=io.StringIO())
+                    self.assertEqual(caught.exception.code, 2)
+                    self.send_raw_request.assert_not_called()
+                    with patch("sys.stdout", new_callable=io.StringIO) as help_output, \
+                            self.assertRaises(SystemExit) as caught:
+                        cli.invoke(["aldo", "log-collection", "wait", "--help"])
+                    self.assertEqual(caught.exception.code, 0)
+                    help_text = help_output.getvalue()
+                    self.assertIn("--operation-status-url", help_text)
+                    self.assertIn("--interval", help_text)
+                    self.assertEqual(help_text.count("Default: 3600."), 1)
+                    for obsolete in ("--job-id", "--created", "--deleted", "--updated", "--exists", "--custom"):
+                        self.assertNotIn(obsolete, help_text)
 
     def test_wait_operation_uses_active_cloud_and_preserves_operation_name(self):
         operation_url = (
@@ -394,9 +412,6 @@ class LogCollectionCustomTest(TestCase):
 
     def test_wait_validates_arguments_before_requesting(self):
         for args, error in (
-            ({}, RequiredArgumentMissingError),
-            ({"job_id": JOB_ID, "operation_status_url": STATUS_URL}, MutuallyExclusiveArgumentError),
-            ({"operation_status_url": STATUS_URL, "created": True}, MutuallyExclusiveArgumentError),
             ({"operation_status_url": STATUS_URL, "timeout": 0}, InvalidArgumentValueError),
             ({"operation_status_url": STATUS_URL, "interval": 0}, InvalidArgumentValueError),
             ({"operation_status_url": "http://example.com/anything"}, InvalidArgumentValueError),
@@ -423,47 +438,8 @@ class LogCollectionCustomTest(TestCase):
         wait_log_collection(self.cmd, operation_status_url=STATUS_URL, interval=3)
         self.sleep.assert_called_once_with(3)
 
-    def test_wait_existing_job_preserves_created_condition(self):
-        self.send_raw_request.return_value = _response({"properties": {"provisioningState": "Succeeded"}})
-        result = wait_log_collection(self.cmd, job_id=JOB_ID, created=True)
-        self.assertIsNone(result)
-        self.send_raw_request.assert_called_once_with(
-            self.cli_ctx, "GET", PROVIDER_URL + "logCollections/" + JOB_ID + "?api-version=" + API_VERSION,
-        )
-
-    def test_wait_missing_job_satisfies_deleted_condition(self):
-        response = Response()
-        response.status_code = 404
-        self.send_raw_request.side_effect = HTTPError("Job not found.", response)
-
-        result = wait_log_collection(self.cmd, job_id=JOB_ID, deleted=True)
-
-        self.assertIsNone(result)
-        self.send_raw_request.assert_called_once()
-        self.sleep.assert_not_called()
-
-    def test_wait_created_and_exists_retry_initial_not_found(self):
-        for condition in ("created", "exists"):
-            with self.subTest(condition=condition):
-                response = Response()
-                response.status_code = 404
-                self.send_raw_request.reset_mock(side_effect=True)
-                self.sleep.reset_mock()
-                self.send_raw_request.side_effect = [
-                    HTTPError("Job not found.", response),
-                    _response({"properties": {"provisioningState": "Succeeded"}}),
-                ]
-
-                result = wait_log_collection(
-                    self.cmd, job_id=JOB_ID, interval=1, timeout=3, **{condition: True},
-                )
-
-                self.assertIsNone(result)
-                self.assertEqual(self.send_raw_request.call_count, 2)
-                self.sleep.assert_called_once_with(1)
-
-    def test_wait_preserves_other_http_errors(self):
-        for status_code in (403, 500):
+    def test_wait_operation_preserves_http_errors(self):
+        for status_code in (404, 403, 500):
             with self.subTest(status_code=status_code):
                 response = Response()
                 response.status_code = status_code
@@ -472,7 +448,7 @@ class LogCollectionCustomTest(TestCase):
                 self.send_raw_request.side_effect = error
 
                 with self.assertRaises(HTTPError) as caught:
-                    wait_log_collection(self.cmd, job_id=JOB_ID, deleted=True)
+                    wait_log_collection(self.cmd, operation_status_url=STATUS_URL)
 
                 self.assertIs(caught.exception, error)
                 self.send_raw_request.assert_called_once()
@@ -624,22 +600,18 @@ class LogCollectionCustomTest(TestCase):
             show_log_collection(self.cmd, "not-a-guid")
         self.send_raw_request.assert_not_called()
 
-    def test_show_and_wait_normalize_job_id(self):
+    def test_show_normalizes_job_id(self):
         self.send_raw_request.return_value = _response({
             "name": JOB_ID, "properties": {"provisioningState": "Succeeded"},
         })
         for job_id in (JOB_ID.upper(), JOB_ID.replace("-", ""), "{" + JOB_ID + "}"):
-            for command in ("show", "wait"):
-                with self.subTest(job_id=job_id, command=command):
-                    self.send_raw_request.reset_mock()
-                    if command == "show":
-                        show_log_collection(self.cmd, job_id)
-                    else:
-                        wait_log_collection(self.cmd, job_id=job_id, created=True)
-                    self.send_raw_request.assert_called_once_with(
-                        self.cli_ctx, "GET",
-                        PROVIDER_URL + "logCollections/{}?api-version={}".format(JOB_ID, API_VERSION),
-                    )
+            with self.subTest(job_id=job_id):
+                self.send_raw_request.reset_mock()
+                show_log_collection(self.cmd, job_id)
+                self.send_raw_request.assert_called_once_with(
+                    self.cli_ctx, "GET",
+                    PROVIDER_URL + "logCollections/{}?api-version={}".format(JOB_ID, API_VERSION),
+                )
 
     def test_list_encodes_from_date_and_follows_next_link(self):
         next_link = PROVIDER_URL + "logCollections?api-version=" + API_VERSION + "&page=2"
