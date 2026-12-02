@@ -68,5 +68,5 @@ class SNSDeploymentInputDefinitionElementBuilder(JSONDefinitionElementBuilder):
         json_data = json.dumps(combined_data, indent=4)
 
         # Write the deployment input file
-        with open(self.path / SNS_DEPLOYMENT_INPUT_FILENAME, 'w') as file:
+        with open(self.path / SNS_DEPLOYMENT_INPUT_FILENAME, 'w', encoding="utf-8") as file:
             file.write(json_data)
