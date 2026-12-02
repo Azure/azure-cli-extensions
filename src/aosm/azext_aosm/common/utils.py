@@ -142,7 +142,7 @@ def snake_case_to_camel_case(text):
 
 def resolve_executable(tool_name: str) -> str:
     """
-    Resolve an executable from absolute PATH entries, excluding the current directory.
+    Resolve an executable from PATH without searching the current directory.
 
     :param tool_name: name of the executable to resolve, e.g. helm
     :return: canonical absolute path to the executable
@@ -170,10 +170,7 @@ def resolve_executable(tool_name: str) -> str:
         if not path_entry:
             continue
 
-        path_directory = Path(path_entry.strip('"')).expanduser()
-        if not path_directory.is_absolute():
-            continue
-        path_directory = path_directory.resolve()
+        path_directory = Path(path_entry.strip('"')).expanduser().resolve()
         if os.path.normcase(str(path_directory)) == os.path.normcase(
             str(current_directory)
         ):
