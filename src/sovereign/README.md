@@ -191,6 +191,12 @@ retention was not re-tested there. Do not reuse shared or externally managed
 assignments if they must survive view deletion. The CREATE wrapper does not
 change server-side deletion; assignment lifetime needs RP review before release.
 
+Interactive DELETE displays this warning before its confirmation question:
+`Deleting this Sovereign View will also delete its associated policy assignments.`
+Answer `n` to cancel before any delete request. `--yes` bypasses the standard
+confirmation, including this interactive warning; use it only after reviewing
+the assignment impact.
+
 - Progress and scope/assignment counters use stderr. Stdout remains the generated
   resource result, or the JSON plan for `--what-if`.
 - The manifest records assignment IDs and stage state, but not parameter values.
@@ -204,9 +210,10 @@ change server-side deletion; assignment lifetime needs RP review before release.
   after submitting the view PUT, with manifest state `ViewSubmitted`, not
   `Succeeded`. Use
   `az sovereign sovereign-view wait --subscription <subscription-id> -g <group> -n <view> --created` afterward.
-- The wrapper does not change delete or infer ownership of arbitrary existing
-  assignments. Use isolated assignments for testing and verify ownership before
-  cleanup; do not assume an existing assignment will be retained.
+- The wrapper does not change server-side delete semantics or infer ownership
+  of arbitrary existing assignments. Use isolated assignments for testing and
+  verify ownership before cleanup; do not assume an existing assignment will
+  be retained.
 
 ## Follow-up command examples
 

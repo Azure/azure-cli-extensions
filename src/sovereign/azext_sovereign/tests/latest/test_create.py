@@ -140,6 +140,16 @@ def generated_put(monkeypatch):
 
 
 @pytest.fixture
+def generated_delete(monkeypatch):
+    from azext_sovereign.aaz.latest.sovereign.sovereign_view._delete import Delete
+
+    polling = Polling()
+    submit = Mock(return_value=polling)
+    monkeypatch.setattr(Delete.SovereignViewOperationsDelete, '__call__', submit)
+    return submit, polling
+
+
+@pytest.fixture
 def cli(monkeypatch, tmp_path):
     extension = DevExtension('sovereign', str(Path(custom.__file__).resolve().parents[1]))
     extension._metadata = {
@@ -167,6 +177,57 @@ def test_create_is_registered_without_changing_other_commands():
     assert 'sovereign sovereign-view wait' in table
     assert table['sovereign sovereign-view create'].preview_info
     assert table['sovereign sovereign-view wait'].preview_info
+
+
+@pytest.mark.parametrize('answer', ['n', 'y'])
+def test_delete_warns_before_confirmation_and_respects_answer(cli, generated_delete, monkeypatch, answer):
+    submit, polling = generated_delete
+    prompts = []
+    monkeypatch.setattr('knack.prompting.verify_is_a_tty', lambda: None)
+
+    def respond(message):
+        prompts.append(message)
+        assert 'will also delete its associated policy assignments' in message
+        assert message.index('policy assignments') < message.index('Are you sure')
+        submit.assert_not_called()
+        return answer
+
+    monkeypatch.setattr('knack.prompting._input', respond)
+    code = cli.invoke([
+        'sovereign', 'sovereign-view', 'delete', '--subscription', SUBSCRIPTION,
+        '-g', 'test-rg', '-n', 'test-view',
+    ], out_file=io.StringIO())
+
+    assert len(prompts) == 1
+    if answer == 'n':
+        assert code == 1
+        submit.assert_not_called()
+        polling.run.assert_not_called()
+    else:
+        assert code == 0
+        submit.assert_called_once()
+        polling.run.assert_called_once()
+
+
+@pytest.mark.parametrize('no_wait', [False, True])
+def test_delete_explicit_yes_preserves_noninteractive_execution(cli, generated_delete, monkeypatch, no_wait):
+    submit, polling = generated_delete
+    prompt = Mock(side_effect=AssertionError('--yes must not prompt for confirmation.'))
+    monkeypatch.setattr('knack.prompting._input', prompt)
+    arguments = [
+        'sovereign', 'sovereign-view', 'delete', '--subscription', SUBSCRIPTION,
+        '-g', 'test-rg', '-n', 'test-view', '--yes',
+    ]
+    if no_wait:
+        arguments.append('--no-wait')
+
+    assert cli.invoke(arguments, out_file=io.StringIO()) == 0
+    prompt.assert_not_called()
+    submit.assert_called_once()
+    if no_wait:
+        polling.run.assert_not_called()
+    else:
+        polling.run.assert_called_once()
 
 
 def test_cli_accepts_json_files_and_outputs_a_read_only_plan(arm, cli, tmp_path):

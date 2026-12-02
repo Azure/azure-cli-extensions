@@ -16,6 +16,11 @@ def load_command_table(self, _):
     from .custom import SovereignViewCreate
 
     self.command_table['sovereign sovereign-view create'] = SovereignViewCreate(loader=self)
+    delete = self.command_table.get('sovereign sovereign-view delete')
+    if delete:
+        delete.confirmation = (
+            'Warning: Deleting this Sovereign View will also delete its associated policy assignments.\n'
+            'Are you sure you want to perform this operation?')
     # AAZ synthesizes wait without a versioned command model or its Preview stage.
     wait = self.command_table.get('sovereign sovereign-view wait')
     if wait:
