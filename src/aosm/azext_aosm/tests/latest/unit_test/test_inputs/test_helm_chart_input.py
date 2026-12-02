@@ -109,7 +109,6 @@ class TestHelmChartInput(TestCase):
         # Prints out info logs in console if fails
         logging.basicConfig(level=logging.INFO, stream=sys.stdout)
 
-
     @live_only()  # to avoid 'CannotOverwriteExistingCassetteException' when run from recording
     def test_validate_template_valid_chart(self):
         """Test validating a valid Helm chart using helm template."""
@@ -241,4 +240,3 @@ class TestHelmChartInput(TestCase):
         self.assertEqual(schema, expected_schema)
 
         self.temp_dir.cleanup()
-

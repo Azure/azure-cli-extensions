@@ -6,6 +6,7 @@ from unittest import TestCase
 from azext_aosm.configuration_models.onboarding_sns_input_config import OnboardingSNSInputConfig, NSDVReferenceConfig
 from azure.cli.core.azclierror import ValidationError
 
+
 class TestOnboardingSNSInputConfig(TestCase):
     def setUp(self):
         self.nsdv_config = NSDVReferenceConfig(publisher_name="publisher", publisher_resource_group_name="resource_group", nsd_name="nsd", nsd_version="1.0.0")
@@ -21,6 +22,7 @@ class TestOnboardingSNSInputConfig(TestCase):
         self.sns_config.location = ""
         with self.assertRaises(ValidationError):
             self.sns_config.validate()
+
 
 class TestNSDVReferenceConfig(TestCase):
     def setUp(self):

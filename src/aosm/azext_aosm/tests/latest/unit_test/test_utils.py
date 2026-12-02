@@ -20,6 +20,7 @@ from azext_aosm.common.utils import (
     InvalidFileTypeError, MissingDependency, CLIError
 )
 
+
 class TestUtils(unittest.TestCase):
     def test_safe_extract_rejects_links_special_files_and_traversal(self):
         for member_type, name in (

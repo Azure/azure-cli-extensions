@@ -208,7 +208,7 @@ class HelmChartInput(BaseInput):
             error_message = error_message.replace(
                 "\nUse --debug flag to render out invalid YAML", ""
             )
-            raise TemplateValidationError(error_message)
+            raise TemplateValidationError(error_message) from error
 
     def get_defaults(self) -> Dict[str, Any]:
         """
@@ -464,15 +464,15 @@ class HelmChartInput(BaseInput):
     def _read_values_yaml_from_default_values(self) -> Dict[str, Any]:
 
         try:
-            with open(str(self.default_config_path)) as f:
+            with open(str(self.default_config_path), encoding="utf-8") as f:
                 content = yaml_processor.load(f)
             return content
-        except FileNotFoundError:
+        except FileNotFoundError as error:
             raise InvalidArgumentValueError(
                 "ERROR: No default values found for the Helm chart"
                 f" '{self.default_config_path}'. Please provide default values"
                 " or add a values.yaml file to the Helm chart."
-            )
+            ) from error
 
     def __del__(self):
         shutil.rmtree(self._temp_dir_path)

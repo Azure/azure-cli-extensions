@@ -107,8 +107,8 @@ class NSDVReferenceConfig:
             )
         try:
             semver.VersionInfo.parse(self.nsd_version)
-        except ValueError:
-            raise ValidationError(f"{self.nsd_version} is not a valid semantic version")
+        except ValueError as error:
+            raise ValidationError(f"{self.nsd_version} is not a valid semantic version") from error
 
     def to_dict(self):
         return {

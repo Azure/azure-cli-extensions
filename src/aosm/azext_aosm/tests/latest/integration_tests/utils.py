@@ -13,6 +13,7 @@ from azure.cli.core.azclierror import CLIInternalError
 CHART_NAME = "nginxdemo-0.1.0.tgz"
 SNS_CGV_FILE = "ConfigGroupSchema-CGV.json"
 
+
 def mock_in_unit_test(unit_test, target, replacement):
     """Mock a function in a unit test."""
 
@@ -54,8 +55,8 @@ def get_path_to_test_chart():
 def get_cgv_path():
     code_dir = os.path.dirname(__file__)
     cgv_file = os.path.join(
-       code_dir, "integration_test_mocks", "mock_input_templates", SNS_CGV_FILE
-    )    
+        code_dir, "integration_test_mocks", "mock_input_templates", SNS_CGV_FILE
+    )
     return cgv_file
 
 

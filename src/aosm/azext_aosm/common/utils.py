@@ -56,7 +56,7 @@ def convert_bicep_to_arm(bicep_template_path: Path) -> dict:
         except subprocess.CalledProcessError as error:
             raise RuntimeError(
                 f"Bicep to ARM template compilation failed.\n{error.stderr}"
-            )
+            ) from error
 
         logger.debug("ARM template:\n%s", arm_path.read_text())
         arm_json = json.loads(arm_path.read_text())

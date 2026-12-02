@@ -103,7 +103,7 @@ class BaseACRArtifact(BaseArtifact):
                 retries += 1
                 if retries == 2:
                     logger.debug(error, exc_info=True)
-                    raise ServiceResponseError("Failed to get manifest credentials.")
+                    raise ServiceResponseError("Failed to get manifest credentials.") from error
 
         return credential_dict
 
@@ -165,7 +165,7 @@ class LocalFileACRArtifact(BaseACRArtifact):
                 f"Artifact is: {artifact_dict}.\n"
                 "This is unexpected and most likely comes from manual editing "
                 "of the definition folder."
-            )
+            ) from error
 
     def upload(
         self, config: BaseCommonParametersConfig, command_context: CommandContext
@@ -188,7 +188,8 @@ class LocalFileACRArtifact(BaseACRArtifact):
             logger.debug("Converting self.file_path to ARM")
             arm_template = convert_bicep_to_arm(self.file_path)
             self.file_path = self.file_path.with_suffix(".json")
-            json.dump(arm_template, self.file_path.open("w"))
+            with self.file_path.open("w", encoding="utf-8") as arm_file:
+                json.dump(arm_template, arm_file)
             logger.debug("Converted bicep file to ARM as: %s", self.file_path)
 
         manifest_credentials = self._manifest_credentials(
@@ -257,85 +258,91 @@ class LocalFileACRArtifact(BaseACRArtifact):
             )
 
         elif self.artifact_type == ArtifactType.OCI_ARTIFACT.value:
-            target_acr_name = target_acr.replace(".azurecr.io", "")
-            target_acr_with_protocol = f"oci://{target_acr}"
-            username = manifest_credentials["username"]
-            password = manifest_credentials["acr_token"]
-
-            resolve_executable("docker")
-            helm_path = resolve_executable("helm")
-            az_path = resolve_executable("az")
-
-            # tmpdir is only used if file_path is dir, but `with` context manager is cleaner to use, so we always
-            # set up the tmpdir, even if it doesn't end up being used.
-            with tempfile.TemporaryDirectory() as tmpdir:
-                if self.file_path.is_dir():
-                    helm_package_cmd = [
-                        helm_path,
-                        "package",
-                        self.file_path,
-                        "--destination",
-                        tmpdir,
-                    ]
-                    call_subprocess_raise_output(helm_package_cmd)
-                    self.file_path = Path(
-                        tmpdir, f"{self.artifact_name}-{self.artifact_version}.tgz"
-                    )
-
-                # This seems to prevent occasional helm login failures
-                acr_login_cmd = [
-                    az_path,
-                    "acr",
-                    "login",
-                    "--name",
-                    target_acr_name,
-                    "--username",
-                    username,
-                    "--password",
-                    password,
-                ]
-                call_subprocess_raise_output(acr_login_cmd)
-
-                try:
-                    helm_login_cmd = [
-                        helm_path,
-                        "registry",
-                        "login",
-                        target_acr,
-                        "--username",
-                        username,
-                        "--password",
-                        password,
-                    ]
-                    call_subprocess_raise_output(helm_login_cmd)
-
-                    push_command = [
-                        helm_path,
-                        "push",
-                        self.file_path,
-                        target_acr_with_protocol,
-                    ]
-                    call_subprocess_raise_output(push_command)
-                finally:
-                    helm_logout_cmd = [
-                        helm_path,
-                        "registry",
-                        "logout",
-                        target_acr,
-                    ]
-                    call_subprocess_raise_output(helm_logout_cmd)
-
-            logger.info(
-                "LocalFileACRArtifact uploaded %s to %s using helm push",
-                self.file_path,
-                target,
-            )
+            self._upload_helm_chart(manifest_credentials, target_acr, target)
 
         else:  # TODO: Make this one of the allowed Azure CLI exceptions
             raise ValueError(
                 f"Unexpected artifact type. Got {self.artifact_type}. "
                 "Expected {ArtifactType.ARM_TEMPLATE.value} or {ArtifactType.OCI_ARTIFACT.value}"
             )
+
+    def _upload_helm_chart(
+        self, manifest_credentials: MutableMapping[str, Any], target_acr: str, target: str
+    ) -> None:
+        """Package and upload a Helm chart to ACR."""
+        target_acr_name = target_acr.replace(".azurecr.io", "")
+        target_acr_with_protocol = f"oci://{target_acr}"
+        username = manifest_credentials["username"]
+        password = manifest_credentials["acr_token"]
+
+        resolve_executable("docker")
+        helm_path = resolve_executable("helm")
+        az_path = resolve_executable("az")
+
+        # tmpdir is only used if file_path is dir, but `with` context manager is cleaner to use, so we always
+        # set up the tmpdir, even if it doesn't end up being used.
+        with tempfile.TemporaryDirectory() as tmpdir:
+            if self.file_path.is_dir():
+                helm_package_cmd = [
+                    helm_path,
+                    "package",
+                    self.file_path,
+                    "--destination",
+                    tmpdir,
+                ]
+                call_subprocess_raise_output(helm_package_cmd)
+                self.file_path = Path(
+                    tmpdir, f"{self.artifact_name}-{self.artifact_version}.tgz"
+                )
+
+            # This seems to prevent occasional helm login failures
+            acr_login_cmd = [
+                az_path,
+                "acr",
+                "login",
+                "--name",
+                target_acr_name,
+                "--username",
+                username,
+                "--password",
+                password,
+            ]
+            call_subprocess_raise_output(acr_login_cmd)
+
+            try:
+                helm_login_cmd = [
+                    helm_path,
+                    "registry",
+                    "login",
+                    target_acr,
+                    "--username",
+                    username,
+                    "--password",
+                    password,
+                ]
+                call_subprocess_raise_output(helm_login_cmd)
+
+                push_command = [
+                    helm_path,
+                    "push",
+                    self.file_path,
+                    target_acr_with_protocol,
+                ]
+                call_subprocess_raise_output(push_command)
+            finally:
+                helm_logout_cmd = [
+                    helm_path,
+                    "registry",
+                    "logout",
+                    target_acr,
+                ]
+                call_subprocess_raise_output(helm_logout_cmd)
+
+        logger.info(
+            "LocalFileACRArtifact uploaded %s to %s using helm push",
+            self.file_path,
+            target,
+        )
 
 
 class RemoteACRArtifact(BaseACRArtifact):
@@ -524,7 +531,7 @@ class LocalFileStorageAccountArtifact(BaseStorageAccountArtifact):
                 f"Artifact is: {artifact_dict}.\n"
                 "This is unexpected and most likely comes from manual editing "
                 "of the definition folder."
-            )
+            ) from error
 
     def upload(
         self, config: BaseCommonParametersConfig, command_context: CommandContext
@@ -602,7 +609,7 @@ class BlobStorageAccountArtifact(BaseStorageAccountArtifact):
                 f"Artifact is: {artifact_dict}.\n"
                 "This is unexpected and most likely comes from manual editing "
                 "of the definition folder."
-            )
+            ) from error
 
     def upload(
         self, config: BaseCommonParametersConfig, command_context: CommandContext
