@@ -71,11 +71,11 @@ helps["aldo log-collection"] = """
 
 helps["aldo log-collection collect"] = """
     type: command
-    short-summary: Start collecting logs for a time range.
+    short-summary: Collect logs for a time range and wait for completion by default.
     long-summary: >-
         Starts a log collection job, waits for it to finish, and returns the job.
         Use the returned name with 'az aldo log-collection show --job-id JOB_ID' to view the result later.
-        With --no-wait, returns status Accepted and operationStatusUrl.
+        With --no-wait, returns immediately with status Accepted and operationStatusUrl instead of waiting.
         Pass that URL to 'az aldo log-collection wait --operation-status-url OPERATION_STATUS_URL'
         to wait for completion and return the job.
     examples:
@@ -89,12 +89,12 @@ helps["aldo log-collection collect"] = """
 
 helps["aldo log-collection collect-indirect"] = """
     type: command
-    short-summary: Start collecting logs to a destination path.
+    short-summary: Collect logs to a file share and wait for completion by default.
     long-summary: >-
         Starts a log collection job that saves logs to --save-to-path, waits for it
         to finish and returns the job. If --username is given without --password, you are prompted for the password.
         Use the returned name with 'az aldo log-collection show --job-id JOB_ID' to view the result later.
-        With --no-wait, returns status Accepted and operationStatusUrl.
+        With --no-wait, returns immediately with status Accepted and operationStatusUrl instead of waiting.
         Pass that URL to 'az aldo log-collection wait --operation-status-url OPERATION_STATUS_URL'
         to wait for completion and return the job.
     examples:
@@ -126,10 +126,13 @@ helps["aldo log-collection list"] = """
 
 helps["aldo log-collection wait"] = """
     type: command
-    short-summary: Place the CLI in a waiting state until a log collection job finishes.
+    short-summary: Wait for an existing log collection operation or job condition.
     long-summary: >-
+        Does not start a new collection. The collect and collect-indirect commands already wait by default.
         Pass operationStatusUrl from collect --no-wait or collect-indirect --no-wait to --operation-status-url.
         Waits for completion and returns the collection; reports failed or canceled operations.
+        Alternatively, use --job-id with --created, --deleted, --updated, --exists, or --custom
+        to wait for the specified job condition rather than polling the operation-status URL.
         Use the same cloud and subscription as the collection request.
         Use the returned name with show --job-id to view the result later.
     examples:
