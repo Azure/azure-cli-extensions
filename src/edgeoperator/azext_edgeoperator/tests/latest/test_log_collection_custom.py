@@ -5,7 +5,9 @@
 
 import io
 import json
+import logging
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 
 from unittest import TestCase
@@ -13,10 +15,13 @@ from unittest.mock import MagicMock, Mock, call, patch
 
 from azure.cli.core.azclierror import (
     AzureResponseError,
+    HTTPError,
     InvalidArgumentValueError,
     RequiredArgumentMissingError,
     MutuallyExclusiveArgumentError,
 )
+from knack.log import get_logger
+from requests import Response
 
 from azext_edgeoperator._format import transform_log_collection_list
 from azext_edgeoperator.commands import load_command_table
@@ -49,6 +54,109 @@ def _response(body=None, headers=None):
     response.json.return_value = body
     response.content = json.dumps(body).encode("utf-8") if body is not None else b""
     return response
+
+
+class LogCollectionHttpLoggingTest(TestCase):
+
+    def setUp(self):
+        self.cli_ctx = Mock()
+        self.cli_ctx.data = {"command": "aldo log-collection collect-indirect", "safe_params": []}
+        self.cli_ctx.cloud.endpoints.resource_manager = "https://management.example.com/"
+        self.cli_ctx.cloud.endpoints.active_directory_resource_id = "https://management.example.com/"
+        self.cmd = Mock(cli_ctx=self.cli_ctx)
+        subscription_patch = patch("azext_edgeoperator.custom.get_subscription_id", return_value=SUBSCRIPTION_ID)
+        subscription_patch.start()
+        self.addCleanup(subscription_patch.stop)
+        profile_patch = patch("azure.cli.core._profile.Profile")
+        profile = profile_patch.start().return_value
+        profile.get_raw_token.return_value = (("Bearer", "test-token", {}), SUBSCRIPTION_ID, None)
+        profile.get_subscription_id.return_value = SUBSCRIPTION_ID
+        self.addCleanup(profile_patch.stop)
+        sleep_patch = patch("azext_edgeoperator.custom.time.sleep")
+        sleep_patch.start()
+        self.addCleanup(sleep_patch.stop)
+        self.http_loggers = (
+            get_logger("azure.cli.core.util"),
+            logging.getLogger("urllib3.connectionpool"),
+            logging.getLogger("urllib3.util.retry"),
+        )
+        self.log_output = io.StringIO()
+        handler = logging.StreamHandler(self.log_output)
+        for http_logger in self.http_loggers:
+            self.addCleanup(http_logger.setLevel, http_logger.level)
+            self.addCleanup(setattr, http_logger, "propagate", http_logger.propagate)
+            self.addCleanup(setattr, http_logger, "handlers", http_logger.handlers)
+            http_logger.setLevel(logging.DEBUG)
+            http_logger.propagate = False
+            http_logger.handlers = [handler]
+
+    def test_debug_logs_redact_prompted_password_and_signed_urls_without_changing_requests(self):
+        password = 'smb-password-secret-marker"\\\n'
+        signed_url = STATUS_URL.replace("sig=redacted", "sig=operation-signature-secret")
+        job = {"id": JOB_RESOURCE_ID, "name": JOB_ID, "properties": {"provisioningState": "Succeeded"}}
+        for no_wait in (False, True):
+            with self.subTest(no_wait=no_wait):
+                self.log_output.seek(0)
+                self.log_output.truncate()
+                requests = []
+
+                def send(request, **_):
+                    requests.append(request)
+                    self.http_loggers[1].debug("Request URL: %s", request.url)
+                    self.http_loggers[2].warning("Retry URL: %s", request.url)
+                    response = Response()
+                    response.request = request
+                    response.url = request.url
+                    response.status_code = 200
+                    response.headers["Content-Type"] = "application/json"
+                    if request.method == "POST":
+                        with ThreadPoolExecutor(max_workers=1) as pool:
+                            pool.submit(self.http_loggers[0].debug, "Unrelated request diagnostics").result(timeout=5)
+                        response.status_code = 202
+                        response.headers.update({"Azure-AsyncOperation": signed_url, "Location": signed_url})
+                        payload = None
+                    elif "operationStatuses/" in request.url:
+                        payload = {"status": "Succeeded", "properties": {"resourceId": JOB_RESOURCE_ID}}
+                    else:
+                        payload = job
+                    response._content = json.dumps(payload).encode("utf-8")  # pylint: disable=protected-access
+                    return response
+
+                with patch("requests.Session.send", side_effect=send), \
+                        patch("knack.prompting.prompt_pass", return_value=password):
+                    result = collect_logs_indirect(
+                        self.cmd, "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z",
+                        r"\\fileserver\logs", username="operator", no_wait=no_wait,
+                    )
+                    self.http_loggers[0].debug("Subsequent request diagnostics")
+
+                output = self.log_output.getvalue()
+                self.assertNotIn("smb-password-secret-marker", output)
+                self.assertNotIn("operation-signature-secret", output)
+                self.assertIn("Log collection HTTP details redacted.", output)
+                self.assertIn("Unrelated request diagnostics", output)
+                self.assertIn("Subsequent request diagnostics", output)
+                self.assertEqual(json.loads(requests[0].body)["userPassword"], password)
+                if no_wait:
+                    self.assertEqual(result["operationStatusUrl"], signed_url.split("&")[0])
+                    self.assertEqual(len(requests), 1)
+                else:
+                    self.assertEqual(result, job)
+                    self.assertEqual(requests[1].url, signed_url)
+                    self.assertEqual(len(requests), 3)
+
+    def test_http_logging_recovers_after_transport_failure(self):
+        with patch("requests.Session.send", side_effect=RuntimeError("test transport failure")):
+            with self.assertRaisesRegex(RuntimeError, "test transport failure"):
+                collect_logs_indirect(
+                    self.cmd, "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z",
+                    r"\\fileserver\logs", username="operator", password="smb-password-secret-marker",
+                )
+            self.http_loggers[0].error("Subsequent request error")
+
+        output = self.log_output.getvalue()
+        self.assertNotIn("smb-password-secret-marker", output)
+        self.assertIn("Subsequent request error", output)
 
 
 class LogCollectionCustomTest(TestCase):
@@ -322,6 +430,65 @@ class LogCollectionCustomTest(TestCase):
         self.send_raw_request.assert_called_once_with(
             self.cli_ctx, "GET", PROVIDER_URL + "logCollections/" + JOB_ID + "?api-version=" + API_VERSION,
         )
+
+    def test_wait_missing_job_satisfies_deleted_condition(self):
+        response = Response()
+        response.status_code = 404
+        self.send_raw_request.side_effect = HTTPError("Job not found.", response)
+
+        result = wait_log_collection(self.cmd, job_id=JOB_ID, deleted=True)
+
+        self.assertIsNone(result)
+        self.send_raw_request.assert_called_once()
+        self.sleep.assert_not_called()
+
+    def test_wait_created_and_exists_retry_initial_not_found(self):
+        for condition in ("created", "exists"):
+            with self.subTest(condition=condition):
+                response = Response()
+                response.status_code = 404
+                self.send_raw_request.reset_mock(side_effect=True)
+                self.sleep.reset_mock()
+                self.send_raw_request.side_effect = [
+                    HTTPError("Job not found.", response),
+                    _response({"properties": {"provisioningState": "Succeeded"}}),
+                ]
+
+                result = wait_log_collection(
+                    self.cmd, job_id=JOB_ID, interval=1, timeout=3, **{condition: True},
+                )
+
+                self.assertIsNone(result)
+                self.assertEqual(self.send_raw_request.call_count, 2)
+                self.sleep.assert_called_once_with(1)
+
+    def test_wait_preserves_other_http_errors(self):
+        for status_code in (403, 500):
+            with self.subTest(status_code=status_code):
+                response = Response()
+                response.status_code = status_code
+                error = HTTPError("Request failed.", response)
+                self.send_raw_request.reset_mock(side_effect=True)
+                self.send_raw_request.side_effect = error
+
+                with self.assertRaises(HTTPError) as caught:
+                    wait_log_collection(self.cmd, job_id=JOB_ID, deleted=True)
+
+                self.assertIs(caught.exception, error)
+                self.send_raw_request.assert_called_once()
+                self.sleep.assert_not_called()
+
+    def test_show_preserves_not_found_error(self):
+        response = Response()
+        response.status_code = 404
+        error = HTTPError("Job not found.", response)
+        self.send_raw_request.side_effect = error
+
+        with self.assertRaises(HTTPError) as caught:
+            show_log_collection(self.cmd, JOB_ID)
+
+        self.assertIs(caught.exception, error)
+        self.send_raw_request.assert_called_once()
 
     def test_collect_raises_when_operation_fails(self):
         self.send_raw_request.side_effect = [

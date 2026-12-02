@@ -4,20 +4,24 @@
 # --------------------------------------------------------------------------------------------
 
 import json
+import logging
 import re
 import time
 import uuid
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 
 from azure.cli.core.azclierror import (
     AzureResponseError,
+    HTTPError,
     InvalidArgumentValueError,
     MutuallyExclusiveArgumentError,
     RequiredArgumentMissingError,
 )
 from azure.cli.core.commands.client_factory import get_subscription_id
 from azure.cli.core.util import send_raw_request
+from azure.core.exceptions import HttpResponseError
 from knack.log import get_logger
 
 
@@ -27,6 +31,37 @@ API_VERSION = "2026-06-01-preview"
 
 _DEFAULT_POLL_INTERVAL_SECONDS = 30
 _TERMINAL_OPERATION_STATES = ("succeeded", "failed", "canceled")
+_SENSITIVE_HTTP_REQUEST = ContextVar("edgeoperator_sensitive_http_request", default=False)
+
+
+class _SensitiveHttpLogFilter(logging.Filter):
+
+    def filter(self, record):
+        if _SENSITIVE_HTTP_REQUEST.get():
+            record.msg = "Log collection HTTP details redacted."
+            record.args = ()
+            record.exc_info = None
+            record.exc_text = None
+            record.stack_info = None
+        return True
+
+
+# The CLI REST helper has no per-request logging opt-out; do not suppress concurrent requests.
+_sensitive_http_filter = _SensitiveHttpLogFilter()
+for _http_logger in (
+    get_logger("azure.cli.core.util"),
+    logging.getLogger("urllib3.connectionpool"),
+    logging.getLogger("urllib3.util.retry"),
+):
+    _http_logger.addFilter(_sensitive_http_filter)
+
+
+def _send_log_collection_request(cli_ctx, method, url, **kwargs):
+    token = _SENSITIVE_HTTP_REQUEST.set(True)
+    try:
+        return send_raw_request(cli_ctx, method, url, **kwargs)
+    finally:
+        _SENSITIVE_HTTP_REQUEST.reset(token)
 
 
 def _system_readiness_url(cmd):
@@ -199,7 +234,7 @@ def _wait_for_log_collection(cmd, response=None, status_url=None, interval=None,
                     raise AzureResponseError("Log collection wait timed out after {} seconds.".format(timeout))
             if delay:
                 time.sleep(delay)
-            poll_response = send_raw_request(cmd.cli_ctx, "GET", status_url)
+            poll_response = _send_log_collection_request(cmd.cli_ctx, "GET", status_url)
             operation = poll_response.json()
             if not isinstance(operation, dict) or not operation.get("status"):
                 raise AzureResponseError("The operation-status response did not contain a status.")
@@ -227,7 +262,7 @@ def _wait_for_log_collection(cmd, response=None, status_url=None, interval=None,
 
 
 def _start_log_collection(cmd, action, body, no_wait):
-    response = send_raw_request(
+    response = _send_log_collection_request(
         cmd.cli_ctx, "POST", _subscription_url(cmd, action, API_VERSION), body=json.dumps(body)
     )
     if no_wait:
@@ -291,11 +326,22 @@ def wait_log_collection(cmd, job_id=None, operation_status_url=None, created=Fal
         )
 
     from azure.cli.core.commands.command_operation import WaitCommandOperation
+
+    def get_job(cmd, job_id):
+        try:
+            return show_log_collection(cmd, job_id)
+        except HTTPError as ex:
+            if ex.response.status_code != 404:
+                raise
+            error = HttpResponseError(str(ex))
+            error.status_code = 404
+            raise error from ex
+
     result = WaitCommandOperation.wait({
         "cmd": cmd, "job_id": job_id, "created": created, "deleted": deleted,
         "updated": updated, "exists": exists, "custom": custom,
         "interval": interval if interval is not None else 30, "timeout": timeout,
-    }, cli_ctx=cmd.cli_ctx, getter=show_log_collection)
+    }, cli_ctx=cmd.cli_ctx, getter=get_job)
     if isinstance(result, Exception):
         raise result
     return result

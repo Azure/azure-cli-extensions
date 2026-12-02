@@ -25,6 +25,8 @@ time range. Both commands wait for completion and return the log collection job.
 Use the returned ``name`` with ``show --job-id`` to view the result later.
 With ``--no-wait``, both commands immediately return ``status: Accepted`` and an ``operationStatusUrl``
 derived from the ``Azure-AsyncOperation`` response header, with signed query parameters removed.
+HTTP trace details for collection submission and operation-status polling are redacted, including
+with ``--debug``, because they can contain destination credentials or signed URLs.
 
 To start collection and wait for the result later::
 
@@ -36,6 +38,8 @@ This wait mode returns the completed collection and reports failed or canceled o
 Use ``--timeout`` to set the maximum wait in seconds (default: 3600).
 Polling follows the service's retry interval unless ``--interval`` is supplied.
 Use the same cloud and subscription as the original collection request.
+When waiting by ``--job-id``, a missing job satisfies ``--deleted``; ``--created`` and
+``--exists`` continue polling through an initial 404 until their condition is met or the wait times out.
 
 To collect logs and wait for the result::
 
