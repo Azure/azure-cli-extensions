@@ -31,7 +31,7 @@ _TERMINAL_OPERATION_STATES = ("succeeded", "failed", "canceled")
 _SENSITIVE_HTTP_REQUEST = ContextVar("edgeoperator_sensitive_http_request", default=False)
 
 
-class _SensitiveHttpLogFilter(logging.Filter):
+class _SensitiveHttpLogFilter(logging.Filter):  # pylint: disable=too-few-public-methods
 
     def filter(self, record):
         if _SENSITIVE_HTTP_REQUEST.get():
