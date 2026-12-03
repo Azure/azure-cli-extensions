@@ -1,6 +1,10 @@
 Release History
 ===============
 
+Pending
++++++++
+* Use the full Azure Local Disconnected Operations product name in command help and documentation; command names remain unchanged.
+
 1.0.0b3
 ++++++++
 * Add the ``aldo system-configuration show`` and ``aldo system-configuration create`` commands.
