@@ -9,9 +9,14 @@ from azure.cli.testsdk import NoneCheck, ResourceGroupPreparer, ScenarioTest
 from azure.cli.testsdk.scenario_tests import AllowLargeResponse
 
 from .constants import INDIASOUTHCENTRAL, CLUSTER_NAME_PREFIX, CLUSTER_NAME_MAX_LENGTH
+from .recording_processors import ArmOperationResultsRecordingProcessor
 
 
 class HorizonDBMicrosoftEntraScenarioTest(ScenarioTest):
+
+    def __init__(self, method_name):
+        processor = ArmOperationResultsRecordingProcessor()
+        super().__init__(method_name, recording_processors=[processor], replay_processors=[processor])
 
     @AllowLargeResponse()
     @ResourceGroupPreparer(name_prefix='cli_test_horizondb_entra_', location=INDIASOUTHCENTRAL)
