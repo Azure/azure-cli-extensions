@@ -19,7 +19,7 @@ class Create(AAZCommand):
     """Create the service-created Microsoft Entra authentication method.
 
     :example: Disable Microsoft Entra authentication declaratively
-        az horizondb cluster authentication microsoft-entra create --resource-group example-resource-group --cluster-name example-cluster --state Enabled
+        az horizondb cluster authentication microsoft-entra create --resource-group example-resource-group --cluster-name example-cluster --state Disabled
     """
 
     _aaz_info = {
