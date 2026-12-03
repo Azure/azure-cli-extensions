@@ -2,9 +2,10 @@
 
 Release History
 ===============
-Unreleased
-++++++++++
+1.0.0b9
++++++++
 * ``az provisionedmachine ssh-cert-create`` - Requests a role-specific SSH authorization (JWS) from HCI RP via ``issueSshCertificateForAdmin`` / ``issueSshCertificateForContributor`` (``2026-03-15-preview``), embeds it in the ``hci-rp-jws@microsoft.com`` certificate extension and countersigns the certificate with the customer Key Vault device CA key. Validity is clamped to the RP's 8-hour limit, and the Reader role is rejected.
+* Updated the package version, runtime ``__version__`` and README preview-version label to ``1.0.0b9``.
 
 1.0.0b8
 +++++++
