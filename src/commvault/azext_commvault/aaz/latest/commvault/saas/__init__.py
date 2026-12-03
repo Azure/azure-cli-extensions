@@ -8,16 +8,5 @@
 # pylint: skip-file
 # flake8: noqa
 
-from azure.cli.core.aaz import *
-
-
-@register_command_group(
-    "commvault cloud-account identity",
-)
-class __CMDGroup(AAZCommandGroup):
-    """Manage the managed identities of a cloud account.
-    """
-    pass
-
-
-__all__ = ["__CMDGroup"]
+from .__cmd_group import *
+from ._activate import *

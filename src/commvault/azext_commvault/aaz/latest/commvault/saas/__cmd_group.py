@@ -8,8 +8,16 @@
 # pylint: skip-file
 # flake8: noqa
 
-from .__cmd_group import *
-from ._assign import *
-from ._remove import *
-from ._show import *
-from ._wait import *
+from azure.cli.core.aaz import *
+
+
+@register_command_group(
+    "commvault saas",
+)
+class __CMDGroup(AAZCommandGroup):
+    """Manage Commvault SaaS activation.
+    """
+    pass
+
+
+__all__ = ["__CMDGroup"]

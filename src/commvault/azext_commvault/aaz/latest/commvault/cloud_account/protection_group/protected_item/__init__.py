@@ -12,4 +12,3 @@ from .__cmd_group import *
 from ._get_restore_point import *
 from ._list import *
 from ._restore import *
-from ._show import *

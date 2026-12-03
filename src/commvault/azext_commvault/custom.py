@@ -10,10 +10,41 @@
 
 from knack.log import get_logger
 
+from .aaz.latest.commvault import cloud_account as _cloud_account
+from .aaz.latest.commvault import saas as _saas
 from .aaz.latest.commvault.cloud_account import Create as _CloudAccountCreate
+from .aaz.latest.commvault.cloud_account import plan as _plan
+from .aaz.latest.commvault.cloud_account import protection_group as _protection_group
+from .aaz.latest.commvault.cloud_account import role_mapping as _role_mapping
+from .aaz.latest.commvault.cloud_account import storage as _storage
+from .aaz.latest.commvault.cloud_account.protection_group import protected_item as _protected_item
+from ._user_context_token import with_user_context_token
 
 
 logger = get_logger(__name__)
+
+# Every command except `cloud-account create` sends the signed-in user's user-context token, which the service
+# exchanges to call Commvault on the user's behalf. Protection groups and protected items fail without the token, the
+# other commands are sent without it when it can't be acquired.
+_TOKEN_REQUIRED_COMMANDS = [
+    _protection_group.Backup, _protection_group.Create, _protection_group.Delete, _protection_group.List,
+    _protection_group.Restore, _protection_group.ResumeBackup, _protection_group.Show, _protection_group.StopBackup,
+    _protection_group.Update, _protection_group.Wait,
+    _protected_item.GetRestorePoint, _protected_item.List, _protected_item.Restore,
+]
+_TOKEN_OPTIONAL_COMMANDS = [
+    _cloud_account.Delete, _cloud_account.List, _cloud_account.Show, _cloud_account.Wait,
+    _plan.Create, _plan.Delete, _plan.List, _plan.Show, _plan.Update, _plan.Wait,
+    _role_mapping.Create, _role_mapping.List, _role_mapping.Show, _role_mapping.Update,
+    _storage.Create, _storage.Delete, _storage.DisableComplianceLock, _storage.EnableComplianceLock, _storage.List,
+    _storage.Refresh, _storage.Show, _storage.Update, _storage.Wait,
+    _saas.Activate,
+]
+
+
+def user_context_token_commands():
+    return ([with_user_context_token(command, required=True) for command in _TOKEN_REQUIRED_COMMANDS] +
+            [with_user_context_token(command, required=False) for command in _TOKEN_OPTIONAL_COMMANDS])
 
 
 class CloudAccountCreate(_CloudAccountCreate):

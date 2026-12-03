@@ -16,6 +16,7 @@ TEST_RG = os.environ.get('COMMVAULT_TEST_RG', 'rg-commvault-test')
 TEST_CCA = os.environ.get('COMMVAULT_TEST_CCA', 'cca-commvault-test')
 TEST_PLAN = os.environ.get('COMMVAULT_TEST_PLAN', 'plan-commvault-test')
 TEST_STORAGE = os.environ.get('COMMVAULT_TEST_STORAGE', 'storage-commvault-test')
+TEST_PG = os.environ.get('COMMVAULT_TEST_PG', 'pg-commvault-test')
 
 CS = 'commvault'
 CCA = f'{CS} cloud-account'
@@ -23,27 +24,21 @@ PG = f'{CCA} protection-group'
 
 HELP_TARGETS = [
     CS,
-    f'{CS} activate-saas',
-    f'{CS} protected-item-count',
+    f'{CS} saas',
+    f'{CS} saas activate',
     CCA,
     f'{CCA} create',
-    f'{CCA} update',
     f'{CCA} show',
     f'{CCA} list',
     f'{CCA} delete',
     f'{CCA} wait',
-    f'{CCA} link-saas',
-    f'{CCA} latest-linked-saas',
-    f'{CCA} identity',
-    f'{CCA} identity assign',
-    f'{CCA} identity remove',
-    f'{CCA} identity show',
     f'{CCA} plan',
     f'{CCA} plan create',
     f'{CCA} plan update',
     f'{CCA} plan show',
     f'{CCA} plan list',
     f'{CCA} plan delete',
+    f'{CCA} plan wait',
     f'{CCA} storage',
     f'{CCA} storage create',
     f'{CCA} storage update',
@@ -53,6 +48,7 @@ HELP_TARGETS = [
     f'{CCA} storage enable-compliance-lock',
     f'{CCA} storage disable-compliance-lock',
     f'{CCA} storage refresh',
+    f'{CCA} storage wait',
     PG,
     f'{PG} create',
     f'{PG} update',
@@ -63,8 +59,8 @@ HELP_TARGETS = [
     f'{PG} restore',
     f'{PG} resume-backup',
     f'{PG} stop-backup',
+    f'{PG} wait',
     f'{PG} protected-item',
-    f'{PG} protected-item show',
     f'{PG} protected-item list',
     f'{PG} protected-item get-restore-point',
     f'{PG} protected-item restore',
@@ -73,12 +69,33 @@ HELP_TARGETS = [
     f'{CCA} role-mapping update',
     f'{CCA} role-mapping show',
     f'{CCA} role-mapping list',
-    f'{CCA} role-mapping delete',
+]
+
+# Operations of the API that the extension deliberately leaves out, and the pre-release names of renamed commands.
+UNAVAILABLE_COMMANDS = [
+    f'{CS} activate-saas',  # now `saas activate`
+    f'{CS} protected-item-count',
+    # protected-item count: the service does not implement the action, and Azure Resource Manager only accepts it
+    # from callers that hold it at provider scope
+    f'{CS} protected-item',
+    f'{CCA} update',  # the service replaces the stored cloud account, resetting properties that the CLI can't send
+    f'{CCA} identity',
+    f'{CCA} link-saas',  # not registered with Azure Resource Manager
+    f'{CCA} latest-linked-saas',
+    f'{CCA} role-mapping delete',  # the service requires a cloud account to keep a Backup Administrator group
+    f'{PG} protected-item show',  # the service does not implement GET for a single protected item
 ]
 
 
 class CommvaultOfflineScenario(ScenarioTest):
     """Tests that never reach Azure: they run unchanged in playback and live mode and need no recordings."""
+
+    def _assert_usage_error(self, command, *messages):
+        with self.assertLogs('cli', level='ERROR') as logs, self.assertRaises(SystemExit) as context:
+            self.cmd(command)
+        self.assertEqual(context.exception.code, 2)
+        for message in messages:
+            self.assertIn(message, '\n'.join(logs.output))
 
     def test_commvault_help(self):
         for target in HELP_TARGETS:
@@ -86,17 +103,19 @@ class CommvaultOfflineScenario(ScenarioTest):
                 self.cmd(f'{target} -h')
             self.assertEqual(context.exception.code, 0, f'`az {target} -h` should exit with 0')
 
+    def test_commvault_unavailable_commands(self):
+        for command in UNAVAILABLE_COMMANDS:
+            self._assert_usage_error(f'{command} -h', f"'{command.split()[-1]}' is misspelled or not recognized")
+
     def test_commvault_cloud_account_create_requires_marketplace_and_user(self):
         # The service requires both properties, so the CLI must reject the command before sending a request.
-        with self.assertRaises(SystemExit) as context:
-            self.cmd(f'{CCA} create -g rg-commvault-test -n contoso-commvault -l eastus')
-        self.assertEqual(context.exception.code, 2)
+        self._assert_usage_error(f'{CCA} create -g rg-commvault-test -n contoso-commvault -l eastus',
+                                 'the following arguments are required: --marketplace, --user')
 
     def test_commvault_storage_create_rejects_unknown_storage_type(self):
-        with self.assertRaises(SystemExit) as context:
-            self.cmd(f'{CCA} storage create -g rg-commvault-test --cloud-account-name contoso-commvault '
-                     '-n contoso-airgap-storage -l eastus --storage-type NotAStorageType')
-        self.assertEqual(context.exception.code, 2)
+        self._assert_usage_error(f'{CCA} storage create -g rg-commvault-test --cloud-account-name contoso-commvault '
+                                 '-n contoso-airgap-storage --location eastus --storage-type NotAStorageType',
+                                 "'NotAStorageType' is not a valid value for '--storage-type'")
 
     def test_commvault_cloud_account_create_rejects_unknown_shorthand_field(self):
         with self.assertRaisesRegex(Exception, "no field named 'unknown'"):
@@ -104,13 +123,12 @@ class CommvaultOfflineScenario(ScenarioTest):
                      '--marketplace "{{offer-details:{{publisher-id:commvault,offer-id:offer}},unknown:1}}" '
                      '--user "{{first-name:John}}"')
 
-    def test_commvault_link_saas_uses_saas_resource_id_option(self):
+    def test_commvault_saas_activate_uses_saas_resource_id_option(self):
         # the generated name `--saa-s-resource-id` was renamed, the old spelling must not be accepted
-        with self.assertRaises(SystemExit) as context:
-            self.cmd(f'{CCA} link-saas -g rg-commvault-test --cloud-account-name contoso-commvault '
-                     '--saa-s-resource-id /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/'
-                     'rg-commvault-test/providers/Microsoft.SaaS/resources/commvault-saas')
-        self.assertEqual(context.exception.code, 2)
+        self._assert_usage_error(f'{CS} saas activate --saas-guid 00000000-0000-0000-0000-000000000001 '
+                                 '--saa-s-resource-id /subscriptions/00000000-0000-0000-0000-000000000000/'
+                                 'resourceGroups/rg-commvault-test/providers/Microsoft.SaaS/resources/commvault-saas',
+                                 'unrecognized arguments: --saa-s-resource-id')
 
 
 class CommvaultReadOnlyScenario(ScenarioTest):
@@ -118,15 +136,16 @@ class CommvaultReadOnlyScenario(ScenarioTest):
 
     The tests only list or show resources that already exist in the test subscription and create nothing, not even a
     resource group. Creating a cloud account needs a real Commvault SaaS activation through the Azure Marketplace, so
-    create, update and action commands are covered by the offline tests and the spec-driven mock checks instead.
-
-    Protection groups and protected items are not covered here: the service needs a user-context token for them
-    that the Azure CLI client cannot obtain yet.
+    the remaining create, update and action commands are covered by the offline tests and the spec-driven mock checks
+    instead. FILTER_HEADERS keeps the user-context token out of the recordings.
     """
+
+    FILTER_HEADERS = ScenarioTest.FILTER_HEADERS + ['x-ms-liftr-cv-user-context-token']
 
     def setUp(self):
         super().setUp()
-        self.kwargs.update({'rg': TEST_RG, 'cca': TEST_CCA, 'plan': TEST_PLAN, 'storage': TEST_STORAGE})
+        self.kwargs.update({'rg': TEST_RG, 'cca': TEST_CCA, 'plan': TEST_PLAN, 'storage': TEST_STORAGE,
+                            'pg': TEST_PG})
 
     def test_commvault_cloud_account_list_by_subscription(self):
         self.cmd(f'{CCA} list', checks=[self.check("length([?name=='{cca}'])", 1)])
@@ -140,9 +159,6 @@ class CommvaultReadOnlyScenario(ScenarioTest):
             self.check('properties.provisioningState', 'Succeeded'),
             self.check('properties.marketplace.offerDetails.publisherId', 'commvault'),
         ])
-
-    def test_commvault_cloud_account_identity_show(self):
-        self.cmd(f'{CCA} identity show -g {{rg}} -n {{cca}}', checks=[self.check('type', 'UserAssigned')])
 
     def test_commvault_role_mapping_show_and_list(self):
         self.cmd(f'{CCA} role-mapping show -g {{rg}} --cloud-account-name {{cca}}', checks=[
@@ -166,6 +182,23 @@ class CommvaultReadOnlyScenario(ScenarioTest):
             self.check('properties.provisioningState', 'Succeeded'),
         ])
 
+    def test_commvault_protection_group_show(self):
+        self.cmd(f'{PG} show -g {{rg}} --cloud-account-name {{cca}} -n {{pg}}', checks=[
+            self.check('name', '{pg}'),
+            self.check('properties.provisioningState', 'Succeeded'),
+        ])
+
+    def test_commvault_protected_item_list_and_get_restore_point(self):
+        items = self.cmd(f'{PG} protected-item list -g {{rg}} --cloud-account-name {{cca}} '
+                         '--protection-group-name {pg}').get_output_in_json()
+        self.assertGreaterEqual(len(items), 1)
+        # a virtual machine is addressed by its VM GUID
+        self.kwargs['vm_guid'] = items[0]['properties']['vmGuid']
+        self.cmd(f'{PG} protected-item get-restore-point -g {{rg}} --cloud-account-name {{cca}} '
+                 '--protection-group-name {pg} --protected-item-name {vm_guid}', checks=[
+                     self.check('type(restoreTimes)', 'array'),
+                 ])
+
     def test_commvault_cloud_account_show_not_found(self):
         self.kwargs['missing'] = self.create_random_name('cvmissing', 16)
         with self.assertRaisesRegex(Exception, 'ResourceNotFound'):
@@ -181,3 +214,62 @@ class CommvaultReadOnlyScenario(ScenarioTest):
         for command in ('storage list', 'plan list', 'role-mapping list'):
             with self.assertRaisesRegex(Exception, 'ParentResourceNotFound'):
                 self.cmd(f'{CCA} {command} -g {{rg}} --cloud-account-name {{missing}}')
+
+
+class CommvaultWriteScenario(ScenarioTest):
+    """Recorded requests that change resources of the test cloud account. The tests create and delete a plan of their
+    own and send the role mapping back unchanged; they leave the existing resources as they were.
+    """
+
+    FILTER_HEADERS = ScenarioTest.FILTER_HEADERS + ['x-ms-liftr-cv-user-context-token']
+
+    def setUp(self):
+        super().setUp()
+        self.kwargs.update({'rg': TEST_RG, 'cca': TEST_CCA})
+
+    def test_commvault_plan_lifecycle(self):
+        storage_id = (f'/subscriptions/{self.get_subscription_id()}/resourceGroups/{TEST_RG}/providers/'
+                      f'Commvault.ContentStore/cloudAccounts/{TEST_CCA}/storages/{TEST_STORAGE}')
+        self.kwargs.update({
+            'plan': self.create_random_name('cvplan', 16),
+            'storage_plans': f"[{{name:{TEST_STORAGE},storage-pool-id:{storage_id},copy-name:'Primary Storage',"
+                             'copy-precedence:0,retention-period:15,retention-time:daily,backup-rule-type:ALL_FULLS,'
+                             # the service fails the plan when extendedRetention is missing
+                             'extended-retention:[]}]',
+            'schedules': '[{backup-type:INCREMENTAL,frequency:minutes,runs-every:120}]',
+        })
+        self.cmd(f'{CCA} plan create -g {{rg}} --cloud-account-name {{cca}} -n {{plan}} --location "East US 2" '
+                 '--storage-plans "{storage_plans}" --schedules "{schedules}" --retention "{{number-of-snapshots:1}}"',
+                 checks=[
+                     self.check('name', '{plan}'),
+                     self.check('properties.provisioningState', 'Succeeded'),
+                     self.check('properties.retention.numberOfSnapshots', 1),
+                 ])
+        try:
+            self.cmd(f'{CCA} plan update -g {{rg}} --cloud-account-name {{cca}} -n {{plan}} '
+                     '--retention "{{number-of-snapshots:2}}"', checks=[
+                         self.check('properties.provisioningState', 'Succeeded'),
+                         self.check('properties.retention.numberOfSnapshots', 2),
+                     ])
+            self.cmd(f'{CCA} plan show -g {{rg}} --cloud-account-name {{cca}} -n {{plan}}', checks=[
+                self.check('properties.retention.numberOfSnapshots', 2),
+                self.check('length(properties.storagePlans)', 1),
+                self.check('properties.schedules[0].runsEvery', 120),
+            ])
+        finally:
+            self.cmd(f'{CCA} plan delete -g {{rg}} --cloud-account-name {{cca}} -n {{plan}} --yes')
+        with self.assertRaisesRegex(Exception, 'ResourceNotFound'):
+            self.cmd(f'{CCA} plan show -g {{rg}} --cloud-account-name {{cca}} -n {{plan}}')
+
+    def test_commvault_role_mapping_update_without_changes(self):
+        def assignments(role_mapping):
+            return sorted((role['roleName'], entity['entityType'], entity['id'])
+                          for role in role_mapping['properties']['roles'] for entity in role['entities'])
+
+        before = self.cmd(f'{CCA} role-mapping show -g {{rg}} --cloud-account-name {{cca}}').get_output_in_json()
+        # without arguments the command sends the role mapping back as it is
+        self.cmd(f'{CCA} role-mapping update -g {{rg}} --cloud-account-name {{cca}}',
+                 checks=[self.check('properties.provisioningState', 'Succeeded')])
+        after = self.cmd(f'{CCA} role-mapping show -g {{rg}} --cloud-account-name {{cca}}').get_output_in_json()
+        self.assertTrue(assignments(before))
+        self.assertEqual(assignments(after), assignments(before))

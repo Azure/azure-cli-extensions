@@ -1,3 +1,5 @@
-commvault:
+# `saas activate` is a long-running action with no GET operation to poll, so aaz-dev exposes --no-wait but can't
+# generate a wait command for it.
+commvault saas:
   rule_exclusions:
   - require_wait_command_if_no_wait

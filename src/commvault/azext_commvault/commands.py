@@ -12,5 +12,7 @@
 
 
 def load_command_table(self, _):  # pylint: disable=unused-argument
-    from .custom import CloudAccountCreate
+    from .custom import CloudAccountCreate, user_context_token_commands
     self.command_table["commvault cloud-account create"] = CloudAccountCreate(loader=self)
+    for command_cls in user_context_token_commands():
+        self.command_table[command_cls.AZ_NAME] = command_cls(loader=self)

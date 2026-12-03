@@ -12,13 +12,13 @@ from azure.cli.core.aaz import *
 
 
 @register_command(
-    "commvault activate-saas",
+    "commvault saas activate",
 )
-class ActivateSaas(AAZCommand):
+class Activate(AAZCommand):
     """Activate a Commvault SaaS resource.
 
     :example: Resolve a SaaS token and activate the SaaS resource
-        az commvault activate-saas --saas-guid 55555555-6666-7777-8888-999999999999 --publisher-id commvault --saas-resource-id /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-demo/providers/Microsoft.SaaS/resources/commvault-saas --user "{first-name:John,last-name:Smith,email-address:john.smith@contoso.com,upn:john.smith@contoso.com,phone-number:425-555-0100}" --company "{job-title:'Backup Administrator',company-name:Contoso,website:'https://www.contoso.com',street:'1 Microsoft Way',city:Redmond,country:USA,postal-code:98052,state:WA}"
+        az commvault saas activate --saas-guid 55555555-6666-7777-8888-999999999999 --publisher-id commvault --saas-resource-id /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-demo/providers/Microsoft.SaaS/resources/commvault-saas --user "{first-name:John,last-name:Smith,email-address:john.smith@contoso.com,upn:john.smith@contoso.com,phone-number:425-555-0100}" --company "{job-title:'Backup Administrator',company-name:Contoso,website:'https://www.contoso.com',street:'1 Microsoft Way',city:Redmond,country:USA,postal-code:98052,state:WA}"
     """
 
     _aaz_info = {
@@ -325,8 +325,8 @@ class ActivateSaas(AAZCommand):
             return cls._schema_on_200
 
 
-class _ActivateSaasHelper:
-    """Helper class for ActivateSaas"""
+class _ActivateHelper:
+    """Helper class for Activate"""
 
 
-__all__ = ["ActivateSaas"]
+__all__ = ["Activate"]

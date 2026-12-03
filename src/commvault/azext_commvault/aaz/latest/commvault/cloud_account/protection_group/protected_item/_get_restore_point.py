@@ -18,7 +18,7 @@ class GetRestorePoint(AAZCommand):
     """Get the restore points of a protected item.
 
     :example: Get the restore points of a protected item
-        az commvault cloud-account protection-group protected-item get-restore-point --resource-group rg-commvault-demo --cloud-account-name contoso-commvault --protection-group-name vm-protection-group --protected-item-name vm-web-01
+        az commvault cloud-account protection-group protected-item get-restore-point --resource-group rg-commvault-demo --cloud-account-name contoso-commvault --protection-group-name vm-protection-group --protected-item-name 40000000-aaaa-4bbb-8ccc-000000000000
     """
 
     _aaz_info = {
@@ -57,7 +57,7 @@ class GetRestorePoint(AAZCommand):
         )
         _args_schema.protected_item_name = AAZStrArg(
             options=["--protected-item-name"],
-            help="The protectedItem Id, name of 2 protected items can be same under a PG if they belong to different resource group or even different data source types VM/DB/AKS, etc; and name is mandatory in Azure Typespec, hence using name parameter for id in Commvault In case of Vm it will be vmGuid",
+            help="Name of the protected item. For a virtual machine, use its VM GUID (properties.vmGuid in `protected-item list`).",
             required=True,
             id_part="child_name_2",
             fmt=AAZStrArgFormat(

@@ -14,16 +14,27 @@ az extension add --name commvault
 
 | Command group | Description |
 | --- | --- |
-| `az commvault cloud-account` | Create, update, list, show and delete cloud accounts. Link a Marketplace SaaS resource. |
-| `az commvault cloud-account identity` | Assign, remove and show the managed identities of a cloud account. |
+| `az commvault cloud-account` | Create, list, show and delete cloud accounts. |
 | `az commvault cloud-account plan` | Manage backup plans. |
 | `az commvault cloud-account storage` | Manage storages and their compliance lock. |
 | `az commvault cloud-account protection-group` | Manage protection groups, start ad-hoc backups, stop or resume backups and restore virtual machines. |
 | `az commvault cloud-account protection-group protected-item` | List protected items, get their restore points and restore them. |
 | `az commvault cloud-account role-mapping` | Map Commvault roles to Microsoft Entra users and groups. |
-| `az commvault` | Activate a SaaS resource (`activate-saas`) and count protected items (`protected-item-count`). |
+| `az commvault saas` | Activate a Marketplace SaaS resource. |
 
 Run `az commvault -h` or `az commvault cloud-account create -h` for the full list of arguments and examples.
+
+The extension leaves out these operations of the API, because the service doesn't support them yet: updating a cloud
+account or its managed identities, linking a SaaS resource to a cloud account, deleting a role mapping, showing a
+single protected item and counting protected items across subscriptions. Use the Azure portal for these tasks.
+
+## Sign-in ##
+
+The service calls Commvault on behalf of the signed-in user. Every command except `cloud-account create` acquires a
+token for the Commvault application and sends it with its requests, including the requests that poll a long-running
+operation. Sign in with a user account (`az login`). With a service principal or managed identity login, the
+protection group and protected item commands fail, and the other commands warn and send their requests without the
+token. `--debug` output shows the token as `*****`.
 
 ## Examples ##
 

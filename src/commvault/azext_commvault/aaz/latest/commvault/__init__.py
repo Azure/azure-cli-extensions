@@ -9,5 +9,3 @@
 # flake8: noqa
 
 from .__cmd_group import *
-from ._activate_saas import *
-from ._protected_item_count import *
