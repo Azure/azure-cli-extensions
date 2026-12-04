@@ -18,10 +18,10 @@ from ._recording_processors import (
 )
 
 # Fixed values keep playback requests identical to the recording. Adjust them before recording live.
-LOG_RANGE_START_TIME = "2026-11-10T19:09:00Z"
-LOG_RANGE_END_TIME = "2026-11-10T19:10:00Z"
-INDIRECT_LOG_RANGE_START_TIME = "2026-12-02T02:00:00Z"
-INDIRECT_LOG_RANGE_END_TIME = "2026-12-02T02:01:00Z"
+LOG_RANGE_START_TIME = "2026-12-04T19:50:00Z"
+LOG_RANGE_END_TIME = "2026-12-04T19:51:00Z"
+INDIRECT_LOG_RANGE_START_TIME = "2026-12-04T19:50:00Z"
+INDIRECT_LOG_RANGE_END_TIME = "2026-12-04T19:51:00Z"
 _JOB_NAME = re.compile(r"/logCollections/([0-9a-fA-F-]{36})$")
 
 
