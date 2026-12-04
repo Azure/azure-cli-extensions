@@ -3,6 +3,6 @@
 Release History
 ===============
 
-1.0.0b1
-+++++++
-* Initial public preview of the `az aigateway` command group.
+1.0.0
++++++
+* Initial stable release of the ``az aigateway`` command group.

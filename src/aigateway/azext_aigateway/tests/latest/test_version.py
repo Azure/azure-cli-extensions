@@ -49,7 +49,7 @@ class VersionCommandTests(unittest.TestCase):
             root = Path(directory)
             ambient = root / "site-packages"
             installed = root / "extensions" / "aigateway"
-            for location, version in ((ambient, "1.0.0b9"), (installed, "1.0.0b10")):
+            for location, version in ((ambient, "1.0.0b10"), (installed, "1.0.0")):
                 info = location / f"aigateway-{version}.dist-info"
                 info.mkdir(parents=True)
                 (info / "METADATA").write_text(
@@ -59,8 +59,8 @@ class VersionCommandTests(unittest.TestCase):
                 patch("sys.path", [str(ambient), str(installed)]),
                 patch.object(custom, "__file__", str(installed / "azext_aigateway" / "custom.py")),
             ):
-                self.assertEqual("1.0.0b9", custom.metadata.version("aigateway"))
-                self.assertEqual("1.0.0b10", version_info()["extensionVersion"])
+                self.assertEqual("1.0.0b10", custom.metadata.version("aigateway"))
+                self.assertEqual("1.0.0", version_info()["extensionVersion"])
 
     def test_multiple_adjacent_distributions_fail_regardless_of_discovery_order(self):
         with tempfile.TemporaryDirectory() as directory:

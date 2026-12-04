@@ -14,7 +14,7 @@ from azure.cli.core.azclierror import InvalidArgumentValueError
 
 from azext_aigateway._help import helps  # pylint: disable=unused-import
 
-EXTENSION_VERSION = "1.0.0b1"
+EXTENSION_VERSION = "1.0.0"
 EXTENSION_USER_AGENT = f"azext_aigateway/{EXTENSION_VERSION}"
 
 _JSON_OBJECT_OR_LIST_OPTIONS = frozenset({
