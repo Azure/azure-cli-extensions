@@ -17,6 +17,8 @@ TEST_CCA = os.environ.get('COMMVAULT_TEST_CCA', 'cca-commvault-test')
 TEST_PLAN = os.environ.get('COMMVAULT_TEST_PLAN', 'plan-commvault-test')
 TEST_STORAGE = os.environ.get('COMMVAULT_TEST_STORAGE', 'storage-commvault-test')
 TEST_PG = os.environ.get('COMMVAULT_TEST_PG', 'pg-commvault-test')
+TEST_VM_ID = os.environ.get('COMMVAULT_TEST_VM_ID', '/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/'
+                            'rg-commvault-test/providers/Microsoft.Compute/virtualMachines/vm-commvault-test')
 
 CS = 'commvault'
 CCA = f'{CS} cloud-account'
@@ -217,8 +219,9 @@ class CommvaultReadOnlyScenario(ScenarioTest):
 
 
 class CommvaultWriteScenario(ScenarioTest):
-    """Recorded requests that change resources of the test cloud account. The tests create and delete a plan of their
-    own and send the role mapping back unchanged; they leave the existing resources as they were.
+    """Recorded requests that change resources of the test cloud account. The tests create and delete a plan, a storage
+    and a protection group of their own and send the role mapping back unchanged; they leave the existing resources as
+    they were.
     """
 
     FILTER_HEADERS = ScenarioTest.FILTER_HEADERS + ['x-ms-liftr-cv-user-context-token']
@@ -260,6 +263,59 @@ class CommvaultWriteScenario(ScenarioTest):
             self.cmd(f'{CCA} plan delete -g {{rg}} --cloud-account-name {{cca}} -n {{plan}} --yes')
         with self.assertRaisesRegex(Exception, 'ResourceNotFound'):
             self.cmd(f'{CCA} plan show -g {{rg}} --cloud-account-name {{cca}} -n {{plan}}')
+
+    def test_commvault_storage_lifecycle(self):
+        # Creates a real Air Gap Protect storage pool at Commvault. Update is left out because a PUT on an existing
+        # storage runs the create workflow again, and the compliance lock commands need an e-mail approval.
+        self.kwargs['storage'] = self.create_random_name('cvstorage', 20)
+        self.cmd(f'{CCA} storage create -g {{rg}} --cloud-account-name {{cca}} -n {{storage}} --location "East US 2" '
+                 '--storage-type Air_Gap_Protect --vendor Azure_Blob_Storage --class HOT', checks=[
+                     self.check('name', '{storage}'),
+                     self.check('properties.provisioningState', 'Succeeded'),
+                     self.check('properties.class', 'HOT'),
+                 ])
+        try:
+            self.cmd(f'{CCA} storage show -g {{rg}} --cloud-account-name {{cca}} -n {{storage}}', checks=[
+                self.check('name', '{storage}'),
+                self.check('properties.provisioningState', 'Succeeded'),
+                self.check('properties.class', 'HOT'),
+            ])
+            self.cmd(f'{CCA} storage refresh -g {{rg}} --cloud-account-name {{cca}} --storage-name {{storage}}', checks=[
+                self.check('name', '{storage}'),
+                self.check('properties.provisioningState', 'Succeeded'),
+            ])
+        finally:
+            self.cmd(f'{CCA} storage delete -g {{rg}} --cloud-account-name {{cca}} -n {{storage}} --yes')
+        with self.assertRaisesRegex(Exception, 'ResourceNotFound'):
+            self.cmd(f'{CCA} storage show -g {{rg}} --cloud-account-name {{cca}} -n {{storage}}')
+
+    def test_commvault_protection_group_lifecycle(self):
+        # Protects the test VM with the existing plan, so Commvault may back it up until the group is deleted. Update
+        # is left out because moving a protection group to another plan fails in the service.
+        self.kwargs.update({
+            'pg': self.create_random_name('cvpg', 16),
+            'plan_id': (f'/subscriptions/{self.get_subscription_id()}/resourceGroups/{TEST_RG}/providers/'
+                        f'Commvault.ContentStore/cloudAccounts/{TEST_CCA}/plans/{TEST_PLAN}'),
+            'resources': f"{{manual:['{TEST_VM_ID}']}}",
+        })
+        self.cmd(f'{PG} create -g {{rg}} --cloud-account-name {{cca}} -n {{pg}} --data-source-type AzureVM '
+                 '--plan {plan_id} --resources "{resources}"', checks=[
+                     self.check('name', '{pg}'),
+                     self.check('properties.provisioningState', 'Succeeded'),
+                 ])
+        try:
+            self.cmd(f'{PG} show -g {{rg}} --cloud-account-name {{cca}} -n {{pg}}', checks=[
+                self.check('name', '{pg}'),
+                self.check('properties.provisioningState', 'Succeeded'),
+                self.check('length(properties.resources.manual)', 1),
+            ])
+            self.cmd(f'{PG} stop-backup -g {{rg}} --cloud-account-name {{cca}} --protection-group-name {{pg}} '
+                     '--reason "CLI test" --comment "Resumed by the same test"')
+            self.cmd(f'{PG} resume-backup -g {{rg}} --cloud-account-name {{cca}} --protection-group-name {{pg}}')
+        finally:
+            # The service deletes the group but never completes the delete operation, so the test doesn't wait on it.
+            self.cmd(f'{PG} delete -g {{rg}} --cloud-account-name {{cca}} -n {{pg}} --yes --no-wait')
+        self.cmd(f'{PG} wait -g {{rg}} --cloud-account-name {{cca}} -n {{pg}} --deleted')
 
     def test_commvault_role_mapping_update_without_changes(self):
         def assignments(role_mapping):

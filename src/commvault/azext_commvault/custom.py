@@ -23,12 +23,35 @@ from ._user_context_token import with_user_context_token
 
 logger = get_logger(__name__)
 
+
+class ProtectionGroupStopBackup(_protection_group.StopBackup):
+    """The service accepts the request with `202 Accepted` and a `Location` header that points at the operation
+    status, so the final response of the operation has a body. The generated code passes no callback for a body after
+    `202`, and the command failed with `'NoneType' object is not callable` after the operation succeeded."""
+
+    class ProtectionGroupsStopBackup(_protection_group.StopBackup.ProtectionGroupsStopBackup):
+
+        def __call__(self, *args, **kwargs):
+            request = self.make_request()
+            session = self.client.send_request(request=request, stream=False, **kwargs)
+            if session.http_response.status_code in [202, 204]:
+                return self.client.build_lro_polling(
+                    self.ctx.args.no_wait,
+                    session,
+                    self.on_204,
+                    self.on_error,
+                    lro_options={"final-state-via": "location"},
+                    path_format_arguments=self.url_parameters,
+                )
+            return self.on_error(session.http_response)
+
+
 # Every command except `cloud-account create` sends the signed-in user's user-context token, which the service
 # exchanges to call Commvault on the user's behalf. Protection groups and protected items fail without the token, the
 # other commands are sent without it when it can't be acquired.
 _TOKEN_REQUIRED_COMMANDS = [
     _protection_group.Backup, _protection_group.Create, _protection_group.Delete, _protection_group.List,
-    _protection_group.Restore, _protection_group.ResumeBackup, _protection_group.Show, _protection_group.StopBackup,
+    _protection_group.Restore, _protection_group.ResumeBackup, _protection_group.Show, ProtectionGroupStopBackup,
     _protection_group.Update, _protection_group.Wait,
     _protected_item.GetRestorePoint, _protected_item.List, _protected_item.Restore,
 ]
