@@ -5,7 +5,7 @@
 
 import json
 import io
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlsplit, urlunsplit
 import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -27,10 +27,12 @@ from azext_aigateway._onboarding import OnboardingError
 from azext_aigateway._rp import CHILD_WRITES, GatewayRootClient, _etag
 from azext_aigateway.tests.latest.test_new_rp import NEW, resource, response
 
+_MANAGEMENT_ENDPOINT = "https://management.azure.com"
+
 
 class SdkResponse(HttpResponse):
     def __init__(self, body, status, etag):
-        super().__init__(HttpRequest("GET", "https://management.azure.com"), None)
+        super().__init__(HttpRequest("GET", _MANAGEMENT_ENDPOINT), None)
         self.status_code = status
         self.headers = {"Content-Type": "application/json", **({"ETag": etag} if etag else {})}
         self.reason = "Precondition Failed" if status == 412 else "Response"
@@ -96,7 +98,7 @@ class ChildWriteTests(unittest.TestCase):
             "gateway_resource_id": NEW,
         }
         self.client = Mock()
-        self.client.format_url.side_effect = lambda path: "https://management.azure.com" + path
+        self.client.format_url.side_effect = lambda path: _MANAGEMENT_ENDPOINT + path
         for target, value in (
             ("azure.cli.core.aaz._command_ctx.AAZCommandCtx.get_http_client", self.client),
             ("azext_aigateway._rp.GatewayRootClient.get", resource()),
@@ -1498,8 +1500,10 @@ class ChildWriteTests(unittest.TestCase):
                 self.assertNotIn("dummy-opaque-value", patch_log)
 
     def test_source_url_redaction_keeps_exact_request_url(self):
-        raw_url = "https://dummy-user:dummy-pass@source.example:443/tool?sig=dummy-query#dummy-fragment"
-        safe_url = "https://source.example:443/tool"
+        user, password, query, fragment = "dummy-user", "dummy-pass", "dummy-query", "dummy-fragment"
+        authority = "source.example:443"
+        raw_url = urlunsplit(("https", f"{user}:{password}@{authority}", "/tool", f"sig={query}", fragment))
+        safe_url = urlunsplit(("https", authority, "/tool", "", ""))
         endpoint = {"id": "one", "namespace": "one", "kind": "mcp", "mcp": {"endpoint": {"url": raw_url}}}
         self.client.send_request.side_effect = [
             self.session({"properties": {"endpoints": [endpoint]}}, etag="v1"),
@@ -1515,7 +1519,7 @@ class ChildWriteTests(unittest.TestCase):
         self.assertEqual(safe_url, output[0]["mcp"]["endpoint"]["url"])
         self.assertEqual(safe_url, _table_value(endpoint, "@source-endpoint"))
         patch_log = next(call.args[-1] for call in logger.debug.call_args_list if call.args[1] == "PATCH")
-        for marker in ("dummy-user", "dummy-pass", "dummy-query", "dummy-fragment"):
+        for marker in (user, password, query, fragment):
             self.assertNotIn(marker, patch_log)
         self.assertIn(safe_url, patch_log)
         open_api = {"kind": "openApi", "openApi": {"specSource": {"type": "url", "url": raw_url}}}
