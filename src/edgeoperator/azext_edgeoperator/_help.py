@@ -65,7 +65,7 @@ helps["aldo system-configuration create"] = """
 
 helps["aldo log-collection"] = """
     type: group
-    short-summary: Collect ALDO logs and manage log collection jobs.
+    short-summary: Collect Azure Local Disconnected Operations logs and manage log collection jobs.
     long-summary: The current subscription must be the Operator subscription.
 """
 
@@ -80,10 +80,13 @@ helps["aldo log-collection collect"] = """
         to wait for completion and return the job.
     examples:
       - name: Collect logs for one day and wait for the job to finish.
-        text: az aldo log-collection collect --from-date 2026-01-01T00:00:00Z --to-date 2026-01-02T00:00:00Z
+        text: >-
+            az aldo log-collection collect --log-range-start-time 2026-01-01T00:00:00Z
+            --log-range-end-time 2026-01-02T00:00:00Z
       - name: Collect logs from specific roles and wait for completion.
         text: >-
-            az aldo log-collection collect --from-date 2026-01-01T00:00:00Z --to-date 2026-01-02T00:00:00Z
+            az aldo log-collection collect --log-range-start-time 2026-01-01T00:00:00Z
+            --log-range-end-time 2026-01-02T00:00:00Z
             --filter-roles Agents Oplets
 """
 
@@ -100,8 +103,8 @@ helps["aldo log-collection collect-indirect"] = """
     examples:
       - name: Collect logs to a destination path that requires credentials.
         text: >-
-            az aldo log-collection collect-indirect --from-date 2026-01-01T00:00:00Z
-            --to-date 2026-01-02T00:00:00Z --save-to-path \\\\fileserver\\share\\logs --username operator
+            az aldo log-collection collect-indirect --log-range-start-time 2026-01-01T00:00:00Z
+            --log-range-end-time 2026-01-02T00:00:00Z --save-to-path \\\\fileserver\\share\\logs --username operator
 """
 
 helps["aldo log-collection show"] = """
@@ -118,10 +121,10 @@ helps["aldo log-collection list"] = """
     type: command
     short-summary: List log collection jobs from a date-time onward.
     long-summary: >-
-        The service requires a history start time, so --from-date is required.
+        The service requires a history start time, so --log-range-start-time is required.
     examples:
       - name: List log collection jobs since the start of 2026 as a table.
-        text: az aldo log-collection list --from-date 2026-01-01T00:00:00Z --output table
+        text: az aldo log-collection list --log-range-start-time 2026-01-01T00:00:00Z --output table
 """
 
 helps["aldo log-collection wait"] = """

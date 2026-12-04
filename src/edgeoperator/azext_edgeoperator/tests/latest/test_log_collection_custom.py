@@ -23,6 +23,7 @@ from knack.log import get_logger
 from requests import Response
 
 from azext_edgeoperator._format import transform_log_collection_list
+from azext_edgeoperator._params import load_arguments
 from azext_edgeoperator.commands import load_command_table
 from azext_edgeoperator.custom import (
     API_VERSION,
@@ -211,8 +212,8 @@ class LogCollectionCustomTest(TestCase):
         post, first_poll, second_poll, get_job = self.send_raw_request.call_args_list
         self.assertEqual(post.args, (self.cli_ctx, "POST", PROVIDER_URL + "collectLogs?api-version=" + API_VERSION))
         self.assertEqual(self._sent_body(), {
-            "fromDate": "2026-01-01T00:00:00Z",
-            "toDate": "2026-01-02T00:00:00Z",
+            "logRangeStartTime": "2026-01-01T00:00:00Z",
+            "logRangeEndTime": "2026-01-02T00:00:00Z",
             "filterRoles": ["Agents"],
         })
         self.assertEqual(first_poll, call(self.cli_ctx, "GET", STATUS_URL))
@@ -308,7 +309,8 @@ class LogCollectionCustomTest(TestCase):
                     job = self._completed_collection()
                     args = [
                         "aldo", "log-collection", command,
-                        "--from-date", "2026-01-01T00:00:00Z", "--to-date", "2026-01-02T00:00:00Z",
+                        "--log-range-start-time", "2026-01-01T00:00:00Z",
+                        "--log-range-end-time", "2026-01-02T00:00:00Z",
                         "--output", "json",
                     ]
                     if command == "collect-indirect":
@@ -502,19 +504,20 @@ class LogCollectionCustomTest(TestCase):
         collect_logs(self.cmd, "2026-01-01T02:00:00+02:00", "2026-01-02T00:00:00")
 
         self.assertEqual(self._sent_body(), {
-            "fromDate": "2026-01-01T00:00:00Z",
-            "toDate": "2026-01-02T00:00:00Z",
+            "logRangeStartTime": "2026-01-01T00:00:00Z",
+            "logRangeEndTime": "2026-01-02T00:00:00Z",
         })
 
     def test_collect_rejects_invalid_time_range(self):
-        for from_date, to_date, message in (
-            ("2026-01-02T00:00:00Z", "2026-01-01T00:00:00Z", "--to-date must be later"),
-            ("2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z", "--to-date must be later"),
-            ("yesterday", "2026-01-01T00:00:00Z", "--from-date must be an ISO 8601"),
+        for log_range_start_time, log_range_end_time, message in (
+            ("2026-01-02T00:00:00Z", "2026-01-01T00:00:00Z", "--log-range-end-time must be later"),
+            ("2026-01-01T00:00:00Z", "2026-01-01T00:00:00Z", "--log-range-end-time must be later"),
+            ("yesterday", "2026-01-01T00:00:00Z", "--log-range-start-time must be an ISO 8601"),
+            ("2026-01-01T00:00:00Z", "tomorrow", "--log-range-end-time must be an ISO 8601"),
         ):
-            with self.subTest(from_date=from_date, to_date=to_date):
+            with self.subTest(log_range_start_time=log_range_start_time, log_range_end_time=log_range_end_time):
                 with self.assertRaisesRegex(InvalidArgumentValueError, message):
-                    collect_logs(self.cmd, from_date, to_date)
+                    collect_logs(self.cmd, log_range_start_time, log_range_end_time)
         self.send_raw_request.assert_not_called()
 
     def test_collect_indirect_sends_destination_and_credentials(self):
@@ -529,8 +532,8 @@ class LogCollectionCustomTest(TestCase):
         self.assertEqual(self.send_raw_request.call_args_list[0].args[2],
                          PROVIDER_URL + "collectLogsIndirect?api-version=" + API_VERSION)
         self.assertEqual(self._sent_body(), {
-            "fromDate": "2026-01-01T00:00:00Z",
-            "toDate": "2026-01-02T00:00:00Z",
+            "logRangeStartTime": "2026-01-01T00:00:00Z",
+            "logRangeEndTime": "2026-01-02T00:00:00Z",
             "saveToPath": "C:\\Logs\\IndirectCollection",
             "userName": "operator",
             "userPassword": "secret",
@@ -613,7 +616,7 @@ class LogCollectionCustomTest(TestCase):
                     PROVIDER_URL + "logCollections/{}?api-version={}".format(JOB_ID, API_VERSION),
                 )
 
-    def test_list_encodes_from_date_and_follows_next_link(self):
+    def test_list_encodes_log_range_start_time_and_follows_next_link(self):
         next_link = PROVIDER_URL + "logCollections?api-version=" + API_VERSION + "&page=2"
         self.send_raw_request.side_effect = [
             _response({"value": [{"name": "job1"}], "nextLink": next_link}),
@@ -624,7 +627,7 @@ class LogCollectionCustomTest(TestCase):
 
         self.assertEqual(result, [{"name": "job1"}, {"name": "job2"}])
         self.assertEqual(self.send_raw_request.call_args_list, [
-            call(self.cli_ctx, "GET", PROVIDER_URL + "logCollections?api-version={}&fromDate={}".format(
+            call(self.cli_ctx, "GET", PROVIDER_URL + "logCollections?api-version={}&logRangeStartTime={}".format(
                 API_VERSION, "2026-01-01T00%3A00%3A00Z")),
             call(self.cli_ctx, "GET", next_link),
         ])
@@ -633,15 +636,44 @@ class LogCollectionCustomTest(TestCase):
         rows = transform_log_collection_list([{
             "name": JOB_ID,
             "properties": {"provisioningState": "Succeeded", "state": "Completed", "jobType": "OnDemand",
-                           "startTime": "2026-01-01T00:00:00Z", "endTime": None},
+                           "jobStartTime": "2026-01-01T00:00:00Z", "jobEndTime": None},
         }, {"name": "job-without-properties"}])
 
         self.assertEqual(list(rows[0].items()), [
             ("Name", JOB_ID), ("ProvisioningState", "Succeeded"), ("State", "Completed"),
-            ("JobType", "OnDemand"), ("StartTime", "2026-01-01T00:00:00Z"), ("EndTime", None),
+            ("JobType", "OnDemand"), ("JobStartTime", "2026-01-01T00:00:00Z"), ("JobEndTime", None),
         ])
         self.assertEqual(rows[1]["Name"], "job-without-properties")
         self.assertIsNone(rows[1]["State"])
+
+    def test_show_preserves_renamed_job_timestamps(self):
+        properties = {
+            "jobStartTime": "2026-01-02T01:00:00Z",
+            "jobEndTime": "2026-01-02T01:01:00Z",
+            "collectionStartTime": "2026-01-02T01:00:01Z",
+            "collectionEndTime": "2026-01-02T01:00:59Z",
+            "logRangeStartTime": "2026-01-01T00:00:00Z",
+            "logRangeEndTime": "2026-01-02T00:00:00Z",
+        }
+        job = {"name": JOB_ID, "properties": properties}
+        self.send_raw_request.return_value = _response(job)
+
+        result = show_log_collection(self.cmd, JOB_ID)
+
+        self.assertEqual(result, job)
+        self.assertEqual(result["properties"], properties)
+
+    def test_log_range_argument_registration(self):
+        loader = MagicMock()
+
+        load_arguments(loader, None)
+
+        contexts = loader.argument_context.return_value.__enter__.return_value
+        arguments = [item.args[0] for item in contexts.argument.call_args_list]
+        self.assertEqual(arguments.count("log_range_start_time"), 2)
+        self.assertEqual(arguments.count("log_range_end_time"), 1)
+        self.assertNotIn("from_date", arguments)
+        self.assertNotIn("to_date", arguments)
 
     def test_command_groups_preserve_existing_commands_and_add_only_log_collection(self):
         loader = MagicMock()

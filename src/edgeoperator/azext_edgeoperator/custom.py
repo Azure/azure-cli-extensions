@@ -162,12 +162,12 @@ def _format_utc_datetime(value):
     return value.isoformat().replace("+00:00", "Z")
 
 
-def _collection_time_range(from_date, to_date):
-    start = _parse_utc_datetime(from_date, "--from-date")
-    end = _parse_utc_datetime(to_date, "--to-date")
+def _collection_time_range(log_range_start_time, log_range_end_time):
+    start = _parse_utc_datetime(log_range_start_time, "--log-range-start-time")
+    end = _parse_utc_datetime(log_range_end_time, "--log-range-end-time")
     if end <= start:
-        raise InvalidArgumentValueError("--to-date must be later than --from-date.")
-    return {"fromDate": _format_utc_datetime(start), "toDate": _format_utc_datetime(end)}
+        raise InvalidArgumentValueError("--log-range-end-time must be later than --log-range-start-time.")
+    return {"logRangeStartTime": _format_utc_datetime(start), "logRangeEndTime": _format_utc_datetime(end)}
 
 
 def _normalize_job_id(job_id):
@@ -268,18 +268,18 @@ def _start_log_collection(cmd, action, body, no_wait):
     return _wait_for_log_collection(cmd, response)
 
 
-def collect_logs(cmd, from_date, to_date, filter_roles=None, no_wait=False):
-    body = _collection_time_range(from_date, to_date)
+def collect_logs(cmd, log_range_start_time, log_range_end_time, filter_roles=None, no_wait=False):
+    body = _collection_time_range(log_range_start_time, log_range_end_time)
     if filter_roles:
         body["filterRoles"] = filter_roles
     return _start_log_collection(cmd, "collectLogs", body, no_wait)
 
 
-def collect_logs_indirect(cmd, from_date, to_date, save_to_path, username=None, password=None,
+def collect_logs_indirect(cmd, log_range_start_time, log_range_end_time, save_to_path, username=None, password=None,
                           filter_roles=None, no_wait=False):
     if not save_to_path or not save_to_path.strip():
         raise InvalidArgumentValueError("--save-to-path must not be empty.")
-    body = _collection_time_range(from_date, to_date)
+    body = _collection_time_range(log_range_start_time, log_range_end_time)
     body["saveToPath"] = save_to_path
     if username:
         if password is None:
@@ -313,6 +313,7 @@ def wait_log_collection(cmd, operation_status_url, interval=None, timeout=3600):
     )
 
 
-def list_log_collections(cmd, from_date):
-    query = {"fromDate": _format_utc_datetime(_parse_utc_datetime(from_date, "--from-date"))}
+def list_log_collections(cmd, log_range_start_time):
+    query = {"logRangeStartTime": _format_utc_datetime(
+        _parse_utc_datetime(log_range_start_time, "--log-range-start-time"))}
     return _list_all_pages(cmd, _subscription_url(cmd, "logCollections", API_VERSION, query))

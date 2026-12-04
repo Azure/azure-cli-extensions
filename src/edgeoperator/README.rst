@@ -30,7 +30,7 @@ with ``--debug``, because they can contain destination credentials or signed URL
 
 To start collection and wait for the result later::
 
-    $result = az aldo log-collection collect --from-date $from --to-date $to --no-wait | ConvertFrom-Json
+    $result = az aldo log-collection collect --log-range-start-time $from --log-range-end-time $to --no-wait | ConvertFrom-Json
     $job = az aldo log-collection wait --operation-status-url $result.operationStatusUrl | ConvertFrom-Json
     az aldo log-collection show --job-id $job.name
 
@@ -44,16 +44,21 @@ retrieve an existing job without polling.
 
 To collect logs and wait for the result::
 
-    $job = az aldo log-collection collect --from-date $from --to-date $to | ConvertFrom-Json
+    $job = az aldo log-collection collect --log-range-start-time $from --log-range-end-time $to | ConvertFrom-Json
     az aldo log-collection show --job-id $job.name
 
-Use ``az aldo log-collection list --from-date <date-time>`` to view job history.
+Use ``az aldo log-collection list --log-range-start-time <date-time>`` to view job history.
 For indirect collection, ``--save-to-path`` must be an absolute UNC path to a file share
 accessible to the backend, for example ``\\fileserver\share\logs``.
 
-The commands use the public `Microsoft.EdgeOperator LogCollections REST API specification <https://github.com/Azure/azure-rest-api-specs/tree/301e9ae1f39ceef22c00ddcb169b2635ae3e71c4/specification/edgeoperator/resource-manager/Microsoft.EdgeOperator/LogCollections>`_
-at commit ``301e9ae1f39ceef22c00ddcb169b2635ae3e71c4`` (API version ``2026-06-01-preview``).
+The commands use the public `Microsoft.EdgeOperator LogCollections REST API specification <https://github.com/Azure/azure-rest-api-specs/tree/36d6e55a9329bd27812467e7b39af9c2b0e06828/specification/edgeoperator/resource-manager/Microsoft.EdgeOperator/LogCollections>`_
+at commit ``36d6e55a9329bd27812467e7b39af9c2b0e06828`` (API version ``2026-06-01-preview``).
 Log collection commands require the Operator subscription.
+
+Requests and history queries use ``logRangeStartTime`` and, for collection requests, ``logRangeEndTime``.
+Job responses use ``jobStartTime`` / ``jobEndTime``, ``collectionStartTime`` / ``collectionEndTime``,
+and ``logRangeStartTime`` / ``logRangeEndTime`` so related timestamps group together in JSON output.
+Table output uses ``JobStartTime`` and ``JobEndTime``.
 
 Recording scenario tests
 ------------------------
@@ -64,10 +69,10 @@ Private-cloud authentication traffic is excluded, ARM endpoints are normalized f
 and signed log-collection operation-status query parameters are scrubbed.
 Indirect destination paths, usernames, and passwords are replaced with playback placeholders.
 
-Before recording log collection, set ``FROM_DATE`` and ``TO_DATE`` in
+Before recording log collection, set ``LOG_RANGE_START_TIME`` and ``LOG_RANGE_END_TIME`` in
 ``test_log_collection_scenario.py`` to a recent one-minute UTC interval. The direct scenario
 collects logs, polls the operation, waits for the job, retrieves it, and lists job history.
-For indirect collection, update ``INDIRECT_FROM_DATE`` and ``INDIRECT_TO_DATE`` to a recent
+For indirect collection, update ``INDIRECT_LOG_RANGE_START_TIME`` and ``INDIRECT_LOG_RANGE_END_TIME`` to a recent
 one-minute UTC interval and supply ``EDGEOPERATOR_LOG_SHARE`` (a backend-accessible UNC path),
 ``EDGEOPERATOR_LOG_USERNAME``, and ``EDGEOPERATOR_LOG_PASSWORD`` through the test process environment.
 The password is supplied through a mocked interactive prompt, not a command-line argument.

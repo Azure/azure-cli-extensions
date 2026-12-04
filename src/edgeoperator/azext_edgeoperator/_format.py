@@ -15,7 +15,7 @@ def transform_log_collection_list(result):
             ("ProvisioningState", properties.get("provisioningState")),
             ("State", properties.get("state")),
             ("JobType", properties.get("jobType")),
-            ("StartTime", properties.get("startTime")),
-            ("EndTime", properties.get("endTime")),
+            ("JobStartTime", properties.get("jobStartTime")),
+            ("JobEndTime", properties.get("jobEndTime")),
         ]))
     return rows

@@ -18,10 +18,10 @@ from ._recording_processors import (
 )
 
 # Fixed values keep playback requests identical to the recording. Adjust them before recording live.
-FROM_DATE = "2026-11-10T19:09:00Z"
-TO_DATE = "2026-11-10T19:10:00Z"
-INDIRECT_FROM_DATE = "2026-12-02T02:00:00Z"
-INDIRECT_TO_DATE = "2026-12-02T02:01:00Z"
+LOG_RANGE_START_TIME = "2026-11-10T19:09:00Z"
+LOG_RANGE_END_TIME = "2026-11-10T19:10:00Z"
+INDIRECT_LOG_RANGE_START_TIME = "2026-12-02T02:00:00Z"
+INDIRECT_LOG_RANGE_END_TIME = "2026-12-02T02:01:00Z"
 _JOB_NAME = re.compile(r"/logCollections/([0-9a-fA-F-]{36})$")
 
 
@@ -71,17 +71,23 @@ class LogCollectionScenarioTest(ScenarioTest):
             )
             token_patch.start()
             self.addCleanup(token_patch.stop)
-        self.kwargs.update({"from": FROM_DATE, "to": TO_DATE})
+        self.kwargs.update({"log_range_start": LOG_RANGE_START_TIME, "log_range_end": LOG_RANGE_END_TIME})
 
     def _assert_job(self, job):
         self.assertTrue(_JOB_NAME.search(job["id"]), job["id"])
         self.assertEqual(job["type"].lower(), "microsoft.edgeoperator/logcollections")
         self.assertIn(job["properties"]["provisioningState"], ("Succeeded", "Failed", "Canceled", "Running"))
+        for field in ("jobStartTime", "jobEndTime", "collectionStartTime", "collectionEndTime",
+                      "logRangeStartTime", "logRangeEndTime"):
+            self.assertIn(field, job["properties"])
+        for field in ("startTime", "endTime", "collectionTime", "fromDate", "toDate"):
+            self.assertNotIn(field, job["properties"])
         return _JOB_NAME.search(job["id"]).group(1)
 
     def test_log_collection_collect_show_and_list(self):
         job = self.cmd(
-            "aldo log-collection collect --from-date {from} --to-date {to} --filter-roles Agents"
+            "aldo log-collection collect --log-range-start-time {log_range_start} "
+            "--log-range-end-time {log_range_end} --filter-roles Agents"
         ).get_output_in_json()
         self.kwargs["job"] = self._assert_job(job)
 
@@ -89,7 +95,9 @@ class LogCollectionScenarioTest(ScenarioTest):
             self.check("name", "{job}"),
             self.check("properties.provisioningState", "Succeeded"),
         ])
-        jobs = self.cmd("aldo log-collection list --from-date {from}").get_output_in_json()
+        jobs = self.cmd("aldo log-collection list --log-range-start-time {log_range_start}").get_output_in_json()
+        for item in jobs:
+            self._assert_job(item)
         self.assertIn(self.kwargs["job"], [item["name"] for item in jobs])
         if not self.in_recording:
             self.assertTrue(self.cassette.all_played)
@@ -103,11 +111,13 @@ class LogCollectionScenarioTest(ScenarioTest):
             self.assertFalse(missing, "Set live indirect collection inputs: {}".format(", ".join(missing)))
             path, username, password = (os.environ[name] for name in required)
         self.kwargs.update({
-            "from": INDIRECT_FROM_DATE, "to": INDIRECT_TO_DATE, "path": path, "username": username,
+            "log_range_start": INDIRECT_LOG_RANGE_START_TIME, "log_range_end": INDIRECT_LOG_RANGE_END_TIME,
+            "path": path, "username": username,
         })
         with patch("knack.prompting.prompt_pass", return_value=password):
             accepted = self.cmd(
-                "aldo log-collection collect-indirect --from-date {from} --to-date {to} "
+                "aldo log-collection collect-indirect --log-range-start-time {log_range_start} "
+                "--log-range-end-time {log_range_end} "
                 "--save-to-path '{path}' --username '{username}' --filter-roles Agents --no-wait"
             ).get_output_in_json()
         self.assertEqual(accepted["status"], "Accepted")

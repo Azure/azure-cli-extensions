@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"fromDate": "2026-12-02T02:00:00Z", "toDate": "2026-12-02T02:01:00Z",
+    body: '{"logRangeStartTime": "2026-12-02T02:00:00Z", "logRangeEndTime": "2026-12-02T02:01:00Z",
       "saveToPath": "\\\\192.0.2.1\\edgeoperator-logs", "userName": "recording-user",
       "userPassword": "recording-placeholder", "filterRoles": ["Agents"]}'
     headers:
@@ -17,7 +17,7 @@ interactions:
       Content-Type:
       - application/json
       ParameterSetName:
-      - --from-date --to-date --save-to-path --username --filter-roles --no-wait
+      - --log-range-start-time --log-range-end-time --save-to-path --username --filter-roles --no-wait
       User-Agent:
       - python/3.14.10 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
     method: POST
@@ -530,11 +530,11 @@ interactions:
     uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c?api-version=2026-06-01-preview
   response:
     body:
-      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c","name":"8cc95d21-7261-4137-9c82-6e7e73a7a50c","type":"Microsoft.EdgeOperator/logCollections","properties":{"provisioningState":"Succeeded","startTime":"2026-12-02T02:13:56.1716874+00:00","endTime":"2026-12-02T02:14:26.9053128+00:00","collectionTime":"2026-12-02T02:13:56.172+00:00","collectionEndTime":"2026-12-02T02:14:26.904+00:00","fromDate":"2026-12-02T02:00:00+00:00","toDate":"2026-12-02T02:01:00+00:00","jobType":"OnDemand","storageKind":"Azure","reason":"User
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c","name":"8cc95d21-7261-4137-9c82-6e7e73a7a50c","type":"Microsoft.EdgeOperator/logCollections","properties":{"provisioningState":"Succeeded","jobStartTime":"2026-12-02T02:13:56.1716874+00:00","jobEndTime":"2026-12-02T02:14:26.9053128+00:00","collectionStartTime":"2026-12-02T02:13:56.172+00:00","collectionEndTime":"2026-12-02T02:14:26.904+00:00","logRangeStartTime":"2026-12-02T02:00:00+00:00","logRangeEndTime":"2026-12-02T02:01:00+00:00","jobType":"OnDemand","storageKind":"Azure","reason":"User
         initiated","uploadDetails":{"uploadStartTime":"2026-12-02T02:13:56.172+00:00","uploadSizeInMb":0,"uploadNumberOfFiles":0}}}'
     headers:
       content-length:
-      - '736'
+      - '765'
       content-type:
       - application/json; charset=utf-8
       date:
@@ -571,11 +571,11 @@ interactions:
     uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c?api-version=2026-06-01-preview
   response:
     body:
-      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c","name":"8cc95d21-7261-4137-9c82-6e7e73a7a50c","type":"Microsoft.EdgeOperator/logCollections","properties":{"provisioningState":"Succeeded","startTime":"2026-12-02T02:13:56.1716874+00:00","endTime":"2026-12-02T02:14:26.9053128+00:00","collectionTime":"2026-12-02T02:13:56.172+00:00","collectionEndTime":"2026-12-02T02:14:26.904+00:00","fromDate":"2026-12-02T02:00:00+00:00","toDate":"2026-12-02T02:01:00+00:00","jobType":"OnDemand","storageKind":"Azure","reason":"User
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.EdgeOperator/logCollections/8cc95d21-7261-4137-9c82-6e7e73a7a50c","name":"8cc95d21-7261-4137-9c82-6e7e73a7a50c","type":"Microsoft.EdgeOperator/logCollections","properties":{"provisioningState":"Succeeded","jobStartTime":"2026-12-02T02:13:56.1716874+00:00","jobEndTime":"2026-12-02T02:14:26.9053128+00:00","collectionStartTime":"2026-12-02T02:13:56.172+00:00","collectionEndTime":"2026-12-02T02:14:26.904+00:00","logRangeStartTime":"2026-12-02T02:00:00+00:00","logRangeEndTime":"2026-12-02T02:01:00+00:00","jobType":"OnDemand","storageKind":"Azure","reason":"User
         initiated","uploadDetails":{"uploadStartTime":"2026-12-02T02:13:56.172+00:00","uploadSizeInMb":0,"uploadNumberOfFiles":0}}}'
     headers:
       content-length:
-      - '736'
+      - '765'
       content-type:
       - application/json; charset=utf-8
       date:
