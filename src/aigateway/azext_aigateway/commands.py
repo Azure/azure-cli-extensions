@@ -1,3 +1,8 @@
+# --------------------------------------------------------------------------------------------
+# Copyright (c) Microsoft Corporation. All rights reserved.
+# Licensed under the MIT License. See License.txt in the project root for license information.
+# --------------------------------------------------------------------------------------------
+
 class _RoutedHandler:  # pylint: disable=too-few-public-methods
     def __init__(self, cls, raw_handler):
         self.cls = cls

@@ -1,3 +1,8 @@
+# --------------------------------------------------------------------------------------------
+# Copyright (c) Microsoft Corporation. All rights reserved.
+# Licensed under the MIT License. See License.txt in the project root for license information.
+# --------------------------------------------------------------------------------------------
+
 """Pure onboarding orchestration for golden-path AI Gateway workflows.
 
 This module exists for multi-resource flows that cannot be expressed as one

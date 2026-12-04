@@ -1,3 +1,8 @@
+# --------------------------------------------------------------------------------------------
+# Copyright (c) Microsoft Corporation. All rights reserved.
+# Licensed under the MIT License. See License.txt in the project root for license information.
+# --------------------------------------------------------------------------------------------
+
 """Credential-free regression tests for `--next-token` validation.
 
 A non-ASCII `--next-token` used to abort with an unhandled traceback
