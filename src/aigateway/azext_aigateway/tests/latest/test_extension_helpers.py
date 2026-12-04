@@ -107,6 +107,14 @@ class ExtensionHelperTests(unittest.TestCase):
             "provider-secret",
         )
 
+    def test_masks_inline_openapi_spec_without_changing_request(self):
+        for field in ("specContent", "spec_content"):
+            with self.subTest(field=field):
+                spec = "synthetic inline specification"
+                payload = {"openApi": {field: spec, "name": "source"}}
+                self.assertEqual(redact_secrets(payload), {"openApi": {field: "***", "name": "source"}})
+                self.assertEqual(payload["openApi"][field], spec)
+
     def test_identifies_ai_gateway(self):
         self.assertTrue(
             is_ai_gateway({"sku": {"name": AI_GATEWAY_SKU}})

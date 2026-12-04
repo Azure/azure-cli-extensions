@@ -11,6 +11,7 @@ import sys
 
 from azure.cli.core import AzCommandsLoader
 from azure.cli.core.azclierror import InvalidArgumentValueError
+from knack.events import EVENT_CLI_POST_EXECUTE
 
 from azext_aigateway._help import helps  # pylint: disable=unused-import
 
@@ -162,6 +163,11 @@ def _validate_at_file_json_args(raw_tokens):
             ) from exc
 
 
+def _clear_api_version_override(cli_ctx, **_):
+    cli_ctx.data.pop("aigateway_api_version", None)
+    cli_ctx.unregister_event(EVENT_CLI_POST_EXECUTE, _clear_api_version_override)
+
+
 def _pre_parse_aigateway_args(cli_ctx, **kwargs):
     from ._rp import validate_api_version_override
 
@@ -186,6 +192,7 @@ def _pre_parse_aigateway_args(cli_ctx, **kwargs):
         data = getattr(cli_ctx, "data", None)
         if isinstance(data, dict):
             data["aigateway_api_version"] = validated
+            cli_ctx.register_event(EVENT_CLI_POST_EXECUTE, _clear_api_version_override)
         args[:] = remaining
 
 

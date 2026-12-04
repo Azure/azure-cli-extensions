@@ -14,6 +14,7 @@ SECRET_KEYS = {
     "backendauthentication",
     "clientsecret",
     "contentbase64",
+    "speccontent",
     "headers",
     "primarykey",
     "privatekey",

@@ -83,7 +83,7 @@ class NewRpCliTests(unittest.TestCase):
         fixture.start()
         self.addCleanup(fixture.stop)
 
-    def invoke(self, args):
+    def create_cli(self):
         cli = AzCli(
             cli_name="az", config_dir=self.config.name,
             config_env_var_prefix="OFFLINE_AIGATEWAY",
@@ -93,6 +93,11 @@ class NewRpCliTests(unittest.TestCase):
             help_cls=AzCliHelp,
         )
         register_global_subscription_argument(cli)
+        return cli
+
+    def invoke(self, args, cli=None):
+        if cli is None:
+            cli = self.create_cli()
         output, errors = io.StringIO(), io.StringIO()
         with contextlib.redirect_stderr(errors):
             try:
@@ -1432,6 +1437,27 @@ class NewRpCreateSubnetTests(NewRpCliTests):
             "https://management.azure.com" + ROOT_ID + "?api-version=2025-09-01-preview",
             self.root_request.call_args.args[2],
         )
+
+    def test_api_version_flag_does_not_leak_between_invocations(self):
+        cli = self.create_cli()
+        self.root_request.return_value = response(body={"id": ROOT_ID, "name": "gw"})
+        args = ["aigateway", "show", "--ids", ROOT_ID]
+        for configured, environment, expected in (
+            ("", "", "2026-11-01"),
+            ("2026-01-01", "", "2026-01-01"),
+            ("2026-01-01", "2026-02-01", "2026-02-01"),
+        ):
+            with self.subTest(expected=expected), patch.dict("os.environ", {
+                "AZURE_AIGATEWAY_API_VERSION": environment,
+                "OFFLINE_AIGATEWAY_AIGATEWAY_API_VERSION": configured,
+            }):
+                code, _, errors = self.invoke([*args, "--api-version", "2025-09-01-preview"], cli)
+                self.assertEqual(0, code, errors)
+                self.assertEqual("2025-09-01-preview", self.root_request.call_args.args[2].rsplit("=", 1)[-1])
+
+                code, _, errors = self.invoke(args, cli)
+                self.assertEqual(0, code, errors)
+                self.assertEqual(expected, self.root_request.call_args.args[2].rsplit("=", 1)[-1])
 
     def test_at_file_json_validation_reports_file_line_and_column_without_breaking_shorthand(self):
         from pathlib import Path
