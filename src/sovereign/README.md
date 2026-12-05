@@ -1,0 +1,365 @@
+# Azure CLI Sovereign Extension
+
+Preview implementation for the public `Microsoft.Sovereign` API version
+`2026-10-31-preview`. The generated command group is
+`az sovereign sovereign-view`; it has not been renamed to `az sovereign view`.
+
+## Load the development extension
+
+After configuring a development virtual environment with
+[the Azure CLI developer tools](https://github.com/Azure/azure-cli-dev-tools),
+run from the root of your `azure-cli-extensions` checkout:
+
+```powershell
+azdev extension repo add (Get-Location).Path
+azdev extension add sovereign
+az sovereign sovereign-view create --help
+```
+
+These are local development commands. Sign in separately using your approved
+Azure CLI login before running commands against Azure.
+
+`--subscription` also selects that subscription's tenant for built-in policy
+and management-group prerequisite requests. It does not change the CLI's active
+account, even when that account belongs to a different tenant.
+
+Shorter aliases are available without removing existing options:
+`--create-assignments`, `--skip-registration`, `--regulatory-doc` and
+`--residency-request` correspond to the existing longer options. Generated
+aliases are maintained in AAZ models; custom orchestration aliases stay in
+`custom.py`.
+
+## Included examples
+
+Run `az sovereign sovereign-view create --help` for four examples: read-only
+preview, guided creation, existing dedicated assignments, and guided
+`--no-wait`. All deployment examples use **UK South** (`uksouth`).
+
+Copy the JSON templates from `examples` into your working directory:
+
+| File | Fill in |
+|---|---|
+| `scope.json` | Replace `<evaluation-subscription-id>` with the approved subscription ID. |
+| `initiatives-create.json` | Review the real built-in initiative/version and Audit parameters; allowed locations are `uksouth` only. |
+| `initiatives-existing.json` | Replace the subscription ID and dedicated assignment name. Do not use shared assignments. |
+| `tags.json` | Tags for the generated update example. |
+| `residency-request.json` | Replace all placeholders with explicitly approved disposable remediation resources; do not run against existing workloads. |
+
+Use an existing test resource group in UK South, or explicitly create an
+isolated test group there. Replace the deployment subscription, group and view
+placeholders in the commands below. A manifest path must be new for every
+actual attempt; preserve previous manifests for recovery.
+
+## CREATE wrapper
+
+`custom.SovereignViewCreate` subclasses the unregistered generated Create command.
+It preserves the generated request serialization, result and LRO polling.
+All other commands, including delete and remediate, remain generated.
+
+Before the view PUT, the wrapper:
+
+1. Validates scope and initiative inputs and resolves missing scope display
+   names from Azure before any writes. Explicit caller labels are preserved.
+2. Checks registration of `Microsoft.Sovereign` on the deployment subscription and
+   the evaluation subscriptions, and waits up to 300 seconds per subscription
+   when registration is needed.
+3. Requests registration on selected management groups. ARM management-group
+   registration is asynchronous: the message and manifest say
+   `RegistrationRequested`, not `Registered`. There is no completion check here,
+   matching the versioned Bicep registration helper.
+4. Verifies supplied policy-assignment IDs reference the requested initiatives,
+   or creates missing assignments only with `--create-policy-assignments`.
+5. Calls the generated Sovereign View PUT with the verified assignment IDs.
+
+Use `--skip-provider-registration` only when these scopes are already prepared.
+Use `--registration-timeout <seconds>` to adjust the subscription registration
+deadline. A timeout prevents policy-assignment writes and the view PUT.
+
+### Direct mode: use existing policy assignments
+
+Save `scope.json`:
+
+```json
+{
+  "subscriptions": [{"id": "<evaluation-subscription-id>"}],
+  "management-groups": []
+}
+```
+
+The deployed RP currently requires nonempty subscription scope names even though the
+generated arguments allow ID-only input. The wrapper fills missing names from
+subscription/management-group metadata and shows them in the preview. Supplying
+`name` explicitly avoids the metadata lookup.
+
+Save `initiatives-existing.json`. JSON field names follow the AAZ command's
+argument names (kebab-case), not the REST request body's camelCase:
+
+```json
+[
+  {
+    "policy-initiative-id": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+    "dimension": "DataResidency",
+    "policy-version": "1.1.0-preview",
+    "policy-assignment-ids": [
+      "/subscriptions/<evaluation-subscription-id>/providers/Microsoft.Authorization/policyAssignments/<existing-assignment>"
+    ]
+  }
+]
+```
+
+Preview first; this performs reads but makes no Azure or manifest writes:
+
+```powershell
+az sovereign sovereign-view create `
+  --subscription '<deployment-subscription-id>' `
+  --resource-group '<existing-resource-group>' --name '<view-name>' `
+  --location uksouth --identity type=SystemAssigned `
+  --scope '@scope.json' --policy-initiatives '@initiatives-existing.json' `
+  --what-if
+```
+
+Remove `--what-if` to create the view. Direct mode does not create policy
+assignments. Confirm the deployment location is supported for your subscription.
+
+### Guided mode: prepare policy assignments before CREATE
+
+Save `initiatives-create.json` using explicit initiative versions and approved
+parameter values. Omit `policy-assignment-ids` for initiatives that need new
+assignments; existing IDs can still be supplied for other initiatives.
+
+```json
+[
+  {
+    "policy-initiative-id": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+    "dimension": "DataResidency",
+    "policy-version": "1.1.0-preview",
+    "assignment-parameters": {
+      "effect": {"value": "Audit"},
+      "listOfAllowedLocations": {"value": ["uksouth"]}
+    }
+  }
+]
+```
+
+```powershell
+az sovereign sovereign-view create `
+  --subscription '<deployment-subscription-id>' `
+  --resource-group '<existing-resource-group>' --name '<view-name>' `
+  --location uksouth --identity type=SystemAssigned `
+  --scope '@scope.json' --policy-initiatives '@initiatives-create.json' `
+  --create-policy-assignments --what-if
+```
+
+After reviewing the plan, replace `--what-if` with
+`--manifest-file '.\view-create-manifest.json'`. The parent directory must exist
+and the file must be new. The command prompts before policy-assignment writes;
+`--yes` explicitly confirms those writes in automation.
+
+For interactive confirmation, leave stdout and stderr visible, or redirect only
+stdout while leaving stderr attached to the terminal. The wrapper displays the
+prompt on a visible stream, preferring stderr, so redirected resource JSON is
+not contaminated. Redirecting both streams without `--yes` now fails before
+Azure/manifest writes instead of waiting on a hidden prompt. For deliberate
+fully logged automation, review `--what-if`, then pass `--yes` explicitly.
+Already verified/reused assignments do not need a new assignment-creation
+prompt.
+
+Assignments are created once per initiative and evaluation scope, using
+`DoNotEnforce`. The helper reads defaults from the pinned initiative version and
+validates required parameters, types and allowed values before writes. It does
+not implement a dimension-to-initiative catalog: select initiative IDs and
+versions explicitly.
+
+The requested full `policy-version` is used to read/validate the initiative and
+is preserved in the Sovereign View request. Azure Policy assignment version
+references must track patch updates: `1.1.0-preview` becomes
+`definitionVersion: 1.1.*-preview` (`1.1.0` becomes `1.1.*`). This selects the
+major/minor version, **not an exact patch pin**. The preview and recovery manifest
+show both values. See [Azure Policy assignment versioning](https://learn.microsoft.com/azure/governance/policy/concepts/assignment-structure#policy-definition-id-and-version).
+
+Unknown parameters and effects `Modify`/`DeployIfNotExists` that require a policy
+assignment identity are rejected; use a separately prepared assignment instead.
+This wrapper grants no Azure RBAC roles, changes no active cloud or account,
+and does not delete policy assignments on failure.
+
+### Recovery and progress
+
+**Deletion warning:** the earlier Sweden Central `2026-10-31-preview` run
+confirmed that RP DELETE removed an assignment still referenced by another
+view. The UK South examples use dedicated assignments; shared-assignment
+retention was not re-tested there. Do not reuse shared or externally managed
+assignments if they must survive view deletion. The CREATE wrapper does not
+change server-side deletion; assignment lifetime needs RP review before release.
+
+Interactive DELETE displays this warning before its confirmation question:
+`Deleting this Sovereign View will also delete its associated policy assignments.`
+Answer `n` to cancel before any delete request. `--yes` bypasses the standard
+confirmation, including this interactive warning; use it only after reviewing
+the assignment impact.
+
+- Progress and scope/assignment counters use stderr. Stdout remains the generated
+  resource result, or the JSON plan for `--what-if`.
+- The manifest records assignment IDs and stage state, but not parameter values.
+  Keep it if the command fails: an assignment marked `Creating` may have reached
+  ARM even if its verification did not finish.
+- Assignment names are deterministic for the view/initiative/scope. To retry,
+  use the same inputs and a **new manifest filename**. A matching existing
+  assignment is reused only when its view marker, definition, version, parameters
+  and enforcement mode agree; conflicting assignments are not overwritten.
+- `--no-wait` still finishes registration and assignment preparation. It returns
+  after submitting the view PUT, with manifest state `ViewSubmitted`, not
+  `Succeeded`. Use
+  `az sovereign sovereign-view wait --subscription <subscription-id> -g <group> -n <view> --created` afterward.
+- The wrapper does not change server-side delete semantics or infer ownership
+  of arbitrary existing assignments. Use isolated assignments for testing and
+  verify ownership before cleanup; do not assume an existing assignment will
+  be retained.
+
+## Follow-up command examples
+
+After guided creation, the original inputs and a new manifest filename safely
+retry the same view by verifying/reusing its dedicated assignments. A new view
+should get its own dedicated assignments, not another view's IDs.
+
+To submit without waiting for view provisioning, after reviewing the plan:
+
+```powershell
+az sovereign sovereign-view create `
+  --subscription '<deployment-subscription-id>' `
+  --resource-group '<existing-resource-group>' --name '<view-name>' `
+  --location uksouth --identity type=SystemAssigned `
+  --scope '@scope.json' --policy-initiatives '@initiatives-create.json' `
+  --create-policy-assignments --manifest-file '.\view-submit-manifest.json' `
+  --no-wait
+
+az sovereign sovereign-view wait `
+  --subscription '<deployment-subscription-id>' `
+  --resource-group '<existing-resource-group>' --name '<view-name>' `
+  --created --interval 5 --timeout 300
+
+az sovereign sovereign-view show `
+  --subscription '<deployment-subscription-id>' `
+  --resource-group '<existing-resource-group>' --name '<view-name>'
+
+az sovereign sovereign-view list `
+  --subscription '<deployment-subscription-id>' `
+  --resource-group '<existing-resource-group>'
+```
+
+`--no-wait` still waits for provider/assignment prerequisites; it skips only the
+View LRO wait. Its manifest remains `ViewSubmitted`; use the separate wait/GET
+results as subsequent completion evidence. The no-wait submission does not
+print a final resource JSON result.
+
+To delete **only an isolated test view and its dedicated assignments**, review
+the deletion warning above and leave the confirmation prompt enabled:
+
+```powershell
+az sovereign sovereign-view delete `
+  --subscription '<deployment-subscription-id>' `
+  --resource-group '<existing-resource-group>' --name '<view-name>'
+```
+
+## Maintaining examples
+
+Wrapper-specific examples live in `SovereignViewCreate`'s `:example:` docstring
+in `azext_sovereign\custom.py`. The public AAZ `register_command` decorator turns
+them into the `create --help` Examples section; the custom command table still
+loads this class. Keep these examples outside `aaz\latest` so regeneration does
+not erase the wrapper documentation. They include custom flags that Swagger
+examples cannot describe.
+
+For examples of generated, non-custom commands, edit command examples in the
+AAZ workspace/model and export the selected commands; do not hand-edit generated
+operation files. REST payload examples in Swagger are separate from runnable
+CLI orchestration examples. The focused offline suite executes every CREATE
+help example against the real CLI parser with mocked ARM requests and the
+companion JSON templates.
+
+Generated non-trivial commands also contain AAZ-model help examples for tag
+updates, operational status, compliance summary/detail/reasoning, filters,
+remediation and result lookup. Remediation examples describe syntax only;
+live remediation remains deferred and requires separate explicit approval.
+
+## AAZ warning about remediate wait
+
+```text
+Failed to support wait command for resource:
+Get operation with provisioning state property does not exist: .../remediate
+```
+
+This warning is about generating a **standalone wait command**. `/remediate` is a
+POST action, not a resource with a GET returning `properties.provisioningState`
+at the same URL. It does not prevent generation of `remediate`.
+
+The generated remediate command still has inline LRO polling using the
+`Location` response header and supports `--no-wait`. The existing
+`sovereign sovereign-view wait` polls the parent view, **not the remediation
+job**. Use `remediation-result --remediation-id <id>` for the service's
+remediation status. Do not invent a GET endpoint in the spec to silence this
+warning or remove the action's LRO metadata.
+
+## Offline validation
+
+From the activated SPG virtual environment:
+
+```powershell
+$env:PYTHONPATH = (Get-Location).Path
+python -m pytest .\azext_sovereign\tests\latest\test_create.py -q
+python -m pylint --rcfile '..\..\pylintrc' .\azext_sovereign\custom.py .\azext_sovereign\commands.py
+python -m flake8 --config '..\..\.flake8' .\azext_sovereign\custom.py .\azext_sovereign\commands.py .\azext_sovereign\tests\latest\test_create.py
+```
+
+Run these commands from `src\sovereign` in your extension checkout.
+All ARM requests in the focused tests are mocked. Live execution still needs
+an approved test subscription and permissions for provider registration,
+policy assignments at the evaluation scopes, and view creation in the resource
+group; local tests do not establish service readiness or authorization.
+
+## Live SDK recordings
+
+Three maintained SDK tests have actual UK South recordings:
+
+- `test_sovereign_recorded_lifecycle`: guided preview/create, show, assignment
+  verification, reuse, direct-existing create, tag update, list and owned cleanup.
+- `test_sovereign_recorded_no_wait`: new dedicated assignment, no-wait submit,
+  manifest assertions, wait/show and owned cleanup.
+- `test_sovereign_recorded_readonly_data` (`SovereignReadOnlyScenario`):
+  status, compliance summary/detail, region filters and resource reasoning.
+  It uses a designated retained bake view without mutation/cleanup.
+
+These use standard test SDK cassettes under
+`azext_sovereign\tests\latest\recordings`. All three were captured live and
+verified in offline playback; the final full module run passed 63 tests.
+Missing cassettes **skip** rather than implicitly calling Azure. Recording
+requires both `--live` and `SOVEREIGN_CLI_ALLOW_LIVE=1`, plus explicit
+`SOVEREIGN_CLI_TEST_SUBSCRIPTION_ID` / `SOVEREIGN_CLI_TEST_TENANT_ID` GUIDs.
+The test subscription must already be registered for the pinned Sovereign API
+in UK South; no existing development resource group is reused.
+
+All Azure calls use the selected subscription without changing the active
+account. Core scenarios create random, owned resource groups/views with one dedicated
+assignment per view; cleanup verifies ownership and removes orphan assignments.
+Failure cleanup retains temporary inputs/manifests and reports their path.
+Recording processors scrub bare subscription/tenant fields and identity data,
+and map deterministic assignment names onto SDK playback names. Replay uses
+network-forbidding cassette mode and request-body matching.
+
+Run all offline/support tests from this extension directory:
+
+```powershell
+python -m pytest .\azext_sovereign\tests\latest -q
+```
+
+The read-only case additionally requires `SOVEREIGN_CLI_READONLY_VIEW_ID` to
+point to the designated `do-not-delete-azcli` bake view in the approved
+subscription. Its resource-name scrubber keeps environment identifiers out of
+the cassette. It never updates/deletes that fixture. Resource reasoning
+currently records a specific missing-details response; positive reasoning
+coverage and a repeatable evaluated fixture/reseeding contract remain pending.
+
+Remediation/result recordings remain deferred. Before release, complete
+formal command/argument/example coverage, compatibility and service lifecycle
+review; the first set does not establish all those gates. Interactive
+confirmation remains covered by offline prompt tests; automated recordings
+explicitly use `--yes` for newly created assignments.
