@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "aigateway"
+version = "1.0.0"
+description = "Manage Azure AI Gateway resources, model providers, aliases, and policies."
+dynamic = ["readme"]
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Microsoft Corporation", email = "azpycli@microsoft.com" }]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: System Administrators",
+    "Programming Language :: Python :: 3",
+]
+dependencies = []
+
+[project.urls]
+Home = "https://github.com/Azure/azure-cli-extensions/tree/main/src/aigateway"
+
+[tool.setuptools.dynamic]
+readme = { file = ["README.md", "HISTORY.rst"], content-type = "text/markdown" }
+
+[tool.setuptools.packages.find]
+include = ["azext_aigateway*"]
+exclude = ["azext_aigateway.tests", "azext_aigateway.tests.*"]
+
+[tool.setuptools.package-data]
+azext_aigateway = ["azext_metadata.json"]
