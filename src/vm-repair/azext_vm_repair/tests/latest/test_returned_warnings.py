@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 from azext_vm_repair import custom
-from azext_vm_repair.command_helper_class import command_helper
+from azext_vm_repair.command_helper_class import command_helper, script_data
 from azext_vm_repair.repair_utils import NVME_ONLY_REPAIR_VM_WARNING
 
 
@@ -27,6 +27,12 @@ class TestCommandHelper(command_helper):
         self.warning_codes = []
         self.nested_script_failed = False
         self.nested_script_diagnostic = None
+        self.script = script_data()
+        self.os_family = None
+        self.vm_size = None
+        self.disk_controller_type = None
+        self.repair_vm_disk_controller_type = None
+        self.hyperv_generation = None
         TestCommandHelper.instances.append(self)
 
     def __del__(self):
@@ -199,6 +205,96 @@ class NestedCommandWarningsTest(unittest.TestCase):
 
         self.assertEqual('ERROR', result['status'])
         self.assertEqual(['create warning'], result['warnings'])
+
+    def test_run_command_error_is_handled_without_script_status(self):
+        # A failed `run` returns status ERROR and no script_status; reading it used to raise KeyError.
+        run_out = {'status': 'ERROR', 'message': 'Repair run failed. Run ID not found.',
+                   'error_message': 'no such run id', 'warnings': ['run warning']}
+        for command, kwargs in ((custom.repair_and_restore, {}),
+                                (custom.repair_button, {'button_command': 'fstab'})):
+            with self.subTest(command=command.__name__):
+                result = self._run_nested_command(command, run_out=run_out, **kwargs)
+
+                self.assertEqual('ERROR', result['status'])
+                self.assertEqual('Repair run failed. Run ID not found.', result['message'])
+                self.assertEqual('no such run id', result['error_message'])
+                self.assertEqual(['create warning', 'run warning'], result['warnings'])
+
+                # Owned by vm-repair, not by the repair script, and the diagnostics are kept.
+                helper = TestCommandHelper.instances[0]
+                self.assertEqual('ERROR', helper.status)
+                self.assertFalse(helper.nested_script_failed)
+
+    def test_run_command_error_without_details_still_reports_a_message(self):
+        result = self._run_nested_command(custom.repair_and_restore, run_out={'status': 'ERROR'})
+
+        self.assertEqual('ERROR', result['status'])
+        self.assertTrue(result['message'])
+        self.assertEqual(result['message'], result['error_message'])
+
+    def test_run_warnings_are_kept_on_success_with_their_codes(self):
+        truncation = custom.LOG_CUTOFF_WARNING.format(vm_string='repair VM')
+        result = self._run_nested_command(
+            custom.repair_and_restore,
+            run_out={'status': 'SUCCESS', 'script_status': 'SUCCESS', 'warnings': [truncation]})
+
+        self.assertEqual(['create warning', truncation], result['warnings'])
+        self.assertEqual(['ADVISORY_WARNING', 'RUN_LOG_TRUNCATED'],
+                         TestCommandHelper.instances[0].warning_codes)
+
+    def test_script_error_diagnostic_follows_the_run_rule(self):
+        # `vm repair run` only counts the script output, so non-empty logs alone are not a diagnostic.
+        for command, kwargs in ((custom.repair_and_restore, {}),
+                                (custom.repair_button, {'button_command': 'fstab'})):
+            with self.subTest(command=command.__name__):
+                self._run_nested_command(
+                    command, run_out={'script_status': 'ERROR', 'output': '', 'logs': '[Log-Start] [STATUS]::ERROR'},
+                    **kwargs)
+
+                helper = TestCommandHelper.instances[0]
+                self.assertTrue(helper.nested_script_failed)
+                self.assertFalse(helper.nested_script_diagnostic)
+
+
+@mock.patch('azext_vm_repair.custom.command_helper', TestCommandHelper)
+class RunWarningsTest(unittest.TestCase):
+
+    def _run(self, stdout, run_on_repair=False):
+        TestCommandHelper.instances = []
+        source_vm = {'storageProfile': {'osDisk': {'osType': 'Windows'}}}
+        with mock.patch('azext_vm_repair.custom.get_vm_by_aaz', return_value=source_vm), \
+                mock.patch('azext_vm_repair.custom._is_linux_os_aaz', return_value=False), \
+                mock.patch('azext_vm_repair.custom._enrich_source_resource_context'), \
+                mock.patch('azext_vm_repair.custom._enrich_repair_controller_context'), \
+                mock.patch('azext_vm_repair.custom._fetch_run_script_path', return_value='src/windows/script.ps1'), \
+                mock.patch('azext_vm_repair.custom._invoke_run_command', return_value=(stdout, '')):
+            kwargs = {}
+            if run_on_repair:
+                kwargs = {'run_on_repair': True, 'repair_vm_id': '/subscriptions/s/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm'}
+            return custom.run(mock.MagicMock(), 'source-vm', 'source-rg', run_id='script', **kwargs)
+
+    def test_truncation_advisory_is_counted_returned_and_coded(self):
+        result = self._run('[STATUS]::SUCCESS')
+
+        self.assertEqual('SUCCESS', result['status'])
+        self.assertEqual(1, len(result['warnings']))
+        self.assertIn('Log file is too large', result['warnings'][0])
+        self.assertIn('within the VM using', result['warnings'][0])
+        self.assertEqual(['RUN_LOG_TRUNCATED'], TestCommandHelper.instances[0].warning_codes)
+        self.assertNotIn('warning_codes', result)
+
+    def test_truncation_advisory_names_the_repair_vm(self):
+        result = self._run('[STATUS]::SUCCESS', run_on_repair=True)
+
+        self.assertEqual('SUCCESS', result['status'])
+        self.assertIn('within the repair VM using', result['warnings'][0])
+
+    def test_no_advisory_when_the_log_start_marker_is_present(self):
+        result = self._run('[Log-Start 01/01/2026 00:00:00]\n[STATUS]::SUCCESS')
+
+        self.assertEqual('SUCCESS', result['status'])
+        self.assertNotIn('warnings', result)
+        self.assertEqual([], TestCommandHelper.instances[0].warning_codes)
 
 
 if __name__ == '__main__':

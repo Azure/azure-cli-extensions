@@ -94,14 +94,28 @@ PREVIEW_URL_PATTERN = re.compile(
 
 
 YES_DEPRECATION_WARNING = 'The --yes parameter is deprecated and will be removed in a future release. There is currently no behavior change associated with this parameter.'
+LOG_CUTOFF_WARNING = 'Log file is too large and has been cutoff at the start of file. Please locate the log file within the {vm_string} using the logFullpath to check full logs.'
 
 # Stable internal telemetry codes for advisory warnings. They are never part of command output, so
 # nested commands recover them from the warning text they receive from the command they invoked.
+# Messages that embed a variable part are matched by the text that precedes it.
 WARNING_CODES = {
     YES_DEPRECATION_WARNING: 'YES_PARAMETER_DEPRECATED',
     NVME_ONLY_REPAIR_VM_WARNING: 'REPAIR_VM_NVME_ONLY',
 }
+WARNING_CODE_PREFIXES = (
+    (LOG_CUTOFF_WARNING.split('{vm_string}')[0], 'RUN_LOG_TRUNCATED'),
+)
 UNCLASSIFIED_WARNING_CODE = 'ADVISORY_WARNING'
+
+
+def _warning_code(message):
+    if message in WARNING_CODES:
+        return WARNING_CODES[message]
+    for prefix, code in WARNING_CODE_PREFIXES:
+        if str(message).startswith(prefix):
+            return code
+    return UNCLASSIFIED_WARNING_CODE
 
 
 def _extend_command_warnings(command, warnings):
@@ -112,7 +126,7 @@ def _extend_command_warnings(command, warnings):
         command.warning_codes = []
     for message in warnings:
         command.warnings.append(message)
-        command.warning_codes.append(WARNING_CODES.get(message, UNCLASSIFIED_WARNING_CODE))
+        command.warning_codes.append(_warning_code(message))
 
 
 def _append_command_warning(command, message):
@@ -120,9 +134,35 @@ def _append_command_warning(command, message):
 
 
 def _record_nested_script_failure(command, run_out):
-    """Attribute a failed combined command to the repair script that returned the error."""
+    """Attribute a failed combined command to the repair script that returned the error.
+
+    Diagnostic availability follows the same rule as `vm repair run`, which only counts the
+    script output; wrapping a run must not turn a missing diagnostic into an available one.
+    """
     if hasattr(command, 'set_nested_script_failure'):
-        command.set_nested_script_failure(run_out.get('output') or run_out.get('logs'))
+        command.set_nested_script_failure(run_out.get('output'))
+
+
+def _nested_run_failed(command, run_out, script_error_message):
+    """Fold the result of a nested `run` into the combined command.
+
+    Returns True when the run failed. A command-level failure (`status` is ERROR) carries no
+    `script_status` and is owned by vm-repair; a script failure is owned by the repair script.
+    Advisories the run raised are kept either way.
+    """
+    _extend_command_warnings(command, run_out.get('warnings', []))
+    if run_out.get('status') == 'ERROR':
+        command.set_status_error()
+        command.message = run_out.get('message') or script_error_message
+        command.error_message = run_out.get('error_message') or command.message
+        return True
+    if run_out.get('script_status') == 'ERROR':
+        command.set_status_error()
+        command.message = script_error_message
+        command.error_message = script_error_message
+        _record_nested_script_failure(command, run_out)
+        return True
+    return False
 
 
 def _merge_warnings_into_failure(command, failure_out):
@@ -937,7 +977,9 @@ def run(cmd, vm_name, resource_group_name, run_id=None, repair_vm_id=None, custo
 
         # If the log is cutoff, give a warning to the user
         if log_cutoff:
-            logger.warning('Log file is too large and has been cutoff at the start of file. Please locate the log file within the %s using the logFullpath to check full logs.', vm_string)
+            cutoff_message = LOG_CUTOFF_WARNING.format(vm_string=vm_string)
+            logger.warning(cutoff_message)
+            _append_command_warning(command, cutoff_message)
 
         # If the script execution was successful, set the status to success and log the output
         # If the script execution was unsuccessful, set the status to error and log the error
@@ -1292,12 +1334,8 @@ def repair_and_restore(cmd, vm_name, resource_group_name, repair_password=None, 
     logger.info('run_out: %s', run_out)
 
     # If the fstab script returned an error, log the error and clean up resources
-    if run_out['script_status'] == 'ERROR':
+    if _nested_run_failed(command, run_out, 'The fstab script returned an error.'):
         logger.error('fstab script returned an error.')
-        command.set_status_error()
-        command.error_message = 'The fstab script returned an error.'
-        command.message = 'The fstab script returned an error.'
-        _record_nested_script_failure(command, run_out)
         if existing_rg:
             _clean_up_resources(repair_group_name, confirm=True, skip_cleanup=no_cleanup)
         else:
@@ -1401,12 +1439,8 @@ def repair_button(cmd, vm_name, resource_group_name, button_command, repair_pass
     # log run_out
     logger.info('run_out: %s', run_out)
 
-    if run_out['script_status'] == 'ERROR':
+    if _nested_run_failed(command, run_out, 'The repair script returned an error.'):
         logger.error(' script returned an error.')
-        command.set_status_error()
-        command.error_message = 'The repair script returned an error.'
-        command.message = 'The repair script returned an error.'
-        _record_nested_script_failure(command, run_out)
         if existing_rg:
             _clean_up_resources(repair_group_name, confirm=True, skip_cleanup=no_cleanup)
         else:
