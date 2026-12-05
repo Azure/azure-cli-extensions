@@ -54,6 +54,20 @@ For example, scale the pool's vCores:
 az horizondb cluster pool update --resource-group example-resource-group --cluster-name example-cluster --name example-pool --v-cores 4
 ```
 
+## Inspect nodes allocated to a pool
+
+`node list` returns the service-managed nodes currently allocated to the pool,
+not the pool's configured node count. Use a name from that list to inspect a
+node's `properties.role` and `properties.availabilityZone`:
+
+```powershell
+az horizondb cluster pool node list --resource-group example-resource-group --cluster-name example-cluster --pool-name example-pool
+az horizondb cluster pool node show --resource-group example-resource-group --cluster-name example-cluster --pool-name example-pool --name node-01
+```
+
+Both commands accept `--subscription`. For `show`, you can pass the full node
+resource ID with `--ids` instead of specifying its names.
+
 ## Manage cluster authentication
 
 List the cluster's service-created authentication methods, then inspect the password method:
