@@ -3,6 +3,12 @@
 Release History
 ===============
 
+1.0.0b13
+++++++++
+* Add ``az horizondb cluster failover`` for service-selected failover within the
+  designated read-write pool. Wait for completion and return the updated cluster,
+  or use ``--no-wait`` to return after the service accepts the request.
+
 1.0.0b12
 ++++++++
 * Add ``az horizondb parameter-group default list`` and ``show`` to discover
