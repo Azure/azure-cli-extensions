@@ -13,7 +13,8 @@
 
 def load_command_table(self, _):  # pylint: disable=unused-argument
     from azext_documentdb.custom import (
-        UserAssign, ResetPassword, ReplicaCreate, Restore, ReplicaPromote)
+        UserAssign, Update, ResetPassword, ReplicaCreate, Restore, ReplicaPromote)
+    self.command_table['documentdb mongocluster update'] = Update(loader=self)
     self.command_table['documentdb mongocluster microsoft-entra-user assign'] = UserAssign(loader=self)
     self.command_table['documentdb mongocluster reset-password'] = ResetPassword(loader=self)
     self.command_table['documentdb mongocluster replica create'] = ReplicaCreate(loader=self)
