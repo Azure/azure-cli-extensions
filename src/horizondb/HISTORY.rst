@@ -3,6 +3,15 @@
 Release History
 ===============
 
+1.0.0b13
+++++++++
+* Add ``az horizondb cluster authentication microsoft-entra`` commands to create,
+  show, update, and wait for Microsoft Entra authentication, including enabling
+  and disabling it.
+* Add ``az horizondb cluster microsoft-entra-administrator`` commands to create,
+  show, list, delete, and wait for Microsoft Entra administrators mapped
+  to PostgreSQL roles.
+
 1.0.0b12
 ++++++++
 * Add ``az horizondb parameter-group default list`` and ``show`` to discover
