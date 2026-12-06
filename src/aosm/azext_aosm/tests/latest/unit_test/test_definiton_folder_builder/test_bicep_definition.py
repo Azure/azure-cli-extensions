@@ -14,6 +14,7 @@ from azext_aosm.configuration_models.common_parameters_config import (
     NSDCommonParametersConfig,
 )
 
+
 class TestBicepDefinitionElement(unittest.TestCase):
     @patch('azext_aosm.definition_folder.reader.bicep_definition.azure_exceptions.ResourceNotFoundError', new_callable=ResourceNotFoundError)
     def setUp(self, mock_exception):
@@ -58,7 +59,7 @@ class TestBicepDefinitionElement(unittest.TestCase):
                 nfDefinitionGroup="test_nf_group",
                 disablePublicNetworkAccess=False,
                 vnetPrivateEndPoints=["test_vnet"],
-                networkFabricControllerIds=["test_controller"]                
+                networkFabricControllerIds=["test_controller"]
             ),
             "nsd": NSDCommonParametersConfig(
                 location="test_location",
@@ -81,7 +82,7 @@ class TestBicepDefinitionElement(unittest.TestCase):
                 self.command_context.reset_mock()
                 result = BicepDefinitionElement._base_resources_exist(config, self.command_context)
                 self.assertTrue(result)
-    
+
     def test_base_resources_exist_publisher_missing(self):
         for resource_type, config in self.resources.items():
             with self.subTest(resource_type=resource_type):
@@ -95,10 +96,10 @@ class TestBicepDefinitionElement(unittest.TestCase):
                 self.command_context.aosm_client.artifact_stores.get.side_effect = self.mock_exception
                 result = BicepDefinitionElement._base_resources_exist(config, self.command_context)
                 self.assertFalse(result)
-    
+
     def test_base_resources_exist_nfd_group_missing(self):
         for resource_type, config in self.resources.items():
-            if(resource_type != "nsd"):
+            if resource_type != "nsd":
                 with self.subTest(resource_type=resource_type):
                     self.command_context.aosm_client.network_function_definition_groups.get.side_effect = self.mock_exception
                     result = BicepDefinitionElement._base_resources_exist(config, self.command_context)

@@ -31,7 +31,7 @@ class DefinitionFolder:
         try:
             index = self._parse_index_file((path / "index.json").read_text())
         except Exception as e:
-            raise ValueError(f"Error parsing index file - {e}")
+            raise ValueError(f"Error parsing index file - {e}") from e
         self.elements: List[BaseDefinitionElement] = []
         for element in index:
             if element["type"] == "bicep":
