@@ -18,13 +18,13 @@ class ResyncCertificate(AAZCommand):
     """Updates the Network Device to use the latest certificates. Does not generate new certificates. Allows network devices missed during a previous certificate rotation to be brought back into sync.
 
     :example: Updates the Network Device to use the latest certificates
-        az networkfabric device resync-certificate --resource-group example-rg --resource-name example-device
+        az networkfabric device resync-certificate --resource-group "example-rg" --resource-name "example-device"
     """
 
     _aaz_info = {
-        "version": "2026-01-15-preview",
+        "version": "2026-07-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkdevices/{}/resynccertificates", "2026-01-15-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkdevices/{}/resynccertificates", "2026-07-15-preview"],
         ]
     }
 
@@ -140,7 +140,7 @@ class ResyncCertificate(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-01-15-preview",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }

@@ -538,6 +538,10 @@ helps['aks create'] = f"""
         - name: --enable-oidc-issuer
           type: bool
           short-summary: Enable OIDC issuer.
+        - name: --disable-oidc-issuer
+          type: bool
+          short-summary: Disable OIDC issuer.
+          long-summary: OIDC issuer is enabled by default for new clusters with Kubernetes version 1.34 or later. Use this flag to create the cluster with OIDC issuer disabled. Cannot be used together with --enable-oidc-issuer or --enable-workload-identity.
         - name: --crg-id
           type: string
           short-summary: The crg-id used to associate the new cluster with the existed Capacity Reservation Group resource.
@@ -3113,7 +3117,7 @@ helps['aks nodepool update'] = """
         text: az aks nodepool update --mode System -g MyResourceGroup -n nodepool1 --cluster-name MyManagedCluster
       - name: Update cluster autoscaler vm size, min-count and max-count for virtual machines node pool
         text: az aks nodepool update -g MyResourceGroup -n nodepool1 --cluster-name MyManagedCluster --update-cluster-autoscaler --node-vm-size "Standard_D2s_v3" --min-count 2 --max-count 4
-      - name: Resize VM size for a VMSS node pool (preview, requires AFEC registration)
+      - name: Resize VM size for a VMSS node pool (preview)
         text: az aks nodepool update -g MyResourceGroup -n nodepool1 --cluster-name MyManagedCluster --node-vm-size Standard_D4s_v3
       - name: Migrate a regional node pool to automatic zone placement.
         text: az aks nodepool update -g MyResourceGroup -n nodepool1 --cluster-name MyManagedCluster --zones auto

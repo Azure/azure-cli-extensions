@@ -11,6 +11,18 @@ To release a new version, please select a new version number (usually plus 1 to 
 
 Pending
 +++++++
+* `az aks create`: Add `--disable-oidc-issuer` to create a cluster with OIDC issuer disabled, which is otherwise enabled by default for Kubernetes 1.34 and later.
+* `az aks nodepool update`: Remove the stale feature registration note from the `--node-vm-size` VMSS resize example. Resizing a VMSS node pool no longer requires the `Microsoft.ContainerService/AgentPoolVMSSResize` feature registration.
+
+22.0.0b18
++++++++++
+* `az aks get-credentials`: Convert the selected kubeconfig file without changing unrelated files, and skip conversion for stdout-only output.
+* Use the CLI core safe executable resolver for AKS tools, preserving explicit executable paths and directory symlink semantics.
+* Require Azure CLI 2.93.0 or later for hardened executable lookup.
+
+22.0.0b17
++++++++++
+* Bump API version to 2026-09-02-preview.
 * `az aks upgrade-insights create/show/list`: Add cluster upgrade readiness evaluations and stored insights with scope-nested issue reports and structured output support.
 * `az aks nodepool upgrade-insights create/show`: Add single-pool Kubernetes and node-image readiness evaluations.
 * Upgrade Insights reports and tables explicitly show missing agent-pool evaluations instead of reporting an incomplete combined evaluation as passed.
@@ -20,6 +32,7 @@ Pending
 +++++++++
 * `az aks create/update`: `--kms-infrastructure-encryption` now only accepts `Enabled`, since infrastructure encryption for Kubernetes resource objects cannot be turned off once it has been turned on.
 * `az aks create/update`: Document that an unversioned `--azure-keyvault-kms-key-id` selects the new KMS experience with automatic key version rotation, while a versioned key identifier selects the legacy KMS experience.
+* `az aks create/update`: Add `--enable-azure-managed-lustre` with node compatibility validation and `az aks update --disable-azure-managed-lustre` to remove the extension resource.
 
 22.0.0b15
 +++++++++
