@@ -12,6 +12,17 @@ from ._show import Show
 from ._update import Update
 
 
+def literal_password_arguments(arguments):
+    password = dict(arguments)['administrator_login_password']
+
+    class LiteralPasswordAction(password.type.settings['action']):
+        # Do not interpret punctuation or AAZ shorthand in a password.
+        decode_str = staticmethod(str)
+
+    password.action = LiteralPasswordAction
+    return arguments
+
+
 class _PasswordWrite:
     _arguments_schema = None
     _args_schema = None
@@ -33,15 +44,7 @@ class _PasswordWrite:
         return schema
 
     def _cli_arguments_loader(self):
-        arguments = super()._cli_arguments_loader()
-        password = dict(arguments)['administrator_login_password']
-
-        class LiteralPasswordAction(password.type.settings['action']):
-            # Do not interpret punctuation or AAZ shorthand in a password.
-            decode_str = staticmethod(str)
-
-        password.action = LiteralPasswordAction
-        return arguments
+        return literal_password_arguments(super()._cli_arguments_loader())
 
     def _output(self, *args, **kwargs):
         if hasattr(self.ctx.vars, 'instance'):

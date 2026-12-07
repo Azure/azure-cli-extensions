@@ -5,6 +5,9 @@ Release History
 
 1.0.0b13
 ++++++++
+* Add ``az horizondb create`` to create a cluster and pool, optionally configure
+  Microsoft Entra authentication and an administrator, password authentication,
+  and pool firewall rules in sequence, then return the created cluster.
 * Add ``az horizondb cluster authentication microsoft-entra`` commands to create,
   show, update, and wait for Microsoft Entra authentication, including enabling
   and disabling it.
