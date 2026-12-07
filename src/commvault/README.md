@@ -39,12 +39,13 @@ token. `--debug` output shows the token as `*****`.
 
 ## Examples ##
 
-Create a cloud account:
+Create a cloud account with a system-assigned identity:
 
 ```bash
 az commvault cloud-account create --resource-group rg-commvault-demo --name contoso-commvault --location eastus \
     --marketplace "{subscription-id:00000000-0000-0000-0000-000000000001,offer-details:{publisher-id:commvault,offer-id:commvault-cloud-offer,plan-id:commvault-cloud-plan,plan-name:'Commvault Cloud',term-unit:P1M,term-id:commvault-cloud-term}}" \
-    --user "{first-name:John,last-name:Smith,email-address:john.smith@contoso.com,upn:john.smith@contoso.com,phone-number:425-555-0100}"
+    --user "{first-name:John,last-name:Smith,email-address:john.smith@contoso.com,upn:john.smith@contoso.com,phone-number:425-555-0100}" \
+    --company "{company-name:Contoso}" --system-assigned
 ```
 
 Create an Air Gap Protect storage:
