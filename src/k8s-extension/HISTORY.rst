@@ -2,8 +2,9 @@
 
 Release History
 ===============
-1.9.6
+2.0.0
 +++++++++++++++++++
+* BREAKING CHANGE: Requires Azure CLI 2.69.0 or later; older CLI versions are no longer supported.
 * Migrate code from the Compute SDK to AAZ.
 
 1.9.5
