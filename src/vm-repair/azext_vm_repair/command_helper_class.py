@@ -113,7 +113,7 @@ class command_helper:
         command_failed = self.status == STATUS_ERROR
         failure_owner = 'REPAIR_SCRIPT' if script_failed else ('VM_REPAIR_COMMAND' if command_failed else None)
         if run_script_failed:
-            diagnostic = self.script.output
+            diagnostic = self.script.output or getattr(self.script, 'diagnostic', '')
         elif self.nested_script_failed:
             diagnostic = self.nested_script_diagnostic
         else:
@@ -196,6 +196,10 @@ class script_data:
 
         # Script Output
         self.output = ''
+
+        # Diagnostic text of a failed run: the Error output, or other log content when there is no
+        # structured Error entry. Telemetry only; it is not part of the command output.
+        self.diagnostic = ''
 
         # Script run time
         self.run_time = None

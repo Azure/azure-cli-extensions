@@ -1015,6 +1015,24 @@ def _parse_run_script_raw_logs(log_string):
     return logs_dict_list
 
 
+_RUN_LOG_MARKER_LEVELS = ('Log-Start', 'Log-End', 'STATUS')
+
+
+def _script_failure_diagnostic(output, raw_logs):
+    """Return the diagnostic text of a failed repair script run, or '' when there is none.
+
+    The script's Error output is the diagnostic when it exists. A script can also fail without any
+    structured Error entry, in which case the other log content is what is available to investigate.
+    Log boundary and status markers carry no diagnostic information on their own.
+    """
+    if output and output.strip():
+        return output
+    entries = _parse_run_script_raw_logs(raw_logs or '')
+    return '\n'.join(
+        entry['message'] for entry in entries
+        if entry['level'] not in _RUN_LOG_MARKER_LEVELS and entry['message'].strip())
+
+
 def _regex_split(pattern, string):
     """
     Custom split function for zero width split fix.

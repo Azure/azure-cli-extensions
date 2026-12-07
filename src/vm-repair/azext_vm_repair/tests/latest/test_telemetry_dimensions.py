@@ -201,6 +201,45 @@ class TelemetryDimensionTests(unittest.TestCase):
         self.assertEqual('PREVIEW', track_run.call_args.kwargs['script_source'])
 
     @patch('azext_vm_repair.command_helper_class.get_subscription_id', return_value='subscription')
+    @patch('azext_vm_repair.command_helper_class._track_run_command_telemetry')
+    def test_run_failure_without_error_entry_uses_log_diagnostic(self, track_run, _):
+        for diagnostic, expected in (('mount failed', True), ('', False)):
+            with self.subTest(diagnostic=diagnostic):
+                helper = command_helper.__new__(command_helper)
+                helper.start_time = 0
+                helper.logger = self.logger
+                helper.cmd = Mock()
+                helper.command_name = 'vm repair run'
+                helper.command_params = {'run_id': 'linux-alar2'}
+                helper.status = 'SUCCESS'
+                helper.message = ''
+                helper.error_message = ''
+                helper.error_stack_trace = ''
+                helper.return_dict = {}
+                helper.warnings = []
+                helper.warning_codes = []
+                helper.nested_script_failed = False
+                helper.nested_script_diagnostic = None
+                helper.invocation_id = 'invocation-id'
+                helper.is_verbose = True
+                helper.script = script_data()
+                helper.script.run_id = 'linux-alar2'
+                helper.script.status = 'ERROR'
+                helper.script.output = ''
+                helper.script.diagnostic = diagnostic
+                helper.os_family = None
+                helper.vm_size = None
+                helper.disk_controller_type = None
+                helper.repair_vm_disk_controller_type = None
+                helper.hyperv_generation = None
+
+                del helper
+                gc.collect()
+
+                self.assertEqual('REPAIR_SCRIPT', track_run.call_args.kwargs['failure_owner'])
+                self.assertEqual(expected, track_run.call_args.kwargs['has_diagnostic'])
+
+    @patch('azext_vm_repair.command_helper_class.get_subscription_id', return_value='subscription')
     @patch('azext_vm_repair.command_helper_class._track_command_telemetry_repair_and_restore')
     def test_combined_command_script_failure_is_owned_by_repair_script(self, track_combined, _):
         helper = command_helper.__new__(command_helper)

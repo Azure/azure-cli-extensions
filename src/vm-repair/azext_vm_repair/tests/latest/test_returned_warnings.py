@@ -7,7 +7,7 @@ from unittest import mock
 
 from azext_vm_repair import custom
 from azext_vm_repair.command_helper_class import command_helper, script_data
-from azext_vm_repair.repair_utils import NVME_ONLY_REPAIR_VM_WARNING
+from azext_vm_repair.repair_utils import NVME_ONLY_REPAIR_VM_WARNING, _script_failure_diagnostic
 
 
 class TestCommandHelper(command_helper):
@@ -243,17 +243,41 @@ class NestedCommandWarningsTest(unittest.TestCase):
                          TestCommandHelper.instances[0].warning_codes)
 
     def test_script_error_diagnostic_follows_the_run_rule(self):
-        # `vm repair run` only counts the script output, so non-empty logs alone are not a diagnostic.
+        # Marker-only logs are not a diagnostic; any other log content is.
+        cases = (
+            ('markers only', {'output': '', 'logs': '[Log-Start 01/01/2026 00:00:00]\n[STATUS]::ERROR\n[Log-End 01/01/2026 00:00:01]C:\\log.txt'}, False),
+            ('error output', {'output': 'script failed', 'logs': ''}, True),
+            ('logs without an Error entry', {'output': '', 'logs': '[Log-Start 01/01/2026 00:00:00]\n[Info 01/01/2026 00:00:01] mounting failed\n[STATUS]::ERROR'}, True),
+        )
         for command, kwargs in ((custom.repair_and_restore, {}),
                                 (custom.repair_button, {'button_command': 'fstab'})):
-            with self.subTest(command=command.__name__):
-                self._run_nested_command(
-                    command, run_out={'script_status': 'ERROR', 'output': '', 'logs': '[Log-Start] [STATUS]::ERROR'},
-                    **kwargs)
+            for name, fields, expected in cases:
+                with self.subTest(command=command.__name__, case=name):
+                    self._run_nested_command(command, run_out=dict(script_status='ERROR', **fields), **kwargs)
 
-                helper = TestCommandHelper.instances[0]
-                self.assertTrue(helper.nested_script_failed)
-                self.assertFalse(helper.nested_script_diagnostic)
+                    helper = TestCommandHelper.instances[0]
+                    self.assertTrue(helper.nested_script_failed)
+                    self.assertEqual(expected, bool(helper.nested_script_diagnostic))
+
+
+class ScriptFailureDiagnosticTest(unittest.TestCase):
+
+    def test_output_is_the_diagnostic_when_present(self):
+        self.assertEqual('boom', _script_failure_diagnostic('boom', '[Info 01/01/2026 00:00:00] other'))
+
+    def test_other_log_content_is_used_without_an_error_entry(self):
+        diagnostic = _script_failure_diagnostic(
+            '', '[Log-Start 01/01/2026 00:00:00]\n[Warning 01/01/2026 00:00:01] disk offline\n[STATUS]::ERROR')
+
+        self.assertEqual('[Warning 01/01/2026 00:00:01] disk offline', diagnostic)
+
+    def test_markers_alone_are_not_a_diagnostic(self):
+        self.assertEqual('', _script_failure_diagnostic(
+            '  ', '[Log-Start 01/01/2026 00:00:00]\n[STATUS]::ERROR\n[Log-End 01/01/2026 00:00:01]C:\\log.txt'))
+
+    def test_nothing_returned_is_not_a_diagnostic(self):
+        self.assertEqual('', _script_failure_diagnostic(None, None))
+        self.assertEqual('', _script_failure_diagnostic('', ''))
 
 
 @mock.patch('azext_vm_repair.custom.command_helper', TestCommandHelper)
@@ -295,6 +319,21 @@ class RunWarningsTest(unittest.TestCase):
         self.assertEqual('SUCCESS', result['status'])
         self.assertNotIn('warnings', result)
         self.assertEqual([], TestCommandHelper.instances[0].warning_codes)
+
+    def test_failed_script_without_error_entry_keeps_log_diagnostic(self):
+        stdout = '[Log-Start 01/01/2026 00:00:00]\n[Info 01/01/2026 00:00:01] mount failed\n[STATUS]::ERROR'
+
+        result = self._run(stdout)
+
+        script = TestCommandHelper.instances[0].script
+        self.assertEqual('ERROR', result['script_status'])
+        self.assertEqual('', result['output'])
+        self.assertIn('mount failed', script.diagnostic)
+
+    def test_failed_script_with_only_markers_has_no_diagnostic(self):
+        self._run('[Log-Start 01/01/2026 00:00:00]\n[STATUS]::ERROR\n[Log-End 01/01/2026 00:00:01]C:\\log.txt')
+
+        self.assertEqual('', TestCommandHelper.instances[0].script.diagnostic)
 
 
 if __name__ == '__main__':

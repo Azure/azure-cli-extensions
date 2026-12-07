@@ -59,6 +59,7 @@ from .repair_utils import (
     _process_ps_parameters,
     _process_bash_parameters,
     _parse_run_script_raw_logs,
+    _script_failure_diagnostic,
     _check_script_succeeded,
     _fetch_disk_info,
     _invoke_run_command,
@@ -136,11 +137,12 @@ def _append_command_warning(command, message):
 def _record_nested_script_failure(command, run_out):
     """Attribute a failed combined command to the repair script that returned the error.
 
-    Diagnostic availability follows the same rule as `vm repair run`, which only counts the
-    script output; wrapping a run must not turn a missing diagnostic into an available one.
+    Diagnostic availability uses the same rule as `vm repair run`, so wrapping a run neither
+    hides logs that exist nor counts log markers as a diagnostic.
     """
     if hasattr(command, 'set_nested_script_failure'):
-        command.set_nested_script_failure(run_out.get('output'))
+        command.set_nested_script_failure(
+            _script_failure_diagnostic(run_out.get('output'), run_out.get('logs')))
 
 
 def _nested_run_failed(command, run_out, script_error_message):
@@ -992,6 +994,7 @@ def run(cmd, vm_name, resource_group_name, run_id=None, repair_vm_id=None, custo
             command.script.set_status_error()
             command.message = 'Script completed with errors.'
             command.script.output = '\n'.join([log['message'] for log in logs if log['level'].lower() == 'error'])
+            command.script.diagnostic = _script_failure_diagnostic(command.script.output, stdout)
             logger.error('\nScript returned with error:\n%s\n', command.script.output)
 
         # Set the overall command status to success
