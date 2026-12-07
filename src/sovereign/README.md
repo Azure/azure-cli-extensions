@@ -58,18 +58,30 @@ All other commands, including delete and remediate, remain generated.
 
 Before the view PUT, the wrapper:
 
-1. Validates scope and initiative inputs and resolves missing scope display
-   names from Azure before any writes. Explicit caller labels are preserved.
-2. Checks registration of `Microsoft.Sovereign` on the deployment subscription and
+1. Validates local inputs, then calls the regional name-availability API using
+   the deployment subscription, location and View name. An unavailable name,
+   failed request or invalid response stops before any Azure or manifest writes.
+2. Resolves missing scope display names from Azure. Explicit caller labels are preserved.
+3. Checks registration of `Microsoft.Sovereign` on the deployment subscription and
    the evaluation subscriptions, and waits up to 300 seconds per subscription
    when registration is needed.
-3. Requests registration on selected management groups. ARM management-group
+4. Requests registration on selected management groups. ARM management-group
    registration is asynchronous: the message and manifest say
    `RegistrationRequested`, not `Registered`. There is no completion check here,
    matching the versioned Bicep registration helper.
-4. Verifies supplied policy-assignment IDs reference the requested initiatives,
+5. Verifies supplied policy-assignment IDs reference the requested initiatives,
    or creates missing assignments only with `--create-policy-assignments`.
-5. Calls the generated Sovereign View PUT with the verified assignment IDs.
+6. Calls the generated Sovereign View PUT with the verified assignment IDs.
+
+The name check is `POST /subscriptions/{subscriptionId}/providers/Microsoft.Sovereign/locations/{location}/checkNameAvailability?api-version=2026-10-31-preview`,
+with `name` and `type: Microsoft.Sovereign/sovereignViews`. Like the portal,
+CREATE uses the regional endpoint, not the global one. This check is mandatory
+for both CREATE modes, `--what-if` and `--no-wait`; `--skip-registration` does
+not bypass it. It does not reserve the name or replace server-side conflict handling.
+
+An existing-name CREATE/retry is rejected when the service reports it unavailable.
+Use `update` for supported changes to an existing View, or `show`/`wait` to inspect
+a previous submission. The separate UPDATE command does not run this preflight.
 
 Use `--skip-provider-registration` only when these scopes are already prepared.
 Use `--registration-timeout <seconds>` to adjust the subscription registration
@@ -203,7 +215,9 @@ the assignment impact.
   Keep it if the command fails: an assignment marked `Creating` may have reached
   ARM even if its verification did not finish.
 - Assignment names are deterministic for the view/initiative/scope. To retry,
-  use the same inputs and a **new manifest filename**. A matching existing
+  first inspect the previous attempt. CREATE proceeds only while the regional
+  name check reports available; use the same inputs and a **new manifest filename**
+  in that case. A matching existing
   assignment is reused only when its view marker, definition, version, parameters
   and enforcement mode agree; conflicting assignments are not overwritten.
 - `--no-wait` still finishes registration and assignment preparation. It returns
@@ -217,9 +231,9 @@ the assignment impact.
 
 ## Follow-up command examples
 
-After guided creation, the original inputs and a new manifest filename safely
-retry the same view by verifying/reusing its dedicated assignments. A new view
-should get its own dedicated assignments, not another view's IDs.
+After guided creation, use `show`/`wait` to inspect that View and `update` for
+supported changes. Do not retry CREATE against an unavailable name. A new View
+gets its own dedicated assignments, not another View's IDs.
 
 To submit without waiting for view provisioning, after reviewing the plan:
 
@@ -311,6 +325,12 @@ python -m flake8 --config '..\..\.flake8' .\azext_sovereign\custom.py .\azext_so
 ```
 
 Run these commands from `src\sovereign` in your extension checkout.
+The lifecycle/no-wait cassettes predate the mandatory name check. Legacy
+playback explicitly mocks only that new request and retains its historical
+CREATE retry sequence. New live recording uses the real preflight and expects
+taken-name CREATE to fail. Refresh those cassettes and remove the legacy
+playback stub/branches before claiming recorded end-to-end coverage of this gate.
+
 All ARM requests in the focused tests are mocked. Live execution still needs
 an approved test subscription and permissions for provider registration,
 policy assignments at the evaluation scopes, and view creation in the resource

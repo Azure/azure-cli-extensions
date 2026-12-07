@@ -78,6 +78,65 @@ def test_playback_forbids_network_fallback_without_live_configuration(monkeypatc
     forbid_network.assert_not_called()
 
 
+def test_legacy_playback_stubs_only_the_regional_name_check(monkeypatch, forbid_network):
+    monkeypatch.delenv('AZURE_TEST_SKIP_ASSERT', raising=False)
+    monkeypatch.setattr(ScenarioTest, 'setUp', Mock())
+    request = Mock(return_value={'unchanged': True})
+    monkeypatch.setattr(recordings.custom._CreatePrerequisites, '_request', request)
+    case = recordings.SovereignScenario('test_sovereign_recorded_lifecycle')
+    case.in_recording = False
+    case.cli_ctx.cloud = SimpleNamespace(name='AzureCloud')
+    case.cmd = Mock()
+    case.cmd.return_value.get_output_in_json.return_value = {
+        'registrationState': 'Registered',
+        'resourceTypes': [{'resourceType': 'sovereignViews', 'locations': ['UK South'],
+                          'apiVersions': ['2026-10-31-preview']}],
+    }
+    case.setUp()
+    try:
+        case._views['test-view'] = 'test-assignment'
+        preflight = recordings.custom._CreatePrerequisites._request
+        path = (f'/subscriptions/{MOCKED_SUBSCRIPTION_ID}/providers/Microsoft.Sovereign/'
+                'locations/uksouth/checkNameAvailability')
+        assert preflight(None, 'POST', path, '2026-10-31-preview', {
+            'name': 'test-view', 'type': 'Microsoft.Sovereign/sovereignViews'}) == {'nameAvailable': True}
+        request.assert_not_called()
+        assert preflight(None, 'GET', '/another-resource', 'test-version') == {'unchanged': True}
+        request.assert_called_once_with(None, 'GET', '/another-resource', 'test-version', None, False)
+    finally:
+        case.doCleanups()
+    forbid_network.assert_not_called()
+
+
+def test_live_recording_does_not_stub_name_availability(monkeypatch, forbid_network):
+    monkeypatch.delenv('AZURE_TEST_SKIP_ASSERT', raising=False)
+    monkeypatch.setenv('SOVEREIGN_CLI_ALLOW_LIVE', '1')
+    monkeypatch.setenv('SOVEREIGN_CLI_TEST_SUBSCRIPTION_ID', SUBSCRIPTION)
+    monkeypatch.setenv('SOVEREIGN_CLI_TEST_TENANT_ID', TENANT)
+    monkeypatch.setattr(ScenarioTest, 'setUp', Mock())
+    profile = Mock()
+    profile.return_value.get_subscription.return_value = {
+        'tenantId': TENANT, 'state': 'Enabled', 'name': 'Approved recording subscription'}
+    monkeypatch.setattr(recordings, 'Profile', profile)
+    request = recordings.custom._CreatePrerequisites._request
+    case = recordings.SovereignScenario('test_sovereign_recorded_lifecycle')
+    case.in_recording = True
+    case.is_live = True
+    case.cli_ctx.cloud = SimpleNamespace(name='AzureCloud')
+    case.cmd = Mock()
+    case.cmd.return_value.get_output_in_json.return_value = {
+        'registrationState': 'Registered',
+        'resourceTypes': [{'resourceType': 'sovereignViews', 'locations': ['UK South'],
+                          'apiVersions': ['2026-10-31-preview']}],
+    }
+    case.setUp()
+    try:
+        assert recordings.custom._CreatePrerequisites._request is request
+    finally:
+        case.doCleanups()
+    forbid_network.assert_not_called()
+
+
 def test_sdk_recording_scrubs_hash_ids_and_replays_matching_payloads(tmp_path, forbid_network):
     case = recordings.SovereignScenario('test_sovereign_recorded_lifecycle')
     case.in_recording = True

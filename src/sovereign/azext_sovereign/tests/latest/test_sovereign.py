@@ -11,14 +11,17 @@ import shutil
 import tempfile
 import uuid
 from pathlib import Path
+from unittest.mock import patch
 
 from azure.core.exceptions import HttpResponseError
 from azure.cli.core._profile import Profile
-from azure.cli.core.azclierror import HTTPError
+from azure.cli.core.azclierror import HTTPError, ValidationError
 from azure.cli.core.util import send_raw_request
 from azure.cli.testsdk import ScenarioTest
 from azure.cli.testsdk.scenario_tests import AllowLargeResponse, RecordingProcessor
 from azure.cli.testsdk.scenario_tests.const import MOCKED_SUBSCRIPTION_ID, MOCKED_TENANT_ID
+
+from azext_sovereign import custom
 
 
 POLICY_ID = '/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02'
@@ -173,6 +176,24 @@ class SovereignScenario(ScenarioTest):
             self.name_replacer.register_name_pair(self._tenant, MOCKED_TENANT_ID)
             self.name_replacer.register_name_pair(self._scope_name, SCOPE_LABEL)
         self.kwargs.update(subscription=self._subscription, location='uksouth')
+        if not self.in_recording:
+            # Legacy cassettes include CREATE retries; replace them and this stub in the next approved recording.
+            request = custom._CreatePrerequisites._request
+            name_check_path = (f'/subscriptions/{self._subscription}/providers/Microsoft.Sovereign/'
+                               'locations/uksouth/checkNameAvailability')
+
+            def playback_request(preparation, method, path, api_version, body=None, allow_missing=False):
+                if method == 'POST' and path == name_check_path:
+                    self.assertEqual(api_version, '2026-10-31-preview')
+                    self.assertEqual(body['type'], 'Microsoft.Sovereign/sovereignViews')
+                    self.assertIn(body['name'], self._views)
+                    return {'nameAvailable': True}
+                return request(preparation, method, path, api_version, body, allow_missing)
+
+            preflight = patch.object(custom._CreatePrerequisites, '_request', playback_request)
+            preflight.start()
+            self.addCleanup(preflight.stop)
+            self.logger.warning('Regional name check is mocked for legacy playback; live re-recording is pending.')
         self._inputs = Path(tempfile.mkdtemp(prefix='sovereign-cli-recording-'))
         self.addCleanup(self._cleanup_owned_resources)
         provider = self.cmd(
@@ -265,18 +286,32 @@ class SovereignScenario(ScenarioTest):
         self.assertEqual(json.loads(Path(self.kwargs['manifest']).read_text(encoding='utf-8'))['status'], 'Succeeded')
         self._verify_view(assignment_id)
         self._verify_assignment(name, assignment_id)
-        self.cmd(
-            'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
-            '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
-            '--policy-initiatives "@{initiatives}" --create-policy-assignments --what-if',
-            checks=[self.check('assignments[0].status', 'Reused')])
+        if self.in_recording:
+            with self.assertRaisesRegex(ValidationError, 'is not available'):
+                self.cmd(
+                    'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
+                    '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
+                    '--policy-initiatives "@{initiatives}" --create-policy-assignments --what-if')
+        else:
+            self.cmd(
+                'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
+                '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
+                '--policy-initiatives "@{initiatives}" --create-policy-assignments --what-if',
+                checks=[self.check('assignments[0].status', 'Reused')])
         self._write_json('existing', [{
             'policy-initiative-id': POLICY_ID, 'dimension': 'DataResidency', 'policy-version': POLICY_VERSION,
             'policy-assignment-ids': [assignment_id],
         }])
-        self.cmd(
-            'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
-            '--location uksouth --identity type=SystemAssigned --scope "@{scope}" --policy-initiatives "@{existing}"')
+        if self.in_recording:
+            with self.assertRaisesRegex(ValidationError, 'is not available'):
+                self.cmd(
+                    'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
+                    '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
+                    '--policy-initiatives "@{existing}"')
+        else:
+            self.cmd(
+                'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
+                '--location uksouth --identity type=SystemAssigned --scope "@{scope}" --policy-initiatives "@{existing}"')
         self._write_json('tags', {'recording': 'true'})
         self.cmd(
             'az sovereign sovereign-view update --subscription {subscription} -g {rg} -n {name} --tags "@{tags}"',

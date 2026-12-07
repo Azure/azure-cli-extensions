@@ -63,6 +63,9 @@ def arm(monkeypatch):
 
     def request(self, method, path, api_version, body=None, allow_missing=False):
         calls.append((method, path, body))
+        if method == 'POST' and path.endswith('/checkNameAvailability'):
+            assert api_version == '2026-10-31-preview'
+            return {'nameAvailable': True}
         if path.startswith('/subscriptions/') and path.count('/') == 2:
             return {'displayName': 'Test subscription'}
         if path.lower() == GROUP.lower():
@@ -108,6 +111,11 @@ def guided(arguments, manifest=None):
     initiative.pop('policy_assignment_ids')
     initiative['assignment_parameters'] = {'listOfAllowedLocations': {'value': ['swedencentral']}}
     return result
+
+
+def assert_read_only(calls):
+    assert all(method == 'GET' or (method == 'POST' and path.endswith('/checkNameAvailability'))
+               for method, path, _ in calls)
 
 
 class Polling:
@@ -248,7 +256,7 @@ def test_cli_accepts_json_files_and_outputs_a_read_only_plan(arm, cli, tmp_path)
     plan = json.loads(output.getvalue())
     assert plan['status'] == 'Preview'
     assert len(plan['assignments']) == 1
-    assert all(method == 'GET' for method, _, _ in arm[0])
+    assert_read_only(arm[0])
 
 
 def test_cli_short_create_aliases_preserve_payload(arm, cli, generated_put, tmp_path):
@@ -366,7 +374,7 @@ def test_create_help_examples_execute_with_companion_json(
     assert code == 0
     if '--what-if' in command:
         assert json.loads(output.getvalue())['assignments'][0]['status'] == 'Planned'
-        assert all(method == 'GET' for method, _, _ in arm[0])
+        assert_read_only(arm[0])
         assert not generated_put[0]
     else:
         assert len(generated_put[0]) == 1
@@ -402,7 +410,84 @@ def test_direct_create_preserves_generated_payload_and_lro(arguments, arm, gener
     assert submissions[0]['properties']['scope']['subscriptions'][0]['name'] == 'Test subscription'
     assert 'assignmentParameters' not in submissions[0]['properties']['policyInitiatives'][0]
     polling.run.assert_called_once()
-    assert all(method == 'GET' for method, _, _ in arm[0])
+    assert arm[0][0] == (
+        'POST', f'/subscriptions/{SUBSCRIPTION}/providers/Microsoft.Sovereign/'
+        'locations/swedencentral/checkNameAvailability',
+        {'name': 'test-view', 'type': 'Microsoft.Sovereign/sovereignViews'})
+    assert_read_only(arm[0])
+
+
+def test_name_check_uses_selected_deployment_subscription_and_location(arguments, forbid_unmocked_arm, monkeypatch):
+    arguments['subscription'] = OTHER_SUBSCRIPTION
+    arguments['location'] = 'uksouth'
+    _, preparation = make_prerequisites(arguments)
+    profile = Mock()
+    monkeypatch.setattr(custom, 'Profile', profile)
+    forbid_unmocked_arm.side_effect = None
+    forbid_unmocked_arm.return_value.json.return_value = {'nameAvailable': True}
+
+    preparation._check_name_availability()
+
+    forbid_unmocked_arm.assert_called_once_with(
+        preparation.cli_ctx, 'POST',
+        f'/subscriptions/{OTHER_SUBSCRIPTION}/providers/Microsoft.Sovereign/'
+        'locations/uksouth/checkNameAvailability?api-version=2026-10-31-preview',
+        headers=None, body=json.dumps({'name': 'test-view', 'type': 'Microsoft.Sovereign/sovereignViews'}))
+    profile.assert_not_called()
+
+
+@pytest.mark.parametrize('mode', ['guided', 'existing-ids', 'preview', 'no-wait', 'skip-registration'])
+def test_unavailable_name_blocks_create_before_prerequisites_or_manifest(
+        arguments, generated_put, monkeypatch, tmp_path, mode):
+    manifest = tmp_path / 'unavailable.json'
+    args = guided(arguments, manifest) if mode != 'existing-ids' else {
+        **arguments, 'manifest_file': str(manifest)}
+    args['what_if'] = mode == 'preview'
+    args['no_wait'] = mode == 'no-wait'
+    args['skip_provider_registration'] = mode == 'skip-registration'
+    request = Mock(return_value={'nameAvailable': False, 'reason': 'AlreadyExists', 'message': 'Name already in use.'})
+    monkeypatch.setattr(custom._CreatePrerequisites, '_request', request)
+    confirm = Mock()
+    monkeypatch.setattr(custom, 'user_confirmation', confirm)
+
+    with pytest.raises(ValidationError, match="is not available.*Name already in use"):
+        custom.SovereignViewCreate(cli_ctx=get_default_cli())(args)
+
+    request.assert_called_once_with(
+        'POST', f'/subscriptions/{SUBSCRIPTION}/providers/Microsoft.Sovereign/'
+        'locations/swedencentral/checkNameAvailability',
+        '2026-10-31-preview', body={'name': 'test-view', 'type': 'Microsoft.Sovereign/sovereignViews'})
+    confirm.assert_not_called()
+    assert not generated_put[0]
+    assert not manifest.exists()
+
+
+@pytest.mark.parametrize('response', [{}, {'nameAvailable': None}, {'nameAvailable': 'true'}, []])
+def test_invalid_name_check_response_stops_create(arguments, generated_put, monkeypatch, tmp_path, response):
+    manifest = tmp_path / 'invalid-name-check.json'
+    request = Mock(return_value=response)
+    monkeypatch.setattr(custom._CreatePrerequisites, '_request', request)
+
+    with pytest.raises(ValidationError, match='valid nameAvailable result'):
+        custom.SovereignViewCreate(cli_ctx=get_default_cli())(guided(arguments, manifest))
+
+    request.assert_called_once()
+    assert not generated_put[0]
+    assert not manifest.exists()
+
+
+@pytest.mark.parametrize('status_code', [403, 404, 500])
+def test_name_check_http_failure_is_not_ignored(arguments, generated_put, monkeypatch, tmp_path, status_code):
+    manifest = tmp_path / 'failed-name-check.json'
+    request = Mock(side_effect=HTTPError('Name check failed.', Mock(status_code=status_code)))
+    monkeypatch.setattr(custom._CreatePrerequisites, '_request', request)
+
+    with pytest.raises(HTTPError, match='Name check failed'):
+        custom.SovereignViewCreate(cli_ctx=get_default_cli())(guided(arguments, manifest))
+
+    request.assert_called_once()
+    assert not generated_put[0]
+    assert not manifest.exists()
 
 
 def test_what_if_resolves_parameters_but_writes_nothing(arguments, arm, tmp_path):
@@ -416,7 +501,7 @@ def test_what_if_resolves_parameters_but_writes_nothing(arguments, arm, tmp_path
     assert output['assignments'][1]['scope'] == GROUP
     assert output['assignments'][0]['enforcementMode'] == 'DoNotEnforce'
     assert 'parameterNames' in output['assignments'][0]
-    assert all(method == 'GET' for method, _, _ in arm[0])
+    assert_read_only(arm[0])
     assert not manifest.exists()
 
 
@@ -476,7 +561,7 @@ def test_invalid_policy_parameters_fail_before_azure_writes(arguments, parameter
     args['policy_initiatives'][0]['assignment_parameters'] = parameter
     with pytest.raises(InvalidArgumentValueError, match=error):
         custom.SovereignViewCreate(cli_ctx=get_default_cli())(args)
-    assert all(method == 'GET' for method, _, _ in arm[0])
+    assert_read_only(arm[0])
 
 
 def test_declined_confirmation_makes_no_writes(arguments, arm, monkeypatch, tmp_path):
@@ -489,7 +574,7 @@ def test_declined_confirmation_makes_no_writes(arguments, arm, monkeypatch, tmp_
     monkeypatch.setattr(custom.sys.stdout, 'isatty', lambda: True)
     with pytest.raises(ArgumentUsageError, match='cancelled'):
         preparation.apply()
-    assert all(method == 'GET' for method, _, _ in arm[0])
+    assert_read_only(arm[0])
     assert not (tmp_path / 'cancelled.json').exists()
 
 
@@ -502,7 +587,7 @@ def test_hidden_confirmation_fails_before_writes(arguments, arm, generated_put, 
     with pytest.raises(ArgumentUsageError, match='stdout and stderr are redirected'):
         custom.SovereignViewCreate(cli_ctx=get_default_cli())(args).result()
 
-    assert all(method == 'GET' for method, _, _ in arm[0])
+    assert_read_only(arm[0])
     assert not generated_put[0]
     assert not (tmp_path / 'hidden.json').exists()
 
@@ -521,7 +606,7 @@ def test_confirmation_uses_visible_output_stream(arguments, arm, monkeypatch, tm
     monkeypatch.setattr(custom.sys.stdin, 'isatty', lambda: True)
 
     def approve(message):
-        assert all(method == 'GET' for method, _, _ in arm[0])
+        assert_read_only(arm[0])
         assert not (tmp_path / 'visible.json').exists()
         print(message, end='', flush=True)
         return 'y'
@@ -564,7 +649,7 @@ def test_registration_timeout_prevents_assignments_and_view(arguments, arm, monk
     monkeypatch.setattr(custom.time, 'monotonic', Mock(side_effect=[0, 2]))
     with pytest.raises(ValidationError, match='did not complete'):
         custom.SovereignViewCreate(cli_ctx=get_default_cli())(args).result()
-    assert any(method == 'POST' for method, _, _ in arm[0])
+    assert any(method == 'POST' and path.endswith('/register') for method, path, _ in arm[0])
     assert not any(method == 'PUT' for method, _, _ in arm[0])
     assert not generated_put[0]
     manifest = json.loads((tmp_path / 'timeout.json').read_text(encoding='utf-8'))
@@ -586,7 +671,8 @@ def test_registration_wait_finishes_before_assignments(arguments, arm, generated
     monkeypatch.setattr(custom.time, 'sleep', Mock())
     custom.SovereignViewCreate(cli_ctx=get_default_cli())(args).result()
     calls = arm[0]
-    registration = next(index for index, (method, _, _) in enumerate(calls) if method == 'POST')
+    registration = next(index for index, (method, path, _) in enumerate(calls)
+                        if method == 'POST' and path.endswith('/register'))
     assignment = next(index for index, (method, _, _) in enumerate(calls) if method == 'PUT')
     assert registration < assignment
     assert len(generated_put[0]) == 1
@@ -670,7 +756,12 @@ def test_skip_provider_registration_does_not_skip_assignment_validation(argument
     _, preparation = make_prerequisites(arguments)
     preparation.prepare()
     preparation.apply()
-    assert arm[0] == [('GET', f'/subscriptions/{SUBSCRIPTION}', None), ('GET', ASSIGNMENT, None)]
+    assert arm[0] == [
+        ('POST', f'/subscriptions/{SUBSCRIPTION}/providers/Microsoft.Sovereign/'
+         'locations/swedencentral/checkNameAvailability',
+         {'name': 'test-view', 'type': 'Microsoft.Sovereign/sovereignViews'}),
+        ('GET', f'/subscriptions/{SUBSCRIPTION}', None), ('GET', ASSIGNMENT, None),
+    ]
 
 
 def test_http_404_is_optional_but_permission_errors_are_not(arguments, forbid_unmocked_arm):
@@ -786,5 +877,5 @@ def test_unresolved_scope_labels_fail_before_assignment_writes(arguments, arm, m
     with pytest.raises(ValidationError, match='No display name'):
         preparation.prepare()
 
-    assert all(method == 'GET' for method, _, _ in arm[0])
+    assert_read_only(arm[0])
     assert not manifest.exists()

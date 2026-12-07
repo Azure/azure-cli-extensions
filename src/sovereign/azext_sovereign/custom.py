@@ -30,6 +30,7 @@ from .aaz.latest.sovereign.sovereign_view._create import Create as _Create
 logger = get_logger(__name__)
 
 PROVIDER_API_VERSION = '2021-04-01'
+VIEW_API_VERSION = '2026-10-31-preview'
 SUBSCRIPTION_API_VERSION = '2022-12-01'
 MANAGEMENT_GROUP_API_VERSION = '2021-04-01'
 POLICY_API_VERSION = '2024-04-01'
@@ -51,6 +52,8 @@ class SovereignViewCreate(_Create):
 
     Prepare scope.json and initiative inputs using the extension README and examples directory.
     Examples use UK South. --what-if reads Azure but makes no Azure or manifest writes.
+    CREATE first checks regional name availability, including previews and existing-assignment mode.
+    An unavailable name blocks CREATE; use update for an existing View.
     Guided creation prompts before policy-assignment writes; --yes explicitly confirms them.
     Keep at least one output stream attached to the terminal for interactive confirmation.
     RP deletion can remove referenced assignments, including assignments shared with another view.
@@ -195,6 +198,7 @@ class _CreatePrerequisites:
 
     def prepare(self):
         scopes = self._validate_inputs()
+        self._check_name_availability()
         logger.warning('Validating Sovereign View prerequisites for %s.', self.view_id)
         self._complete_scope_names()
         if not self.args['skip_provider_registration']:
@@ -219,6 +223,24 @@ class _CreatePrerequisites:
                         raise ValidationError(f'Policy assignment uses a different initiative: {assignment_id}')
                 continue
             self._plan_assignments(initiative, scopes)
+
+    def _check_name_availability(self):
+        name = self.args['sovereign_view_name']
+        location = self.args['location']
+        logger.warning('Checking Sovereign View name availability in %s.', location)
+        result = self._request(
+            'POST',
+            f'/subscriptions/{self.subscription_id}/providers/{PROVIDER}/locations/{location}/checkNameAvailability',
+            VIEW_API_VERSION, body={'name': name, 'type': f'{PROVIDER}/sovereignViews'})
+        if not isinstance(result, dict) or not isinstance(result.get('nameAvailable'), bool):
+            raise ValidationError(
+                'The regional name check did not return a valid nameAvailable result; '
+                'no Azure or manifest writes were performed.')
+        if not result['nameAvailable']:
+            detail = result.get('message') or result.get('reason') or 'Choose a different name.'
+            raise ValidationError(
+                f"Sovereign View name '{name}' is not available in '{location}'. {detail} "
+                'No Azure or manifest writes were performed.')
 
     def _complete_scope_names(self):
         for collection, api_version in (
@@ -310,7 +332,7 @@ class _CreatePrerequisites:
         return {
             'status': self.status,
             'viewId': self.view_id,
-            'apiVersion': '2026-10-31-preview',
+            'apiVersion': VIEW_API_VERSION,
             'evaluationScopes': [
                 {'scope': f"/subscriptions/{item['id']}", 'name': item.get('name')}
                 for item in self.args['scope'].get('subscriptions') or []
