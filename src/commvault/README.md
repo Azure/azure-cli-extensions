@@ -25,8 +25,9 @@ az extension add --name commvault
 Run `az commvault -h` or `az commvault cloud-account create -h` for the full list of arguments and examples.
 
 The extension leaves out these operations of the API, because the service doesn't support them yet: updating a cloud
-account or its managed identities, linking a SaaS resource to a cloud account, deleting a role mapping, showing a
-single protected item and counting protected items across subscriptions. Use the Azure portal for these tasks.
+account or its managed identities, linking a SaaS resource to a cloud account, deleting a role mapping, refreshing a
+storage, showing a single protected item and counting protected items across subscriptions. Use the Azure portal for
+these tasks.
 
 ## Sign-in ##
 

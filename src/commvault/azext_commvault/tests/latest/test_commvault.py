@@ -49,7 +49,6 @@ HELP_TARGETS = [
     f'{CCA} storage delete',
     f'{CCA} storage enable-compliance-lock',
     f'{CCA} storage disable-compliance-lock',
-    f'{CCA} storage refresh',
     f'{CCA} storage wait',
     PG,
     f'{PG} create',
@@ -85,6 +84,7 @@ UNAVAILABLE_COMMANDS = [
     f'{CCA} link-saas',  # not registered with Azure Resource Manager
     f'{CCA} latest-linked-saas',
     f'{CCA} role-mapping delete',  # the service requires a cloud account to keep a Backup Administrator group
+    f'{CCA} storage refresh',  # the service doesn't use the operation
     f'{PG} protected-item show',  # the service does not implement GET for a single protected item
 ]
 
@@ -279,10 +279,6 @@ class CommvaultWriteScenario(ScenarioTest):
                 self.check('name', '{storage}'),
                 self.check('properties.provisioningState', 'Succeeded'),
                 self.check('properties.class', 'HOT'),
-            ])
-            self.cmd(f'{CCA} storage refresh -g {{rg}} --cloud-account-name {{cca}} --storage-name {{storage}}', checks=[
-                self.check('name', '{storage}'),
-                self.check('properties.provisioningState', 'Succeeded'),
             ])
         finally:
             self.cmd(f'{CCA} storage delete -g {{rg}} --cloud-account-name {{cca}} -n {{storage}} --yes')

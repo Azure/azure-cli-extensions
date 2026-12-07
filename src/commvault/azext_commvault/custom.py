@@ -60,7 +60,7 @@ _TOKEN_OPTIONAL_COMMANDS = [
     _plan.Create, _plan.Delete, _plan.List, _plan.Show, _plan.Update, _plan.Wait,
     _role_mapping.Create, _role_mapping.List, _role_mapping.Show, _role_mapping.Update,
     _storage.Create, _storage.Delete, _storage.DisableComplianceLock, _storage.EnableComplianceLock, _storage.List,
-    _storage.Refresh, _storage.Show, _storage.Update, _storage.Wait,
+    _storage.Show, _storage.Update, _storage.Wait,
     _saas.Activate,
 ]
 
