@@ -6,6 +6,7 @@
 from azure.cli.core.commands.client_factory import get_mgmt_service_client, _get_add_headers_callback, \
     prepare_client_kwargs_track2
 from azure.cli.core.profiles import get_sdk
+from azure.cli.command_modules.storage._client_factory import get_account_url
 from knack.util import CLIError
 from knack.log import get_logger
 
@@ -127,13 +128,6 @@ def cf_mgmt_file_services(cli_ctx, _):
 
 def cf_local_users(cli_ctx, _):
     return storage_client_factory(cli_ctx).local_users
-
-
-def get_account_url(cli_ctx, account_name, service):
-    if account_name is None:
-        raise CLIError("Please provide storage account name or connection string.")
-    storage_endpoint = cli_ctx.cloud.suffixes.storage_endpoint
-    return "https://{}.{}.{}".format(account_name, service, storage_endpoint)
 
 
 def _config_location_mode(kwargs, client_kwargs):
