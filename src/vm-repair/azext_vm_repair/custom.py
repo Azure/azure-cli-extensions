@@ -177,6 +177,27 @@ def _merge_warnings_into_failure(command, failure_out):
     return failure_out
 
 
+def _nested_create_failed(command, create_out):
+    """Fold the result of a nested `create` into the combined command.
+
+    Returns the failure payload to hand back to the caller when the create failed, otherwise None.
+    A failed create carries none of the resource fields the combined command reads next, and it has
+    already cleaned up the resources it started, so the combined command stops here. The failure is
+    a vm-repair command failure, and its details and every advisory raised so far are kept.
+    """
+    _extend_command_warnings(command, create_out.get('warnings', []))
+    if create_out.get('status') != 'ERROR':
+        return None
+    command.set_status_error()
+    command.message = create_out.get('message') or 'Repair VM creation failed.'
+    command.error_message = create_out.get('error_message') or command.message
+    failure = _merge_warnings_into_failure(command, create_out)
+    failure['message'] = command.message
+    failure['error_message'] = command.error_message
+    command.return_dict = failure
+    return failure
+
+
 def _parse_preview_url(preview):
     """Extract the fork and branch from a preview map.json URL.
 
@@ -1300,7 +1321,9 @@ def repair_and_restore(cmd, vm_name, resource_group_name, repair_password=None, 
 
     # Create a repair VM, copy of the disk, and a new resource group
     create_out = create(cmd, vm_name, resource_group_name, repair_password, repair_username, repair_vm_name=repair_vm_name, copy_disk_name=copy_disk_name, repair_group_name=repair_group_name, associate_public_ip=False, tags=tags, copy_tags=copy_tags, size=size)
-    _extend_command_warnings(command, create_out.get('warnings', []))
+    create_failure = _nested_create_failed(command, create_out)
+    if create_failure is not None:
+        return create_failure
 
     # Log the output of the create operation
     logger.info('create_out: %s', create_out)
@@ -1414,7 +1437,9 @@ def repair_button(cmd, vm_name, resource_group_name, button_command, repair_pass
     existing_rg = _check_existing_rg(repair_group_name)
 
     create_out = create(cmd, vm_name, resource_group_name, repair_password, repair_username, repair_vm_name=repair_vm_name, copy_disk_name=copy_disk_name, repair_group_name=repair_group_name, associate_public_ip=False, tags=tags, copy_tags=copy_tags, size=size)
-    _extend_command_warnings(command, create_out.get('warnings', []))
+    create_failure = _nested_create_failed(command, create_out)
+    if create_failure is not None:
+        return create_failure
 
     # log create_out
     logger.info('create_out: %s', create_out)

@@ -206,6 +206,80 @@ class NestedCommandWarningsTest(unittest.TestCase):
         self.assertEqual('ERROR', result['status'])
         self.assertEqual(['create warning'], result['warnings'])
 
+    def _run_with_failed_create(self, command, create_out, **kwargs):
+        TestCommandHelper.instances = []
+        mocks = {}
+        with mock.patch('azext_vm_repair.custom.get_vm_by_aaz', side_effect=RuntimeError('telemetry unavailable')), \
+                mock.patch('azext_vm_repair.custom._check_existing_rg', return_value=False), \
+                mock.patch('azext_vm_repair.custom.create', return_value=create_out), \
+                mock.patch('azext_vm_repair.custom.run') as run, \
+                mock.patch('azext_vm_repair.custom.restore') as restore, \
+                mock.patch('azext_vm_repair.custom._clean_up_resources') as cleanup, \
+                mock.patch('azext_vm_repair.custom._call_az_command') as call_az:
+            mocks.update(run=run, restore=restore, cleanup=cleanup, call_az=call_az)
+            result = command(mock.MagicMock(), 'source-vm', 'source-rg', **kwargs)
+        return result, mocks
+
+    def test_create_failure_is_returned_without_key_error(self):
+        # A failed create has no repair_vm_name / copied_disk_name / repair_resource_group; reading them raised KeyError.
+        create_out = {'status': 'ERROR', 'message': 'Repair create failed. Cleaning up created resources.',
+                      'error_message': 'sku not available', 'warnings': [NVME_ONLY_REPAIR_VM_WARNING]}
+        for command, kwargs in ((custom.repair_and_restore, {}),
+                                (custom.repair_button, {'button_command': 'fstab'})):
+            with self.subTest(command=command.__name__):
+                result, mocks = self._run_with_failed_create(command, create_out, **kwargs)
+
+                self.assertEqual('ERROR', result['status'])
+                self.assertEqual('Repair create failed. Cleaning up created resources.', result['message'])
+                self.assertEqual('sku not available', result['error_message'])
+                self.assertEqual([NVME_ONLY_REPAIR_VM_WARNING], result['warnings'])
+                self.assertNotIn('warning_codes', result)
+
+                # Nothing further runs, and create's own cleanup is not repeated.
+                mocks['run'].assert_not_called()
+                mocks['restore'].assert_not_called()
+                mocks['cleanup'].assert_not_called()
+                mocks['call_az'].assert_not_called()
+
+                # Owned by vm-repair, with the warning code kept for telemetry.
+                helper = TestCommandHelper.instances[0]
+                self.assertEqual('ERROR', helper.status)
+                self.assertFalse(helper.nested_script_failed)
+                self.assertEqual(['REPAIR_VM_NVME_ONLY'], helper.warning_codes)
+
+    def test_repair_button_create_failure_keeps_its_own_deprecation_warning(self):
+        create_out = {'status': 'ERROR', 'message': 'create failed', 'error_message': 'boom'}
+
+        result, _ = self._run_with_failed_create(
+            custom.repair_button, create_out, button_command='fstab', yes=True)
+
+        self.assertEqual('ERROR', result['status'])
+        self.assertEqual(1, len(result['warnings']))
+        self.assertIn('--yes parameter is deprecated', result['warnings'][0])
+        self.assertEqual(['YES_PARAMETER_DEPRECATED'], TestCommandHelper.instances[0].warning_codes)
+
+    def test_create_failure_without_details_still_reports_a_message(self):
+        result, _ = self._run_with_failed_create(custom.repair_and_restore, {'status': 'ERROR'})
+
+        self.assertEqual('ERROR', result['status'])
+        self.assertTrue(result['message'])
+        self.assertEqual(result['message'], result['error_message'])
+        self.assertNotIn('warnings', result)
+
+    def test_create_failure_does_not_mutate_the_child_payload(self):
+        create_out = {'status': 'ERROR', 'message': 'create failed', 'error_message': 'boom'}
+
+        self._run_with_failed_create(custom.repair_button, create_out, button_command='fstab', yes=True)
+
+        self.assertNotIn('warnings', create_out)
+
+    def test_successful_create_continues_to_the_run_step(self):
+        # The new status check must not stop a create that did not fail.
+        result = self._run_nested_command(custom.repair_and_restore)
+
+        self.assertEqual(['create warning'], result['warnings'])
+        self.assertEqual('SUCCESS', TestCommandHelper.instances[0].status)
+
     def test_run_command_error_is_handled_without_script_status(self):
         # A failed `run` returns status ERROR and no script_status; reading it used to raise KeyError.
         run_out = {'status': 'ERROR', 'message': 'Repair run failed. Run ID not found.',
