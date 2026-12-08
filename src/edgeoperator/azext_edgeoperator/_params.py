@@ -19,8 +19,9 @@ def load_arguments(self, _):
         context.argument("log_range_start_time",
                          help="Start of the log time range as an ISO 8601 date-time, for example "
                               "2026-01-01T00:00:00Z. Values without a time zone are treated as UTC.")
-        context.argument("log_range_end_time", help="End of the log time range as an ISO 8601 date-time. "
-                                                  "Must be later than --log-range-start-time.")
+        context.argument("log_range_end_time",
+                         help="End of the log time range as an ISO 8601 date-time. "
+                              "Must be later than --log-range-start-time.")
         context.argument("filter_roles", options_list=["--filter-roles", "--roles"], nargs="+",
                          help="Space-separated roles to collect logs from. Omit to use the service's default roles.")
 
