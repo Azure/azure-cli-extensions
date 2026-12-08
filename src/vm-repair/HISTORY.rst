@@ -2,6 +2,12 @@
 Release History
 ===============
 
+2.5.2
+++++++
+Allow repair VM creation in an explicit subnet and network security group with
+``--subnet``, ``--vnet-name`` and ``--nsg``. Existing NSG rules are retained;
+omitting the new options preserves core VM creation defaults.
+
 2.5.1
 ++++++
 Ship read-only guest probe scripts that report whether a VM has a MANA or Mellanox accelerated-networking device and whether its operating system has the MANA network driver. They are groundwork for MANA migration diagnostics and are not run by any command yet, so command behavior, parameters, and output are unchanged.

@@ -15,6 +15,21 @@ Create repair VM command
 ```
 az vm repair create -g MyResourceGroup -n myVM --verbose
 ```
+
+To retain an existing private network and NSG rules, pass `--subnet` and `--nsg`.
+Use resource IDs for resources in another resource group, or `--vnet-name`
+with a subnet name. Existing NSG rules are not replaced with default SSH/RDP
+rules. Without these options, the existing core VM creation defaults remain
+unchanged. No public IP is requested unless `--associate-public-ip` is used.
+The selected subnet must provide the outbound connectivity needed by the VM
+agent, cloud-init and any encrypted-disk unlock scripts.
+
+```
+az vm repair create -g MyResourceGroup -n myVM --subnet <existing-subnet-resource-id> --nsg <existing-nsg-resource-id>
+```
+
+An empty `--nsg ""` explicitly omits a NIC NSG; subnet-level rules still apply.
+
 Run a repair script on the new repair VM
 ```
 az vm repair run -g MyResourceGroup -n MySourceWinVM --run-id win-hello-world --run-on-repair --verbose

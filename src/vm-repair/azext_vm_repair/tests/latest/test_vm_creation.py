@@ -56,6 +56,8 @@ def test_core_creation_prepares_arguments_and_calls_registered_handler(
         'security_type': 'Standard', 'use_unmanaged_disk': unmanaged,
         'enable_secure_boot': False, 'enable_vtpm': False, 'storage_sku': 'Standard_LRS',
         'custom_data': str(cloud_init),
+        'subnet': '/subscriptions/sub/resourceGroups/network-rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/private',
+        'nsg': '/subscriptions/sub/resourceGroups/network-rg/providers/Microsoft.Network/networkSecurityGroups/deny-only',
     }
     captured = {}
     loaded_commands = {}
@@ -102,6 +104,8 @@ def test_core_creation_prepares_arguments_and_calls_registered_handler(
     assert captured['enable_vtpm'] is False
     assert captured['storage_sku'] == ['Standard_LRS']
     assert captured['custom_data'] == arguments['custom_data'] == str(cloud_init)
+    assert captured['subnet'] == arguments['subnet']
+    assert captured['nsg'] == arguments['nsg']
 
 
 @pytest.mark.parametrize('failure_stage', [None, 'load', 'arguments', 'validation'],

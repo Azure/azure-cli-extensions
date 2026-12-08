@@ -16,6 +16,9 @@ helps['vm repair create'] = """
     type: command
     short-summary: Create a new repair VM and attach the source VM's copied OS disk as a data disk.
     examples:
+        - name: Create a private repair VM in an existing subnet with an existing network security group.
+          text: >
+            az vm repair create -g MyResourceGroup -n myVM --subnet /subscriptions/MySubscription/resourceGroups/NetworkGroup/providers/Microsoft.Network/virtualNetworks/MyVnet/subnets/MySubnet --nsg /subscriptions/MySubscription/resourceGroups/NetworkGroup/providers/Microsoft.Network/networkSecurityGroups/MyNsg
         - name: Create a repair VM
           text: >
             az vm repair create -g MyResourceGroup -n myVM --verbose

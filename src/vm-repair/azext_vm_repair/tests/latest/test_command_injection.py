@@ -614,6 +614,30 @@ def _assert_unmanaged_copy(state):
     state.get_copy_status.assert_called_once_with(state.destination_blob)
 
 
+@pytest.mark.parametrize('network', [
+    {},
+    {'vnet_name': 'existing-vnet', 'subnet': 'private', 'nsg': 'deny-only'},
+    {'subnet': '/subscriptions/sub/resourceGroups/net/providers/Microsoft.Network/virtualNetworks/vnet/subnets/private',
+     'nsg': '/subscriptions/sub/resourceGroups/net/providers/Microsoft.Network/networkSecurityGroups/deny-only'},
+    {'nsg': ''},
+])
+def test_create_forwards_explicit_network_without_changing_defaults(unmanaged_create, network):
+    state = unmanaged_create
+    result = create(state.cmd, 'source-vm', 'source-rg', repair_password=state.password,
+                    repair_username='repairuser', repair_vm_name='repair-vm', repair_group_name='repair-rg',
+                    copy_disk_name=state.blob_name, disable_trusted_launch=True, **network)
+    assert result['status'] == 'SUCCESS', result
+    assert state.create_vm.call_count == 2
+    for call in state.create_vm.call_args_list:
+        arguments = call.args[1]
+        assert arguments['public_ip_address'] == ''
+        for name in ['vnet_name', 'subnet', 'nsg']:
+            if name in network:
+                assert arguments[name] == network[name]
+            else:
+                assert name not in arguments
+
+
 @pytest.mark.parametrize('existing_luns,expected_lun', [
     ([0, 1], 2),
     ([], 0),
