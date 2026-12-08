@@ -248,6 +248,7 @@ class NestedCommandWarningsTest(unittest.TestCase):
             ('markers only', {'output': '', 'logs': '[Log-Start 01/01/2026 00:00:00]\n[STATUS]::ERROR\n[Log-End 01/01/2026 00:00:01]C:\\log.txt'}, False),
             ('error output', {'output': 'script failed', 'logs': ''}, True),
             ('logs without an Error entry', {'output': '', 'logs': '[Log-Start 01/01/2026 00:00:00]\n[Info 01/01/2026 00:00:01] mounting failed\n[STATUS]::ERROR'}, True),
+            ('plain output after the log start marker', {'output': '', 'logs': '[Log-Start 01/01/2026 00:00:00]\nmount failed\n[STATUS]::ERROR\n[Log-End 01/01/2026 00:00:01]C:\\log.txt'}, True),
         )
         for command, kwargs in ((custom.repair_and_restore, {}),
                                 (custom.repair_button, {'button_command': 'fstab'})):
@@ -278,6 +279,44 @@ class ScriptFailureDiagnosticTest(unittest.TestCase):
     def test_nothing_returned_is_not_a_diagnostic(self):
         self.assertEqual('', _script_failure_diagnostic(None, None))
         self.assertEqual('', _script_failure_diagnostic('', ''))
+
+    def test_plain_output_after_the_log_start_marker_is_kept(self):
+        # The parser keeps unstructured output in the same entry as the preceding marker.
+        diagnostic = _script_failure_diagnostic(
+            '', '[Log-Start 01/01/2026 00:00:00]\nmount failed\n[STATUS]::ERROR\n[Log-End 01/01/2026 00:00:01]C:\\log.txt')
+
+        self.assertEqual('mount failed', diagnostic)
+
+    def test_plain_output_on_the_same_line_as_the_marker_is_kept(self):
+        self.assertEqual(
+            'inline failure',
+            _script_failure_diagnostic('', '[Log-Start 01/01/2026 00:00:00] inline failure\n[STATUS]::ERROR'))
+
+    def test_marker_text_is_stripped_but_all_following_lines_are_kept(self):
+        diagnostic = _script_failure_diagnostic(
+            '', '[Log-Start 01/01/2026 00:00:00]\nfirst line\nsecond line\n[STATUS]::ERROR')
+
+        self.assertNotIn('Log-Start', diagnostic)
+        self.assertNotIn('[STATUS]', diagnostic)
+        self.assertEqual('first line\nsecond line', diagnostic)
+
+    def test_text_after_the_status_marker_is_kept(self):
+        self.assertEqual(
+            'cleanup failed',
+            _script_failure_diagnostic('', '[Log-Start 01/01/2026 00:00:00]\n[STATUS]::ERROR cleanup failed'))
+
+    def test_log_path_after_the_log_end_marker_is_not_a_diagnostic(self):
+        self.assertEqual('', _script_failure_diagnostic(
+            '', '[Log-Start 01/01/2026 00:00:00]\n[STATUS]::ERROR\n[Log-End 01/01/2026 00:00:01]C:\\Users\\Public\\log.txt'))
+
+    def test_plain_output_before_any_marker_is_kept(self):
+        self.assertEqual('early failure', _script_failure_diagnostic('', 'early failure\n[STATUS]::ERROR'))
+
+    def test_structured_entries_and_plain_output_are_both_kept(self):
+        diagnostic = _script_failure_diagnostic(
+            '', '[Log-Start 01/01/2026 00:00:00]\nplain failure\n[Info 01/01/2026 00:00:01] structured failure\n[STATUS]::ERROR')
+
+        self.assertEqual('plain failure\n[Info 01/01/2026 00:00:01] structured failure', diagnostic)
 
 
 @mock.patch('azext_vm_repair.custom.command_helper', TestCommandHelper)
@@ -334,6 +373,14 @@ class RunWarningsTest(unittest.TestCase):
         self._run('[Log-Start 01/01/2026 00:00:00]\n[STATUS]::ERROR\n[Log-End 01/01/2026 00:00:01]C:\\log.txt')
 
         self.assertEqual('', TestCommandHelper.instances[0].script.diagnostic)
+
+    def test_failed_script_with_plain_output_after_log_start_has_a_diagnostic(self):
+        # A custom script can print plain output right after the start marker, with no Error entry.
+        result = self._run('[Log-Start 01/01/2026 00:00:00]\nmount failed\n[STATUS]::ERROR\n[Log-End 01/01/2026 00:00:01]C:\\log.txt')
+
+        self.assertEqual('ERROR', result['script_status'])
+        self.assertEqual('', result['output'])
+        self.assertEqual('mount failed', TestCommandHelper.instances[0].script.diagnostic)
 
 
 if __name__ == '__main__':

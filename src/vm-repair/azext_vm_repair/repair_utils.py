@@ -1015,7 +1015,8 @@ def _parse_run_script_raw_logs(log_string):
     return logs_dict_list
 
 
-_RUN_LOG_MARKER_LEVELS = ('Log-Start', 'Log-End', 'STATUS')
+_RUN_LOG_START_MARKER = re.compile(r'^\[Log-Start [^\]]*\]')
+_RUN_LOG_STATUS_MARKER = re.compile(r'^\[STATUS\]::(?:SUCCESS|ERROR)')
 
 
 def _script_failure_diagnostic(output, raw_logs):
@@ -1023,14 +1024,25 @@ def _script_failure_diagnostic(output, raw_logs):
 
     The script's Error output is the diagnostic when it exists. A script can also fail without any
     structured Error entry, in which case the other log content is what is available to investigate.
-    Log boundary and status markers carry no diagnostic information on their own.
+    That includes plain output that follows a log-start or status marker, which the parser keeps in
+    the same entry as the marker. The markers themselves carry no diagnostic information, and what
+    follows a log-end marker is the path of the log file, not script output.
     """
     if output and output.strip():
         return output
-    entries = _parse_run_script_raw_logs(raw_logs or '')
-    return '\n'.join(
-        entry['message'] for entry in entries
-        if entry['level'] not in _RUN_LOG_MARKER_LEVELS and entry['message'].strip())
+    diagnostics = []
+    for entry in _parse_run_script_raw_logs(raw_logs or ''):
+        message = entry['message']
+        if entry['level'] == 'Log-End':
+            continue
+        if entry['level'] == 'Log-Start':
+            message = _RUN_LOG_START_MARKER.sub('', message, count=1)
+        elif entry['level'] == 'STATUS':
+            message = _RUN_LOG_STATUS_MARKER.sub('', message, count=1)
+        message = message.strip()
+        if message:
+            diagnostics.append(message)
+    return '\n'.join(diagnostics)
 
 
 def _regex_split(pattern, string):
