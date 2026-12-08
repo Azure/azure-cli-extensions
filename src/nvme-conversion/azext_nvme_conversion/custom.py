@@ -88,7 +88,9 @@ def nvme_conversion_convert(cmd, resource_group_name, vm_name, vm_size=None,
     _status('[3/8] Checking prerequisites (ADE, generation, power state)...')
     _check_vm_generation(compute_client, vm)
 
-    vm_is_running = _check_vm_power_state(compute_client, resource_group_name, vm_name, fix_os)
+    vm_is_running = _check_vm_power_state(
+        compute_client, resource_group_name, vm_name, fix_os,
+        require_running=new_controller_type == 'NVMe' and not ignore_os_check)
 
     if os_type == 'Windows' and not ignore_windows_version_check:
         _check_windows_version(vm)
@@ -250,11 +252,13 @@ def nvme_conversion_check(cmd, resource_group_name, vm_name, vm_size=None,
         results['checks']['generationCheck'] = {'status': 'failed', 'message': str(e)}
 
     # Power state
-    vm_is_running = True
+    vm_is_running = False
     if not ignore_os_check:
         _status('[4/7] Checking power state...')
         try:
-            vm_is_running = _check_vm_power_state(compute_client, resource_group_name, vm_name, False)
+            vm_is_running = _check_vm_power_state(
+                compute_client, resource_group_name, vm_name, False,
+                require_running=new_controller_type == 'NVMe')
             results['checks']['powerState'] = {
                 'status': 'passed' if vm_is_running else 'info',
                 'message': '' if vm_is_running else 'VM is not running. OS checks skipped.'
@@ -470,14 +474,15 @@ def _check_ade_eligibility(compute_client, resource_group_name, vm_name, vm):
     }
 
 
-def _check_vm_power_state(compute_client, resource_group_name, vm_name, fix_os):
+def _check_vm_power_state(compute_client, resource_group_name, vm_name, fix_os, require_running=False):
     """Verify the VM is running (required for OS checks). Returns True if running."""
     power_state = _get_vm_power_state(compute_client, resource_group_name, vm_name)
     if power_state != 'PowerState/running':
-        if fix_os:
+        if fix_os or require_running:
             raise ValidationError(
                 f'VM {vm_name} is not running (state: {power_state}). '
-                'The VM must be running to fix OS settings.')
+                'The VM must be running to check or fix OS readiness. '
+                'Start the VM before requesting guest checks or repairs.')
         _status(f'       VM is not running (state: {power_state}). OS checks will be skipped.')
         return False
     return True
@@ -611,11 +616,27 @@ def _validate_sku(compute_client, vm, vm_size, new_controller_type, os_type,
     if not target_sku:
         raise InvalidArgumentValueError(f'VM SKU {vm_size} does not exist. Check your input.')
 
+    if vm_size.lower() != original_vm_size.lower():
+        for restriction in (target_sku.restrictions or []):
+            info = restriction.restriction_info
+            locations = (info.locations if info else None) or restriction.values or []
+            if locations and vm.location.lower() not in [location.lower() for location in locations]:
+                continue
+            zones = (info.zones if info else None) or []
+            if restriction.type == 'Location' or (
+                    restriction.type == 'Zone' and vm.zones and (
+                        not zones or set(vm.zones).intersection(zones))):
+                raise InvalidArgumentValueError(
+                    f'VM SKU {vm_size} is not available for resizing in {vm.location} '
+                    f'(VM zones: {",".join(vm.zones or []) or "none"}): '
+                    f'{restriction.type} restriction ({restriction.reason_code}).')
+
     # Zone availability — must be available in every zone the VM is pinned to
     if vm.zones:
         sku_zones = set()
         for loc_info in (target_sku.location_info or []):
-            sku_zones.update(loc_info.zones or [])
+            if (loc_info.location or '').lower() == vm.location.lower():
+                sku_zones.update(loc_info.zones or [])
         missing = [z for z in vm.zones if z not in sku_zones]
         if missing:
             raise InvalidArgumentValueError(

@@ -46,6 +46,17 @@ az nvme-conversion convert --resource-group myRG --vm-name myVM --fix-os --start
 
 ## Preparation safety
 
+NVMe conversion and readiness checks require a running VM when OS checks are
+enabled, including dry-run. A stopped, deallocated, transitional or unknown
+power state fails readiness and blocks conversion before guest commands or
+resource writes. Use `--ignore-os-check` only for guests prepared separately;
+this explicit opt-out and returning to SCSI remain supported.
+
+When resizing, SKU validation checks applicable subscription location/zone
+restrictions, not just advertised zone support. Restricted resizes fail before
+deallocation and report the restriction reason. Keeping the current SKU does
+not require availability for a new allocation.
+
 Linux preparation verifies the actual NVMe PCI and Hyper-V PCI modules for each
 installed kernel, using its distribution-specific boot images. Empty inventories,
 failed inspections/rebuilds and remaining errors block conversion, including with
@@ -56,7 +67,10 @@ Kernel inventory comes from installed kernel package files and boot-image/GRUB/B
 references, not every `/lib/modules` directory. Module-only folders such as those
 populated by RHEL's `kmod-kvdo` are not additional kernels. Package-query failures
 and missing images for genuine installed/boot-referenced kernels remain blocking;
-check/fix/dry-run behavior is preserved.
+check/fix/dry-run behavior is preserved. Compressed `vmlinux` files normalize their
+`.gz`, `.xz` or `.zst` suffix before resolving the kernel release, so SLES package
+compression is not mistaken for another kernel. Real missing module directories
+or initramfs images still block readiness.
 
 Windows preparation requires the `stornvme.sys` binary, boot start for
 `stornvme`/`vpci`/`pci`, absence of the NVMe/virtual-PCI startup overrides, and
@@ -161,7 +175,26 @@ JSON output; its separate local guard checks recovery-key/encryption evidence.
 | `--no-wait` | Do not wait for VM start to complete | No |
 
 
-## RHEL 7 standalone EFI timeout handling
+## Linux GRUB and BLS timeout handling
+
+Linux readiness requires exactly one `nvme_core.io_timeout=240` argument in
+every effective GRUB kernel entry or BLS entry. Defaults alone, substring
+matches such as `2400`, duplicate arguments and a single ready entry do not
+prove readiness. BLS inspection uses `grubby --info=ALL` when available;
+otherwise every BLS options entry must contain the explicit value.
+
+`--fix-os` removes old timeout arguments from both GRUB command-line variables,
+sets the shared kernel arguments to 240, regenerates the selected configuration
+and rechecks the effective entries. BLS repair requires `grubby` and replaces
+existing timeout arguments across all kernels. Failed or ineffective generation
+does not report success. Dry-run only stages normalized defaults and proposed
+commands.
+
+Fallback udev OS-disk aliases use the namespace ID, not the kernel-name suffix,
+so a data namespace named `nvme0n1` cannot take the OS alias. `--fix-os` refreshes
+an older extension-managed fallback rule; dry-run stages it without replacement.
+
+### RHEL 7 standalone EFI
 
 For RHEL/redhat/CentOS 7 guests with `/etc/grub2-efi.cfg`, Linux readiness checks
 the resolved standalone EFI kernel entries rather than accepting a timeout argument
@@ -169,6 +202,7 @@ from `/etc/default/grub` or an unrelated generated configuration. `--fix-os`
 regenerates the verified standalone target and requires exact timeout 240 on every
 kernel entry. Dry-run does not rebuild or modify boot files. Broken links, modern
 redirect stubs in this old-layout branch, and failed/ineffective generation are
-reported explicitly rather than overwritten or treated as ready. Other release
-and BIOS branches retain their existing behavior. This GRUB correction does not
-alter encryption; the separate ADE eligibility gate described above still applies.
+reported explicitly rather than overwritten or treated as ready. The same exact
+timeout verification now applies to other supported release and BIOS layouts.
+This GRUB correction does not alter encryption; the separate ADE eligibility
+gate described above still applies.

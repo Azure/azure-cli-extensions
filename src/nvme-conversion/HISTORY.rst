@@ -5,6 +5,10 @@ Release History
 
 1.0.0b1
 ++++++
+* Normalize compressed vmlinux filenames in Linux kernel inventory, preserving refusal for genuinely missing modules and boot images on SLES.
+* Require a running guest for NVMe OS checks and conversion unless explicitly skipped; reject unavailable target-SKU resizes before deallocation.
+* Match fallback NVMe OS aliases by namespace ID and refresh older extension-managed rules.
+* Normalize timeout arguments and verify exactly one 240-second value in every effective GRUB/BLS kernel entry before and after repair.
 * Verify and persist Windows NVMe parameters and PCI boot state, preserve allowed PCI overrides, and validate the NVMe boot disk after startup.
 * Reapply opt-in Windows settings after first NVMe boot, restart and verify persistence; report deferred verification and partial-conversion failures explicitly.
 * Identify Linux kernels from installed package and boot references; ignore module-only directories without skipping genuine missing boot images or changing check/fix/dry-run behavior.

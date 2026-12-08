@@ -5,8 +5,10 @@
 
 """Readiness fault regressions; guest commands run only in synthetic chroots."""
 import ast
+from fnmatch import fnmatchcase
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -147,6 +149,8 @@ class LinuxPayloadFaultTests(unittest.TestCase):
             'kernel/drivers/nvme/host/nvme.ko\nkernel/drivers/pci/host/pci-hyperv.ko\n')
         write(root, 'etc/os-release', f'ID={distro}\nVERSION_ID="9.0"\n')
         write(root, 'etc/default/grub', 'GRUB_CMDLINE_LINUX="nvme_core.io_timeout=240"\n')
+        write(root, 'boot/grub2/grub.cfg',
+              'linux /vmlinuz root=UUID=root nvme_core.io_timeout=240\n')
         write(root, 'etc/fstab', fstab)
         write(root, 'lib/modules/guest-kernel/modules.builtin', builtin)
         write(root, 'boot/vmlinuz-guest-kernel', 'fixture kernel image\n')
@@ -318,6 +322,35 @@ class LinuxPayloadFaultTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('NVME_PREPARATION_RESULT:READY', result.stdout)
 
+    def test_compressed_vmlinux_files_do_not_invent_kernel_releases(self):
+        for suffix in ('gz', 'xz', 'zst'):
+            for mode, marker in (('', 'READY'), ('-fix', 'READY'), ('-dryrun', 'DRYRUN')):
+                with self.subTest(suffix=suffix, mode=mode):
+                    root, image = self.guest(distro='sles')
+                    compressed = f'/boot/vmlinux-guest-kernel.{suffix}'
+                    write(root, compressed.lstrip('/'), 'compressed kernel fixture\n')
+                    write(root, 'kernel-image-files', f'{compressed}\n/boot/vmlinuz-guest-kernel\n')
+                    before = image.read_bytes()
+                    result = self.run_guest(root, mode)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertIn('NVME_PREPARATION_RESULT:' + marker, result.stdout)
+                    self.assertEqual(result.stdout.count('Checking NVMe and Hyper-V PCI boot drivers for '), 1)
+                    self.assertEqual(image.read_bytes(), before)
+
+    def test_compressed_images_still_require_real_modules_and_boot_images(self):
+        for missing in ('modules', 'initramfs'):
+            with self.subTest(missing=missing):
+                root, _ = self.guest(distro='sles')
+                write(root, 'boot/vmlinux-older-kernel.xz', 'compressed kernel fixture\n')
+                write(root, 'kernel-image-files', '/boot/vmlinuz-guest-kernel\n/boot/vmlinux-older-kernel.xz\n')
+                if missing == 'initramfs':
+                    write(root, 'lib/modules/older-kernel/modules.builtin', '')
+                result = self.run_guest(root, '')
+                self.assert_failed(result)
+                expected = ('No guest module directory found for kernel older-kernel.' if missing == 'modules'
+                            else 'No usable boot image found for kernel older-kernel.')
+                self.assertIn(expected, result.stdout + result.stderr)
+
     def test_multiletter_device_uses_uuid_only_blkid_output(self):
         root, _ = self.guest(fstab='/dev/sdaa1 / ext4 defaults 0 1\n')
         result = self.run_guest(root)
@@ -376,3 +409,32 @@ class LinuxPayloadFaultTests(unittest.TestCase):
             result = subprocess.run(['/bin/sh', '-ec', expression], check=True,
                                     text=True, capture_output=True)
             self.assertEqual(result.stdout.strip(), lun)
+
+    def test_os_aliases_follow_namespace_id_not_kernel_name(self):
+        rules = [line for line in self.script.splitlines() if 'SYMLINK+="disk/azure/root' in line]
+        for kernel, devtype, nsid, expected in (
+                ('nvme0n1', 'disk', '9', False),
+                ('nvme0n1p2', 'partition', '9', False),
+                ('nvme3n7', 'disk', '1', True),
+                ('nvme3n7p2', 'partition', '1', True)):
+            with self.subTest(kernel=kernel, nsid=nsid):
+                attributes = {'KERNEL': kernel, 'ENV{DEVTYPE}': devtype, 'ATTRS{nsid}': nsid}
+                matched = any(all(fnmatchcase(attributes[key], pattern) for key, pattern in re.findall(
+                    r'(KERNEL|ENV\{DEVTYPE\}|ATTRS\{nsid\})=="([^"]+)"', rule)) for rule in rules)
+                self.assertEqual(matched, expected)
+
+    def test_existing_fallback_rule_is_updated_without_mutating_dryrun(self):
+        for mode in ('-dryrun', '-fix'):
+            with self.subTest(mode=mode):
+                root, _ = self.guest()
+                (root / 'bin/azure-nvme-id').unlink()
+                target = 'etc/udev/rules.d/99-azure-nvme-fallback.rules'
+                old = 'KERNEL=="nvme*n1", SYMLINK+="disk/azure/root"\n'
+                write(root, target, old)
+                result = self.run_guest(root, mode)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                installed = root / target
+                if mode == '-dryrun':
+                    self.assertEqual(installed.read_text(), old)
+                    installed = root / 'tmp/nvme-conversion-dryrun/modified/99-azure-nvme-fallback.rules'
+                self.assertIn('ATTRS{nsid}=="1", SYMLINK+="disk/azure/root"', installed.read_text())

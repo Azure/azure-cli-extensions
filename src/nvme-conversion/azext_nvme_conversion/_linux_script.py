@@ -154,6 +154,11 @@ collect_guest_kernels() {
                 ;;
             *) continue ;;
         esac
+        case "$image" in
+            */vmlinux-*.gz|*/vmlinux-*.xz|*/vmlinux-*.zst)
+                kernel="${kernel%.*}"
+                ;;
+        esac
         case "$kernel" in
             ""|0-rescue-*) continue ;;
         esac
@@ -215,8 +220,8 @@ ENV{ID_MODEL}!="MSFT NVMe Accelerator v1.0", GOTO="azure_nvme_fallback_end"
 ENV{DEVTYPE}=="disk", ATTRS{nsid}=="?*", ATTR{queue/io_timeout}="240000"
 
 # OS disk: namespace ID 1
-KERNEL=="nvme*[0-9]n1", ENV{DEVTYPE}=="disk", SYMLINK+="disk/azure/root"
-KERNEL=="nvme*[0-9]n1p[0-9]*", ENV{DEVTYPE}=="partition", SYMLINK+="disk/azure/root-part%n"
+KERNEL=="nvme*[0-9]n*[0-9]", ENV{DEVTYPE}=="disk", ATTRS{nsid}=="1", SYMLINK+="disk/azure/root"
+KERNEL=="nvme*[0-9]n*[0-9]p[0-9]*", ENV{DEVTYPE}=="partition", ATTRS{nsid}=="1", SYMLINK+="disk/azure/root-part%n"
 
 # Data disks: namespace ID 2+ maps to LUN = nsid - 2
 KERNEL=="nvme*[0-9]n*[0-9]", ENV{DEVTYPE}=="disk", ATTRS{nsid}=="?*", ATTRS{nsid}!="1", PROGRAM="/bin/sh -ec '\''echo $$((%s{nsid}-2))'\''", SYMLINK+="disk/azure/data/by-lun/%c"
@@ -228,8 +233,12 @@ _install_fallback_udev_rules() {
     local _target="/etc/udev/rules.d/99-azure-nvme-fallback.rules"
 
     if [ -f "$_target" ]; then
-        echo "[INFO] Fallback udev rule already installed at $_target"
-        return
+        local _existing
+        _existing=$(cat "$_target") || return 1
+        if [ "$_existing" = "$_FALLBACK_UDEV_RULE" ]; then
+            echo "[INFO] Fallback udev rule already installed at $_target"
+            return
+        fi
     fi
 
     if $dry_run; then
@@ -357,30 +366,80 @@ check_nvme_driver() {
 
 # Function to check nvme_core.io_timeout parameter
 nvme_timeout_entries_ready() {
-    awk '
-        /^[[:space:]]*linux(efi|16)?[[:space:]]+/ {
-            seen = 1
+    awk -v format="${2:-grub}" '
+        format == "grubby" && /^index=/ { entries++ }
+        (format == "grub" && /^[[:space:]]*linux(efi|16)?[[:space:]]+/) ||
+        (format == "bls" && /^[[:space:]]*options([[:space:]]|$)/) ||
+        (format == "grubby" && /^args=/) {
+            seen++
+            line = $0
+            if (line ~ /^[[:space:]]*args=/) {
+                sub(/^[[:space:]]*args="/, "", line)
+                sub(/"$/, "", line)
+            }
+            fields = split(line, args, /[[:space:]]+/)
             count = 0
-            for (i = 1; i <= NF; i++) {
-                if ($i ~ /^nvme_core[.]io_timeout=/) {
+            for (i = 1; i <= fields; i++) {
+                if (args[i] ~ /^nvme_core[.]io_timeout=/) {
                     count++
-                    if ($i != "nvme_core.io_timeout=240") bad = 1
+                    if (args[i] != "nvme_core.io_timeout=240") bad = 1
                 }
             }
             if (count != 1) bad = 1
         }
-        END { exit !(seen && !bad) }
-    ' "$1"
+        END { exit !(seen && !bad && (format != "grubby" || entries == seen)) }
+    ' "${1:--}"
 }
 
-set_rhel7_timeout_defaults() {
-    if ! grep -q '^GRUB_CMDLINE_LINUX="' "$1"; then
-        echo "[ERROR] Expected quoted GRUB_CMDLINE_LINUX in $1."
+nvme_timeout_ready() {
+    if [ "$2" != true ]; then
+        nvme_timeout_entries_ready "$1"
+        return
+    fi
+    if grep -Eq '^[[:space:]]*linux(efi|16)?[[:space:]]+' "$1" 2>/dev/null; then
+        nvme_timeout_entries_ready "$1" || return 1
+    fi
+    if command -v grubby &>/dev/null; then
+        local entries
+        if ! entries=$(grubby --info=ALL); then
+            echo "[ERROR] Cannot inspect effective BLS kernel arguments."
+            return 1
+        fi
+        nvme_timeout_entries_ready - grubby <<< "$entries"
+    else
+        local entry found=false
+        for entry in /boot/loader/entries/*.conf; do
+            [ -f "$entry" ] || continue
+            found=true
+            nvme_timeout_entries_ready "$entry" bls || return 1
+        done
+        if ! $found; then
+            echo "[ERROR] No BLS kernel entries found."
+            return 1
+        fi
+    fi
+}
+
+set_nvme_timeout_defaults() {
+    if [ ! -f "$1" ]; then
+        echo "[ERROR] Grub defaults not found: $1."
         return 1
     fi
-    if ! sed -i -E '/^GRUB_CMDLINE_LINUX="/ { s/(^|[[:space:]"])nvme_core[.]io_timeout=[^[:space:]"]+/\1/g; s/^(GRUB_CMDLINE_LINUX=")/\1nvme_core.io_timeout=240 /; }' "$1"; then
+    local key
+    for key in GRUB_CMDLINE_LINUX GRUB_CMDLINE_LINUX_DEFAULT; do
+        if grep -Eq "^[[:space:]]*$key=" "$1" && ! grep -Eq "^[[:space:]]*$key=[\"']" "$1"; then
+            echo "[ERROR] Expected quoted $key in $1."
+            return 1
+        fi
+    done
+    if ! sed -i -E "/^[[:space:]]*GRUB_CMDLINE_LINUX(_DEFAULT)?=[\"']/ { s/(^|[[:space:]\"'])nvme_core[.]io_timeout=[^[:space:]\"']+/\1/g; }" "$1"; then
         echo "[ERROR] Failed to update timeout defaults in $1."
         return 1
+    fi
+    if grep -Eq '^[[:space:]]*GRUB_CMDLINE_LINUX=' "$1"; then
+        sed -i -E "s/^([[:space:]]*GRUB_CMDLINE_LINUX=[\"'])/\1nvme_core.io_timeout=240 /" "$1" || return 1
+    else
+        printf '\nGRUB_CMDLINE_LINUX="nvme_core.io_timeout=240"\n' >> "$1" || return 1
     fi
 }
 
@@ -410,136 +469,65 @@ check_nvme_timeout() {
             ;;
     esac
 
-    # Build grub file list dynamically for verification
-    _grub_check_files="/etc/default/grub"
-    if [ -f /boot/grub2/grub.cfg ]; then
-        _grub_check_files="$_grub_check_files /boot/grub2/grub.cfg"
+    local _grub_config _bls=false
+    if [ -n "$_rhel7_efi_config" ]; then
+        _grub_config="$_rhel7_efi_config"
+    elif [[ "$distro" = ubuntu || "$distro" = debian ]] && [ -f /boot/grub/grub.cfg ]; then
+        _grub_config=/boot/grub/grub.cfg
+    elif [ -f /boot/grub2/grub.cfg ]; then
+        _grub_config=/boot/grub2/grub.cfg
     elif [ -f /boot/grub/grub.cfg ]; then
-        _grub_check_files="$_grub_check_files /boot/grub/grub.cfg"
+        _grub_config=/boot/grub/grub.cfg
+    else
+        case "$distro" in
+            ubuntu|debian) _grub_config=/boot/grub/grub.cfg ;;
+            *) _grub_config=/boot/grub2/grub.cfg ;;
+        esac
+    fi
+    if [ -z "$_rhel7_efi_config" ] &&
+       { grep -Eq "^[[:space:]]*GRUB_ENABLE_BLSCFG=[\"']?true[\"']?([[:space:]]|$)" /etc/default/grub 2>/dev/null ||
+         grep -Eq '^[[:space:]]*blscfg([[:space:]]|$)' "$_grub_config" 2>/dev/null; }; then
+        _bls=true
     fi
 
-    if { [ -n "$_rhel7_efi_config" ] && nvme_timeout_entries_ready "$_rhel7_efi_config"; } ||
-       { [ -z "$_rhel7_efi_config" ] && grep -q "nvme_core.io_timeout=240" $_grub_check_files 2>/dev/null; }; then
+    if nvme_timeout_ready "$_grub_config" "$_bls"; then
         echo "[INFO] nvme_core.io_timeout is set to 240."
         if $dry_run && $fix; then
             echo "[DRYRUN] nvme_core.io_timeout already set to 240. No grub changes needed."
             echo "nvme_core_io_timeout=240" > "$staging_dir/modified/nvme-timeout-status.txt"
             echo "status=already_configured" >> "$staging_dir/modified/nvme-timeout-status.txt"
         fi
-    elif [ -z "$_rhel7_efi_config" ] && command -v grubby &>/dev/null && grubby --info=ALL 2>/dev/null | grep -q "nvme_core.io_timeout=240"; then
-        echo "[INFO] nvme_core.io_timeout is set to 240 (BLS entries)."
     else
         echo "[WARNING] nvme_core.io_timeout is not set to 240."
         if $fix; then
+            if $_bls && ! command -v grubby &>/dev/null; then
+                echo "[ERROR] grubby is required to repair BLS kernel entries."
+                return 1
+            fi
             if $dry_run; then
                 echo "[DRYRUN] Staging grub changes..."
-                # Find the grub config file to stage
-                local grub_file=""
-                if [ -f /etc/default/grub ]; then
-                    grub_file="/etc/default/grub"
-                fi
-                if [ -n "$grub_file" ]; then
-                    cp "$grub_file" "$staging_dir/original/grub" || return 1
-                    cp "$grub_file" "$staging_dir/modified/grub" || return 1
-                    case "$distro" in
-                        ubuntu)
-                            sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/GRUB_CMDLINE_LINUX_DEFAULT="nvme_core.io_timeout=240 /g' "$staging_dir/modified/grub" || return 1
-                            ;;
-                        debian)
-                            sed -i 's/GRUB_CMDLINE_LINUX="/GRUB_CMDLINE_LINUX="nvme_core.io_timeout=240 /g' "$staging_dir/modified/grub" || return 1
-                            ;;
-                        suse|sles|opensuse*)
-                            sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/GRUB_CMDLINE_LINUX_DEFAULT="nvme_core.io_timeout=240 /g' "$staging_dir/modified/grub" || return 1
-                            ;;
-                        ol|azurelinux|mariner)
-                            sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/GRUB_CMDLINE_LINUX_DEFAULT="nvme_core.io_timeout=240 /g' "$staging_dir/modified/grub" || return 1
-                            ;;
-                        *)
-                            if [ -n "$_rhel7_efi_config" ]; then
-                                set_rhel7_timeout_defaults "$staging_dir/modified/grub" || return 1
-                                echo "[DRYRUN] Would regenerate $_rhel7_efi_config"
-                            else
-                                sed -i 's/GRUB_CMDLINE_LINUX="/GRUB_CMDLINE_LINUX="nvme_core.io_timeout=240 /g' "$staging_dir/modified/grub" || return 1
-                            fi
-                            ;;
-                    esac
-                    diff -u "$staging_dir/original/grub" "$staging_dir/modified/grub" > "$staging_dir/diffs/grub.diff" 2>&1 || [ "$?" -eq 1 ] || return 1
-                    echo "[DRYRUN] Grub diff staged in $staging_dir/diffs/grub.diff"
-                    cat "$staging_dir/diffs/grub.diff"
-                    # Check for BLS (BootLoaderSpec) — RHEL 8+, AlmaLinux 8+, OL 8.10+
-                    if grep -q "GRUB_ENABLE_BLSCFG=true" "$grub_file" 2>/dev/null; then
-                        echo "[INFO] BLS (BootLoaderSpec) is enabled."
-                        if command -v grubby &>/dev/null; then
-                            echo "[DRYRUN] Would run: grubby --update-kernel=ALL --args=nvme_core.io_timeout=240"
-                            echo "bls_enabled=true" >> "$staging_dir/modified/nvme-timeout-status.txt"
-                            echo "grubby_available=true" >> "$staging_dir/modified/nvme-timeout-status.txt"
-                        else
-                            echo "[WARNING] BLS is enabled but grubby is not installed."
-                            echo "bls_enabled=true" >> "$staging_dir/modified/nvme-timeout-status.txt"
-                            echo "grubby_available=false" >> "$staging_dir/modified/nvme-timeout-status.txt"
-                        fi
-                    fi
-                else
-                    echo "[DRYRUN] No grub config found to stage."
-                    return 1
+                cp /etc/default/grub "$staging_dir/original/grub" || return 1
+                cp /etc/default/grub "$staging_dir/modified/grub" || return 1
+                set_nvme_timeout_defaults "$staging_dir/modified/grub" || return 1
+                diff -u "$staging_dir/original/grub" "$staging_dir/modified/grub" > "$staging_dir/diffs/grub.diff" 2>&1 || [ "$?" -eq 1 ] || return 1
+                echo "[DRYRUN] Grub diff staged in $staging_dir/diffs/grub.diff"
+                cat "$staging_dir/diffs/grub.diff"
+                echo "[DRYRUN] Would regenerate $_grub_config"
+                if $_bls; then
+                    echo "[DRYRUN] Would run: grubby --update-kernel=ALL --remove-args=nvme_core.io_timeout --args=nvme_core.io_timeout=240"
+                    echo "bls_enabled=true" >> "$staging_dir/modified/nvme-timeout-status.txt"
+                    echo "grubby_available=true" >> "$staging_dir/modified/nvme-timeout-status.txt"
                 fi
             else
                 echo "[INFO] Setting nvme_core.io_timeout to 240..."
+                set_nvme_timeout_defaults /etc/default/grub || return 1
                 case "$distro" in
-                    ubuntu)
-                        sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/GRUB_CMDLINE_LINUX_DEFAULT="nvme_core.io_timeout=240 /g' /etc/default/grub || return 1
+                    ubuntu|debian)
                         GRUB_DISABLE_OS_PROBER=true update-grub || return 1
                         ;;
-                    debian)
-                        sed -i 's/GRUB_CMDLINE_LINUX="/GRUB_CMDLINE_LINUX="nvme_core.io_timeout=240 /g' /etc/default/grub || return 1
-                        GRUB_DISABLE_OS_PROBER=true update-grub || return 1
-                        ;;
-                    suse|sles|opensuse*)
-                        if [ -f /etc/default/grub ]; then
-                            sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/GRUB_CMDLINE_LINUX_DEFAULT="nvme_core.io_timeout=240 /g' /etc/default/grub || return 1
-                            GRUB_DISABLE_OS_PROBER=true grub2-mkconfig -o /boot/grub2/grub.cfg || return 1
-                        else
-                            echo "[ERROR] /etc/default/grub not found."
-                            return 1
-                        fi
-                        ;;
-                    redhat|rhel|centos|rocky|almalinux)
-                        if [ -f /etc/default/grub ]; then
-                            if [ -n "$_rhel7_efi_config" ]; then
-                                set_rhel7_timeout_defaults /etc/default/grub || return 1
-                                if ! GRUB_DISABLE_OS_PROBER=true grub2-mkconfig -o "$_rhel7_efi_config"; then
-                                    echo "[ERROR] Failed to regenerate $_rhel7_efi_config."
-                                    return 1
-                                fi
-                            else
-                                sed -i 's/GRUB_CMDLINE_LINUX="/GRUB_CMDLINE_LINUX="nvme_core.io_timeout=240 /g' /etc/default/grub || return 1
-                                GRUB_DISABLE_OS_PROBER=true grub2-mkconfig -o /boot/grub2/grub.cfg || return 1
-                            fi
-                            # Update BLS entries if applicable (RHEL 8+, AlmaLinux 8+)
-                            if grep -q "GRUB_ENABLE_BLSCFG=true" /etc/default/grub 2>/dev/null; then
-                                if command -v grubby &>/dev/null; then
-                                    grubby --update-kernel=ALL --args="nvme_core.io_timeout=240" || return 1
-                                    echo "[INFO] Updated BLS entries via grubby."
-                                fi
-                            fi
-                        else
-                            echo "[ERROR] /etc/default/grub not found."
-                            return 1
-                        fi
-                        ;;
-                    ol|azurelinux|mariner)
-                        if [ -f /etc/default/grub ]; then
-                            sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="/GRUB_CMDLINE_LINUX_DEFAULT="nvme_core.io_timeout=240 /g' /etc/default/grub || return 1
-                            GRUB_DISABLE_OS_PROBER=true grub2-mkconfig -o /boot/grub2/grub.cfg || return 1
-                            # Update BLS entries if applicable (OL 8.10+)
-                            if grep -q "GRUB_ENABLE_BLSCFG=true" /etc/default/grub 2>/dev/null; then
-                                if command -v grubby &>/dev/null; then
-                                    grubby --update-kernel=ALL --args="nvme_core.io_timeout=240" || return 1
-                                    echo "[INFO] Updated BLS entries via grubby."
-                                fi
-                            fi
-                        else
-                            echo "[ERROR] /etc/default/grub not found."
+                    redhat|rhel|centos|rocky|almalinux|suse|sles|opensuse*|ol|azurelinux|mariner)
+                        if ! GRUB_DISABLE_OS_PROBER=true grub2-mkconfig -o "$_grub_config"; then
+                            echo "[ERROR] Failed to regenerate $_grub_config."
                             return 1
                         fi
                         ;;
@@ -548,12 +536,12 @@ check_nvme_timeout() {
                         return 1
                         ;;
                 esac
-
-                if { [ -n "$_rhel7_efi_config" ] && nvme_timeout_entries_ready "$_rhel7_efi_config"; } ||
-       { [ -z "$_rhel7_efi_config" ] && grep -q "nvme_core.io_timeout=240" $_grub_check_files 2>/dev/null; }; then
+                if $_bls; then
+                    grubby --update-kernel=ALL --remove-args="nvme_core.io_timeout" --args="nvme_core.io_timeout=240" || return 1
+                    echo "[INFO] Updated BLS entries via grubby."
+                fi
+                if nvme_timeout_ready "$_grub_config" "$_bls"; then
                     echo "[INFO] nvme_core.io_timeout set successfully."
-                elif [ -z "$_rhel7_efi_config" ] && command -v grubby &>/dev/null && grubby --info=ALL 2>/dev/null | grep -q "nvme_core.io_timeout=240"; then
-                    echo "[INFO] nvme_core.io_timeout set successfully (BLS entries)."
                 else
                     echo "[ERROR] Failed to set nvme_core.io_timeout."
                     return 1

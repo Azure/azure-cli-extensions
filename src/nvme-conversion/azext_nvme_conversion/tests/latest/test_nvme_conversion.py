@@ -446,6 +446,7 @@ def _make_compute_client(vm, generation='V2', controller_types='SCSI, NVMe'):
         # Simulate SKUs with no DiskControllerTypes (older SCSI-only SKUs)
         sku.capabilities = [sku_cap_resource]
     sku.location_info = []
+    sku.restrictions = []
     client.resource_skus.list.return_value = [sku]
 
     # Pollers
@@ -615,10 +616,36 @@ class ConvertEndToEndTests(unittest.TestCase):
 
     def test_convert_dry_run_stops_before_shutdown(self):
         vm = _make_vm(controller='SCSI')
-        result, client = self._run_convert(vm=vm, dry_run=True, ignore_os_check=False)
+        client = _make_compute_client(vm)
+        client.virtual_machines.instance_view.return_value.statuses = [SimpleNamespace(code='PowerState/running')]
+        client.virtual_machines.begin_run_command.return_value.result.return_value.value = [
+            SimpleNamespace(message='NVME_PREPARATION_RESULT:DRYRUN')]
+        result, client = self._run_convert(vm=vm, client=client, dry_run=True, ignore_os_check=False)
         self.assertEqual(result['status'], 'dry-run-complete')
         client.virtual_machines.begin_deallocate.assert_not_called()
         client.disks.begin_update.assert_not_called()
+
+    def test_nvme_conversion_requires_running_guest_unless_explicitly_skipped(self):
+        from azure.cli.core.azclierror import ValidationError
+        for os_type in ('Linux', 'Windows'):
+            for state in ('stopped', 'deallocated', 'starting', 'stopping', 'deallocating', None):
+                with self.subTest(os_type=os_type, state=state):
+                    vm = _make_vm(os_type=os_type)
+                    client = _make_compute_client(vm)
+                    client.virtual_machines.instance_view.return_value.statuses = (
+                        [SimpleNamespace(code='PowerState/' + state)] if state else [])
+                    with self.assertRaisesRegex(ValidationError, 'must be running'):
+                        self._run_convert(vm=vm, client=client, ignore_os_check=False)
+                    client.virtual_machines.begin_run_command.assert_not_called()
+                    client.virtual_machines.begin_deallocate.assert_not_called()
+                    client.disks.begin_update.assert_not_called()
+                    client.virtual_machines.begin_create_or_update.assert_not_called()
+
+    def test_return_to_scsi_does_not_require_a_running_guest(self):
+        vm = _make_vm(controller='NVMe')
+        result, client = self._run_convert(vm=vm, ignore_os_check=False)
+        self.assertEqual(result['status'], 'succeeded')
+        client.virtual_machines.begin_run_command.assert_not_called()
 
     def test_convert_gen1_vm_blocked(self):
         from azure.cli.core.azclierror import ValidationError
@@ -638,6 +665,93 @@ class ConvertEndToEndTests(unittest.TestCase):
         client.virtual_machine_extensions.list.return_value = [ext]
         with self.assertRaises(ValidationError):
             self._run_convert(vm=vm, client=client)
+
+
+class SkuAvailabilityTests(unittest.TestCase):
+    def setUp(self):
+        self.vm = _make_vm(zones=['1'])
+        self.client = _make_compute_client(self.vm)
+        self.sku = self.client.resource_skus.list.return_value[0]
+        self.sku.name = 'Standard_D2s_v6'
+        self.sku.location_info = [SimpleNamespace(location='eastus', zones=['1', '2'])]
+
+    def validate(self, original_size=None):
+        from azext_nvme_conversion.custom import _validate_sku
+        _validate_sku(self.client, self.vm, self.sku.name, 'NVMe', 'Linux',
+                      original_size or self.vm.hardware_profile.vm_size)
+
+    def restriction(self, kind, locations=None, zones=None, reason='NotAvailableForSubscription'):
+        return SimpleNamespace(
+            type=kind, reason_code=reason, values=locations or ['eastus'],
+            restriction_info=SimpleNamespace(locations=locations or ['eastus'], zones=zones or []))
+
+    def test_resizes_reject_applicable_location_and_zone_restrictions(self):
+        from azure.cli.core.azclierror import InvalidArgumentValueError
+        for kind in ('Location', 'Zone'):
+            for reason in ('NotAvailableForSubscription', 'QuotaId'):
+                with self.subTest(kind=kind, reason=reason):
+                    self.sku.restrictions = [self.restriction(kind, zones=['1'], reason=reason)]
+                    with self.assertRaisesRegex(InvalidArgumentValueError, reason):
+                        self.validate()
+
+    def test_location_values_apply_when_restriction_info_is_absent(self):
+        from azure.cli.core.azclierror import InvalidArgumentValueError
+        self.sku.restrictions = [SimpleNamespace(
+            type='Location', reason_code='NotAvailableForSubscription',
+            values=['EASTUS'], restriction_info=None)]
+        with self.assertRaisesRegex(InvalidArgumentValueError, 'NotAvailableForSubscription'):
+            self.validate()
+
+    def test_missing_restriction_scope_is_not_assumed_available(self):
+        from azure.cli.core.azclierror import InvalidArgumentValueError
+        for kind in ('Location', 'Zone'):
+            with self.subTest(kind=kind):
+                self.sku.restrictions = [SimpleNamespace(
+                    type=kind, reason_code='NotAvailableForSubscription',
+                    values=[], restriction_info=None)]
+                with self.assertRaisesRegex(InvalidArgumentValueError, 'NotAvailableForSubscription'):
+                    self.validate()
+
+    def test_other_locations_and_zones_do_not_block_resize(self):
+        self.sku.restrictions = [
+            self.restriction('Location', locations=['westus']),
+            self.restriction('Zone', locations=['westus'], zones=['1']),
+            self.restriction('Zone', zones=['2'])]
+        self.validate()
+        self.vm.zones = None
+        self.sku.restrictions = [self.restriction('Zone', zones=['1'])]
+        self.validate()
+
+    def test_retaining_current_sku_is_not_a_restricted_resize(self):
+        self.sku.restrictions = [self.restriction('Location')]
+        self.validate(original_size=self.sku.name)
+
+    def test_zone_support_must_come_from_the_vm_location(self):
+        from azure.cli.core.azclierror import InvalidArgumentValueError
+        self.sku.location_info = [
+            SimpleNamespace(location='eastus', zones=['2']),
+            SimpleNamespace(location='westus', zones=['1'])]
+        with self.assertRaisesRegex(InvalidArgumentValueError, 'zone'):
+            self.validate()
+
+    @patch('azext_nvme_conversion._client_factory.cf_compute')
+    def test_restricted_resize_fails_check_and_stops_conversion_before_writes(self, mock_cf):
+        from azure.cli.core.azclierror import InvalidArgumentValueError
+        from azext_nvme_conversion.custom import nvme_conversion_check, nvme_conversion_convert
+        self.sku.restrictions = [self.restriction('Zone', zones=['1'])]
+        self.client.virtual_machines.instance_view.return_value.statuses = [
+            SimpleNamespace(code='PowerState/running')]
+        mock_cf.return_value = self.client
+        options = dict(vm_size=self.sku.name, new_controller_type='NVMe', ignore_os_check=True)
+        result = nvme_conversion_check(MagicMock(), 'rg1', 'testvm', **options)
+        self.assertEqual(result['overallStatus'], 'failed')
+        self.assertEqual(result['checks']['skuValidation']['status'], 'failed')
+        with self.assertRaisesRegex(InvalidArgumentValueError, 'NotAvailableForSubscription'):
+            nvme_conversion_convert(MagicMock(), 'rg1', 'testvm', yes=True, **options)
+        self.client.virtual_machines.begin_run_command.assert_not_called()
+        self.client.virtual_machines.begin_deallocate.assert_not_called()
+        self.client.disks.begin_update.assert_not_called()
+        self.client.virtual_machines.begin_create_or_update.assert_not_called()
 
 
 class AdeEligibilityTests(unittest.TestCase):
@@ -823,6 +937,25 @@ class CheckEndToEndTests(unittest.TestCase):
         self.assertEqual(result['overallStatus'], 'passed')
         self.assertEqual(result['currentControllerType'], 'SCSI')
         self.assertEqual(result['targetControllerType'], 'NVMe')
+
+    def test_uninspected_nvme_guest_fails_readiness(self):
+        for os_type in ('Linux', 'Windows'):
+            for state in ('stopped', 'deallocated', 'starting', 'stopping', 'deallocating', None):
+                with self.subTest(os_type=os_type, state=state):
+                    vm = _make_vm(os_type=os_type)
+                    client = _make_compute_client(vm)
+                    client.virtual_machines.instance_view.return_value.statuses = (
+                        [SimpleNamespace(code='PowerState/' + state)] if state else [])
+                    result = self._run_check(vm=vm, client=client, ignore_os_check=False)
+                    self.assertEqual(result['overallStatus'], 'failed')
+                    self.assertEqual(result['checks']['powerState']['status'], 'failed')
+                    self.assertNotIn('osReadiness', result['checks'])
+                    client.virtual_machines.begin_run_command.assert_not_called()
+
+    def test_scsi_readiness_does_not_require_a_running_guest(self):
+        result = self._run_check(vm=_make_vm(controller='NVMe'), ignore_os_check=False)
+        self.assertEqual(result['overallStatus'], 'passed')
+        self.assertEqual(result['checks']['powerState']['status'], 'info')
 
     def test_check_already_on_target_returns_info(self):
         vm = _make_vm(controller='NVMe')

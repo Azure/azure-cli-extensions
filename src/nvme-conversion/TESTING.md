@@ -1,5 +1,103 @@
 # NVMe Conversion Extension — Live Test Tracker
 
+## Live conversion matrix (2026-12-08)
+
+**Final result: 13/13 image/architecture cases passed.** The exact candidate
+wheel was installed into an isolated extension directory, using Azure CLI
+2.94.1 in `westus3`, zone 1. The verified global peak was three concurrent VM
+jobs, within the approved eight-hour limit. VMs had no public IP addresses;
+an outbound-only NAT gateway supported the guest agents.
+
+Tested wheel: `nvme_conversion-1.0.0b1-py3-none-any.whl`
+
+SHA256: `c0b05ef990a9de635fbb38518ff29b041eec85621d35ddfeb2f338ed55878fcb`
+
+| Image | Architecture | Exact image URN | Result |
+|---|---|---|---|
+| Ubuntu 22.04 | x86_64 | `Canonical:0001-com-ubuntu-server-jammy:22_04-lts-gen2:22.04.202612030` | PASS |
+| Ubuntu 22.04 | ARM64 | `Canonical:0001-com-ubuntu-server-jammy:22_04-lts-arm64:22.04.202612030` | PASS |
+| Ubuntu 24.04 | x86_64 | `Canonical:ubuntu-24_04-lts:server:24.04.202612030` | PASS |
+| Ubuntu 24.04 | ARM64 | `Canonical:ubuntu-24_04-lts:server-arm64:24.04.202612030` | PASS |
+| RHEL 9 | x86_64 | `RedHat:RHEL:9-lvm-gen2:9.9.2026112411` | PASS |
+| RHEL 9 | ARM64 | `RedHat:rhel-arm64:9_8-arm64:9.8.2026102709` | PASS |
+| SLES 15 SP6 | x86_64 | `SUSE:sles-15-sp6:gen2:2026.11.16` | PASS |
+| SLES 15 SP6 | ARM64 | `SUSE:sles-15-sp6-arm64:gen2:2026.11.16` | PASS |
+| SLES 16 | x86_64 | `SUSE:sles-16-0-x86-64:gen2:2026.10.30` | PASS |
+| SLES 16 | ARM64 | `SUSE:sles-16-0-arm64:gen2:2026.10.30` | PASS |
+| Windows Server 2019 | x86_64 | `MicrosoftWindowsServer:WindowsServer:2019-datacenter-gensecond:17763.9488.261112` | PASS |
+| Windows Server 2022 | x86_64 | `MicrosoftWindowsServer:WindowsServer:2022-datacenter-g2:20348.5773.261025` | PASS |
+| Windows Server 2025 | x86_64 | `MicrosoftWindowsServer:WindowsServer:2025-datacenter-g2:26100.33828.261112` | PASS |
+
+Most x86_64 cases converted `Standard_D2s_v5` to `Standard_D2s_v6`.
+RHEL x86_64 used `Standard_E4bds_v5` for both controllers, covering conversion
+without resizing. ARM64 cases converted `Standard_D2ps_v6` to
+`Standard_D2ps_v7`. Every case rolled back to its original size and SCSI.
+
+Each case verified the initial SCSI guest, converted with `--fix-os --start-vm`,
+verified the physical NVMe OS disk from inside the guest, restarted and verified
+it again, then rolled back and verified an actual SCSI boot. This produced 52
+guest proofs with four distinct boot observations per case, not just
+control-plane controller checks. Linux checks required runtime timeout 240 and
+exactly one corresponding boot argument; Windows checks required the actual
+NVMe bus and persisted `IoTimeoutValue=240`. SAS is accepted only as a Windows
+SCSI transport, never as NVMe. Positive conversions did not bypass OS or SKU
+validation.
+
+Additional live checks passed:
+
+- A deallocated VM failed NVMe readiness and refused conversion before changing
+  its size/controller.
+- An actual `NotAvailableForSubscription` target (`Standard_D2nds_v6`), selected
+  using the extension's SDK inventory, failed readiness and conversion with the
+  restriction reason. VM configuration and OS-disk capabilities remained unchanged.
+  This negative case explicitly skipped OS checks only to isolate the SKU gate
+  on an already prepared, deallocated test VM; SKU checks stayed enabled.
+- Ubuntu 24.04 on both architectures attached a fresh data disk at LUN 7
+  (namespace 9). The exact packaged fallback installer was activated separately,
+  even on images containing azure-vm-utils, and udev events were retriggered.
+  OS and data aliases stayed distinct across NVMe boots. The ARM64 data disk was
+  named `/dev/nvme1n1`, demonstrating why the `n1` suffix is not an OS identifier.
+- Initial SLES attempts exposed compressed `vmlinux` filenames being treated as
+  extra kernel releases. The corrected inventory and regression tests were
+  included in the final wheel; both SLES versions passed on both architectures.
+
+All five newly created resource groups, including the earlier diagnostic labs,
+were deleted and their absence verified against fresh Azure inventory. Existing
+VMs/resource groups and the globally installed extension were not changed.
+This result covers the listed images, SKUs and CLI version; it is not blanket
+certification of every Azure image, region or runtime.
+
+## Copilot preflight and Linux boot regression coverage
+
+The latest regressions cover running-guest requirements for NVMe checks and
+conversion, explicit OS-check opt-out and SCSI rollback, subscription location/
+zone restrictions on resizes, and retaining the current SKU. Failed preflights
+must not invoke guest commands, deallocate the VM or update resources.
+
+Linux fixtures exercise namespace-ID OS aliases and refreshing existing fallback
+rules, exact timeout values in every effective GRUB/BLS entry, stale defaults,
+duplicates, ineffective generation, incomplete/failed BLS inventory, missing
+`grubby`, distribution-specific loader selection, dry-run and repeat behavior.
+They run the actual embedded functions in temporary chroots.
+
+From `src/nvme-conversion`, run on Linux as root using the development environment:
+
+```bash
+python3 -B -m pytest \
+  azext_nvme_conversion/tests/latest/test_nvme_conversion.py \
+  azext_nvme_conversion/tests/latest/test_readiness_failures.py \
+  azext_nvme_conversion/tests/latest/test_linux_efi_timeout.py \
+  azext_nvme_conversion/tests/latest/test_windows_readiness.py \
+  -k "not NvmeConversionCheckTest and not NvmeConversionConvertTest" \
+  -q -p no:cacheprovider
+```
+
+Result: **153 passed, 144 subtests passed, 2 live scenarios deselected**.
+Changed-file flake8, Python compilation, `bash -n` on the exact embedded payload,
+the preview wheel build and `git diff --check` also passed. No live Azure
+operations, mounts, real-disk changes or host registry writes were performed.
+These synthetic regressions are not live VM boot certification.
+
 ## Windows readiness and persistence regressions
 
 The Windows guest script now verifies the driver binary, all required boot-driver
@@ -56,6 +154,11 @@ The regressions cover the extra module directory in check/fix/dry-run, multiple
 real kernels, package-listed/boot-referenced missing images, package-query
 failures, debug/header files and rescue aliases. The fixtures do not make Azure
 calls, mount real disks, or install packages.
+
+Compressed `vmlinux` regressions cover `.gz`, `.xz` and `.zst` package files in
+check/fix/dry-run modes, deduplication against the real kernel release, and
+continued refusal for genuinely missing modules or initramfs images. The `.gz`
+and `.xz` cases reproduce the SLES 15 SP6 and SLES 16 live preflight failures.
 
 ### Style and package verification
 
