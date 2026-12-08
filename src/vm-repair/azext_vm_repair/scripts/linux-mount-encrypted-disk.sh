@@ -63,7 +63,7 @@ get_data_disk () {
 create_mountpoints () {
 	trapper
 	echo "`date` Creating mountpoints" >> ${logpath}/${logfile}
-	mkdir /{investigateboot,investigateroot}
+	mkdir -p /{investigateboot,investigateroot}
 }
 
 rename_local_lvm () {
@@ -214,14 +214,12 @@ install_required_packages()
 {
 	echo "`date` Checking about the required packages and instal the misssing ones" >> ${logpath}/${logfile}
 	echo "`date` Checking the distro of the recovery VM .." >> ${logpath}/${logfile}
-	output=`which apt`
-	if [ $? -eq 0 ]
+	if command -v apt >/dev/null 2>&1
 	then
 		echo "`date` This is ubuntu VM" >> ${logpath}/${logfile}
 		apt-get install -y cryptsetup lvm2 >> ${logpath}/${logfile}
 	else
-		output=`which zypper`
-		if [ $? -eq 0 ]
+		if command -v zypper >/dev/null 2>&1
 		then
 			echo "`date` This is a sles VM" >> ${logpath}/${logfile}
 			zypper --non-interactive --no-refresh install cryptsetup lvm2

@@ -7,6 +7,9 @@ Release History
 Allow repair VM creation in an explicit subnet and network security group with
 ``--subnet``, ``--vnet-name`` and ``--nsg``. Existing NSG rules are retained;
 omitting the new options preserves core VM creation defaults.
+Avoid expected missing-package-manager messages on stderr during Linux unlock,
+which otherwise make a successful RHEL unlock appear to fail. Reusing the
+unlock script's mountpoint directories is idempotent.
 
 2.5.1
 ++++++
