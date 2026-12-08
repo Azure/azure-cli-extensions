@@ -18,13 +18,13 @@ class DiscardCommitBatch(AAZCommand):
     """Post action: Discards a Batch operation in progress.
 
     :example: Run discard commit batch on the Network Fabric
-        az networkfabric fabric discard-commit-batch --resource-group example-rg --resource-name example-fabric --commit-batch-id batchId1
+        az networkfabric fabric discard-commit-batch --resource-group "example-rg" --resource-name "example-fabric" --commit-batch-id "batchId1"
     """
 
     _aaz_info = {
-        "version": "2025-07-15",
+        "version": "2026-07-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkfabrics/{}/discardcommitbatch", "2025-07-15"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkfabrics/{}/discardcommitbatch", "2026-07-15-preview"],
         ]
     }
 
@@ -45,8 +45,8 @@ class DiscardCommitBatch(AAZCommand):
         # define Arg Group ""
 
         _args_schema = cls._args_schema
-        _args_schema.network_fabric_name = AAZStrArg(
-            options=["--resource-name", "--network-fabric-name"],
+        _args_schema.resource_name = AAZStrArg(
+            options=["--resource-name"],
             help="Name of the Network Fabric.",
             required=True,
             id_part="name",
@@ -131,7 +131,7 @@ class DiscardCommitBatch(AAZCommand):
         def url_parameters(self):
             parameters = {
                 **self.serialize_url_param(
-                    "networkFabricName", self.ctx.args.network_fabric_name,
+                    "networkFabricName", self.ctx.args.resource_name,
                     required=True,
                 ),
                 **self.serialize_url_param(
@@ -149,7 +149,7 @@ class DiscardCommitBatch(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-07-15",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }

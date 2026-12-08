@@ -177,3 +177,37 @@ Release History
 1.9.0
 ++++++
 * Add 2026-02-01-preview API Version with UpdateRun MaxConcurrency support. Add fix for ControlPlaneOnly upgrade type requiring no node image selection. 
+
+1.10.0
+++++++
+* Add 2026-03-02-preview API version with ClusterMesh support.
+
+1.10.1
+++++++
+* Add SDK generation script for regenerating vendored SDK from azure-rest-api-specs.
+
+1.11.0
+++++++
+* Add 2026-06-02-preview API version with vendored generated SDK.
+
+1.11.1
+++++++
+* Improve ``az fleet namespace update`` compatibility by using the corrected managed namespace PATCH models.
+
+1.11.2
+++++++
+* Fix ``az fleet get-credentials`` and ``az fleet namespace get-credentials`` to use the discovered ``kubelogin`` executable when converting kubeconfigs to Azure CLI authentication, including executable paths containing spaces.
+
+1.12.0
+++++++
+* Add 2026-11-02-preview API version and ``az fleet identitybindingprofile`` commands.
+
+1.12.1
+++++++
+* Introduce new ``az fleet network`` command group with ``cross-cluster`` commands.
+* Deprecate ``clustermeshprofile`` commands in favour of the new ``cross-cluster`` terminology.
+
+1.13.0
+++++++
+* Use trusted executable lookup for ``kubelogin`` during Fleet credential conversion.
+* Require Azure CLI 2.93.0 or later.

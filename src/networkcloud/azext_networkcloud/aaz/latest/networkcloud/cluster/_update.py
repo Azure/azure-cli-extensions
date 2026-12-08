@@ -53,12 +53,21 @@ class Update(AAZCommand):
 
     :example: Patch log analytics output settings (cluster identity is set prior)
         az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --analytics-output-settings analytics-workspace-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/userIdentity"
+
+    :example: Patch cluster secret archive settings with OpenBao provider
+        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault-uri="https://openbao.example.com/" encryption-public-key="somepublickey" provider="OpenBao" authentication-method="AppRole" application-role-id="edge-credentials-role" authentication-mount-path="approle" key-value-version="V2" mount-path="kv" namespace="edge-credentials" path-template="azure-local/{namespace}/{name}"
+
+    :example: Patch cluster secret archive settings with HashiCorp Vault provider
+        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault-uri="https://vault.example.com/" encryption-public-key="somepublickey" provider="HashiCorpVault" authentication-method="AppRole" application-role-id="edge-credentials-role" authentication-mount-path="approle" key-value-version="V2" mount-path="secret" namespace="edge-credentials" path-template="azure-local/{namespace}/{name}"
+
+    :example: Patch cluster secret archive settings with CyberArk provider
+        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault-uri="https://cyberark.example.com/" encryption-public-key="somepublickey" provider="CyberArk" application-id="EdgeCredentials" safe-name="Azure-Local-Credentials" folder-name="Root" object-name-template="{namespace}-{name}"
     """
 
     _aaz_info = {
-        "version": "2026-01-01-preview",
+        "version": "2026-08-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2026-01-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2026-08-01-preview"],
         ]
     }
 
@@ -156,7 +165,7 @@ class Update(AAZCommand):
             arg_group="Properties",
             help="The rack definition that is intended to reflect only a single rack in a single rack cluster, or an aggregator rack in a multi-rack cluster.",
         )
-        cls._build_args_rack_definition_update(_args_schema.aggregator_or_single_rack_definition)
+        cls._build_args_rack_definition_patch_update(_args_schema.aggregator_or_single_rack_definition)
         _args_schema.analytics_output_settings = AAZObjectArg(
             options=["--ao-settings", "--analytics-output-settings"],
             arg_group="Properties",
@@ -229,29 +238,27 @@ class Update(AAZCommand):
         analytics_output_settings.identity_resource_id = AAZResourceIdArg(
             options=["identity-resource-id"],
             help="The user assigned managed identity resource ID to use. Mutually exclusive with a system assigned identity type",
-            nullable=True,
         )
 
         cluster_service_principal = cls._args_schema.cluster_service_principal
         cluster_service_principal.application_id = AAZStrArg(
             options=["application-id"],
             help="The application ID, also known as client ID, of the service principal.",
-            required=True,
         )
-        cluster_service_principal.password = AAZStrArg(
+        cluster_service_principal.password = AAZPasswordArg(
             options=["password"],
             help="The password of the service principal.",
-            required=True,
+            blank=AAZPromptPasswordInput(
+                msg="Password:",
+            ),
         )
         cluster_service_principal.principal_id = AAZStrArg(
             options=["principal-id"],
             help="The principal ID, also known as the object ID, of the service principal.",
-            required=True,
         )
         cluster_service_principal.tenant_id = AAZStrArg(
             options=["tenant-id"],
             help="The tenant ID, also known as the directory ID, of the tenant in which the service principal is created.",
-            required=True,
         )
 
         command_output_settings = cls._args_schema.command_output_settings
@@ -263,7 +270,6 @@ class Update(AAZCommand):
         command_output_settings.identity_resource_id = AAZResourceIdArg(
             options=["identity-resource-id"],
             help="The user assigned managed identity resource ID to use. Mutually exclusive with a system assigned identity type.",
-            nullable=True,
         )
         command_output_settings.container_url = AAZStrArg(
             options=["container-url"],
@@ -286,12 +292,11 @@ class Update(AAZCommand):
         _element.identity_resource_id = AAZResourceIdArg(
             options=["identity-resource-id"],
             help="User assigned identity resource ID used as override.",
-            nullable=True,
         )
         _element.command_output_type = AAZStrArg(
             options=["command-output-type"],
             help="The type of command output for the override.",
-            enum={"BareMetalMachineRunCommand": "BareMetalMachineRunCommand", "BareMetalMachineRunDataExtracts": "BareMetalMachineRunDataExtracts", "BareMetalMachineRunDataExtractsRestricted": "BareMetalMachineRunDataExtractsRestricted", "BareMetalMachineRunReadCommands": "BareMetalMachineRunReadCommands", "StorageRunReadCommands": "StorageRunReadCommands"},
+            enum={"BareMetalMachineRunCommand": "BareMetalMachineRunCommand", "BareMetalMachineRunDataExtracts": "BareMetalMachineRunDataExtracts", "BareMetalMachineRunDataExtractsRestricted": "BareMetalMachineRunDataExtractsRestricted", "BareMetalMachineRunReadCommands": "BareMetalMachineRunReadCommands", "ClusterSupportAdministrativeActions": "ClusterSupportAdministrativeActions", "StorageRunReadCommands": "StorageRunReadCommands"},
         )
         _element.container_url = AAZStrArg(
             options=["container-url"],
@@ -302,19 +307,16 @@ class Update(AAZCommand):
         compute_deployment_threshold.grouping = AAZStrArg(
             options=["grouping"],
             help="Selection of how the type evaluation is applied to the cluster calculation.",
-            required=True,
             enum={"PerCluster": "PerCluster", "PerRack": "PerRack"},
         )
         compute_deployment_threshold.type = AAZStrArg(
             options=["type"],
             help="Selection of how the threshold should be evaluated.",
-            required=True,
             enum={"CountSuccess": "CountSuccess", "PercentSuccess": "PercentSuccess"},
         )
         compute_deployment_threshold.value = AAZIntArg(
             options=["value"],
             help="The numeric threshold value.",
-            required=True,
             fmt=AAZIntArgFormat(
                 minimum=0,
             ),
@@ -322,7 +324,7 @@ class Update(AAZCommand):
 
         compute_rack_definitions = cls._args_schema.compute_rack_definitions
         compute_rack_definitions.Element = AAZObjectArg()
-        cls._build_args_rack_definition_update(compute_rack_definitions.Element)
+        cls._build_args_rack_definition_patch_update(compute_rack_definitions.Element)
 
         runtime_protection = cls._args_schema.runtime_protection
         runtime_protection.definition_update_mode = AAZStrArg(
@@ -347,11 +349,115 @@ class Update(AAZCommand):
         secret_archive_settings.identity_resource_id = AAZResourceIdArg(
             options=["identity-resource-id"],
             help="The user assigned managed identity resource ID to use. Mutually exclusive with a system assigned identity type.",
-            nullable=True,
+        )
+        secret_archive_settings.encryption_public_key = AAZStrArg(
+            options=["encryption-public-key"],
+            help="The public key used to encrypt secrets that are archived into the key vault. Expected encoding is a PEM-encoded RSA public key with a minimum key size of 3072 bits. Additional key formats or sizes may be supported in future versions.",
+        )
+        secret_archive_settings.provider_configuration = AAZObjectArg(
+            options=["provider-configuration"],
+            help="The configuration indicating the use of self-supplied secret archive software. Specification of a provider configuration indicates that the provided configuration will be used. Exclusion of any providerConfiguration indicates the use of Azure Key Vault. If providerConfiguration is included in a PATCH, the body must be a complete, valid configuration for the chosen provider, including all fields required for that provider; omit providerConfiguration from PATCH bodies that do not change it.",
         )
         secret_archive_settings.vault_uri = AAZStrArg(
             options=["vault-uri"],
             help="The URI for the key vault used as the secret archive.",
+        )
+
+        provider_configuration = cls._args_schema.secret_archive_settings.provider_configuration
+        provider_configuration.cyber_ark = AAZObjectArg(
+            options=["cyber-ark"],
+        )
+        provider_configuration.hashi_corp_vault = AAZObjectArg(
+            options=["hashi-corp-vault"],
+        )
+        provider_configuration.open_bao = AAZObjectArg(
+            options=["open-bao"],
+        )
+
+        cyber_ark = cls._args_schema.secret_archive_settings.provider_configuration.cyber_ark
+        cyber_ark.application_id = AAZStrArg(
+            options=["application-id"],
+            help="The CyberArk application ID.",
+            required=True,
+        )
+        cyber_ark.folder_name = AAZStrArg(
+            options=["folder-name"],
+            help="The folder name within the safe. Defaults to Root if not specified.",
+        )
+        cyber_ark.object_name_template = AAZStrArg(
+            options=["object-name-template"],
+            help="The object naming pattern within the safe. The tokens `{namespace}` and `{name}` may appear in the template and are substituted at archive time.",
+        )
+        cyber_ark.safe_name = AAZStrArg(
+            options=["safe-name"],
+            help="The safe name for credential storage.",
+            required=True,
+        )
+
+        hashi_corp_vault = cls._args_schema.secret_archive_settings.provider_configuration.hashi_corp_vault
+        hashi_corp_vault.application_role_id = AAZStrArg(
+            options=["application-role-id"],
+            help="The Role ID, required when `authenticationMethod` is `AppRole`; ignored for other authentication methods.",
+        )
+        hashi_corp_vault.authentication_method = AAZStrArg(
+            options=["authentication-method"],
+            help="The authentication method used for the archive. When set to `AppRole`, `applicationRoleId` is required; when set to `ClientCertificate`, `applicationRoleId` is ignored.",
+            required=True,
+            enum={"AppRole": "AppRole", "ClientCertificate": "ClientCertificate"},
+        )
+        hashi_corp_vault.authentication_mount_path = AAZStrArg(
+            options=["authentication-mount-path"],
+            help="The authentication method mount path in the archive.",
+        )
+        hashi_corp_vault.key_value_version = AAZStrArg(
+            options=["key-value-version"],
+            help="The key value engine version. Supports values `V1` and `V2`, defaults to `V2`.",
+            enum={"V1": "V1", "V2": "V2"},
+        )
+        hashi_corp_vault.mount_path = AAZStrArg(
+            options=["mount-path"],
+            help="The key value secrets engine mount path. Defaults to secret if not specified.",
+        )
+        hashi_corp_vault.namespace = AAZStrArg(
+            options=["namespace"],
+            help="The vault namespace.",
+        )
+        hashi_corp_vault.path_template = AAZStrArg(
+            options=["path-template"],
+            help="The secret path pattern. Defaults to `edge-credentials/{namespace}/{name}`.",
+        )
+
+        open_bao = cls._args_schema.secret_archive_settings.provider_configuration.open_bao
+        open_bao.application_role_id = AAZStrArg(
+            options=["application-role-id"],
+            help="The Role ID, required when `authenticationMethod` is `AppRole`; ignored for other authentication methods.",
+        )
+        open_bao.authentication_method = AAZStrArg(
+            options=["authentication-method"],
+            help="The authentication method used for the archive. When set to `AppRole`, `applicationRoleId` is required; when set to `ClientCertificate`, `applicationRoleId` is ignored.",
+            required=True,
+            enum={"AppRole": "AppRole", "ClientCertificate": "ClientCertificate"},
+        )
+        open_bao.authentication_mount_path = AAZStrArg(
+            options=["authentication-mount-path"],
+            help="The authentication method mount path in the archive.",
+        )
+        open_bao.key_value_version = AAZStrArg(
+            options=["key-value-version"],
+            help="The key value engine version. Supports values `V1` and `V2`, defaults to `V2`.",
+            enum={"V1": "V1", "V2": "V2"},
+        )
+        open_bao.mount_path = AAZStrArg(
+            options=["mount-path"],
+            help="The key value secrets engine mount path. Defaults to secret if not specified.",
+        )
+        open_bao.namespace = AAZStrArg(
+            options=["namespace"],
+            help="The vault namespace.",
+        )
+        open_bao.path_template = AAZStrArg(
+            options=["path-template"],
+            help="The secret path pattern. Defaults to `edge-credentials/{namespace}/{name}`.",
         )
 
         update_strategy = cls._args_schema.update_strategy
@@ -365,19 +471,16 @@ class Update(AAZCommand):
         update_strategy.strategy_type = AAZStrArg(
             options=["strategy-type"],
             help="The mode of operation for runtime protection.",
-            required=True,
             enum={"PauseAfterRack": "PauseAfterRack", "Rack": "Rack"},
         )
         update_strategy.threshold_type = AAZStrArg(
             options=["threshold-type"],
             help="Selection of how the threshold should be evaluated.",
-            required=True,
             enum={"CountSuccess": "CountSuccess", "PercentSuccess": "PercentSuccess"},
         )
         update_strategy.threshold_value = AAZIntArg(
             options=["threshold-value"],
             help="The numeric threshold value.",
-            required=True,
             fmt=AAZIntArgFormat(
                 minimum=0,
             ),
@@ -400,111 +503,104 @@ class Update(AAZCommand):
         )
         return cls._args_schema
 
-    _args_administrative_credentials_update = None
+    _args_administrative_credentials_patch_update = None
 
     @classmethod
-    def _build_args_administrative_credentials_update(cls, _schema):
-        if cls._args_administrative_credentials_update is not None:
-            _schema.password = cls._args_administrative_credentials_update.password
-            _schema.username = cls._args_administrative_credentials_update.username
+    def _build_args_administrative_credentials_patch_update(cls, _schema):
+        if cls._args_administrative_credentials_patch_update is not None:
+            _schema.password = cls._args_administrative_credentials_patch_update.password
+            _schema.username = cls._args_administrative_credentials_patch_update.username
             return
 
-        cls._args_administrative_credentials_update = AAZObjectArg()
+        cls._args_administrative_credentials_patch_update = AAZObjectArg()
 
-        administrative_credentials_update = cls._args_administrative_credentials_update
-        administrative_credentials_update.password = AAZStrArg(
+        administrative_credentials_patch_update = cls._args_administrative_credentials_patch_update
+        administrative_credentials_patch_update.password = AAZPasswordArg(
             options=["password"],
             help="The password of the administrator of the device used during initialization.",
-            required=True,
             fmt=AAZStrArgFormat(
                 min_length=1,
             ),
         )
-        administrative_credentials_update.username = AAZStrArg(
+        administrative_credentials_patch_update.username = AAZStrArg(
             options=["username"],
             help="The username of the administrator of the device used during initialization.",
-            required=True,
             fmt=AAZStrArgFormat(
                 min_length=1,
             ),
         )
 
-        _schema.password = cls._args_administrative_credentials_update.password
-        _schema.username = cls._args_administrative_credentials_update.username
+        _schema.password = cls._args_administrative_credentials_patch_update.password
+        _schema.username = cls._args_administrative_credentials_patch_update.username
 
-    _args_rack_definition_update = None
+    _args_rack_definition_patch_update = None
 
     @classmethod
-    def _build_args_rack_definition_update(cls, _schema):
-        if cls._args_rack_definition_update is not None:
-            _schema.availability_zone = cls._args_rack_definition_update.availability_zone
-            _schema.bare_metal_machine_configuration_data = cls._args_rack_definition_update.bare_metal_machine_configuration_data
-            _schema.network_rack_id = cls._args_rack_definition_update.network_rack_id
-            _schema.rack_location = cls._args_rack_definition_update.rack_location
-            _schema.rack_serial_number = cls._args_rack_definition_update.rack_serial_number
-            _schema.rack_sku_id = cls._args_rack_definition_update.rack_sku_id
-            _schema.storage_appliance_configuration_data = cls._args_rack_definition_update.storage_appliance_configuration_data
+    def _build_args_rack_definition_patch_update(cls, _schema):
+        if cls._args_rack_definition_patch_update is not None:
+            _schema.availability_zone = cls._args_rack_definition_patch_update.availability_zone
+            _schema.bare_metal_machine_configuration_data = cls._args_rack_definition_patch_update.bare_metal_machine_configuration_data
+            _schema.network_rack_id = cls._args_rack_definition_patch_update.network_rack_id
+            _schema.rack_location = cls._args_rack_definition_patch_update.rack_location
+            _schema.rack_serial_number = cls._args_rack_definition_patch_update.rack_serial_number
+            _schema.rack_sku_id = cls._args_rack_definition_patch_update.rack_sku_id
+            _schema.storage_appliance_configuration_data = cls._args_rack_definition_patch_update.storage_appliance_configuration_data
             return
 
-        cls._args_rack_definition_update = AAZObjectArg()
+        cls._args_rack_definition_patch_update = AAZObjectArg()
 
-        rack_definition_update = cls._args_rack_definition_update
-        rack_definition_update.availability_zone = AAZStrArg(
+        rack_definition_patch_update = cls._args_rack_definition_patch_update
+        rack_definition_patch_update.availability_zone = AAZStrArg(
             options=["availability-zone"],
-            help="The zone name used for this rack when created.",
+            help="The zone name used for this rack when created. Availability zones are used for workload placement.",
             fmt=AAZStrArgFormat(
                 pattern="^[a-zA-Z0-9]{1,10}$",
             ),
         )
-        rack_definition_update.bare_metal_machine_configuration_data = AAZListArg(
+        rack_definition_patch_update.bare_metal_machine_configuration_data = AAZListArg(
             options=["bare-metal-machine-configuration-data"],
             help="The unordered list of bare metal machine configuration.",
         )
-        rack_definition_update.network_rack_id = AAZResourceIdArg(
+        rack_definition_patch_update.network_rack_id = AAZResourceIdArg(
             options=["network-rack-id"],
             help="The resource ID of the network rack that matches this rack definition.",
-            required=True,
         )
-        rack_definition_update.rack_location = AAZStrArg(
+        rack_definition_patch_update.rack_location = AAZStrArg(
             options=["rack-location"],
             help="The free-form description of the rack's location.",
             fmt=AAZStrArgFormat(
                 max_length=256,
             ),
         )
-        rack_definition_update.rack_serial_number = AAZStrArg(
+        rack_definition_patch_update.rack_serial_number = AAZStrArg(
             options=["rack-serial-number"],
             help="The unique identifier for the rack within Network Cloud cluster. An alternate unique alphanumeric value other than a serial number may be provided if desired.",
-            required=True,
             fmt=AAZStrArgFormat(
                 max_length=64,
                 min_length=1,
             ),
         )
-        rack_definition_update.rack_sku_id = AAZResourceIdArg(
+        rack_definition_patch_update.rack_sku_id = AAZResourceIdArg(
             options=["rack-sku-id"],
             help="The resource ID of the sku for the rack being added.",
-            required=True,
         )
-        rack_definition_update.storage_appliance_configuration_data = AAZListArg(
+        rack_definition_patch_update.storage_appliance_configuration_data = AAZListArg(
             options=["storage-appliance-configuration-data"],
             help="The list of storage appliance configuration data for this rack.",
         )
 
-        bare_metal_machine_configuration_data = cls._args_rack_definition_update.bare_metal_machine_configuration_data
+        bare_metal_machine_configuration_data = cls._args_rack_definition_patch_update.bare_metal_machine_configuration_data
         bare_metal_machine_configuration_data.Element = AAZObjectArg()
 
-        _element = cls._args_rack_definition_update.bare_metal_machine_configuration_data.Element
+        _element = cls._args_rack_definition_patch_update.bare_metal_machine_configuration_data.Element
         _element.bmc_credentials = AAZObjectArg(
             options=["bmc-credentials"],
             help="The credentials of the baseboard management controller on this bare metal machine. The password field is expected to be an Azure Key Vault key URL. Until the cluster is converted to utilize managed identity by setting the secret archive settings, the actual password value should be provided instead.",
-            required=True,
         )
-        cls._build_args_administrative_credentials_update(_element.bmc_credentials)
+        cls._build_args_administrative_credentials_patch_update(_element.bmc_credentials)
         _element.bmc_mac_address = AAZStrArg(
             options=["bmc-mac-address"],
             help="The MAC address of the BMC for this machine.",
-            required=True,
             fmt=AAZStrArgFormat(
                 pattern="^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$",
             ),
@@ -512,7 +608,6 @@ class Update(AAZCommand):
         _element.boot_mac_address = AAZStrArg(
             options=["boot-mac-address"],
             help="The MAC address associated with the PXE NIC card.",
-            required=True,
             fmt=AAZStrArgFormat(
                 pattern="^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$",
             ),
@@ -534,7 +629,6 @@ class Update(AAZCommand):
         _element.rack_slot = AAZIntArg(
             options=["rack-slot"],
             help="The slot the physical machine is in the rack based on the BOM configuration.",
-            required=True,
             fmt=AAZIntArgFormat(
                 maximum=256,
                 minimum=1,
@@ -543,26 +637,23 @@ class Update(AAZCommand):
         _element.serial_number = AAZStrArg(
             options=["serial-number"],
             help="The serial number of the machine. Hardware suppliers may use an alternate value. For example, service tag.",
-            required=True,
             fmt=AAZStrArgFormat(
                 max_length=64,
             ),
         )
 
-        storage_appliance_configuration_data = cls._args_rack_definition_update.storage_appliance_configuration_data
+        storage_appliance_configuration_data = cls._args_rack_definition_patch_update.storage_appliance_configuration_data
         storage_appliance_configuration_data.Element = AAZObjectArg()
 
-        _element = cls._args_rack_definition_update.storage_appliance_configuration_data.Element
+        _element = cls._args_rack_definition_patch_update.storage_appliance_configuration_data.Element
         _element.admin_credentials = AAZObjectArg(
             options=["admin-credentials"],
-            help="The credentials of the administrative interface on this storage appliance.",
-            required=True,
+            help="The credentials of the administrative interface on this storage appliance. The password field is expected to be an Azure Key Vault key URL. Until the cluster is converted to utilize managed identity by setting the secret archive settings, the actual password value should be provided instead.",
         )
-        cls._build_args_administrative_credentials_update(_element.admin_credentials)
+        cls._build_args_administrative_credentials_patch_update(_element.admin_credentials)
         _element.rack_slot = AAZIntArg(
             options=["rack-slot"],
             help="The slot that storage appliance is in the rack based on the BOM configuration.",
-            required=True,
             fmt=AAZIntArgFormat(
                 maximum=256,
                 minimum=1,
@@ -571,7 +662,6 @@ class Update(AAZCommand):
         _element.serial_number = AAZStrArg(
             options=["serial-number"],
             help="The serial number of the appliance.",
-            required=True,
         )
         _element.storage_appliance_name = AAZStrArg(
             options=["storage-appliance-name"],
@@ -581,13 +671,13 @@ class Update(AAZCommand):
             ),
         )
 
-        _schema.availability_zone = cls._args_rack_definition_update.availability_zone
-        _schema.bare_metal_machine_configuration_data = cls._args_rack_definition_update.bare_metal_machine_configuration_data
-        _schema.network_rack_id = cls._args_rack_definition_update.network_rack_id
-        _schema.rack_location = cls._args_rack_definition_update.rack_location
-        _schema.rack_serial_number = cls._args_rack_definition_update.rack_serial_number
-        _schema.rack_sku_id = cls._args_rack_definition_update.rack_sku_id
-        _schema.storage_appliance_configuration_data = cls._args_rack_definition_update.storage_appliance_configuration_data
+        _schema.availability_zone = cls._args_rack_definition_patch_update.availability_zone
+        _schema.bare_metal_machine_configuration_data = cls._args_rack_definition_patch_update.bare_metal_machine_configuration_data
+        _schema.network_rack_id = cls._args_rack_definition_patch_update.network_rack_id
+        _schema.rack_location = cls._args_rack_definition_patch_update.rack_location
+        _schema.rack_serial_number = cls._args_rack_definition_patch_update.rack_serial_number
+        _schema.rack_sku_id = cls._args_rack_definition_patch_update.rack_sku_id
+        _schema.storage_appliance_configuration_data = cls._args_rack_definition_patch_update.storage_appliance_configuration_data
 
     def _execute_operations(self):
         self.pre_operations()
@@ -670,7 +760,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-01-01-preview",
+                    "api-version", "2026-08-01-preview",
                     required=True,
                 ),
             }
@@ -722,7 +812,7 @@ class Update(AAZCommand):
 
             properties = _builder.get(".properties")
             if properties is not None:
-                _UpdateHelper._build_schema_rack_definition_update(properties.set_prop("aggregatorOrSingleRackDefinition", AAZObjectType, ".aggregator_or_single_rack_definition"))
+                _UpdateHelper._build_schema_rack_definition_patch_update(properties.set_prop("aggregatorOrSingleRackDefinition", AAZObjectType, ".aggregator_or_single_rack_definition"))
                 properties.set_prop("analyticsOutputSettings", AAZObjectType, ".analytics_output_settings", typ_kwargs={"nullable": True})
                 properties.set_prop("clusterLocation", AAZStrType, ".cluster_location")
                 properties.set_prop("clusterServicePrincipal", AAZObjectType, ".cluster_service_principal", typ_kwargs={"nullable": True})
@@ -742,14 +832,14 @@ class Update(AAZCommand):
             associated_identity = _builder.get(".properties.analyticsOutputSettings.associatedIdentity")
             if associated_identity is not None:
                 associated_identity.set_prop("identityType", AAZStrType, ".identity_type")
-                associated_identity.set_prop("userAssignedIdentityResourceId", AAZStrType, ".identity_resource_id", typ_kwargs={"nullable": True})
+                associated_identity.set_prop("userAssignedIdentityResourceId", AAZStrType, ".identity_resource_id")
 
             cluster_service_principal = _builder.get(".properties.clusterServicePrincipal")
             if cluster_service_principal is not None:
-                cluster_service_principal.set_prop("applicationId", AAZStrType, ".application_id", typ_kwargs={"flags": {"required": True}})
+                cluster_service_principal.set_prop("applicationId", AAZStrType, ".application_id")
                 cluster_service_principal.set_prop("password", AAZStrType, ".password", typ_kwargs={"flags": {"secret": True}})
-                cluster_service_principal.set_prop("principalId", AAZStrType, ".principal_id", typ_kwargs={"flags": {"required": True}})
-                cluster_service_principal.set_prop("tenantId", AAZStrType, ".tenant_id", typ_kwargs={"flags": {"required": True}})
+                cluster_service_principal.set_prop("principalId", AAZStrType, ".principal_id")
+                cluster_service_principal.set_prop("tenantId", AAZStrType, ".tenant_id")
 
             command_output_settings = _builder.get(".properties.commandOutputSettings")
             if command_output_settings is not None:
@@ -760,7 +850,7 @@ class Update(AAZCommand):
             associated_identity = _builder.get(".properties.commandOutputSettings.associatedIdentity")
             if associated_identity is not None:
                 associated_identity.set_prop("identityType", AAZStrType, ".identity_type")
-                associated_identity.set_prop("userAssignedIdentityResourceId", AAZStrType, ".identity_resource_id", typ_kwargs={"nullable": True})
+                associated_identity.set_prop("userAssignedIdentityResourceId", AAZStrType, ".identity_resource_id")
 
             overrides = _builder.get(".properties.commandOutputSettings.overrides")
             if overrides is not None:
@@ -775,17 +865,17 @@ class Update(AAZCommand):
             associated_identity = _builder.get(".properties.commandOutputSettings.overrides[].associatedIdentity")
             if associated_identity is not None:
                 associated_identity.set_prop("identityType", AAZStrType, ".identity_type")
-                associated_identity.set_prop("userAssignedIdentityResourceId", AAZStrType, ".identity_resource_id", typ_kwargs={"nullable": True})
+                associated_identity.set_prop("userAssignedIdentityResourceId", AAZStrType, ".identity_resource_id")
 
             compute_deployment_threshold = _builder.get(".properties.computeDeploymentThreshold")
             if compute_deployment_threshold is not None:
-                compute_deployment_threshold.set_prop("grouping", AAZStrType, ".grouping", typ_kwargs={"flags": {"required": True}})
-                compute_deployment_threshold.set_prop("type", AAZStrType, ".type", typ_kwargs={"flags": {"required": True}})
-                compute_deployment_threshold.set_prop("value", AAZIntType, ".value", typ_kwargs={"flags": {"required": True}})
+                compute_deployment_threshold.set_prop("grouping", AAZStrType, ".grouping")
+                compute_deployment_threshold.set_prop("type", AAZStrType, ".type")
+                compute_deployment_threshold.set_prop("value", AAZIntType, ".value")
 
             compute_rack_definitions = _builder.get(".properties.computeRackDefinitions")
             if compute_rack_definitions is not None:
-                _UpdateHelper._build_schema_rack_definition_update(compute_rack_definitions.set_elements(AAZObjectType, "."))
+                _UpdateHelper._build_schema_rack_definition_patch_update(compute_rack_definitions.set_elements(AAZObjectType, "."))
 
             runtime_protection_configuration = _builder.get(".properties.runtimeProtectionConfiguration")
             if runtime_protection_configuration is not None:
@@ -795,19 +885,57 @@ class Update(AAZCommand):
             secret_archive_settings = _builder.get(".properties.secretArchiveSettings")
             if secret_archive_settings is not None:
                 secret_archive_settings.set_prop("associatedIdentity", AAZObjectType)
+                secret_archive_settings.set_prop("encryptionPublicKey", AAZStrType, ".encryption_public_key")
+                secret_archive_settings.set_prop("providerConfiguration", AAZObjectType, ".provider_configuration")
                 secret_archive_settings.set_prop("vaultUri", AAZStrType, ".vault_uri")
 
             associated_identity = _builder.get(".properties.secretArchiveSettings.associatedIdentity")
             if associated_identity is not None:
                 associated_identity.set_prop("identityType", AAZStrType, ".identity_type")
-                associated_identity.set_prop("userAssignedIdentityResourceId", AAZStrType, ".identity_resource_id", typ_kwargs={"nullable": True})
+                associated_identity.set_prop("userAssignedIdentityResourceId", AAZStrType, ".identity_resource_id")
+
+            provider_configuration = _builder.get(".properties.secretArchiveSettings.providerConfiguration")
+            if provider_configuration is not None:
+                provider_configuration.set_const("provider", "CyberArk", AAZStrType, ".cyber_ark", typ_kwargs={"flags": {"required": True}})
+                provider_configuration.set_const("provider", "HashiCorpVault", AAZStrType, ".hashi_corp_vault", typ_kwargs={"flags": {"required": True}})
+                provider_configuration.set_const("provider", "OpenBao", AAZStrType, ".open_bao", typ_kwargs={"flags": {"required": True}})
+                provider_configuration.discriminate_by("provider", "CyberArk")
+                provider_configuration.discriminate_by("provider", "HashiCorpVault")
+                provider_configuration.discriminate_by("provider", "OpenBao")
+
+            disc_cyber_ark = _builder.get(".properties.secretArchiveSettings.providerConfiguration{provider:CyberArk}")
+            if disc_cyber_ark is not None:
+                disc_cyber_ark.set_prop("applicationId", AAZStrType, ".cyber_ark.application_id", typ_kwargs={"flags": {"required": True}})
+                disc_cyber_ark.set_prop("folderName", AAZStrType, ".cyber_ark.folder_name")
+                disc_cyber_ark.set_prop("objectNameTemplate", AAZStrType, ".cyber_ark.object_name_template")
+                disc_cyber_ark.set_prop("safeName", AAZStrType, ".cyber_ark.safe_name", typ_kwargs={"flags": {"required": True}})
+
+            disc_hashi_corp_vault = _builder.get(".properties.secretArchiveSettings.providerConfiguration{provider:HashiCorpVault}")
+            if disc_hashi_corp_vault is not None:
+                disc_hashi_corp_vault.set_prop("applicationRoleId", AAZStrType, ".hashi_corp_vault.application_role_id")
+                disc_hashi_corp_vault.set_prop("authenticationMethod", AAZStrType, ".hashi_corp_vault.authentication_method", typ_kwargs={"flags": {"required": True}})
+                disc_hashi_corp_vault.set_prop("authenticationMountPath", AAZStrType, ".hashi_corp_vault.authentication_mount_path")
+                disc_hashi_corp_vault.set_prop("keyValueVersion", AAZStrType, ".hashi_corp_vault.key_value_version")
+                disc_hashi_corp_vault.set_prop("mountPath", AAZStrType, ".hashi_corp_vault.mount_path")
+                disc_hashi_corp_vault.set_prop("namespace", AAZStrType, ".hashi_corp_vault.namespace")
+                disc_hashi_corp_vault.set_prop("pathTemplate", AAZStrType, ".hashi_corp_vault.path_template")
+
+            disc_open_bao = _builder.get(".properties.secretArchiveSettings.providerConfiguration{provider:OpenBao}")
+            if disc_open_bao is not None:
+                disc_open_bao.set_prop("applicationRoleId", AAZStrType, ".open_bao.application_role_id")
+                disc_open_bao.set_prop("authenticationMethod", AAZStrType, ".open_bao.authentication_method", typ_kwargs={"flags": {"required": True}})
+                disc_open_bao.set_prop("authenticationMountPath", AAZStrType, ".open_bao.authentication_mount_path")
+                disc_open_bao.set_prop("keyValueVersion", AAZStrType, ".open_bao.key_value_version")
+                disc_open_bao.set_prop("mountPath", AAZStrType, ".open_bao.mount_path")
+                disc_open_bao.set_prop("namespace", AAZStrType, ".open_bao.namespace")
+                disc_open_bao.set_prop("pathTemplate", AAZStrType, ".open_bao.path_template")
 
             update_strategy = _builder.get(".properties.updateStrategy")
             if update_strategy is not None:
                 update_strategy.set_prop("maxUnavailable", AAZIntType, ".max_unavailable")
-                update_strategy.set_prop("strategyType", AAZStrType, ".strategy_type", typ_kwargs={"flags": {"required": True}})
-                update_strategy.set_prop("thresholdType", AAZStrType, ".threshold_type", typ_kwargs={"flags": {"required": True}})
-                update_strategy.set_prop("thresholdValue", AAZIntType, ".threshold_value", typ_kwargs={"flags": {"required": True}})
+                update_strategy.set_prop("strategyType", AAZStrType, ".strategy_type")
+                update_strategy.set_prop("thresholdType", AAZStrType, ".threshold_type")
+                update_strategy.set_prop("thresholdValue", AAZIntType, ".threshold_value")
                 update_strategy.set_prop("waitTimeMinutes", AAZIntType, ".wait_time_minutes")
 
             vulnerability_scanning_settings = _builder.get(".properties.vulnerabilityScanningSettings")
@@ -845,7 +973,6 @@ class Update(AAZCommand):
                 serialized_name="extendedLocation",
                 flags={"required": True},
             )
-            _UpdateHelper._build_schema_extended_location_read(_schema_on_200.extended_location)
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
             )
@@ -867,6 +994,14 @@ class Update(AAZCommand):
             _schema_on_200.tags = AAZDictType()
             _schema_on_200.type = AAZStrType(
                 flags={"read_only": True},
+            )
+
+            extended_location = cls._schema_on_200.extended_location
+            extended_location.name = AAZStrType(
+                flags={"required": True},
+            )
+            extended_location.type = AAZStrType(
+                flags={"required": True},
             )
 
             identity = cls._schema_on_200.identity
@@ -932,7 +1067,7 @@ class Update(AAZCommand):
                 serialized_name="clusterExtendedLocation",
                 flags={"read_only": True},
             )
-            _UpdateHelper._build_schema_extended_location_read(properties.cluster_extended_location)
+            _UpdateHelper._build_schema_azure_resource_manager_common_types_extended_location_read(properties.cluster_extended_location)
             properties.cluster_location = AAZStrType(
                 serialized_name="clusterLocation",
             )
@@ -972,11 +1107,23 @@ class Update(AAZCommand):
                 serialized_name="detailedStatusMessage",
                 flags={"read_only": True},
             )
+            properties.edge_management_service_ca_certificate = AAZObjectType(
+                serialized_name="edgeManagementServiceCaCertificate",
+                flags={"read_only": True},
+            )
             properties.hybrid_aks_extended_location = AAZObjectType(
                 serialized_name="hybridAksExtendedLocation",
                 flags={"read_only": True},
             )
-            _UpdateHelper._build_schema_extended_location_read(properties.hybrid_aks_extended_location)
+            _UpdateHelper._build_schema_azure_resource_manager_common_types_extended_location_read(properties.hybrid_aks_extended_location)
+            properties.last_successful_version_update_time = AAZStrType(
+                serialized_name="lastSuccessfulVersionUpdateTime",
+                flags={"read_only": True},
+            )
+            properties.managed_credentials = AAZListType(
+                serialized_name="managedCredentials",
+                flags={"read_only": True},
+            )
             properties.managed_resource_group_configuration = AAZObjectType(
                 serialized_name="managedResourceGroupConfiguration",
             )
@@ -1191,6 +1338,17 @@ class Update(AAZCommand):
             compute_rack_definitions.Element = AAZObjectType()
             _UpdateHelper._build_schema_rack_definition_read(compute_rack_definitions.Element)
 
+            edge_management_service_ca_certificate = cls._schema_on_200.properties.edge_management_service_ca_certificate
+            edge_management_service_ca_certificate.hash = AAZStrType(
+                flags={"read_only": True},
+            )
+            edge_management_service_ca_certificate.value = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            managed_credentials = cls._schema_on_200.properties.managed_credentials
+            managed_credentials.Element = AAZStrType()
+
             managed_resource_group_configuration = cls._schema_on_200.properties.managed_resource_group_configuration
             managed_resource_group_configuration.location = AAZStrType()
             managed_resource_group_configuration.name = AAZStrType()
@@ -1217,8 +1375,79 @@ class Update(AAZCommand):
                 serialized_name="associatedIdentity",
             )
             _UpdateHelper._build_schema_identity_selector_read(secret_archive_settings.associated_identity)
+            secret_archive_settings.encryption_public_key = AAZStrType(
+                serialized_name="encryptionPublicKey",
+            )
+            secret_archive_settings.provider_configuration = AAZObjectType(
+                serialized_name="providerConfiguration",
+            )
             secret_archive_settings.vault_uri = AAZStrType(
                 serialized_name="vaultUri",
+            )
+
+            provider_configuration = cls._schema_on_200.properties.secret_archive_settings.provider_configuration
+            provider_configuration.provider = AAZStrType(
+                flags={"required": True},
+            )
+
+            disc_cyber_ark = cls._schema_on_200.properties.secret_archive_settings.provider_configuration.discriminate_by("provider", "CyberArk")
+            disc_cyber_ark.application_id = AAZStrType(
+                serialized_name="applicationId",
+                flags={"required": True},
+            )
+            disc_cyber_ark.folder_name = AAZStrType(
+                serialized_name="folderName",
+            )
+            disc_cyber_ark.object_name_template = AAZStrType(
+                serialized_name="objectNameTemplate",
+            )
+            disc_cyber_ark.safe_name = AAZStrType(
+                serialized_name="safeName",
+                flags={"required": True},
+            )
+
+            disc_hashi_corp_vault = cls._schema_on_200.properties.secret_archive_settings.provider_configuration.discriminate_by("provider", "HashiCorpVault")
+            disc_hashi_corp_vault.application_role_id = AAZStrType(
+                serialized_name="applicationRoleId",
+            )
+            disc_hashi_corp_vault.authentication_method = AAZStrType(
+                serialized_name="authenticationMethod",
+                flags={"required": True},
+            )
+            disc_hashi_corp_vault.authentication_mount_path = AAZStrType(
+                serialized_name="authenticationMountPath",
+            )
+            disc_hashi_corp_vault.key_value_version = AAZStrType(
+                serialized_name="keyValueVersion",
+            )
+            disc_hashi_corp_vault.mount_path = AAZStrType(
+                serialized_name="mountPath",
+            )
+            disc_hashi_corp_vault.namespace = AAZStrType()
+            disc_hashi_corp_vault.path_template = AAZStrType(
+                serialized_name="pathTemplate",
+            )
+
+            disc_open_bao = cls._schema_on_200.properties.secret_archive_settings.provider_configuration.discriminate_by("provider", "OpenBao")
+            disc_open_bao.application_role_id = AAZStrType(
+                serialized_name="applicationRoleId",
+            )
+            disc_open_bao.authentication_method = AAZStrType(
+                serialized_name="authenticationMethod",
+                flags={"required": True},
+            )
+            disc_open_bao.authentication_mount_path = AAZStrType(
+                serialized_name="authenticationMountPath",
+            )
+            disc_open_bao.key_value_version = AAZStrType(
+                serialized_name="keyValueVersion",
+            )
+            disc_open_bao.mount_path = AAZStrType(
+                serialized_name="mountPath",
+            )
+            disc_open_bao.namespace = AAZStrType()
+            disc_open_bao.path_template = AAZStrType(
+                serialized_name="pathTemplate",
             )
 
             update_strategy = cls._schema_on_200.properties.update_strategy
@@ -1279,22 +1508,22 @@ class _UpdateHelper:
     """Helper class for Update"""
 
     @classmethod
-    def _build_schema_administrative_credentials_update(cls, _builder):
+    def _build_schema_administrative_credentials_patch_update(cls, _builder):
         if _builder is None:
             return
         _builder.set_prop("password", AAZStrType, ".password", typ_kwargs={"flags": {"secret": True}})
-        _builder.set_prop("username", AAZStrType, ".username", typ_kwargs={"flags": {"required": True}})
+        _builder.set_prop("username", AAZStrType, ".username")
 
     @classmethod
-    def _build_schema_rack_definition_update(cls, _builder):
+    def _build_schema_rack_definition_patch_update(cls, _builder):
         if _builder is None:
             return
         _builder.set_prop("availabilityZone", AAZStrType, ".availability_zone")
         _builder.set_prop("bareMetalMachineConfigurationData", AAZListType, ".bare_metal_machine_configuration_data")
-        _builder.set_prop("networkRackId", AAZStrType, ".network_rack_id", typ_kwargs={"flags": {"required": True}})
+        _builder.set_prop("networkRackId", AAZStrType, ".network_rack_id")
         _builder.set_prop("rackLocation", AAZStrType, ".rack_location")
-        _builder.set_prop("rackSerialNumber", AAZStrType, ".rack_serial_number", typ_kwargs={"flags": {"required": True}})
-        _builder.set_prop("rackSkuId", AAZStrType, ".rack_sku_id", typ_kwargs={"flags": {"required": True}})
+        _builder.set_prop("rackSerialNumber", AAZStrType, ".rack_serial_number")
+        _builder.set_prop("rackSkuId", AAZStrType, ".rack_sku_id")
         _builder.set_prop("storageApplianceConfigurationData", AAZListType, ".storage_appliance_configuration_data")
 
         bare_metal_machine_configuration_data = _builder.get(".bareMetalMachineConfigurationData")
@@ -1303,13 +1532,13 @@ class _UpdateHelper:
 
         _elements = _builder.get(".bareMetalMachineConfigurationData[]")
         if _elements is not None:
-            cls._build_schema_administrative_credentials_update(_elements.set_prop("bmcCredentials", AAZObjectType, ".bmc_credentials", typ_kwargs={"flags": {"required": True}}))
-            _elements.set_prop("bmcMacAddress", AAZStrType, ".bmc_mac_address", typ_kwargs={"flags": {"required": True}})
-            _elements.set_prop("bootMacAddress", AAZStrType, ".boot_mac_address", typ_kwargs={"flags": {"required": True}})
+            cls._build_schema_administrative_credentials_patch_update(_elements.set_prop("bmcCredentials", AAZObjectType, ".bmc_credentials"))
+            _elements.set_prop("bmcMacAddress", AAZStrType, ".bmc_mac_address")
+            _elements.set_prop("bootMacAddress", AAZStrType, ".boot_mac_address")
             _elements.set_prop("machineDetails", AAZStrType, ".machine_details")
             _elements.set_prop("machineName", AAZStrType, ".machine_name")
-            _elements.set_prop("rackSlot", AAZIntType, ".rack_slot", typ_kwargs={"flags": {"required": True}})
-            _elements.set_prop("serialNumber", AAZStrType, ".serial_number", typ_kwargs={"flags": {"required": True}})
+            _elements.set_prop("rackSlot", AAZIntType, ".rack_slot")
+            _elements.set_prop("serialNumber", AAZStrType, ".serial_number")
 
         storage_appliance_configuration_data = _builder.get(".storageApplianceConfigurationData")
         if storage_appliance_configuration_data is not None:
@@ -1317,9 +1546,9 @@ class _UpdateHelper:
 
         _elements = _builder.get(".storageApplianceConfigurationData[]")
         if _elements is not None:
-            cls._build_schema_administrative_credentials_update(_elements.set_prop("adminCredentials", AAZObjectType, ".admin_credentials", typ_kwargs={"flags": {"required": True}}))
-            _elements.set_prop("rackSlot", AAZIntType, ".rack_slot", typ_kwargs={"flags": {"required": True}})
-            _elements.set_prop("serialNumber", AAZStrType, ".serial_number", typ_kwargs={"flags": {"required": True}})
+            cls._build_schema_administrative_credentials_patch_update(_elements.set_prop("adminCredentials", AAZObjectType, ".admin_credentials"))
+            _elements.set_prop("rackSlot", AAZIntType, ".rack_slot")
+            _elements.set_prop("serialNumber", AAZStrType, ".serial_number")
             _elements.set_prop("storageApplianceName", AAZStrType, ".storage_appliance_name")
 
     _schema_administrative_credentials_read = None
@@ -1344,27 +1573,29 @@ class _UpdateHelper:
         _schema.password = cls._schema_administrative_credentials_read.password
         _schema.username = cls._schema_administrative_credentials_read.username
 
-    _schema_extended_location_read = None
+    _schema_azure_resource_manager_common_types_extended_location_read = None
 
     @classmethod
-    def _build_schema_extended_location_read(cls, _schema):
-        if cls._schema_extended_location_read is not None:
-            _schema.name = cls._schema_extended_location_read.name
-            _schema.type = cls._schema_extended_location_read.type
+    def _build_schema_azure_resource_manager_common_types_extended_location_read(cls, _schema):
+        if cls._schema_azure_resource_manager_common_types_extended_location_read is not None:
+            _schema.name = cls._schema_azure_resource_manager_common_types_extended_location_read.name
+            _schema.type = cls._schema_azure_resource_manager_common_types_extended_location_read.type
             return
 
-        cls._schema_extended_location_read = _schema_extended_location_read = AAZObjectType()
-
-        extended_location_read = _schema_extended_location_read
-        extended_location_read.name = AAZStrType(
-            flags={"required": True},
-        )
-        extended_location_read.type = AAZStrType(
-            flags={"required": True},
+        cls._schema_azure_resource_manager_common_types_extended_location_read = _schema_azure_resource_manager_common_types_extended_location_read = AAZObjectType(
+            flags={"read_only": True}
         )
 
-        _schema.name = cls._schema_extended_location_read.name
-        _schema.type = cls._schema_extended_location_read.type
+        azure_resource_manager_common_types_extended_location_read = _schema_azure_resource_manager_common_types_extended_location_read
+        azure_resource_manager_common_types_extended_location_read.name = AAZStrType(
+            flags={"required": True},
+        )
+        azure_resource_manager_common_types_extended_location_read.type = AAZStrType(
+            flags={"required": True},
+        )
+
+        _schema.name = cls._schema_azure_resource_manager_common_types_extended_location_read.name
+        _schema.type = cls._schema_azure_resource_manager_common_types_extended_location_read.type
 
     _schema_identity_selector_read = None
 
@@ -1383,7 +1614,6 @@ class _UpdateHelper:
         )
         identity_selector_read.user_assigned_identity_resource_id = AAZStrType(
             serialized_name="userAssignedIdentityResourceId",
-            nullable=True,
         )
 
         _schema.identity_type = cls._schema_identity_selector_read.identity_type

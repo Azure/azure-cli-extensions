@@ -23,6 +23,7 @@ from azext_aks_preview.azurecontainerstorage._consts import (
     CONST_STORAGE_POOL_TYPE_AZURE_DISK,
     CONST_STORAGE_POOL_TYPE_ELASTIC_SAN,
     CONST_STORAGE_POOL_TYPE_EPHEMERAL_DISK,
+    CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR,
     CONST_ACSTOR_V1_K8S_EXTENSION_NAME,
     CONST_ACSTOR_V1_EXT_INSTALLATION_NAME,
 )
@@ -304,11 +305,21 @@ def should_delete_extension(storage_options_to_remove) -> bool:
     )
 
 
+def is_distributed_accelerator_requested(storage_options) -> bool:
+    # Detect whether distributed accelerator is among the requested storage options.
+    if storage_options is None or storage_options is True:
+        return False
+    if isinstance(storage_options, list):
+        return CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR in storage_options
+    return storage_options == CONST_STORAGE_POOL_TYPE_DISTRIBUTED_ACCELERATOR
+
+
 def get_container_storage_extension_installed(
     cmd,
     resource_group,
     cluster_name,
     extension_name,
+    expected_extension_type=None,
 ) -> Tuple[bool, str]:
 
     client_factory = get_k8s_extension_module(CONST_K8S_EXTENSION_CLIENT_FACTORY_MOD_NAME)
@@ -325,6 +336,13 @@ def get_container_storage_extension_installed(
             extension_name,
             "managedClusters",
         )
+        # show_k8s_extension only matches on the instance name, so an unrelated
+        # extension that happens to share the name would otherwise be treated as
+        # installed. When an expected extension type is supplied, verify it before
+        # reporting the extension as installed to avoid acting on the wrong resource.
+        if expected_extension_type is not None and \
+                (getattr(extension, "extension_type", None) or "").lower() != expected_extension_type.lower():
+            return False, ""
         is_extension_installed = True
         extension_version = extension.current_version
     except ResourceNotFoundError:
@@ -528,18 +546,18 @@ def check_if_new_storagepool_creation_required(
 def generate_vm_sku_cache_for_region(cli_ctx, location=None):
     result = _get_vm_sku_details(cli_ctx, location)
     for vm_data in result:
-        sku_name = vm_data.name.lower()
-        capabilities = vm_data.capabilities
+        sku_name = vm_data.get('name', '').lower()
+        capabilities = vm_data.get('capabilities', [])
         cpu_value = -1
         nvme_enabled = False
         for entry in capabilities:
-            if entry.name == 'vCPUs' and cpu_value == -1:
-                cpu_value = int(entry.value)
+            if entry.get('name') == 'vCPUs' and cpu_value == -1:
+                cpu_value = int(entry.get('value'))
 
-            if entry.name == 'vCPUsAvailable':
-                cpu_value = int(entry.value)
+            if entry.get('name') == 'vCPUsAvailable':
+                cpu_value = int(entry.get('value'))
 
-            if entry.name == 'NvmeDiskSizeInMiB':
+            if entry.get('name') == 'NvmeDiskSizeInMiB':
                 nvme_enabled = True
 
             vm_sku_details_cache[sku_name] = (cpu_value, nvme_enabled)
@@ -652,9 +670,9 @@ def _get_vm_sku_details(cli_ctx, location=None):
                 return True
         return False
 
-    from azext_aks_preview._client_factory import get_compute_client
-    result = get_compute_client(cli_ctx).resource_skus.list()
-    result = [x for x in result if x.resource_type.lower() == 'virtualmachines']
+    from azure.cli.command_modules.vm.aaz.latest.vm import ListSkus as VMListSkus
+    result = VMListSkus(cli_ctx=cli_ctx)(command_args={})
+    result = [x for x in result if x.get('resourceType', '').lower() == 'virtualmachines']
     if location:
-        result = [r for r in result if _is_vm_in_required_location(location, r.locations)]
+        result = [r for r in result if _is_vm_in_required_location(location, r.get('locations', []))]
     return result

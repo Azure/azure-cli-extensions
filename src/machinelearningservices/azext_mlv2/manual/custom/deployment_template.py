@@ -80,8 +80,9 @@ def ml_deployment_template_create(
     registry_name=None,
     no_wait=False,
     params_override=None,
-    **kwargs,  # pylint: disable=unused-argument
+    **kwargs,
 ):
+    # pylint: disable=unused-argument
     """Create or update a deployment template."""
     ml_client, debug = get_ml_client(
         cli_ctx=cmd.cli_ctx, registry_name=registry_name
@@ -144,10 +145,25 @@ def _ml_deployment_template_update(
     )
 
     try:
-        deployment_template = ml_client.deployment_templates.get(name=parameters["name"], version=parameters["version"])
+        deployment_template = ml_client.deployment_templates.get(
+            name=parameters["name"], version=parameters["version"]
+        )
 
-        deployment_template.description = parameters["description"]
-        deployment_template.tags = parameters["tags"]
+        # Detect if user tried to update immutable fields
+        original = deployment_template._to_dict()  # pylint: disable=protected-access
+        mutable_fields = {"tags", "description"}
+        for key, value in parameters.items():
+            if key not in mutable_fields and key in original and original[key] != value:
+                raise ValueError(
+                    f"Field '{key}' is immutable and cannot be updated. "
+                    "Only 'tags' and 'description' can be modified."
+                )
+
+        # Apply mutable field changes
+        if "description" in parameters:
+            deployment_template.description = parameters["description"]
+        if "tags" in parameters:
+            deployment_template.tags = parameters["tags"]
 
         deployment_template_result = ml_client.deployment_templates.create_or_update(deployment_template)
 
@@ -189,9 +205,10 @@ def ml_deployment_template_archive(
     name,
     version=None,
     registry_name=None,
-    no_wait=False,
-    **kwargs,  # pylint: disable=unused-argument
+    no_wait=False,  # pylint: disable=unused-argument
+    **kwargs,
 ):
+    # pylint: disable=unused-argument
     """Archive a deployment template."""
     ml_client, debug = get_ml_client(
         cli_ctx=cmd.cli_ctx, registry_name=registry_name
@@ -207,9 +224,10 @@ def ml_deployment_template_restore(
     name,
     version=None,
     registry_name=None,
-    no_wait=False,
-    **kwargs,  # pylint: disable=unused-argument
+    no_wait=False,  # pylint: disable=unused-argument
+    **kwargs,
 ):
+    # pylint: disable=unused-argument
     """Restore an archived deployment template."""
     ml_client, debug = get_ml_client(
         cli_ctx=cmd.cli_ctx, registry_name=registry_name

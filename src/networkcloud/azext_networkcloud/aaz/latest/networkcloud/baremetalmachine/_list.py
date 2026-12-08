@@ -26,10 +26,10 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-01-01-preview",
+        "version": "2026-08-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.networkcloud/baremetalmachines", "2026-01-01-preview"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/baremetalmachines", "2026-01-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.networkcloud/baremetalmachines", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/baremetalmachines", "2026-08-01-preview"],
         ]
     }
 
@@ -130,7 +130,7 @@ class List(AAZCommand):
                     "$top", self.ctx.args.top,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-01-01-preview",
+                    "api-version", "2026-08-01-preview",
                     required=True,
                 ),
             }
@@ -166,7 +166,9 @@ class List(AAZCommand):
             _schema_on_200.next_link = AAZStrType(
                 serialized_name="nextLink",
             )
-            _schema_on_200.value = AAZListType()
+            _schema_on_200.value = AAZListType(
+                flags={"required": True},
+            )
 
             value = cls._schema_on_200.value
             value.Element = AAZObjectType()
@@ -299,6 +301,10 @@ class List(AAZCommand):
             properties.machine_sku_id = AAZStrType(
                 serialized_name="machineSkuId",
                 flags={"required": True},
+            )
+            properties.monitoring_configuration_status = AAZObjectType(
+                serialized_name="monitoringConfigurationStatus",
+                flags={"read_only": True},
             )
             properties.oam_ipv4_address = AAZStrType(
                 serialized_name="oamIpv4Address",
@@ -507,6 +513,14 @@ class List(AAZCommand):
             machine_roles = cls._schema_on_200.value.Element.properties.machine_roles
             machine_roles.Element = AAZStrType()
 
+            monitoring_configuration_status = cls._schema_on_200.value.Element.properties.monitoring_configuration_status
+            monitoring_configuration_status.log_level = AAZStrType(
+                serialized_name="logLevel",
+            )
+            monitoring_configuration_status.metrics_level = AAZStrType(
+                serialized_name="metricsLevel",
+            )
+
             runtime_protection_status = cls._schema_on_200.value.Element.properties.runtime_protection_status
             runtime_protection_status.agent_health_status = AAZStrType(
                 serialized_name="agentHealthStatus",
@@ -578,6 +592,10 @@ class List(AAZCommand):
             )
 
             secret_archive_reference = cls._schema_on_200.value.Element.properties.secret_rotation_status.Element.secret_archive_reference
+            secret_archive_reference.encryption_public_key = AAZStrType(
+                serialized_name="encryptionPublicKey",
+                flags={"read_only": True},
+            )
             secret_archive_reference.key_vault_id = AAZStrType(
                 serialized_name="keyVaultId",
                 flags={"read_only": True},
@@ -673,7 +691,7 @@ class List(AAZCommand):
                     "$top", self.ctx.args.top,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-01-01-preview",
+                    "api-version", "2026-08-01-preview",
                     required=True,
                 ),
             }
@@ -709,7 +727,9 @@ class List(AAZCommand):
             _schema_on_200.next_link = AAZStrType(
                 serialized_name="nextLink",
             )
-            _schema_on_200.value = AAZListType()
+            _schema_on_200.value = AAZListType(
+                flags={"required": True},
+            )
 
             value = cls._schema_on_200.value
             value.Element = AAZObjectType()
@@ -842,6 +862,10 @@ class List(AAZCommand):
             properties.machine_sku_id = AAZStrType(
                 serialized_name="machineSkuId",
                 flags={"required": True},
+            )
+            properties.monitoring_configuration_status = AAZObjectType(
+                serialized_name="monitoringConfigurationStatus",
+                flags={"read_only": True},
             )
             properties.oam_ipv4_address = AAZStrType(
                 serialized_name="oamIpv4Address",
@@ -1050,6 +1074,14 @@ class List(AAZCommand):
             machine_roles = cls._schema_on_200.value.Element.properties.machine_roles
             machine_roles.Element = AAZStrType()
 
+            monitoring_configuration_status = cls._schema_on_200.value.Element.properties.monitoring_configuration_status
+            monitoring_configuration_status.log_level = AAZStrType(
+                serialized_name="logLevel",
+            )
+            monitoring_configuration_status.metrics_level = AAZStrType(
+                serialized_name="metricsLevel",
+            )
+
             runtime_protection_status = cls._schema_on_200.value.Element.properties.runtime_protection_status
             runtime_protection_status.agent_health_status = AAZStrType(
                 serialized_name="agentHealthStatus",
@@ -1121,6 +1153,10 @@ class List(AAZCommand):
             )
 
             secret_archive_reference = cls._schema_on_200.value.Element.properties.secret_rotation_status.Element.secret_archive_reference
+            secret_archive_reference.encryption_public_key = AAZStrType(
+                serialized_name="encryptionPublicKey",
+                flags={"read_only": True},
+            )
             secret_archive_reference.key_vault_id = AAZStrType(
                 serialized_name="keyVaultId",
                 flags={"read_only": True},

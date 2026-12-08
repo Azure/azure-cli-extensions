@@ -3,16 +3,19 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 
+import copy
 import os
 import sys
 import tempfile
-from typing import Optional, BinaryIO
+from typing import Optional
 
 from azext_confcom import oras_proxy, os_util, security_policy
 from azext_confcom._validators import resolve_stdio
 from azext_confcom.config import (
-    DEFAULT_REGO_FRAGMENTS, POLICY_FIELD_CONTAINERS_ELEMENTS_REGO_FRAGMENTS,
-    REGO_IMPORT_FILE_STRUCTURE, ACI_FIELD_VERSION, ACI_FIELD_CONTAINERS)
+    ACI_FIELD_CONTAINERS, ACI_FIELD_SCENARIO, ACI_FIELD_VERSION,
+    DEFAULT_REGO_FRAGMENTS, KUBE_PROXY_REGO_FRAGMENT,
+    POLICY_FIELD_CONTAINERS_ELEMENTS_REGO_FRAGMENTS,
+    REGO_IMPORT_FILE_STRUCTURE, VN2, get_default_rego_fragments)
 from azext_confcom.cose_proxy import CoseSignToolProxy
 from azext_confcom.errors import eprint
 from azext_confcom.fragment_util import get_all_fragment_contents
@@ -20,6 +23,7 @@ from azext_confcom.init_checks import run_initial_docker_checks
 from azext_confcom.kata_proxy import KataPolicyGenProxy
 from azext_confcom.security_policy import AciPolicy, OutputType
 from azext_confcom.template_util import (
+    case_insensitive_dict_get,
     get_image_name, inject_policy_into_template, inject_policy_into_yaml,
     pretty_print_func, print_existing_policy_from_arm_template,
     print_existing_policy_from_yaml, print_func, str_to_sha256)
@@ -27,10 +31,45 @@ from azext_confcom.command.fragment_attach import fragment_attach as _fragment_a
 from azext_confcom.command.fragment_push import fragment_push as _fragment_push
 from azext_confcom.command.containers_from_image import containers_from_image as _containers_from_image
 from azext_confcom.command.containers_from_vn2 import containers_from_vn2 as _containers_from_vn2
+from azext_confcom.command.containers_from_radius import containers_from_radius as _containers_from_radius
+from azext_confcom.command.radius_policy_insert import radius_policy_insert as _radius_policy_insert
 from knack.log import get_logger
+from knack.util import CLIError
 from packaging.version import Version
 
 logger = get_logger(__name__)
+
+
+def _validate_allow_kubeproxy(
+    allow_kubeproxy: bool,
+    input_path: str,
+    virtual_node_yaml_path: str,
+    platform: str,
+) -> None:
+    if not allow_kubeproxy:
+        return
+
+    if platform != "linux/amd64":
+        raise CLIError("--allow-kubeproxy is currently supported only with --platform linux/amd64")
+
+    if virtual_node_yaml_path:
+        return
+
+    if input_path:
+        input_data = os_util.load_json_from_file(input_path)
+        scenario = case_insensitive_dict_get(input_data, ACI_FIELD_SCENARIO)
+        if isinstance(scenario, str) and scenario.lower() == VN2:
+            return
+
+    raise CLIError(
+        "--allow-kubeproxy is currently supported only with "
+        "--virtual-node-yaml or --input with scenario set to vn2"
+    )
+
+
+def _add_kube_proxy_fragment(container_group_policies) -> None:
+    for policy in container_group_policies:
+        policy.get_fragments().append(copy.deepcopy(KUBE_PROXY_REGO_FRAGMENT))
 
 
 # pylint: disable=too-many-locals, too-many-branches
@@ -42,6 +81,7 @@ def acipolicygen_confcom(
     virtual_node_yaml_path: str,
     infrastructure_svn: str,
     tar_mapping_location: str,
+    platform: str = "linux/amd64",
     container_definitions: Optional[list] = None,
     approve_wildcards: str = False,
     outraw: bool = False,
@@ -55,10 +95,13 @@ def acipolicygen_confcom(
     enable_stdio: Optional[bool] = None,
     print_existing_policy: bool = False,
     faster_hashing: bool = False,
+    skip_win_ver_check: bool = False,
     omit_id: bool = False,
     include_fragments: bool = False,
     fragments_json: str = None,
     exclude_default_fragments: bool = False,
+    prerelease_policy_api: bool = False,
+    allow_kubeproxy: bool = False,
 ):
     if print_existing_policy or outraw or outraw_pretty_print:
         logger.warning(
@@ -72,6 +115,13 @@ def acipolicygen_confcom(
 
     if container_definitions is None:
         container_definitions = []
+
+    _validate_allow_kubeproxy(
+        allow_kubeproxy,
+        input_path,
+        virtual_node_yaml_path,
+        platform,
+    )
 
     stdio_enabled = resolve_stdio(enable_stdio, disable_stdio)
 
@@ -120,6 +170,7 @@ def acipolicygen_confcom(
         if output_type == security_policy.OutputType.DEFAULT
         else "clear text",
     )
+    logger.warning("Using platform: %s", platform)
     # error checking for making sure an input is provided is above
     if input_path:
         container_group_policies = security_policy.load_policy_from_json_file(
@@ -128,6 +179,9 @@ def acipolicygen_confcom(
             infrastructure_svn=infrastructure_svn,
             disable_stdio=(not stdio_enabled),
             exclude_default_fragments=exclude_default_fragments,
+            platform=platform,
+            tar_mapping=tar_mapping,
+            prerelease_policy_api=prerelease_policy_api,
         )
     elif arm_template:
         container_group_policies = security_policy.load_policy_from_arm_template_file(
@@ -140,10 +194,15 @@ def acipolicygen_confcom(
             diff_mode=diff,
             rego_imports=fragments_list,
             exclude_default_fragments=exclude_default_fragments,
+            platform=platform,
+            tar_mapping=tar_mapping,
+            prerelease_policy_api=prerelease_policy_api,
         )
     elif image_name:
         container_group_policies = security_policy.load_policy_from_image_name(
-            image_name, debug_mode=debug_mode, disable_stdio=(not stdio_enabled)
+            image_name, debug_mode=debug_mode, disable_stdio=(not stdio_enabled),
+            platform=platform, tar_mapping=tar_mapping,
+            prerelease_policy_api=prerelease_policy_api,
         )
     elif virtual_node_yaml_path:
         container_group_policies = security_policy.load_policy_from_virtual_node_yaml_file(
@@ -155,6 +214,9 @@ def acipolicygen_confcom(
             rego_imports=fragments_list,
             exclude_default_fragments=exclude_default_fragments,
             infrastructure_svn=infrastructure_svn,
+            platform=platform,
+            tar_mapping=tar_mapping,
+            prerelease_policy_api=prerelease_policy_api,
         )
     elif container_definitions:
         container_group_policies = AciPolicy(
@@ -165,6 +227,11 @@ def acipolicygen_confcom(
             debug_mode=debug_mode,
             disable_stdio=disable_stdio,
             container_definitions=container_definitions,
+            prerelease_policy_api=prerelease_policy_api,
+            platform=platform,
+            rego_fragments=copy.deepcopy(
+                get_default_rego_fragments(platform, prerelease_policy_api=prerelease_policy_api)
+            ),
         )
 
     exit_code = 0
@@ -188,14 +255,17 @@ def acipolicygen_confcom(
             for container in policy.get_images():
                 container_names.append(container.get_container_image())
         # get all the fragments that are being used in the policy
-        fragment_policy_list = get_all_fragment_contents(container_names, fragment_imports)
+        fragment_policy_list = get_all_fragment_contents(container_names, fragment_imports, platform=platform)
         for policy in container_group_policies:
             policy.set_fragment_contents(fragment_policy_list)
 
+    if allow_kubeproxy:
+        _add_kube_proxy_fragment(container_group_policies)
+
     for count, policy in enumerate(container_group_policies):
-        # this is where parameters and variables are populated
         policy.populate_policy_content_for_all_images(
-            individual_image=bool(image_name), tar_mapping=tar_mapping, faster_hashing=faster_hashing
+            individual_image=bool(image_name), tar_mapping=tar_mapping, faster_hashing=faster_hashing,
+            skip_win_ver_check=skip_win_ver_check,
         )
 
         if validate_sidecar:
@@ -261,6 +331,10 @@ def acifragmentgen_confcom(
     no_print: bool = False,
     fragments_json: str = "",
     out_signed_fragment: bool = False,
+    skip_win_ver_check: bool = False,
+    platform: str = "linux/amd64",
+    prerelease_policy_api: bool = False,
+    env_rule_format: str = "pattern",
 ):
     if container_definitions is None:
         container_definitions = []
@@ -268,6 +342,10 @@ def acifragmentgen_confcom(
     stdio_enabled = resolve_stdio(enable_stdio, disable_stdio)
 
     output_type = get_fragment_output_type(outraw)
+
+    if env_rule_format == "name-value" and generate_import:
+        eprint("--env-rule-format name-value cannot be used with --generate-import.")
+    security_policy.validate_env_rule_format(env_rule_format, platform, prerelease_policy_api)
 
     if generate_import:
         cose_client = CoseSignToolProxy()
@@ -284,7 +362,9 @@ def acifragmentgen_confcom(
                 os_util.clean_up_temp_folder(fragment_path)
 
         elif image_name:
-            import_statements = oras_proxy.generate_imports_from_image_name(image_name, minimum_svn=minimum_svn)
+            import_statements = oras_proxy.generate_imports_from_image_name(
+                image_name, minimum_svn=minimum_svn, platform=platform
+            )
 
         fragments_file_contents = {}
         fragments_list = []
@@ -320,14 +400,22 @@ def acifragmentgen_confcom(
 
     if image_name:
         policy = security_policy.load_policy_from_image_name(
-            image_name, debug_mode=debug_mode, disable_stdio=(not stdio_enabled)
+            image_name, debug_mode=debug_mode, disable_stdio=(not stdio_enabled),
+            tar_mapping=tar_mapping,
+            platform=platform,
+            prerelease_policy_api=prerelease_policy_api,
+            env_rule_format=env_rule_format,
         )
     elif input_path:
         # this is using --input
         if not tar_mapping:
             tar_mapping = os_util.load_tar_mapping_from_config_file(input_path)
         policy = security_policy.load_policy_from_json_file(
-            input_path, debug_mode=debug_mode, disable_stdio=(not stdio_enabled)
+            input_path, debug_mode=debug_mode, disable_stdio=(not stdio_enabled),
+            tar_mapping=tar_mapping,
+            platform=platform,
+            prerelease_policy_api=prerelease_policy_api,
+            env_rule_format=env_rule_format,
         )
     elif container_definitions:
         policy = AciPolicy(
@@ -338,6 +426,12 @@ def acifragmentgen_confcom(
             debug_mode=debug_mode,
             disable_stdio=disable_stdio,
             container_definitions=container_definitions,
+            prerelease_policy_api=prerelease_policy_api,
+            platform=platform,
+            rego_fragments=copy.deepcopy(
+                get_default_rego_fragments(platform, prerelease_policy_api=prerelease_policy_api)
+            ),
+            env_rule_format=env_rule_format,
         )
     else:
         eprint("Either --image-name, --input, or --container-definitions must be provided", exit_code=2)
@@ -350,10 +444,11 @@ def acifragmentgen_confcom(
     fragment_imports = policy.get_fragments()
     for container in policy.get_images():
         container_names.append(container.get_container_image())
-    fragment_policy_list = get_all_fragment_contents(container_names, fragment_imports)
+    fragment_policy_list = get_all_fragment_contents(container_names, fragment_imports, platform=platform)
     policy.set_fragment_contents(fragment_policy_list)
     policy.populate_policy_content_for_all_images(
-        individual_image=bool(image_name), tar_mapping=tar_mapping
+        individual_image=bool(image_name), tar_mapping=tar_mapping,
+        skip_win_ver_check=skip_win_ver_check,
     )
 
     # make sure we have images to generate a fragment
@@ -554,7 +649,7 @@ def get_fragment_output_type(outraw):
 
 
 def fragment_attach(
-    signed_fragment: BinaryIO,
+    signed_fragment: Optional[str],
     manifest_tag: str,
     platform: Optional[str] = None,
 ) -> None:
@@ -566,7 +661,7 @@ def fragment_attach(
 
 
 def fragment_push(
-    signed_fragment: BinaryIO,
+    signed_fragment: Optional[str],
     manifest_tag: str,
 ) -> None:
     _fragment_push(
@@ -581,7 +676,7 @@ def containers_from_image(
 ) -> None:
     _containers_from_image(
         image=image,
-        platform=platform,
+        aci_or_vn2=platform,
     )
 
 
@@ -593,3 +688,31 @@ def containers_from_vn2(
         template=template,
         container_name=container_name,
     ))
+
+
+def containers_from_radius(
+    cmd,
+    template: str,
+    parameters: list,
+    container_index: int = 0,
+    platform: str = "aci",
+) -> None:
+    print(_containers_from_radius(
+        az_cli_command=cmd,
+        template=template,
+        parameters=parameters,
+        container_index=container_index,
+        platform=platform,
+    ))
+
+
+def radius_policy_insert(
+    policy_file,
+    template_path: str,
+    container_index: int = 0,
+) -> None:
+    _radius_policy_insert(
+        policy_file=policy_file,
+        template_path=template_path,
+        container_index=container_index,
+    )

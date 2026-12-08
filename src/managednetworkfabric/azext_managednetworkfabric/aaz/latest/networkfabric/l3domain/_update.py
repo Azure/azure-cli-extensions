@@ -18,16 +18,19 @@ class Update(AAZCommand):
     """Update to update certain properties of the L3 Isolation Domain resource.
 
     :example: Update the L3 Isolation Domain
-        az networkfabric l3domain update --resource-group "example-rg" --resource-name "example-l3domain" --redistribute-connected-subnets "True" --redistribute-static-routes "True" --aggregate-route-configuration "{ipv4Routes:[{prefix:'10.0.0.1/28'},{prefix:'10.0.0.2/28'}],ipv6Routes:[{prefix:'2fff::/64'},{prefix:'2fff::/65'}]}" --connected-subnet-route-policy "{exportRoutePolicy:{exportIpv4RoutePolicyId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/microsoft.managednetworkfabric/routePolicies/example-routepolicy'}}"
+        az networkfabric l3domain update --resource-group "example-rg" --resource-name "example-l3domain" --redistribute-connected-subnets "True" --redistribute-static-routes "True" --aggregate-route-configuration "{ipv4Routes:[{prefix:'10.0.0.1/28'},{prefix:'10.0.0.2/28'}],ipv6Routes:[{prefix:'2fff::/64'},{prefix:'2fff::/65'}]}" --connected-subnet-route-policy "{exportRoutePolicy:{exportIpv4RoutePolicyId:'/subscriptions/xxxxx-xxxx-xxxx-xxxx-xxxxx/resourceGroups/example-rg/providers/microsoft.managednetworkfabric/routePolicies/example-routepolicy'}}" --tags "{key:value}" --annotation "example-annotation"
 
-    :example: Help text for sub parameters under the specific parent can be viewed by using the shorthand syntax '??'. See https://github.com/Azure/azure-cli/tree/dev/doc/shorthand_syntax.md for more about shorthand syntax.
+    :example: Help text for sub parameters under the specific parent can be viewed by using the shorthand syntax '??'. See https://github.com/Azure/azure-cli/tree/dev/doc/shorthand_syntax.md for more about shorthand syntax
         az networkfabric l3domain update --connected-subnet-route-policy "??"
+
+    :example: Update a L3 Isolation Domain with system-assigned and user-assigned identities
+        az networkfabric l3domain update --resource-name "example-l3domain" --resource-group "example-rg" --system-assigned "true" --user-assigned "/subscriptions/example-subscription-id/resourceGroups/example-rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/example-identity"
     """
 
     _aaz_info = {
-        "version": "2025-07-15",
+        "version": "2026-07-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/l3isolationdomains/{}", "2025-07-15"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/l3isolationdomains/{}", "2026-07-15-preview"],
         ]
     }
 
@@ -60,6 +63,18 @@ class Update(AAZCommand):
         _args_schema.resource_group = AAZResourceGroupNameArg(
             required=True,
         )
+
+        # define Arg Group "Body"
+
+        _args_schema = cls._args_schema
+        _args_schema.tags = AAZDictArg(
+            options=["--tags"],
+            arg_group="Body",
+            help="Resource tags.",
+        )
+
+        tags = cls._args_schema.tags
+        tags.Element = AAZStrArg()
 
         # define Arg Group "Identity"
 
@@ -101,8 +116,8 @@ class Update(AAZCommand):
             help="Connected Subnet RoutePolicy",
             nullable=True,
         )
-        _args_schema.export_policy_config = AAZObjectArg(
-            options=["--export-policy-config"],
+        _args_schema.export_policy_configuration = AAZObjectArg(
+            options=["--export-policy-config", "--export-policy-configuration"],
             arg_group="Properties",
             help="BMP Export Policy configuration.",
             nullable=True,
@@ -138,11 +153,6 @@ class Update(AAZCommand):
             arg_group="Properties",
             help="IPv6 VRF Limit configuration.",
             nullable=True,
-        )
-        _args_schema.tags = AAZDictArg(
-            options=["--tags"],
-            arg_group="Properties",
-            help="Resource tags.",
         )
 
         aggregate_route_configuration = cls._args_schema.aggregate_route_configuration
@@ -181,13 +191,13 @@ class Update(AAZCommand):
             nullable=True,
         )
 
-        export_policy_config = cls._args_schema.export_policy_config
-        export_policy_config.export_policies = AAZListArg(
+        export_policy_configuration = cls._args_schema.export_policy_configuration
+        export_policy_configuration.export_policies = AAZListArg(
             options=["export-policies"],
             help="Export Policy for the BGP Monitoring Protocol (BMP) Configuration.",
         )
 
-        export_policies = cls._args_schema.export_policy_config.export_policies
+        export_policies = cls._args_schema.export_policy_configuration.export_policies
         export_policies.Element = AAZStrArg(
             enum={"All": "All", "LocalRib": "LocalRib", "Post-Policy": "Post-Policy", "Pre-Policy": "Pre-Policy"},
         )
@@ -218,9 +228,6 @@ class Update(AAZCommand):
             options=["threshold"],
             help="Threshold for the routes.",
         )
-
-        tags = cls._args_schema.tags
-        tags.Element = AAZStrArg()
         return cls._args_schema
 
     _args_aggregate_route_update = None
@@ -352,7 +359,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-07-15",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }
@@ -395,7 +402,7 @@ class Update(AAZCommand):
                 properties.set_prop("aggregateRouteConfiguration", AAZObjectType, ".aggregate_route_configuration", typ_kwargs={"nullable": True})
                 properties.set_prop("annotation", AAZStrType, ".annotation", typ_kwargs={"nullable": True})
                 properties.set_prop("connectedSubnetRoutePolicy", AAZObjectType, ".connected_subnet_route_policy", typ_kwargs={"nullable": True})
-                properties.set_prop("exportPolicyConfiguration", AAZObjectType, ".export_policy_config", typ_kwargs={"nullable": True})
+                properties.set_prop("exportPolicyConfiguration", AAZObjectType, ".export_policy_configuration", typ_kwargs={"nullable": True})
                 properties.set_prop("redistributeConnectedSubnets", AAZStrType, ".redistribute_connected_subnets", typ_kwargs={"nullable": True})
                 properties.set_prop("redistributeStaticRoutes", AAZStrType, ".redistribute_static_routes", typ_kwargs={"nullable": True})
                 properties.set_prop("staticRouteRoutePolicy", AAZObjectType, ".static_route_route_policy", typ_kwargs={"nullable": True})
@@ -607,7 +614,30 @@ class Update(AAZCommand):
             export_policies.Element = AAZStrType()
 
             last_operation = cls._schema_on_200.properties.last_operation
+            last_operation.completed_at = AAZStrType(
+                serialized_name="completedAt",
+                flags={"read_only": True},
+            )
+            last_operation.correlation_id = AAZStrType(
+                serialized_name="correlationId",
+                flags={"read_only": True},
+            )
             last_operation.details = AAZStrType(
+                flags={"read_only": True},
+            )
+            last_operation.operation_type = AAZStrType(
+                serialized_name="operationType",
+                flags={"read_only": True},
+            )
+            last_operation.result_blob_url = AAZStrType(
+                serialized_name="resultBlobUrl",
+                flags={"read_only": True},
+            )
+            last_operation.started_at = AAZStrType(
+                serialized_name="startedAt",
+                flags={"read_only": True},
+            )
+            last_operation.status = AAZStrType(
                 flags={"read_only": True},
             )
 

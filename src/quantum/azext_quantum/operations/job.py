@@ -11,10 +11,10 @@ import os
 import uuid
 import knack.log
 
-from azure.core.exceptions import HttpResponseError
+from azure.core.exceptions import HttpResponseError, ResourceNotFoundError as AzureResourceNotFoundError
 from azure.cli.core.azclierror import (FileOperationError, AzureInternalError,
                                        InvalidArgumentValueError, AzureResponseError,
-                                       RequiredArgumentMissingError)
+                                       RequiredArgumentMissingError, ResourceNotFoundError)
 
 from ..vendored_sdks.azure_quantum_python.workspace import Workspace
 from ..vendored_sdks.azure_quantum_python.storage import upload_blob
@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 knack_logger = knack.log.get_logger(__name__)
 
 
-def list(cmd, resource_group_name, workspace_name, location=None, job_type=None, item_type=None, provider_id=None,
+def list(cmd, resource_group_name, workspace_name, job_type=None, item_type=None, provider_id=None,
          target_id=None, job_status=None, created_after=None, created_before=None, job_name=None,
          skip=None, top=None, orderby=None, order=None):
     """
@@ -141,7 +141,7 @@ def _construct_orderby_expression(orderby, order):
     return orderby_expression
 
 
-def get(cmd, job_id, resource_group_name=None, workspace_name=None, location=None):
+def get(cmd, job_id, resource_group_name=None, workspace_name=None):
     """
     Get the job's status and details.
     """
@@ -173,7 +173,7 @@ def _convert_numeric_params(job_params):
                     pass
 
 
-def submit(cmd, resource_group_name, workspace_name, target_id, job_input_file, job_input_format, location=None,
+def submit(cmd, resource_group_name, workspace_name, target_id, job_input_file, job_input_format,
            job_name=None, shots=None, storage=None, job_params=None, target_capability=None,
            job_output_format=None, entry_point=None):
     """
@@ -280,13 +280,6 @@ def submit(cmd, resource_group_name, workspace_name, target_id, job_input_file, 
     except (IOError, OSError) as e:
         raise FileOperationError(f"An error occurred opening the input file: {job_input_file}") from e
 
-    # Upload the input file to the workspace's storage account
-    if storage is None:
-        from .workspace import get as ws_get
-        ws = ws_get(cmd, resource_group_name, workspace_name)
-        if ws.properties.storage_account is None:
-            raise RequiredArgumentMissingError("No storage account specified or linked with workspace.")
-        storage = ws.properties.storage_account.split('/')[-1]
     job_id = str(uuid.uuid4())
     blob_name = "inputData"
 
@@ -361,7 +354,7 @@ def submit(cmd, resource_group_name, workspace_name, target_id, job_input_file, 
     return client.create(ws_info.subscription, ws_info.resource_group, ws_info.name, job_id, job_details).as_dict()
 
 
-def output(cmd, job_id, resource_group_name, workspace_name, location=None):
+def output(cmd, job_id, resource_group_name, workspace_name):
     """
     Get the results of running a job.
     """
@@ -378,7 +371,85 @@ def output(cmd, job_id, resource_group_name, workspace_name, location=None):
     return _get_job_output(job)
 
 
-def wait(cmd, job_id, resource_group_name, workspace_name, location=None, max_poll_wait_secs=5):
+def list_files(cmd, job_id, resource_group_name, workspace_name):
+    """
+    List the files stored in a job's output storage container.
+
+    :return: A list of files, one dictionary per file, each with the keys:
+        - name: The file (blob) name.
+        - size: The file size in bytes.
+        - lastModified: The last-modified time as an ISO 8601 timestamp,
+          or None when the storage service does not report it.
+    :rtype: list[dict]
+    """
+    ws_info = WorkspaceInfo(cmd, resource_group_name, workspace_name)
+
+    # Retrieve the job through the data-plane SDK so an unknown or deleted job id
+    # fails with a clear not-found error, and reuse the container URI recorded on
+    # the job instead of get_container_uri(), which would create the container.
+    client = cf_jobs(cmd.cli_ctx, ws_info.subscription, ws_info.resource_group, ws_info.name, ws_info.endpoint)
+    job = client.get(ws_info.subscription, ws_info.resource_group, ws_info.name, job_id)
+
+    container_client = ContainerClient.from_container_url(job.container_uri)
+
+    files = []
+    try:
+        for blob in container_client.list_blobs():
+            files.append({
+                "name": blob.name,
+                "size": blob.size,
+                "lastModified": blob.last_modified.isoformat() if blob.last_modified else None
+            })
+    except AzureResourceNotFoundError:
+        raise ResourceNotFoundError(
+            "The output storage container for job '{}' was not found.".format(job_id))
+    return files
+
+
+def download_file(cmd, job_id, file_name, resource_group_name, workspace_name, dest=None):
+    """
+    Download a file from a job's output storage container.
+    """
+    ws_info = WorkspaceInfo(cmd, resource_group_name, workspace_name)
+
+    # Retrieve the job through the data-plane SDK so an unknown or deleted job id
+    # fails with a clear not-found error, and reuse the container URI recorded on
+    # the job instead of get_container_uri(), which would create the container.
+    client = cf_jobs(cmd.cli_ctx, ws_info.subscription, ws_info.resource_group, ws_info.name, ws_info.endpoint)
+    job = client.get(ws_info.subscription, ws_info.resource_group, ws_info.name, job_id)
+
+    container_client = ContainerClient.from_container_url(job.container_uri)
+    blob_client = container_client.get_blob_client(file_name)
+
+    # Blob names can contain path separators or traversal segments (e.g. "foo/bar"
+    # or "../x"). Use only the final path component so a file is never written
+    # outside the destination directory.
+    safe_file_name = os.path.basename(file_name.replace("\\", "/"))
+    if safe_file_name in ("", ".", ".."):
+        raise InvalidArgumentValueError(
+            "File name '{}' cannot be used to build a local download path.".format(file_name))
+
+    # --dest is always a directory; the file keeps its blob name inside it.
+    output_dir = dest if dest else os.getcwd()
+    os.makedirs(output_dir, exist_ok=True)
+    destination = os.path.join(output_dir, safe_file_name)
+
+    try:
+        downloader = blob_client.download_blob()
+        with open(destination, "wb") as file_handle:
+            downloader.readinto(file_handle)
+    except AzureResourceNotFoundError:
+        raise ResourceNotFoundError(
+            "File '{}' was not found in the output storage container for job '{}'.".format(file_name, job_id))
+
+    return {
+        "name": file_name,
+        "path": os.path.abspath(destination),
+        "size": os.path.getsize(destination)
+    }
+
+
+def wait(cmd, job_id, resource_group_name, workspace_name, max_poll_wait_secs=5):
     """
     Place the CLI in a waiting state until the job finishes running.
     """
@@ -407,7 +478,7 @@ def wait(cmd, job_id, resource_group_name, workspace_name, location=None, max_po
     return job.as_dict()
 
 
-def job_show(cmd, job_id, resource_group_name, workspace_name, location=None):
+def job_show(cmd, job_id, resource_group_name, workspace_name):
     """
     Get the job's status and details.
     """
@@ -417,13 +488,13 @@ def job_show(cmd, job_id, resource_group_name, workspace_name, location=None):
     return job.as_dict()
 
 
-def run(cmd, resource_group_name, workspace_name, target_id, job_input_file, job_input_format, location=None,
+def run(cmd, resource_group_name, workspace_name, target_id, job_input_file, job_input_format,
         job_name=None, shots=None, storage=None, job_params=None, target_capability=None,
         job_output_format=None, entry_point=None):
     """
     Submit a job to run on Azure Quantum, and wait for the result.
     """
-    job = submit(cmd, resource_group_name, workspace_name, target_id, job_input_file, job_input_format, location,
+    job = submit(cmd, resource_group_name, workspace_name, target_id, job_input_file, job_input_format,
                  job_name, shots, storage, job_params, target_capability,
                  job_output_format, entry_point)
     logger.warning("Job id: %s", job["id"])
@@ -435,7 +506,7 @@ def run(cmd, resource_group_name, workspace_name, target_id, job_input_file, job
     return output(cmd, job["id"], resource_group_name, workspace_name)
 
 
-def cancel(cmd, job_id, resource_group_name, workspace_name, location=None):
+def cancel(cmd, job_id, resource_group_name, workspace_name):
     """
     Request to cancel a job on Azure Quantum if it hasn't completed.
     """
@@ -457,6 +528,46 @@ def cancel(cmd, job_id, resource_group_name, workspace_name, location=None):
 
     # Wait for the job status to complete or be reported as cancelled
     return wait(cmd, job_id, info.resource_group, info.name)
+
+
+def delete(cmd, job_id, resource_group_name, workspace_name):
+    """
+    Delete a job from an Azure Quantum workspace.
+    """
+    info = WorkspaceInfo(cmd, resource_group_name, workspace_name)
+    client = cf_jobs(cmd.cli_ctx, info.subscription, info.resource_group, info.name, info.endpoint)
+    client.delete(info.subscription, info.resource_group, info.name, job_id)
+    logger.warning("Deleted job %s.", job_id)
+
+
+def update(cmd, job_id, resource_group_name, workspace_name, job_name=None, job_priority=None, job_tags=None):
+    """
+    Update a submitted job's name, priority, and/or tags.
+    """
+    info = WorkspaceInfo(cmd, resource_group_name, workspace_name)
+    client = cf_jobs(cmd.cli_ctx, info.subscription, info.resource_group, info.name, info.endpoint)
+
+    update_options = {}
+    if job_name and job_name.strip():
+        update_options["name"] = job_name.strip()
+    if job_priority is not None:
+        try:
+            update_options["priority"] = Priority(job_priority).value
+        except ValueError:
+            raise InvalidArgumentValueError(ERROR_MSG_INVALID_PRIORITY_ARGUMENT)
+    if job_tags is not None:
+        # An explicit --job-tags value (even one that is only blank/whitespace, e.g. "")
+        # replaces the existing tags. Blank entries are dropped, so passing "" clears all tags.
+        update_options["tags"] = [tag.strip() for tag in job_tags if tag.strip()]
+
+    if not update_options:
+        raise RequiredArgumentMissingError("At least one of --job-name, --job-priority, or --job-tags must be specified.")
+
+    # The update (PATCH) response only echoes back the JobUpdateOptions that were sent, not the
+    # full job, so fetch the job afterwards to return its current state to the user.
+    client.update(info.subscription, info.resource_group, info.name, job_id, update_options)
+    job = client.get(info.subscription, info.resource_group, info.name, job_id)
+    return job.as_dict()
 
 
 def _get_job_output(job):

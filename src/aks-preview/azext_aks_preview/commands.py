@@ -7,8 +7,10 @@ from azure.cli.core.commands import CliCommandType
 
 from azext_aks_preview._client_factory import (
     cf_agent_pools,
+    cf_upgrade_insights,
     cf_managed_namespaces,
     cf_maintenance_configurations,
+    cf_maintenance_windows,
     cf_managed_clusters,
     cf_mc_snapshots,
     cf_nodepool_snapshots,
@@ -17,6 +19,9 @@ from azext_aks_preview._client_factory import (
     cf_load_balancers,
     cf_identity_bindings,
     cf_jwt_authenticators,
+    cf_vm_skus,
+    cf_prepared_image_specifications,
+    cf_alert_configurations,
 )
 
 from azext_aks_preview._format import (
@@ -30,6 +35,7 @@ from azext_aks_preview._format import (
     aks_machine_list_table_format,
     aks_machine_show_table_format,
     aks_operation_show_table_format,
+    aks_operation_list_table_format,
     aks_list_nodepool_snapshot_table_format,
     aks_list_snapshot_table_format,
     aks_list_table_format,
@@ -50,7 +56,12 @@ from azext_aks_preview._format import (
     aks_extension_type_version_show_table_format,
     aks_jwtauthenticator_list_table_format,
     aks_jwtauthenticator_show_table_format,
+    aks_list_vm_skus_table_format,
+    aks_alert_config_list_table_format,
+    aks_alert_config_show_table_format,
 )
+
+from azext_aks_preview.upgrade_insights import aks_upgrade_insights_table_format
 
 from knack.log import get_logger
 
@@ -98,57 +109,81 @@ def transform_mc_objects_with_custom_cas(result):
 def load_command_table(self, _):
     managed_clusters_sdk = CliCommandType(
         operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
-        "operations._managed_clusters_operations#ManagedClustersOperations.{}",
+        "operations._operations#ManagedClustersOperations.{}",
         operation_group="managed_clusters",
         client_factory=cf_managed_clusters,
     )
 
     agent_pools_sdk = CliCommandType(
         operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
-        "operations._agent_pools_operations#AgentPoolsOperations.{}",
+        "operations._operations#AgentPoolsOperations.{}",
         client_factory=cf_managed_clusters,
     )
 
     managed_namespaces_sdk = CliCommandType(
         operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
-        "operations._managed_namespaces_operations#ManagedNamespacesOperations.{}",
+        "operations._operations#ManagedNamespacesOperations.{}",
         client_factory=cf_managed_namespaces,
     )
 
     machines_sdk = CliCommandType(
         operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
-        "operations._machine_operations#MachinesOperations.{}",
+        "operations._operations#MachinesOperations.{}",
         client_factory=cf_managed_clusters,
     )
 
     operations_sdk = CliCommandType(
         operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
-        "operations._operationstatusresult_operations#OperationStatusResultOperations.{}",
+        "operations._operations#OperationStatusResultOperations.{}",
         client_factory=cf_operations,
     )
 
     maintenance_configuration_sdk = CliCommandType(
         operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
-        "operations._maintenance_configurations_operations#MaintenanceConfigurationsOperations.{}",
+        "operations._operations#MaintenanceConfigurationsOperations.{}",
         client_factory=cf_maintenance_configurations,
+    )
+
+    maintenance_window_sdk = CliCommandType(
+        operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
+        "operations._operations#MaintenanceWindowsOperations.{}",
+        client_factory=cf_maintenance_windows,
     )
 
     nodepool_snapshot_sdk = CliCommandType(
         operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
-        "operations._snapshots_operations#SnapshotsOperations.{}",
+        "operations._operations#SnapshotsOperations.{}",
         client_factory=cf_nodepool_snapshots,
     )
 
     mc_snapshot_sdk = CliCommandType(
         operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
-        "operations._managed_clusters_snapshots_operations#ManagedClusterSnapshotsOperations.{}",
+        "operations._operations#ManagedClusterSnapshotsOperations.{}",
         client_factory=cf_mc_snapshots,
     )
 
     jwt_authenticators_sdk = CliCommandType(
         operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
-        "operations._jwt_authenticators_operations#JWTAuthenticatorsOperations.{}",
+        "operations._operations#JWTAuthenticatorsOperations.{}",
         client_factory=cf_jwt_authenticators,
+    )
+
+    vm_skus_sdk = CliCommandType(
+        operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
+        "operations._operations#VmSkusOperations.{}",
+        client_factory=cf_vm_skus,
+    )
+
+    prepared_image_specifications_sdk = CliCommandType(
+        operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks_pis."
+        "operations._operations#PreparedImageSpecificationsOperations.{}",
+        client_factory=cf_prepared_image_specifications,
+    )
+
+    alert_configurations_sdk = CliCommandType(
+        operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
+        "operations._operations#AlertConfigurationsOperations.{}",
+        client_factory=cf_alert_configurations,
     )
 
     # AKS managed cluster commands
@@ -168,7 +203,7 @@ def load_command_table(self, _):
         )
         g.custom_command("upgrade", "aks_upgrade", supports_no_wait=True)
         g.custom_command("scale", "aks_scale", supports_no_wait=True)
-        g.command("delete", "begin_delete", supports_no_wait=True, confirmation=True)
+        g.custom_command("delete", "aks_delete", supports_no_wait=True, confirmation=True)
         g.custom_show_command(
             "show", "aks_show", table_transformer=aks_show_table_format
         )
@@ -197,7 +232,6 @@ def load_command_table(self, _):
         g.custom_command(
             "operation-abort", "aks_operation_abort", supports_no_wait=True
         )
-        g.custom_command("bastion", "aks_bastion")
 
     # AKS maintenance configuration commands
     with self.command_group(
@@ -210,6 +244,22 @@ def load_command_table(self, _):
         g.custom_command("add", "aks_maintenanceconfiguration_add")
         g.custom_command("update", "aks_maintenanceconfiguration_update")
         g.custom_command("delete", "aks_maintenanceconfiguration_delete")
+
+    # AKS maintenance window commands (peer ARM resource, preview API only).
+    # Requires the Microsoft.ContainerService/AKSSharedMaintenanceWindowPreview
+    # feature to be registered on the subscription; the RP enforces this and
+    # surfaces 403 if it isn't.
+    with self.command_group(
+        "aks maintenancewindow",
+        maintenance_window_sdk,
+        client_factory=cf_maintenance_windows,
+    ) as g:
+        g.custom_command("list", "aks_maintenancewindow_list")
+        g.custom_show_command("show", "aks_maintenancewindow_show")
+        g.custom_command("create", "aks_maintenancewindow_create", supports_no_wait=True)
+        g.custom_command("update", "aks_maintenancewindow_update", supports_no_wait=True)
+        g.custom_command("delete", "aks_maintenancewindow_delete", supports_no_wait=True, confirmation=True)
+        g.wait_command("wait")
 
     # AKS loadbalancer commands
     with self.command_group(
@@ -255,6 +305,27 @@ def load_command_table(self, _):
         g.custom_command("delete", "aks_namespace_delete", supports_no_wait=True)
         g.custom_command("get-credentials", "aks_namespace_get_credentials")
 
+    insights_custom = CliCommandType(operations_tmpl="azext_aks_preview.upgrade_insights#{}")
+    with self.command_group(
+        "aks upgrade-insights", custom_command_type=insights_custom,
+        client_factory=cf_upgrade_insights, is_preview=True,
+    ) as g:
+        g.custom_command("create", "aks_upgrade_insights_create",
+                         table_transformer=aks_upgrade_insights_table_format)
+        g.custom_show_command("show", "aks_upgrade_insights_show",
+                              table_transformer=aks_upgrade_insights_table_format)
+        g.custom_command("list", "aks_upgrade_insights_list",
+                         table_transformer=aks_upgrade_insights_table_format)
+
+    with self.command_group(
+        "aks nodepool upgrade-insights", custom_command_type=insights_custom,
+        client_factory=cf_upgrade_insights, is_preview=True,
+    ) as g:
+        g.custom_command("create", "aks_nodepool_upgrade_insights_create",
+                         table_transformer=aks_upgrade_insights_table_format)
+        g.custom_show_command("show", "aks_nodepool_upgrade_insights_show",
+                              table_transformer=aks_upgrade_insights_table_format)
+
     # AKS agent pool commands
     with self.command_group(
         "aks nodepool", agent_pools_sdk, client_factory=cf_agent_pools
@@ -275,6 +346,13 @@ def load_command_table(self, _):
         g.custom_command("update", "aks_agentpool_update", supports_no_wait=True)
         g.custom_command("delete", "aks_agentpool_delete", supports_no_wait=True)
         g.custom_command("get-upgrades", "aks_agentpool_get_upgrade_profile")
+        g.custom_command(
+            "get-bootstrap-data",
+            "aks_agentpool_get_bootstrap_data",
+            sensitive_info=g.sensitive(
+                sensitive_keys=["bootstrapToken", "caCertData"]
+            ),
+        )
         g.custom_command(
             "get-rollback-versions",
             "aks_agentpool_get_rollback_versions",
@@ -298,6 +376,14 @@ def load_command_table(self, _):
         g.custom_command("update", "aks_agentpool_manual_scale_update", supports_no_wait=True)
         g.custom_command("delete", "aks_agentpool_manual_scale_delete", supports_no_wait=True)
 
+    # AKS nodepool auto-scale command
+    with self.command_group(
+        "aks nodepool auto-scale", managed_clusters_sdk, client_factory=cf_agent_pools
+    ) as g:
+        g.custom_command("add", "aks_agentpool_auto_scale_add", supports_no_wait=True)
+        g.custom_command("update", "aks_agentpool_auto_scale_update", supports_no_wait=True)
+        g.custom_command("delete", "aks_agentpool_auto_scale_delete", supports_no_wait=True)
+
     with self.command_group(
         "aks machine", machines_sdk, client_factory=cf_machines
     ) as g:
@@ -318,6 +404,9 @@ def load_command_table(self, _):
         )
         g.custom_command(
             "show-latest", "aks_operation_show_latest", table_transformer=aks_operation_show_table_format
+        )
+        g.custom_command(
+            "list", "aks_operation_list", table_transformer=aks_operation_list_table_format
         )
 
     # AKS draft commands
@@ -498,6 +587,13 @@ def load_command_table(self, _):
     ) as g:
         g.custom_show_command("show", "aks_approuting_default_domain_show")
 
+    # AKS approuting gateway istio commands
+    with self.command_group(
+        "aks approuting gateway istio", managed_clusters_sdk, client_factory=cf_managed_clusters
+    ) as g:
+        g.custom_command("enable", "aks_approuting_gateway_istio_enable")
+        g.custom_command("disable", "aks_approuting_gateway_istio_disable", confirmation=True)
+
     # AKS check-network command
     with self.command_group(
         "aks check-network", managed_clusters_sdk, client_factory=cf_managed_clusters
@@ -554,9 +650,19 @@ def load_command_table(self, _):
         "aks identity-binding", managed_clusters_sdk, client_factory=cf_identity_bindings
     ) as g:
         g.custom_command("create", "aks_identity_binding_create")
+        g.custom_command("update", "aks_identity_binding_update")
         g.custom_command("delete", "aks_identity_binding_delete")
         g.custom_show_command("show", "aks_identity_binding_show")
         g.custom_command("list", "aks_identity_binding_list")
+
+    # AKS bastion
+    with self.command_group(
+        "aks bastion", managed_clusters_sdk, client_factory=cf_managed_clusters
+    ) as g:
+        g.custom_command("enable", "aks_bastion_enable", supports_no_wait=True)
+        g.custom_command("disable", "aks_bastion_disable", supports_no_wait=True)
+        g.custom_command("update", "aks_bastion_update", supports_no_wait=True)
+        g.custom_command("tunnel", "aks_bastion_tunnel")
 
     # AKS jwt authenticator commands
     with self.command_group(
@@ -588,6 +694,46 @@ def load_command_table(self, _):
             table_transformer=aks_jwtauthenticator_show_table_format
         )
 
+    # AKS alert configuration commands
+    with self.command_group(
+        "aks alert-config", alert_configurations_sdk, client_factory=cf_alert_configurations,
+    ) as g:
+        g.custom_command(
+            "add",
+            "aks_alert_config_add",
+            supports_no_wait=True
+        )
+        g.custom_command(
+            "update",
+            "aks_alert_config_update",
+            supports_no_wait=True
+        )
+        g.custom_command(
+            "delete",
+            "aks_alert_config_delete",
+            supports_no_wait=True, confirmation=True
+        )
+        g.custom_command(
+            "list",
+            "aks_alert_config_list",
+            table_transformer=aks_alert_config_list_table_format
+        )
+        g.custom_show_command(
+            "show",
+            "aks_alert_config_show",
+            table_transformer=aks_alert_config_show_table_format
+        )
+
+    # AKS list-vm-skus command
+    with self.command_group(
+        "aks", vm_skus_sdk, client_factory=cf_vm_skus
+    ) as g:
+        g.custom_command(
+            "list-vm-skus",
+            "aks_list_vm_skus",
+            table_transformer=aks_list_vm_skus_table_format,
+        )
+
     # AKS safeguards commands - override generated commands with custom classes
     with self.command_group('aks safeguards'):
         from .aks_safeguards_custom import AKSSafeguardsShowCustom as Show
@@ -603,3 +749,46 @@ def load_command_table(self, _):
         self.command_table["aks safeguards delete"] = Delete(loader=self)
         self.command_table["aks safeguards list"] = List(loader=self)
         self.command_table["aks safeguards wait"] = Wait(loader=self)
+
+    with self.command_group("aks prepared-image-specification", prepared_image_specifications_sdk,
+                            client_factory=cf_prepared_image_specifications) as g:
+        g.custom_command(
+            "create",
+            "aks_prepared_image_specification_create",
+            supports_no_wait=True,
+        )
+        g.custom_command(
+            "update",
+            "aks_prepared_image_specification_update",
+        )
+        g.custom_command(
+            "delete",
+            "aks_prepared_image_specification_delete",
+            supports_no_wait=True,
+            confirmation=True,
+        )
+        g.custom_command(
+            "list",
+            "aks_prepared_image_specification_list",
+        )
+        g.custom_show_command(
+            "show",
+            "aks_prepared_image_specification_show",
+        )
+
+    with self.command_group("aks prepared-image-specification version", prepared_image_specifications_sdk,
+                            client_factory=cf_prepared_image_specifications) as g:
+        g.custom_command(
+            "delete",
+            "aks_prepared_image_specification_version_delete",
+            supports_no_wait=True,
+            confirmation=True,
+        )
+        g.custom_command(
+            "list",
+            "aks_prepared_image_specification_version_list",
+        )
+        g.custom_show_command(
+            "show",
+            "aks_prepared_image_specification_version_show",
+        )

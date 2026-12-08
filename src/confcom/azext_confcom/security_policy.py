@@ -7,15 +7,17 @@ import copy
 import json
 import warnings
 from enum import Enum, auto
+from importlib.metadata import version as package_version
 from typing import Any, Dict, List, Optional, Tuple, Union
+from packaging.version import Version
 from pydantic import TypeAdapter
 
 import deepdiff
 from azext_confcom import config, os_util
 from azext_confcom.lib.policy import Container
-from azext_confcom.container import ContainerImage, UserContainerImage
+from azext_confcom.container import ContainerImage, UserContainerImage, create_environment_rule
 from azext_confcom.errors import eprint
-from azext_confcom.fragment_util import sanitize_fragment_fields
+from azext_confcom.fragment_util import resolve_fragment_imports, sanitize_fragment_fields
 from azext_confcom.oras_proxy import create_list_of_standalone_imports
 from azext_confcom.rootfs_proxy import SecurityPolicyProxy
 from azext_confcom.template_util import (case_insensitive_dict_get,
@@ -41,7 +43,10 @@ from azext_confcom.template_util import (case_insensitive_dict_get,
                                          process_fragment_imports,
                                          process_mounts,
                                          process_mounts_from_config,
-                                         readable_diff)
+                                         readable_diff,
+                                         find_value_in_params_and_vars)
+from azext_confcom.lib.images import get_image_platform  # pylint: disable=unused-import
+from azext_confcom.lib.defaults import get_debug_mode_exec_procs
 from knack.log import get_logger
 from tqdm import tqdm
 
@@ -52,6 +57,25 @@ class OutputType(Enum):
     DEFAULT = auto()
     RAW = auto()
     PRETTY_PRINT = auto()
+
+
+def get_policy_framework_version(platform, prerelease_policy_api=False):
+    return (
+        config.PRERELEASE_POLICY_FRAMEWORK_VERSION
+        if platform.startswith("windows") or prerelease_policy_api
+        else config.DEFAULT_POLICY_FRAMEWORK_VERSION
+    )
+
+
+def validate_env_rule_format(env_rule_format, platform, prerelease_policy_api):
+    if env_rule_format not in ("pattern", "name-value"):
+        eprint("Environment rule format must be pattern or name-value.")
+    framework_version = get_policy_framework_version(platform, prerelease_policy_api)
+    if env_rule_format == "name-value" and Version(framework_version) < Version("0.5.0"):
+        eprint(
+            f"confcom {package_version('confcom')}: the selected output does not support name-value "
+            "environment rules. Use --prerelease-policy-api."
+        )
 
 
 class AciPolicy:  # pylint: disable=too-many-instance-attributes
@@ -68,14 +92,27 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
         is_vn2: bool = False,
         fragment_contents: Any = None,
         container_definitions: Optional[list] = None,
+        allowed_log_providers: Optional[list] = None,
+        allow_log_provider_dropping: Optional[bool] = None,
+        allow_host_network: Optional[bool] = None,
+        allow_registry_changes_dropping: Optional[bool] = None,
+        mapped_directories: Optional[list] = None,
+        prerelease_policy_api: bool = False,
+        from_input: bool = False,
+        platform: str = "linux/amd64",
+        env_rule_format: str = "pattern",
     ) -> None:
         self._rootfs_proxy = None
+        self._platform = None
+        self._is_vn2 = is_vn2
+        self._from_input = from_input
         self._policy_str = None
         self._policy_str_pp = None
         self._disable_stdio = disable_stdio
         self._fragments = rego_fragments
         self._existing_fragments = existing_rego_fragments
-        self._api_version = config.API_VERSION
+        self._prerelease_policy_api = prerelease_policy_api
+        self._env_rule_format = env_rule_format
         self._fragment_contents = fragment_contents
         self._container_definitions = container_definitions or []
 
@@ -114,6 +151,38 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
             self._allow_unencrypted_scratch = False
             self._allow_capability_dropping = True
 
+        # allowed_log_providers is the list of ETW log providers that CWCOW
+        # containers may keep. It has no ARM property, so it is only settable
+        # through the --input JSON. allow_log_provider_dropping mirrors the
+        # other *_dropping switches (defaults to True) so that providers not in
+        # the allow-list are dropped rather than denied.
+        self._allowed_log_providers = allowed_log_providers or []
+        if allow_log_provider_dropping is not None:
+            self._allow_log_provider_dropping = allow_log_provider_dropping
+        else:
+            self._allow_log_provider_dropping = True
+
+        # C-WCOW enforcement points added in hcsshim PR #2842. These default to
+        # False, matching the hcsshim policy producer, and have no ARM property
+        # so they are only settable through the --input JSON. allow_host_network
+        # has no framework default, so it must always be emitted when
+        # host_network is wired in the policy template. On Linux it is forced on
+        # when an elasticSan mount is present (see _has_elastic_san_mount).
+        if allow_host_network is not None:
+            self._allow_host_network = allow_host_network
+        else:
+            self._allow_host_network = False
+        if allow_registry_changes_dropping is not None:
+            self._allow_registry_changes_dropping = allow_registry_changes_dropping
+        else:
+            self._allow_registry_changes_dropping = False
+
+        # mapped_directories is the top-level --input allow-list for dynamic
+        # VSMB mapped-directory operations in a Windows utility VM. Generated
+        # Windows policies always include the corresponding enforcement
+        # bindings; an omitted or empty list authorizes no such operations.
+        self._mapped_directories = mapped_directories or []
+
         self.version = case_insensitive_dict_get(
             deserialized_config, config.ACI_FIELD_VERSION
         )
@@ -141,13 +210,30 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
 
         # parse and generate each container, either user or sidecar
         for c in containers:
+
+            image_platform = c.get("platform", "linux/amd64")
+            if self._platform is None:
+                self._platform = image_platform
+            elif self._platform != image_platform:
+                eprint(
+                    f'All images must have the same platform. '
+                    f'Found "{image_platform}" but expected "{self._platform}".'
+                )
+
             if not is_sidecar(c[config.POLICY_FIELD_CONTAINERS_ID]):
-                container_image = UserContainerImage.from_json(c, is_vn2=is_vn2)
+                container_image = UserContainerImage.from_json(
+                    c, is_vn2=is_vn2, from_input=from_input, env_rule_format=env_rule_format
+                )
             else:
-                container_image = ContainerImage.from_json(c)
+                container_image = ContainerImage.from_json(c, env_rule_format=env_rule_format)
             container_image.parse_all_parameters_and_variables(self.all_params, self.all_vars)
             container_results.append(container_image)
 
+        # Default platform if no containers were present to set it
+        if self._platform is None:
+            self._platform = platform
+
+        validate_env_rule_format(env_rule_format, self._platform, prerelease_policy_api)
         self._images = container_results
 
     def __enter__(self) -> Any:
@@ -166,7 +252,7 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
         self._fragment_contents = fragment_contents
 
     def get_fragments(self) -> List[str]:
-        return self._fragments or []
+        return self._fragments if self._fragments is not None else []
 
     def get_serialized_output(
         self,
@@ -195,34 +281,118 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
     def generate_fragment(self, namespace: str, svn: str, output_type: int, omit_id: bool = False) -> str:
         # get rid of fields that aren't strictly needed for the fragment import
         sanitized_fragments = sanitize_fragment_fields(self.get_fragments())
+        framework_version = get_policy_framework_version(self._platform, self._prerelease_policy_api)
         return config.CUSTOMER_REGO_FRAGMENT % (
             namespace,
             pretty_print_func(svn),
+            pretty_print_func(framework_version),
             pretty_print_func(sanitized_fragments),
             self.get_serialized_output(output_type, rego_boilerplate=False, include_sidecars=False, omit_id=omit_id),
         )
 
+    def _get_mapped_directory_rego(self) -> str:
+        return (
+            f"mapped_directories := {pretty_print_func(self._mapped_directories)}\n"
+            "mapped_directory_mount := data.framework.mapped_directory_mount\n"
+            "mapped_directory_unmount := data.framework.mapped_directory_unmount\n"
+        )
+
+    def _has_elastic_san_mount(self) -> bool:
+        # Compute-ACI puts a Linux pod that mounts an Elastic SAN volume on the
+        # host network (iscsid needs the UVM init netns), so its generated
+        # policy must allow host_network. Detect the elasticSan mount type here
+        # and force allow_host_network on for that case.
+        for image in self._images:
+            for mount in image.get_mounts():
+                mount_type = case_insensitive_dict_get(
+                    mount, config.ACI_FIELD_CONTAINERS_MOUNTS_TYPE
+                )
+                if mount_type == config.ACI_FIELD_CONTAINERS_MOUNTS_TYPE_ELASTIC_SAN:
+                    return True
+        return False
+
     def _add_rego_boilerplate(self, output: str) -> str:
+        requires_host_network = (
+            self._allow_host_network or self._has_elastic_san_mount()
+        )
+        if (
+            self._platform.startswith("linux")
+            and requires_host_network
+            and not self._prerelease_policy_api
+        ):
+            eprint(
+                "Linux host-network policy generation requires "
+                "--prerelease-policy-api."
+            )
+
+        use_prerelease_policy = (
+            self._platform.startswith("windows") or self._prerelease_policy_api
+        )
+        api_version = (
+            config.PRERELEASE_POLICY_API_VERSION
+            if use_prerelease_policy
+            else config.DEFAULT_POLICY_API_VERSION
+        )
+        framework_version = get_policy_framework_version(self._platform, self._prerelease_policy_api)
+
         # determine if we're outputting for a sidecar or not
         if self._images and self._images[0].get_id() and is_sidecar(self._images[0].get_id()):
             return config.SIDECAR_REGO_POLICY % (
-                pretty_print_func(self._api_version),
+                pretty_print_func(api_version),
+                pretty_print_func(framework_version),
                 output
             )
 
         # get rid of fields that aren't strictly needed for the fragment import
         sanitized_fragments = sanitize_fragment_fields(self.get_fragments())
-        return config.CUSTOMER_REGO_POLICY % (
-            pretty_print_func(self._api_version),
-            pretty_print_func(sanitized_fragments),
-            output,
-            pretty_print_func(self._allow_properties_access),
-            pretty_print_func(self._allow_dump_stacks),
-            pretty_print_func(self._allow_runtime_logging),
-            pretty_print_func(self._allow_environment_variable_dropping),
-            pretty_print_func(self._allow_unencrypted_scratch),
-            pretty_print_func(self._allow_capability_dropping),
-        )
+
+        if self._platform.startswith("linux"):
+            if self._prerelease_policy_api:
+                return config.CUSTOMER_REGO_POLICY_PRERELEASE % (
+                    pretty_print_func(api_version),
+                    pretty_print_func(framework_version),
+                    pretty_print_func(sanitized_fragments),
+                    output,
+                    pretty_print_func(self._allow_properties_access),
+                    pretty_print_func(self._allow_dump_stacks),
+                    pretty_print_func(self._allow_runtime_logging),
+                    pretty_print_func(self._allow_environment_variable_dropping),
+                    pretty_print_func(self._allow_unencrypted_scratch),
+                    pretty_print_func(self._allow_capability_dropping),
+                    pretty_print_func(requires_host_network),
+                )
+            return config.CUSTOMER_REGO_POLICY % (
+                pretty_print_func(api_version),
+                pretty_print_func(framework_version),
+                pretty_print_func(sanitized_fragments),
+                output,
+                pretty_print_func(self._allow_properties_access),
+                pretty_print_func(self._allow_dump_stacks),
+                pretty_print_func(self._allow_runtime_logging),
+                pretty_print_func(self._allow_environment_variable_dropping),
+                pretty_print_func(self._allow_unencrypted_scratch),
+                pretty_print_func(self._allow_capability_dropping),
+            )
+        if self._platform.startswith("windows"):
+            return config.CUSTOMER_REGO_POLICY_WINDOWS % (
+                pretty_print_func(api_version),
+                pretty_print_func(framework_version),
+                pretty_print_func(sanitized_fragments),
+                output,
+                pretty_print_func(self._allow_properties_access),
+                pretty_print_func(self._allow_dump_stacks),
+                pretty_print_func(self._allow_runtime_logging),
+                pretty_print_func(self._allow_environment_variable_dropping),
+                pretty_print_func(self._allow_log_provider_dropping),
+                pretty_print_func(self._allow_host_network),
+                pretty_print_func(self._allow_unencrypted_scratch),
+                pretty_print_func(self._allow_capability_dropping),
+                pretty_print_func(self._allow_registry_changes_dropping),
+                pretty_print_func(self._allowed_log_providers),
+                self._get_mapped_directory_rego(),
+            )
+        eprint(f'Unsupported platform: "{self._platform}". '
+               f'Supported platforms are linux/amd64 and windows/amd64.')
 
     def validate_cce_policy(self) -> Tuple[bool, Dict]:
         """Utility method: check to see if the existing policy
@@ -258,7 +428,7 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
         if len(policy_ids) == 0:
             eprint("No sidecar images found in the policy.")
 
-        policy = load_policy_from_image_name(policy_ids)
+        policy = load_policy_from_image_name(policy_ids, platform=self._platform or "linux/amd64")
 
         policy.populate_policy_content_for_all_images(individual_image=True)
         policy_str = self.get_serialized_output(
@@ -383,7 +553,11 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
     def compare_fragments(self) -> Dict[str, Any]:
         """Utility method: see if the fragments in the policy are the defaults"""
         diff = deepdiff.DeepDiff(
-            self._existing_fragments, config.DEFAULT_REGO_FRAGMENTS, ignore_order=True
+            self._existing_fragments,
+            config.get_default_rego_fragments(
+                self._platform, self._is_vn2, self._prerelease_policy_api
+            ),
+            ignore_order=True,
         )
         return readable_diff(diff)
 
@@ -406,13 +580,16 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
             policy.append(image_dict)
         if (not is_sidecars or len(regular_container_images) == 0) and include_sidecars:
             # add in the default containers that have their hashes pre-computed
-            policy += copy.deepcopy(config.DEFAULT_CONTAINERS)
+            if self._platform.startswith("linux"):
+                policy += copy.deepcopy(config.DEFAULT_CONTAINERS)
             if self._disable_stdio:
                 for container in policy:
                     container[config.POLICY_FIELD_CONTAINERS_ELEMENTS_ALLOW_STDIO_ACCESS] = False
 
         policy += [
-            TypeAdapter(Container).dump_python(Container(**c), mode="json")
+            TypeAdapter(Container).dump_python(
+                Container(**c), mode="json", exclude_none=True
+            )
             for c in self._container_definitions
         ]
 
@@ -423,6 +600,7 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
     # pylint: disable=R0914, R0915, R0912
     def populate_policy_content_for_all_images(
         self, individual_image=False, tar_mapping=None, faster_hashing=False,
+        skip_win_ver_check=False,
     ) -> None:
         # suppress warning which will break the progress bar
         warnings.filterwarnings(
@@ -432,8 +610,10 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
         tar_location = ""
         if isinstance(tar_mapping, str):
             tar_location = tar_mapping
-        proxy = self._get_rootfs_proxy()
         container_images = self.get_images()
+        if not container_images:
+            return
+        proxy = self._get_rootfs_proxy()
 
         if isinstance(tar_mapping, str) and len(container_images) > 1:
             eprint(
@@ -461,12 +641,28 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
                 logger.info("Processing image: %s", image_name)
                 image_info, tar = get_image_info(progress, message_queue, tar_mapping, image)
 
+                # validate image platform matches --platform
+                if image_info and self._platform:
+                    detected_os = image_info.get("Os") or image_info.get("platform", "").split("/")[0]
+                    detected_arch = image_info.get("Architecture") or image_info.get("platform", "").split("/")[-1]
+                    if detected_os and detected_arch:
+                        detected = f"{detected_os}/{detected_arch}"
+                        if detected != self._platform:
+                            eprint(
+                                f'Image "{image_name}" has platform "{detected}", '
+                                f'which does not match the specified platform "{self._platform}".'
+                            )
+
                 # verify and populate the working directory property
                 if not image.get_working_dir() and image_info:
                     workingDir = image_info.get("WorkingDir")
-                    image.set_working_dir(
-                        workingDir if workingDir else config.DEFAULT_WORKING_DIR
-                    )
+                    if not workingDir:
+                        workingDir = (
+                            config.DEFAULT_WORKING_DIR_WINDOWS
+                            if self._platform and self._platform.startswith("windows")
+                            else config.DEFAULT_WORKING_DIR
+                        )
+                    image.set_working_dir(workingDir)
 
                 if (
                     isinstance(image, UserContainerImage) or individual_image
@@ -510,12 +706,7 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
 
                     # merge envs for user container image
                     envs = image_info.get("Env") or []
-                    env_names = [
-                        env_var[
-                            config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_RULE
-                        ].split("=")[0]
-                        for env_var in image.get_environment_rules()
-                    ]
+                    env_names = image.get_environment_rule_names()
 
                     for env in envs:
                         name, value = env.split("=", 1)
@@ -523,11 +714,7 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
                         # keep user set environment variables
                         if name not in env_names:
                             image.get_environment_rules().append(
-                                {
-                                    config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_RULE: f"{name}={value}",
-                                    config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_STRATEGY: "string",
-                                    config.POLICY_FIELD_CONTAINERS_ELEMENTS_REQUIRED: False,
-                                }
+                                create_environment_rule(name, value, "string", env_rule_format=self._env_rule_format)
                             )
 
                     # merge signals for user container image
@@ -574,9 +761,18 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
                 if isinstance(tar_mapping, dict):
                     tar_location = get_tar_location_from_mapping(tar_mapping, image_name)
                 # populate layer info
-                image.set_layers(proxy.get_policy_image_layers(
-                    image.base, image.tag, tar_location=tar_location if tar else "", faster_hashing=faster_hashing
-                ))
+                layer_info = proxy.get_policy_image_layers(
+                    image.base,
+                    image.tag,
+                    platform=self._platform,
+                    tar_location=tar_location if tar else "",
+                    faster_hashing=faster_hashing,
+                    skip_win_ver_check=skip_win_ver_check,
+                )
+                image.set_layers(layer_info.get("layers", []))
+                # Set mounted_cim for Windows containers
+                if "mounted_cim" in layer_info:
+                    image.set_mounted_cim(layer_info["mounted_cim"])
 
                 progress.update()
             progress.close()
@@ -634,7 +830,90 @@ class AciPolicy:  # pylint: disable=too-many-instance-attributes
         self._images = images
 
 
-# pylint: disable=R0914,
+def validate_image_platform(image_name: str, platform: str, tar_mapping=None) -> None:
+    """Validate that the image's platform matches --platform.
+
+    When tar_mapping is provided and the image is found in the tar,
+    validation is skipped here — it will be performed later in
+    populate_policy_content_for_all_images after the tar config is read.
+    Without tar, checks via Docker (local get or pull).
+    """
+    if tar_mapping:
+        tar_location = get_tar_location_from_mapping(tar_mapping, image_name)
+        if tar_location:
+            return
+
+    import docker as docker_module
+    try:
+        client = docker_module.from_env()
+    except docker_module.errors.DockerException:
+        eprint("Docker is not running. Please start Docker.")
+
+    # Try local first
+    try:
+        image = client.images.get(image_name)
+    except (docker_module.errors.ImageNotFound, docker_module.errors.NullResource):
+        image = None
+
+    # Pull with specified platform
+    if image is None:
+        try:
+            image = client.images.pull(image_name, platform=platform)
+        except (docker_module.errors.ImageNotFound, docker_module.errors.NotFound):
+            eprint(
+                f'Image "{image_name}" is not found. '
+                f'Please check the image name and repository.'
+            )
+        except docker_module.errors.APIError as e:
+            error_msg = str(e).lower()
+            if "not supported" in error_msg or "no matching manifest" in error_msg:
+                eprint(
+                    f'Image "{image_name}" could not be pulled for platform "{platform}". '
+                    f'Docker Desktop must be in the correct container mode '
+                    f'(Linux containers for linux/amd64, '
+                    f'Windows containers for windows/amd64).'
+                )
+            else:
+                eprint(
+                    f'Image "{image_name}" could not be pulled for platform '
+                    f'"{platform}": {e}'
+                )
+
+    if image is None:
+        eprint(f'Image "{image_name}" could not be retrieved for platform validation.')
+        return
+
+    detected = f"{image.attrs.get('Os')}/{image.attrs.get('Architecture')}"
+    if detected != platform:
+        eprint(
+            f'Image "{image_name}" has platform "{detected}", '
+            f'which does not match the specified platform "{platform}".'
+        )
+
+
+def _set_infrastructure_svn(rego_fragments, infrastructure_svn) -> None:
+    """Update infrastructure imports in rego_fragments in place."""
+    if not infrastructure_svn:
+        return
+
+    infrastructure_fragments = (
+        config.DEFAULT_REGO_FRAGMENTS
+        + config.DEFAULT_REGO_FRAGMENTS_WINDOWS
+        + config.DEFAULT_REGO_FRAGMENTS_WINDOWS_VIRTUAL_NODE
+    )
+    infrastructure_identities = {
+        (fragment["issuer"], fragment["feed"]) for fragment in infrastructure_fragments
+    }
+    found = False
+    for fragment in rego_fragments:
+        if (fragment["issuer"], fragment["feed"]) in infrastructure_identities:
+            fragment[config.POLICY_FIELD_CONTAINERS_ELEMENTS_REGO_FRAGMENTS_MINIMUM_SVN] = infrastructure_svn
+            found = True
+    if not found:
+        logger.warning("--infrastructure-svn has no effect because no infrastructure fragment is included.")
+
+
+# pylint: disable=R0914, R0912
 def load_policy_from_arm_template_str(
     template_data: str,
     parameter_data: str,
@@ -646,6 +925,9 @@ def load_policy_from_arm_template_str(
     rego_imports: Any = None,
     fragment_contents: Any = None,
     exclude_default_fragments: bool = False,
+    platform: str = "linux/amd64",
+    tar_mapping=None,
+    prerelease_policy_api: bool = False,
 ) -> List[AciPolicy]:
     """Function that converts ARM template string to an ACI Policy"""
     input_arm_json = os_util.load_json_from_str(template_data)
@@ -683,9 +965,23 @@ def load_policy_from_arm_template_str(
     get_values_for_params(input_parameter_json, all_params)
 
     AciPolicy.all_params = all_params
-    AciPolicy.all_vars = case_insensitive_dict_get(input_arm_json, config.ACI_FIELD_TEMPLATE_VARIABLES) or {}
+    all_vars = case_insensitive_dict_get(input_arm_json, config.ACI_FIELD_TEMPLATE_VARIABLES) or {}
+    AciPolicy.all_vars = all_vars
 
     container_groups = []
+
+    container_names = []
+    for resource in aci_list:
+        properties = case_insensitive_dict_get(resource, config.ACI_FIELD_TEMPLATE_PROPERTIES)
+        for field in (config.ACI_FIELD_TEMPLATE_CONTAINERS, config.ACI_FIELD_TEMPLATE_INIT_CONTAINERS):
+            for container in case_insensitive_dict_get(properties, field) or []:
+                name = case_insensitive_dict_get(container, config.ACI_FIELD_CONTAINERS_NAME)
+                container_names.append(
+                    find_value_in_params_and_vars(all_params, all_vars, name) if name else name
+                )
+    fragments_without_container_name, fragments_by_container_name = resolve_fragment_imports(
+        rego_imports, container_names
+    )
 
     for resource in aci_list:
         # initialize the list of containers we need to generate policies for
@@ -704,6 +1000,18 @@ def load_policy_from_arm_template_str(
         container_group_properties = case_insensitive_dict_get(
             resource, config.ACI_FIELD_TEMPLATE_PROPERTIES
         )
+
+        # Validate that osType in the ARM template matches the specified platform
+        os_type = case_insensitive_dict_get(container_group_properties, "osType")
+        if os_type:
+            expected_os = "linux" if platform.startswith("linux") else "windows"
+            if os_type.lower() != expected_os:
+                eprint(
+                    f'ARM template osType "{os_type}" does not match '
+                    f'the supplied platform "{platform}". '
+                    f'Please use --platform to specify a consistent platform.'
+                )
+
         container_list = case_insensitive_dict_get(
             container_group_properties, config.ACI_FIELD_TEMPLATE_CONTAINERS
         )
@@ -725,10 +1033,10 @@ def load_policy_from_arm_template_str(
         standalone_fragments = extract_standalone_fragments(container_group_properties)
         if standalone_fragments:
             standalone_fragment_imports = create_list_of_standalone_imports(standalone_fragments)
-            unique_imports = set(rego_imports)
+            unique_imports = set(fragments_without_container_name)
             for fragment in standalone_fragment_imports:
                 if fragment not in unique_imports:
-                    rego_imports.append(fragment)
+                    fragments_without_container_name.append(fragment)
                     unique_imports.add(fragment)
 
         if diff_mode:
@@ -739,19 +1047,18 @@ def load_policy_from_arm_template_str(
             existing_containers, fragments = ([], [])
 
         rego_fragments = (
-            copy.deepcopy(config.DEFAULT_REGO_FRAGMENTS)
+            copy.deepcopy(
+                config.get_default_rego_fragments(
+                    platform, prerelease_policy_api=prerelease_policy_api
+                )
+            )
             if not group_exclude_default_fragments else []
         )
-        if infrastructure_svn:
-            # assumes the first DEFAULT_REGO_FRAGMENT is always the
-            # infrastructure fragment
-            rego_fragments[0][
-                config.POLICY_FIELD_CONTAINERS_ELEMENTS_REGO_FRAGMENTS_MINIMUM_SVN
-            ] = infrastructure_svn
-        if rego_imports:
+        if fragments_without_container_name:
             # error check the rego imports for invalid data types
-            processed_imports = process_fragment_imports(rego_imports)
+            processed_imports = process_fragment_imports(fragments_without_container_name)
             rego_fragments.extend(processed_imports)
+        _set_infrastructure_svn(rego_fragments, infrastructure_svn)
 
         volumes = (
             case_insensitive_dict_get(
@@ -776,10 +1083,23 @@ def load_policy_from_arm_template_str(
                 container, config.ACI_FIELD_CONTAINERS_NAME
             )
 
+            resolved_name = (
+                find_value_in_params_and_vars(all_params, all_vars, container_name)
+                if container_name else container_name
+            )
+            bound_fragments = fragments_by_container_name.get(resolved_name, [])
+            if bound_fragments:
+                rego_fragments.extend(bound_fragments)
+                continue
+
             if not image_name:
                 eprint(
                     f'Field ["{config.ACI_FIELD_TEMPLATE_IMAGE}"] is empty or cannot be found'
                 )
+
+            # Resolve ARM parameters/variables to get the real image name for validation
+            resolved_image = find_value_in_params_and_vars(all_params, all_vars, image_name)
+            validate_image_platform(resolved_image, platform, tar_mapping=tar_mapping)
 
             exec_processes = []
             extract_probe(exec_processes, image_properties, config.ACI_FIELD_CONTAINERS_READINESS_PROBE)
@@ -798,15 +1118,15 @@ def load_policy_from_arm_template_str(
                     or [],
                     config.ACI_FIELD_CONTAINERS_MOUNTS: process_mounts(image_properties, volumes)
                     + process_configmap(image_properties),
-                    config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES: exec_processes
-                    + config.DEBUG_MODE_SETTINGS.get(config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES)
-                    if debug_mode
-                    else exec_processes,
+                    config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES: (
+                        exec_processes + get_debug_mode_exec_procs(debug_mode, platform)
+                    ),
                     config.ACI_FIELD_CONTAINERS_SIGNAL_CONTAINER_PROCESSES: [],
                     config.ACI_FIELD_CONTAINERS_ALLOW_STDIO_ACCESS: not disable_stdio,
                     config.ACI_FIELD_CONTAINERS_SECURITY_CONTEXT: case_insensitive_dict_get(
                         image_properties, config.ACI_FIELD_TEMPLATE_SECURITY_CONTEXT
                     ),
+                    "platform": platform,
                 }
             )
 
@@ -823,6 +1143,8 @@ def load_policy_from_arm_template_str(
                 existing_rego_fragments=fragments,
                 debug_mode=debug_mode,
                 fragment_contents=fragment_contents,
+                prerelease_policy_api=prerelease_policy_api,
+                platform=platform,
             )
         )
     return container_groups
@@ -839,6 +1161,9 @@ def load_policy_from_arm_template_file(
     rego_imports: list = None,
     fragment_contents: list = None,
     exclude_default_fragments: bool = False,
+    platform: str = "linux/amd64",
+    tar_mapping=None,
+    prerelease_policy_api: bool = False,
 ) -> List[AciPolicy]:
     """Utility function: generate policy object from given arm template and parameter file paths"""
     input_arm_json = os_util.load_str_from_file(template_path)
@@ -856,11 +1181,16 @@ def load_policy_from_arm_template_file(
         diff_mode=diff_mode,
         fragment_contents=fragment_contents,
         exclude_default_fragments=exclude_default_fragments,
+        platform=platform,
+        tar_mapping=tar_mapping,
+        prerelease_policy_api=prerelease_policy_api,
     )
 
 
 def load_policy_from_image_name(
-    image_names: Union[List[str], str], debug_mode: bool = False, disable_stdio: bool = False
+    image_names: Union[List[str], str], debug_mode: bool = False, disable_stdio: bool = False,
+    platform: str = "linux/amd64", tar_mapping=None, prerelease_policy_api: bool = False,
+    env_rule_format: str = "pattern",
 ) -> AciPolicy:
     # can either take a list of image names or a single image name
     if isinstance(image_names, str):
@@ -868,6 +1198,8 @@ def load_policy_from_image_name(
 
     containers = []
     for image_name in image_names:
+        validate_image_platform(image_name, platform, tar_mapping=tar_mapping)
+
         container = {}
         # assign just the fields that are expected
         # the values will come when calling
@@ -881,6 +1213,9 @@ def load_policy_from_image_name(
 
         container[config.ACI_FIELD_CONTAINERS_CONTAINERIMAGE] = image_name
         container[config.ACI_FIELD_CONTAINERS_ALLOW_STDIO_ACCESS] = not disable_stdio
+        container[config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES] = get_debug_mode_exec_procs(debug_mode, platform)
+
+        container["platform"] = platform
 
         containers.append(container)
 
@@ -889,8 +1224,13 @@ def load_policy_from_image_name(
             config.ACI_FIELD_VERSION: "1.0",
             config.ACI_FIELD_CONTAINERS: containers,
         },
+        rego_fragments=copy.deepcopy(
+            config.get_default_rego_fragments(platform, prerelease_policy_api=prerelease_policy_api)
+        ),
         debug_mode=debug_mode,
         disable_stdio=disable_stdio,
+        prerelease_policy_api=prerelease_policy_api,
+        env_rule_format=env_rule_format,
     )
 
 
@@ -900,6 +1240,10 @@ def load_policy_from_json_file(
     disable_stdio: bool = False,
     infrastructure_svn: str = None,
     exclude_default_fragments: bool = False,
+    platform: str = "linux/amd64",
+    tar_mapping=None,
+    prerelease_policy_api: bool = False,
+    env_rule_format: str = "pattern",
 ) -> AciPolicy:
     json_content = os_util.load_str_from_file(data)
     return load_policy_from_json(
@@ -907,16 +1251,25 @@ def load_policy_from_json_file(
         debug_mode=debug_mode,
         disable_stdio=disable_stdio,
         infrastructure_svn=infrastructure_svn,
-        exclude_default_fragments=exclude_default_fragments
+        exclude_default_fragments=exclude_default_fragments,
+        platform=platform,
+        tar_mapping=tar_mapping,
+        prerelease_policy_api=prerelease_policy_api,
+        env_rule_format=env_rule_format,
     )
 
 
+# pylint: disable=too-many-branches
 def load_policy_from_json(
     data: str,
     debug_mode: bool = False,
     disable_stdio: bool = False,
     infrastructure_svn: str = None,
     exclude_default_fragments: bool = False,
+    platform: str = "linux/amd64",
+    tar_mapping=None,
+    prerelease_policy_api: bool = False,
+    env_rule_format: str = "pattern",
 ) -> AciPolicy:
     output_containers = []
     # 1) Parse incoming string as JSON
@@ -949,6 +1302,65 @@ def load_policy_from_json(
         policy_input_json, config.ACI_FIELD_SCENARIO
     ) or ""
 
+    allowed_log_providers = case_insensitive_dict_get(
+        policy_input_json, config.ACI_FIELD_ALLOWED_LOG_PROVIDERS
+    ) or []
+
+    allow_log_provider_dropping = case_insensitive_dict_get(
+        policy_input_json, config.ACI_FIELD_ALLOW_LOG_PROVIDER_DROPPING
+    )
+
+    allow_host_network = case_insensitive_dict_get(
+        policy_input_json, config.ACI_FIELD_ALLOW_HOST_NETWORK
+    )
+
+    allow_registry_changes_dropping = case_insensitive_dict_get(
+        policy_input_json, config.ACI_FIELD_ALLOW_REGISTRY_CHANGES_DROPPING
+    )
+
+    raw_mapped_directories = case_insensitive_dict_get(
+        policy_input_json, config.ACI_FIELD_MAPPED_DIRECTORIES
+    )
+    if raw_mapped_directories is None:
+        raw_mapped_directories = []
+    if not isinstance(raw_mapped_directories, list):
+        eprint(f'Field ["{config.ACI_FIELD_MAPPED_DIRECTORIES}"] must be a list')
+
+    mapped_directories = []
+    for index, entry in enumerate(raw_mapped_directories):
+        field_name = f'{config.ACI_FIELD_MAPPED_DIRECTORIES}[{index}]'
+        if not isinstance(entry, dict):
+            eprint(f'Field ["{field_name}"] must be an object')
+
+        container_path = case_insensitive_dict_get(
+            entry, config.ACI_FIELD_MAPPED_DIRECTORIES_CONTAINER_PATH
+        )
+        if not isinstance(container_path, str) or not container_path.strip():
+            eprint(
+                f'Field ["{field_name}.'
+                f'{config.ACI_FIELD_MAPPED_DIRECTORIES_CONTAINER_PATH}"] '
+                "must be a non-empty string"
+            )
+
+        read_only = case_insensitive_dict_get(
+            entry, config.ACI_FIELD_MAPPED_DIRECTORIES_READONLY
+        )
+        if read_only is None:
+            read_only = False
+        elif not isinstance(read_only, bool):
+            eprint(
+                f'Field ["{field_name}.'
+                f'{config.ACI_FIELD_MAPPED_DIRECTORIES_READONLY}"] '
+                "must be a boolean"
+            )
+
+        mapped_directories.append(
+            {
+                config.POLICY_FIELD_MAPPED_DIRECTORIES_CONTAINER_PATH: container_path,
+                config.POLICY_FIELD_MAPPED_DIRECTORIES_READONLY: read_only,
+            }
+        )
+
     # 3) Process rego_fragments
     standalone_rego_fragments = case_insensitive_dict_get(
         policy_input_json, config.ACI_FIELD_TEMPLATE_STANDALONE_REGO_FRAGMENTS
@@ -966,7 +1378,21 @@ def load_policy_from_json(
             f' and field ["{config.ACI_FIELD_CONTAINERS_REGO_FRAGMENTS}"] can not both be empty.'
         )
 
+    container_names = [
+        case_insensitive_dict_get(container, config.ACI_FIELD_CONTAINERS_NAME)
+        for container in input_containers
+    ]
+    fragments_without_container_name, fragments_by_container_name = resolve_fragment_imports(
+        rego_fragments, container_names
+    )
+    rego_fragments = list(fragments_without_container_name)
+
     for container in input_containers:
+        explicit_name = case_insensitive_dict_get(container, config.ACI_FIELD_CONTAINERS_NAME)
+        bound_fragments = fragments_by_container_name.get(explicit_name, [])
+        if bound_fragments:
+            rego_fragments.extend(bound_fragments)
+            continue
         container_properties = case_insensitive_dict_get(
             container, config.ACI_FIELD_TEMPLATE_PROPERTIES
         )
@@ -979,6 +1405,8 @@ def load_policy_from_json(
             eprint(
                 f'Field ["{config.ACI_FIELD_TEMPLATE_IMAGE}"] is empty or cannot be found'
             )
+
+        validate_image_platform(image_name, platform, tar_mapping=tar_mapping)
 
         container_name = case_insensitive_dict_get(
             container, config.ACI_FIELD_CONTAINERS_NAME
@@ -1010,7 +1438,7 @@ def load_policy_from_json(
             scenario.lower() == config.VN2 and
             case_insensitive_dict_get(container_security_context, config.ACI_FIELD_CONTAINERS_PRIVILEGED)
         ):
-            mounts += config.DEFAULT_MOUNTS_PRIVILEGED_VIRTUAL_NODE
+            mounts += config.get_default_mounts_privileged_virtual_node(platform)
 
         labels = case_insensitive_dict_get(policy_input_json, config.VIRTUAL_NODE_YAML_LABELS) or []
         envs = []
@@ -1021,7 +1449,7 @@ def load_policy_from_json(
             case_insensitive_dict_get(labels, config.VIRTUAL_NODE_YAML_LABEL_WORKLOAD_IDENTITY)
         ):
             envs += config.VIRTUAL_NODE_ENV_RULES_WORKLOAD_IDENTITY
-            mounts += config.DEFAULT_MOUNTS_WORKLOAD_IDENTITY_VIRTUAL_NODE
+            mounts += config.get_default_mounts_workload_identity_virtual_node(platform)
 
         envs += process_env_vars_from_config(container_properties)
 
@@ -1036,29 +1464,34 @@ def load_policy_from_json(
                     container_properties, config.ACI_FIELD_TEMPLATE_COMMAND
                 ) or [],
                 config.ACI_FIELD_CONTAINERS_MOUNTS: mounts,
-                config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES: exec_processes
-                + config.DEBUG_MODE_SETTINGS.get(config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES)
-                if debug_mode
-                else exec_processes,
+                config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES: (
+                    exec_processes + get_debug_mode_exec_procs(debug_mode, platform)
+                ),
                 config.ACI_FIELD_CONTAINERS_SIGNAL_CONTAINER_PROCESSES: [],
                 config.ACI_FIELD_CONTAINERS_ALLOW_STDIO_ACCESS: not disable_stdio,
+                config.ACI_FIELD_CONTAINERS_REGISTRY_CHANGES: case_insensitive_dict_get(
+                    container_properties, config.ACI_FIELD_CONTAINERS_REGISTRY_CHANGES
+                ),
                 config.ACI_FIELD_CONTAINERS_SECURITY_CONTEXT: case_insensitive_dict_get(
                     container_properties, config.ACI_FIELD_TEMPLATE_SECURITY_CONTEXT
                 ),
+                "platform": platform,
             }
         )
 
     # Add default fragments if necessary
     if not exclude_default_fragments:
-        rego_fragments.extend(copy.deepcopy(config.DEFAULT_REGO_FRAGMENTS))
+        rego_fragments.extend(
+            copy.deepcopy(
+                config.get_default_rego_fragments(
+                    platform,
+                    is_vn2=scenario.lower() == config.VN2,
+                    prerelease_policy_api=prerelease_policy_api,
+                )
+            )
+        )
 
-    # changes the svn of the infrastructure fragment provided by ACI
-    if infrastructure_svn:
-        # assumes the first DEFAULT_REGO_FRAGMENT is always the
-        # infrastructure fragment
-        rego_fragments[0][
-            config.POLICY_FIELD_CONTAINERS_ELEMENTS_REGO_FRAGMENTS_MINIMUM_SVN
-        ] = infrastructure_svn
+    _set_infrastructure_svn(rego_fragments, infrastructure_svn)
 
     return AciPolicy(
         {
@@ -1069,6 +1502,15 @@ def load_policy_from_json(
         rego_fragments=rego_fragments,
         debug_mode=debug_mode,
         is_vn2=scenario.lower() == config.VN2,
+        from_input=True,
+        allowed_log_providers=allowed_log_providers,
+        allow_log_provider_dropping=allow_log_provider_dropping,
+        allow_host_network=allow_host_network,
+        allow_registry_changes_dropping=allow_registry_changes_dropping,
+        mapped_directories=mapped_directories,
+        prerelease_policy_api=prerelease_policy_api,
+        platform=platform,
+        env_rule_format=env_rule_format,
     )
 
 
@@ -1082,6 +1524,9 @@ def load_policy_from_virtual_node_yaml_file(
         exclude_default_fragments: bool = False,
         fragment_contents: list = None,
         infrastructure_svn: str = None,
+        platform: str = "linux/amd64",
+        tar_mapping=None,
+        prerelease_policy_api: bool = False,
 ) -> List[AciPolicy]:
     yaml_contents_str = os_util.load_str_from_file(virtual_node_yaml_path)
     return load_policy_from_virtual_node_yaml_str(
@@ -1094,6 +1539,9 @@ def load_policy_from_virtual_node_yaml_file(
         exclude_default_fragments=exclude_default_fragments,
         fragment_contents=fragment_contents,
         infrastructure_svn=infrastructure_svn,
+        platform=platform,
+        tar_mapping=tar_mapping,
+        prerelease_policy_api=prerelease_policy_api,
     )
 
 
@@ -1108,6 +1556,9 @@ def load_policy_from_virtual_node_yaml_str(
         exclude_default_fragments: bool = False,
         fragment_contents: Any = None,
         infrastructure_svn: str = None,
+        platform: str = "linux/amd64",
+        tar_mapping=None,
+        prerelease_policy_api: bool = False,
 ) -> List[AciPolicy]:
     """
     Load a virtual node yaml file and generate a policy object
@@ -1130,7 +1581,20 @@ def load_policy_from_virtual_node_yaml_str(
 
     # we only want to look at the things that create containers
     yaml_contents = filter_non_pod_resources(yaml_contents)
-    for yaml in yaml_contents:
+    workloads = [(yaml, convert_to_pod_spec(yaml)) for yaml in yaml_contents]
+    container_names = []
+    for _, normalized_yaml in workloads:
+        spec = case_insensitive_dict_get(normalized_yaml, "spec")
+        for field in (config.ACI_FIELD_TEMPLATE_CONTAINERS, config.ACI_FIELD_TEMPLATE_INIT_CONTAINERS):
+            for container in case_insensitive_dict_get(spec, field) or []:
+                container_names.append(
+                    case_insensitive_dict_get(container, config.VIRTUAL_NODE_YAML_NAME)
+                )
+    fragments_without_container_name, fragments_by_container_name = resolve_fragment_imports(
+        rego_imports, container_names
+    )
+
+    for yaml, normalized_yaml in workloads:
         # extract existing policy and fragments for diff mode
         metadata = case_insensitive_dict_get(yaml, config.VIRTUAL_NODE_YAML_METADATA)
         annotations = case_insensitive_dict_get(metadata, config.VIRTUAL_NODE_YAML_ANNOTATIONS)
@@ -1147,7 +1611,6 @@ def load_policy_from_virtual_node_yaml_str(
                 # In non-diff mode, we ignore the error and proceed without the policy
                 existing_containers, existing_fragments = ([], [])
         # because there are many ways to get pod information, we normalize them so the interface is the same
-        normalized_yaml = convert_to_pod_spec(yaml)
         volume_claim_templates = get_volume_claim_templates(yaml)
 
         normalized_metadata = case_insensitive_dict_get(normalized_yaml, config.VIRTUAL_NODE_YAML_METADATA)
@@ -1172,23 +1635,29 @@ def load_policy_from_virtual_node_yaml_str(
         # e.g. lifecycle and probes are not supported in initContainers
         init_containers = case_insensitive_dict_get(spec, config.ACI_FIELD_TEMPLATE_INIT_CONTAINERS) or []
 
-        rego_fragments = copy.deepcopy(config.DEFAULT_REGO_FRAGMENTS) if not exclude_default_fragments else []
-        if infrastructure_svn:
-            # assumes the first DEFAULT_REGO_FRAGMENT is always the
-            # infrastructure fragment
-            rego_fragments[0][
-                config.POLICY_FIELD_CONTAINERS_ELEMENTS_REGO_FRAGMENTS_MINIMUM_SVN
-            ] = infrastructure_svn
-        if rego_imports:
+        rego_fragments = copy.deepcopy(
+            config.get_default_rego_fragments(
+                platform, is_vn2=True, prerelease_policy_api=prerelease_policy_api
+            )
+        ) if not exclude_default_fragments else []
+        if fragments_without_container_name:
             # error check the rego imports for invalid data types
-            processed_imports = process_fragment_imports(rego_imports)
+            processed_imports = process_fragment_imports(fragments_without_container_name)
             rego_fragments.extend(processed_imports)
+        _set_infrastructure_svn(rego_fragments, infrastructure_svn)
 
         for container in containers + init_containers:
+            container_name = case_insensitive_dict_get(container, config.VIRTUAL_NODE_YAML_NAME)
+            bound_fragments = fragments_by_container_name.get(container_name, [])
+            if bound_fragments:
+                rego_fragments.extend(bound_fragments)
+                continue
             # image and name
             image = case_insensitive_dict_get(container, config.ACI_FIELD_TEMPLATE_IMAGE)
             if not image:
                 eprint("Container does not have an image field")
+
+            validate_image_platform(image, platform, tar_mapping=tar_mapping)
 
             # env vars
             envs = process_env_vars_from_yaml(
@@ -1208,7 +1677,7 @@ def load_policy_from_virtual_node_yaml_str(
 
             if use_workload_identity:
                 envs += config.VIRTUAL_NODE_ENV_RULES_WORKLOAD_IDENTITY
-                mounts += config.DEFAULT_MOUNTS_WORKLOAD_IDENTITY_VIRTUAL_NODE
+                mounts += config.get_default_mounts_workload_identity_virtual_node(platform)
 
             # there can be implicit volumes from volumeClaimTemplates
             # We need to add them to the list of volumes and note if they are readonly
@@ -1280,7 +1749,7 @@ def load_policy_from_virtual_node_yaml_str(
             ) or {}
 
             if case_insensitive_dict_get(container_security_context, config.ACI_FIELD_CONTAINERS_PRIVILEGED) is True:
-                mounts += config.DEFAULT_MOUNTS_PRIVILEGED_VIRTUAL_NODE
+                mounts += config.get_default_mounts_privileged_virtual_node(platform)
 
             # security context
             security_context = pod_security_context.copy()
@@ -1306,13 +1775,13 @@ def load_policy_from_virtual_node_yaml_str(
                     config.ACI_FIELD_TEMPLATE_ENTRYPOINT: command,
                     config.ACI_FIELD_CONTAINERS_COMMAND: args,
                     config.ACI_FIELD_CONTAINERS_MOUNTS: mounts,
-                    config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES: exec_processes
-                    + config.DEBUG_MODE_SETTINGS.get(config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES)
-                    if debug_mode
-                    else exec_processes,
+                    config.ACI_FIELD_CONTAINERS_EXEC_PROCESSES: (
+                        exec_processes + get_debug_mode_exec_procs(debug_mode, platform)
+                    ),
                     config.ACI_FIELD_CONTAINERS_SIGNAL_CONTAINER_PROCESSES: [],
                     config.ACI_FIELD_CONTAINERS_ALLOW_STDIO_ACCESS: not disable_stdio,
-                    config.ACI_FIELD_CONTAINERS_SECURITY_CONTEXT: security_context
+                    config.ACI_FIELD_CONTAINERS_SECURITY_CONTEXT: security_context,
+                    "platform": platform,
                 }
             )
         all_policies.append(
@@ -1329,6 +1798,8 @@ def load_policy_from_virtual_node_yaml_str(
                 is_vn2=True,
                 existing_rego_fragments=existing_fragments,
                 fragment_contents=fragment_contents,
+                prerelease_policy_api=prerelease_policy_api,
+                platform=platform,
             )
         )
     return all_policies

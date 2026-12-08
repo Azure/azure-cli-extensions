@@ -19,13 +19,13 @@ class Create(AAZCommand):
     """Create a collaboration.
 
     :example: Create Collaboration
-        az managedcleanroom collaboration create --resource-group testrg --collaboration-name ContosoCollaboration --location northeurope --consortium-type ConfidentialACI --user-identity "{tenant-id:fd3c3665-1729-4b7b-9a38-238e83b0f98b,object-id:fd3c3665-1729-4b7b-9a38-238e83b0f98b,account-type:microsoft}"
+        az managedcleanroom collaboration create --resource-group testrg --collaboration-name ContosoCollaboration --location northeurope
     """
 
     _aaz_info = {
-        "version": "2025-10-31-preview",
+        "version": "2026-09-30-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/collaborations/{}", "2025-10-31-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/collaborations/{}", "2026-09-30-preview"],
         ]
     }
 
@@ -61,36 +61,76 @@ class Create(AAZCommand):
         # define Arg Group "Properties"
 
         _args_schema = cls._args_schema
-        _args_schema.consortium_type = AAZStrArg(
-            options=["--consortium-type"],
+        _args_schema.collaborators = AAZListArg(
+            options=["--collaborators"],
             arg_group="Properties",
-            help="Gets or sets the consortium type.",
-            required=True,
-            enum={"ConfidentialACI": "ConfidentialACI"},
+            help="Gets or sets the collaborators.",
         )
-        _args_schema.user_identity = AAZObjectArg(
-            options=["--user-identity"],
+        _args_schema.resource_location = AAZStrArg(
+            options=["--resource-location"],
             arg_group="Properties",
-            help="Gets or sets the user identity.",
-            required=True,
+            help="Gets or sets the resource location for the collaboration.",
+        )
+        _args_schema.target_resource_configuration = AAZObjectArg(
+            options=["--target-resource-configuration", "--target-config"],
+            arg_group="Properties",
+            help="Create-time configuration for the Azure resources that host the collaboration.",
         )
 
-        user_identity = cls._args_schema.user_identity
-        user_identity.account_type = AAZStrArg(
-            options=["account-type"],
-            help="Account type of the user identity.",
-            required=True,
-            enum={"microsoft": "microsoft"},
-        )
-        user_identity.object_id = AAZStrArg(
+        collaborators = cls._args_schema.collaborators
+        collaborators.Element = AAZObjectArg()
+
+        _element = cls._args_schema.collaborators.Element
+        _element.object_id = AAZStrArg(
             options=["object-id"],
-            help="Object ID of the user identity.",
-            required=True,
+            help="Object ID of the collaborator.",
         )
-        user_identity.tenant_id = AAZStrArg(
+        _element.tenant_id = AAZStrArg(
             options=["tenant-id"],
-            help="Tenant ID of the user identity.",
+            help="Tenant ID of the collaborator.",
+        )
+        _element.user_identifier = AAZStrArg(
+            options=["user-identifier"],
+            help="User identifier of the collaborator. This can be specified as an email (no OID/TID should be specified) or an SPN (OID/TID required).",
+        )
+
+        target_resource_configuration = cls._args_schema.target_resource_configuration
+        target_resource_configuration.aks_sku = AAZStrArg(
+            options=["aks-sku"],
+            help="Virtual machine SKU used by the Azure Kubernetes Service node pool for a VN2OnAKS collaboration. The default is Standard_D4ds_v5.",
+            default="Standard_D4ds_v5",
+            enum={"Standard_D16ds_v5": "Standard_D16ds_v5", "Standard_D32ds_v5": "Standard_D32ds_v5", "Standard_D4ds_v5": "Standard_D4ds_v5", "Standard_D8ds_v5": "Standard_D8ds_v5"},
+        )
+        target_resource_configuration.i_p_tag_configuration = AAZObjectArg(
+            options=["i-p-tag-configuration"],
+            help="Tag applied to the target resources.",
+        )
+        target_resource_configuration.node_pool_size = AAZIntArg(
+            options=["node-pool-size"],
+            help="Number of nodes in the Azure Kubernetes Service node pool for a VN2OnAKS collaboration. The default is 3.",
+            default=3,
+            fmt=AAZIntArgFormat(
+                maximum=10,
+                minimum=3,
+            ),
+        )
+
+        i_p_tag_configuration = cls._args_schema.target_resource_configuration.i_p_tag_configuration
+        i_p_tag_configuration.type = AAZStrArg(
+            options=["type"],
+            help="Tag type applied to the target resources.",
             required=True,
+            fmt=AAZStrArgFormat(
+                min_length=1,
+            ),
+        )
+        i_p_tag_configuration.value = AAZStrArg(
+            options=["value"],
+            help="Tag value applied to the target resources.",
+            required=True,
+            fmt=AAZStrArgFormat(
+                min_length=1,
+            ),
         )
 
         # define Arg Group "Resource"
@@ -203,7 +243,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-10-31-preview",
+                    "api-version", "2026-09-30-preview",
                     required=True,
                 ),
             }
@@ -230,19 +270,35 @@ class Create(AAZCommand):
             )
             _builder.set_prop("kind", AAZStrType, ".kind")
             _builder.set_prop("location", AAZStrType, ".location", typ_kwargs={"flags": {"required": True}})
-            _builder.set_prop("properties", AAZObjectType, ".", typ_kwargs={"flags": {"required": True, "client_flatten": True}})
+            _builder.set_prop("properties", AAZObjectType, typ_kwargs={"flags": {"client_flatten": True}})
             _builder.set_prop("tags", AAZDictType, ".tags")
 
             properties = _builder.get(".properties")
             if properties is not None:
-                properties.set_prop("consortiumType", AAZStrType, ".consortium_type", typ_kwargs={"flags": {"required": True}})
-                properties.set_prop("userIdentity", AAZObjectType, ".user_identity", typ_kwargs={"flags": {"required": True}})
+                properties.set_prop("collaborators", AAZListType, ".collaborators")
+                properties.set_prop("resourceLocation", AAZStrType, ".resource_location")
+                properties.set_prop("targetResourceConfiguration", AAZObjectType, ".target_resource_configuration")
 
-            user_identity = _builder.get(".properties.userIdentity")
-            if user_identity is not None:
-                user_identity.set_prop("accountType", AAZStrType, ".account_type", typ_kwargs={"flags": {"required": True}})
-                user_identity.set_prop("objectId", AAZStrType, ".object_id", typ_kwargs={"flags": {"required": True}})
-                user_identity.set_prop("tenantId", AAZStrType, ".tenant_id", typ_kwargs={"flags": {"required": True}})
+            collaborators = _builder.get(".properties.collaborators")
+            if collaborators is not None:
+                collaborators.set_elements(AAZObjectType, ".")
+
+            _elements = _builder.get(".properties.collaborators[]")
+            if _elements is not None:
+                _elements.set_prop("objectId", AAZStrType, ".object_id")
+                _elements.set_prop("tenantId", AAZStrType, ".tenant_id")
+                _elements.set_prop("userIdentifier", AAZStrType, ".user_identifier")
+
+            target_resource_configuration = _builder.get(".properties.targetResourceConfiguration")
+            if target_resource_configuration is not None:
+                target_resource_configuration.set_prop("aksSku", AAZStrType, ".aks_sku")
+                target_resource_configuration.set_prop("iPTagConfiguration", AAZObjectType, ".i_p_tag_configuration")
+                target_resource_configuration.set_prop("nodePoolSize", AAZIntType, ".node_pool_size")
+
+            i_p_tag_configuration = _builder.get(".properties.targetResourceConfiguration.iPTagConfiguration")
+            if i_p_tag_configuration is not None:
+                i_p_tag_configuration.set_prop("type", AAZStrType, ".type", typ_kwargs={"flags": {"required": True}})
+                i_p_tag_configuration.set_prop("value", AAZStrType, ".value", typ_kwargs={"flags": {"required": True}})
 
             tags = _builder.get(".tags")
             if tags is not None:
@@ -279,7 +335,7 @@ class Create(AAZCommand):
                 flags={"read_only": True},
             )
             _schema_on_200_201.properties = AAZObjectType(
-                flags={"required": True, "client_flatten": True},
+                flags={"client_flatten": True},
             )
             _schema_on_200_201.system_data = AAZObjectType(
                 serialized_name="systemData",
@@ -295,13 +351,14 @@ class Create(AAZCommand):
                 serialized_name="clusterEndpoint",
                 flags={"read_only": True},
             )
+            properties.collaboration_state = AAZStrType(
+                serialized_name="collaborationState",
+                flags={"read_only": True},
+            )
+            properties.collaborators = AAZListType()
             properties.consortium_arm_id = AAZStrType(
                 serialized_name="consortiumArmId",
                 flags={"read_only": True},
-            )
-            properties.consortium_type = AAZStrType(
-                serialized_name="consortiumType",
-                flags={"required": True},
             )
             properties.health = AAZObjectType(
                 flags={"read_only": True},
@@ -314,12 +371,32 @@ class Create(AAZCommand):
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
-            properties.user_identity = AAZObjectType(
-                serialized_name="userIdentity",
-                flags={"required": True},
+            properties.resource_location = AAZStrType(
+                serialized_name="resourceLocation",
+            )
+            properties.target_resource_configuration = AAZObjectType(
+                serialized_name="targetResourceConfiguration",
             )
             properties.workloads = AAZListType(
                 flags={"read_only": True},
+            )
+
+            collaborators = cls._schema_on_200_201.properties.collaborators
+            collaborators.Element = AAZObjectType()
+
+            _element = cls._schema_on_200_201.properties.collaborators.Element
+            _element.is_collaboration_owner = AAZBoolType(
+                serialized_name="isCollaborationOwner",
+                flags={"read_only": True},
+            )
+            _element.object_id = AAZStrType(
+                serialized_name="objectId",
+            )
+            _element.tenant_id = AAZStrType(
+                serialized_name="tenantId",
+            )
+            _element.user_identifier = AAZStrType(
+                serialized_name="userIdentifier",
             )
 
             health = cls._schema_on_200_201.properties.health
@@ -353,17 +430,22 @@ class Create(AAZCommand):
             _element = cls._schema_on_200_201.properties.managed_on_behalf_of_configuration.mobo_broker_resources.Element
             _element.id = AAZStrType()
 
-            user_identity = cls._schema_on_200_201.properties.user_identity
-            user_identity.account_type = AAZStrType(
-                serialized_name="accountType",
+            target_resource_configuration = cls._schema_on_200_201.properties.target_resource_configuration
+            target_resource_configuration.aks_sku = AAZStrType(
+                serialized_name="aksSku",
+            )
+            target_resource_configuration.i_p_tag_configuration = AAZObjectType(
+                serialized_name="iPTagConfiguration",
+            )
+            target_resource_configuration.node_pool_size = AAZIntType(
+                serialized_name="nodePoolSize",
+            )
+
+            i_p_tag_configuration = cls._schema_on_200_201.properties.target_resource_configuration.i_p_tag_configuration
+            i_p_tag_configuration.type = AAZStrType(
                 flags={"required": True},
             )
-            user_identity.object_id = AAZStrType(
-                serialized_name="objectId",
-                flags={"required": True},
-            )
-            user_identity.tenant_id = AAZStrType(
-                serialized_name="tenantId",
+            i_p_tag_configuration.value = AAZStrType(
                 flags={"required": True},
             )
 

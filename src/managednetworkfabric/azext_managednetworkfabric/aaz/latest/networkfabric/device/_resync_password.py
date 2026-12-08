@@ -18,13 +18,13 @@ class ResyncPassword(AAZCommand):
     """Updates the Network Device to use the latest passwords. Does not generate new passwords. Allows network devices missed during a previous password rotation to be brought back into sync.
 
     :example: Updates the Network Device to use the latest passwords
-        az networkfabric device resync-password --resource-group example-rg --resource-name example-device
+        az networkfabric device resync-password --resource-group "example-rg" --resource-name "example-device"
     """
 
     _aaz_info = {
-        "version": "2025-07-15",
+        "version": "2026-07-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkdevices/{}/resyncpasswords", "2025-07-15"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkdevices/{}/resyncpasswords", "2026-07-15-preview"],
         ]
     }
 
@@ -140,7 +140,7 @@ class ResyncPassword(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-07-15",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }

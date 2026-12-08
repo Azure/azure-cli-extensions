@@ -3,7 +3,7 @@ package policy
 import future.keywords.every
 import future.keywords.in
 
-api_version := "0.10.0"
+api_version := "0.11.0"
 framework_version := "0.2.3"
 
 fragments := [
@@ -241,7 +241,10 @@ containers := [
     "name": "app",
     "no_new_privileges": false,
     "seccomp_profile_sha256": "c2efb9a618661d9debbcb299daa768ffcd28db287d9750ca075e4e2b713402a7",
-    "signals": [],
+    "signals": [
+      9,
+      15
+    ],
     "user": {
       "group_idnames": [
         {
@@ -335,7 +338,10 @@ containers := [
     "name": "pause-container",
     "no_new_privileges": false,
     "seccomp_profile_sha256": "",
-    "signals": [],
+    "signals": [
+      9,
+      15
+    ],
     "user": {
       "group_idnames": [
         {
@@ -377,6 +383,7 @@ runtime_logging := data.framework.runtime_logging
 load_fragment := data.framework.load_fragment
 scratch_mount := data.framework.scratch_mount
 scratch_unmount := data.framework.scratch_unmount
+rw_mount_device := data.framework.rw_mount_device
 
 reason := {"errors": data.framework.errors}
 

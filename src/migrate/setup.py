@@ -7,7 +7,7 @@
 
 from setuptools import setup, find_packages
 
-VERSION = "3.0.0b3"
+VERSION = "3.0.0b7"
 
 CLASSIFIERS = [
     'Development Status :: 4 - Beta',
@@ -23,7 +23,10 @@ CLASSIFIERS = [
     'License :: OSI Approved :: MIT License',
 ]
 
-DEPENDENCIES = []
+DEPENDENCIES = [
+    'jsonschema>=4.18.0,<5.0.0',
+    'referencing>=0.28.4,<1.0.0',
+]
 
 setup(
     name='migrate',
@@ -37,5 +40,11 @@ setup(
     classifiers=CLASSIFIERS,
     packages=find_packages(exclude=["tests"]),
     install_requires=DEPENDENCIES,
-    package_data={'azext_migrate': ['azext_metadata.json']}
+    package_data={'azext_migrate': [
+        'azext_metadata.json',
+        'runbook/visualize/templates/*.tmpl',
+        'runbook/configure/templates/*.tmpl',
+        'runbook/configure/vendor/*.js',
+        'runbook/configure/vendor/LICENSE',
+    ]}
 )

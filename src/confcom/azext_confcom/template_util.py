@@ -107,11 +107,6 @@ def get_image_info(progress, message_queue, tar_mapping, image):
             with tarfile.open(tar_location) as tar_file:
                 # get all the info out of the tarfile
                 try:
-                    logger.info("using backwards compatibility tar file")
-                    image_info = os_util.map_image_from_tar_backwards_compatibility(
-                        image_name, tar_file, tar_location
-                    )
-                except IndexError:
                     logger.info("using docker formatted tar file")
                     image_info = os_util.map_image_from_tar(
                         image_name, tar_file, tar_location
@@ -130,7 +125,10 @@ def get_image_info(progress, message_queue, tar_mapping, image):
         try:
             client = DockerClient().get_client()
             raw_image = client.images.get(image_name)
-            image_info = raw_image.attrs.get("Config")
+            image_info = {
+                "platform": "/".join([raw_image.attrs.get("Os"), raw_image.attrs.get("Architecture")]),
+                **raw_image.attrs.get("Config")
+            }
             message_queue.append(
                 f"Using local version of {image_name}. It may differ from the remote image"
             )
@@ -149,8 +147,18 @@ def get_image_info(progress, message_queue, tar_mapping, image):
             # pull image to local daemon (if not in local
             # daemon)
             if not raw_image:
-                raw_image = client.images.pull(image_name)
-                image_info = raw_image.attrs.get("Config")
+                for platform in ["linux/amd64", "windows/amd64"]:
+                    try:
+                        raw_image = client.images.pull(image_name, platform=platform)
+                        break
+                    except (docker.errors.ImageNotFound, docker.errors.NotFound):
+                        continue
+                if raw_image is None:
+                    raise docker.errors.ImageNotFound(image_name)
+                image_info = {
+                    "platform": "/".join([raw_image.attrs.get("Os"), raw_image.attrs.get("Architecture")]),
+                    **raw_image.attrs.get("Config")
+                }
         except (docker.errors.ImageNotFound, docker.errors.NotFound):
             progress.close()
             eprint(
@@ -1195,10 +1203,47 @@ def translate_signals(signals: List[str]) -> List[int]:
     return signals
 
 
+def _name_value_env_rule_covers_rule(policy_env_rule, container_env_rule):
+    # policy_env_rule comes from an existing policy or imported fragment;
+    # container_env_rule comes from the container being checked.
+    # Check coverage, not exact equality, as the pattern-only path in
+    # compare_env_vars also allows literal values matched by policy regex rules.
+    if "name" not in policy_env_rule or "name" not in container_env_rule:
+        raise ValueError("Both environment rules must have a name")
+
+    for field in ("name", "value"):
+        policy_strategy = policy_env_rule[f"{field}_strategy"]
+        container_strategy = container_env_rule[f"{field}_strategy"]
+        if policy_strategy == container_strategy and policy_env_rule[field] == container_env_rule[field]:
+            continue
+        # A regex can cover a literal, but do not infer containment between different regexes.
+        if policy_strategy != "re2" or container_strategy != "string":
+            return False
+        if re.fullmatch(policy_env_rule[field], container_env_rule[field]) is None:
+            return False
+    return True
+
+
 def compare_env_vars(
     id_val, env_list1: List[Dict[str, Any]], env_list2: List[Dict[str, Any]]
 ) -> Dict[str, List[str]]:
     reason_list = {}
+    # Check rules with name and value
+    if any("name" in rule for rule in env_list1 + env_list2):
+        for container_env_rule in env_list2:
+            if "name" in container_env_rule and not any(
+                _name_value_env_rule_covers_rule(policy_env_rule, container_env_rule)
+                for policy_env_rule in env_list1
+                if "name" in policy_env_rule
+            ):
+                reason_list.setdefault(id_val, {}).setdefault(
+                    config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS, []
+                ).append(f"environment variable with rule '{container_env_rule}' is not in the policy")
+        # Keep only pattern env rules
+        env_list1 = [rule for rule in env_list1 if "name" not in rule]
+        env_list2 = [rule for rule in env_list2 if "name" not in rule]
+
+    # Check pattern env rules
     policy_env_rules_regex = [
         case_insensitive_dict_get(i, config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_RULE)
         for i in env_list1

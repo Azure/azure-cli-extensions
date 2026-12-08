@@ -7,6 +7,7 @@ import os
 import unittest
 import json
 import deepdiff
+from unittest.mock import patch
 
 from azext_confcom.security_policy import (
     OutputType,
@@ -50,6 +51,23 @@ class PolicyGeneratingImage(unittest.TestCase):
         # deep diff the output policies from the regular policy.json and the single image
         self.assertEqual(self.aci_policy.get_serialized_output(), self.custom_policy.get_serialized_output())
 
+    def test_debug_exec_processes(self):
+        import azext_confcom.security_policy as security_policy
+
+        for platform, commands in [
+            ("linux/amd64", [["/bin/sh"], ["/bin/bash"]]),
+            ("windows/amd64", [["cmd.exe"]]),
+        ]:
+            for debug_mode in (False, True):
+                with self.subTest(platform=platform, debug_mode=debug_mode):
+                    with patch.object(security_policy, "validate_image_platform"):
+                        policy = security_policy.load_policy_from_image_name(
+                            "example/image:latest", platform=platform, debug_mode=debug_mode
+                        )
+                    processes = policy.get_images()[0].get_policy_json()["exec_processes"]
+                    self.assertEqual([process["command"] for process in processes],
+                                     commands if debug_mode else [])
+
 
 class PolicyGeneratingImageSidecar(unittest.TestCase):
     custom_json = """
@@ -89,10 +107,10 @@ class PolicyGeneratingImageSidecar(unittest.TestCase):
 class PolicyGeneratingImageInvalid(unittest.TestCase):
     def test_invalid_image_policy(self):
 
-        policy = load_policy_from_image_name(
-            "mcr.microsoft.com/aci/fake-image:master_20201210.2"
-        )
         with self.assertRaises(SystemExit) as exc_info:
+            policy = load_policy_from_image_name(
+                "mcr.microsoft.com/aci/fake-image:master_20201210.2"
+            )
             policy.populate_policy_content_for_all_images(individual_image=True)
         self.assertEqual(exc_info.exception.code, 1)
 

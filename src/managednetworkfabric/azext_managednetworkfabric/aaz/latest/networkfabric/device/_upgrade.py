@@ -18,13 +18,13 @@ class Upgrade(AAZCommand):
     """Upgrades the version of the Network Device.
 
     :example: Upgrade the Network Device
-        az networkfabric device upgrade --resource-group example-rg --resource-name example-device --version 1.0.0
+        az networkfabric device upgrade --resource-group "example-rg" --resource-name "example-device" --version "1.0.0"
     """
 
     _aaz_info = {
-        "version": "2025-07-15",
+        "version": "2026-07-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkdevices/{}/upgrade", "2025-07-15"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkdevices/{}/upgrade", "2026-07-15-preview"],
         ]
     }
 
@@ -158,7 +158,7 @@ class Upgrade(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-07-15",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }
