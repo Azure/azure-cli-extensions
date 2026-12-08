@@ -3,6 +3,13 @@
 Release History
 ===============
 
+Unreleased
+++++++++++
+* Clarify ``az documentdb mongocluster update --server-version`` help: omitting
+  this argument preserves the current version unless generic update arguments
+  separately change it. A lower value requests a downgrade; verify service support
+  before requesting a version transition. Request behavior is unchanged.
+
 1.1.0b2
 +++++++
 * Keep Microsoft Entra ID authentication and user assignment separate from point-in-time restore.
