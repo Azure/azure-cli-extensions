@@ -292,5 +292,64 @@ class TestFileDownloadPaths(unittest.TestCase):
         self.assertEqual(self._written(), ['ok.txt'])
 
 
+AZCOPY_URL_VALIDATORS = [
+    (_validators.validate_azcopy_upload_destination_url,
+     {'destination_container': 'cont', 'destination_path': 'dir/f.txt'}, 'destination'),
+    (_validators.validate_azcopy_download_source_url, {'source_container': 'cont', 'source_path': 'dir/f.txt'},
+     'source'),
+    (_validators.validate_azcopy_target_url, {'target_container': 'cont', 'target_path': 'dir/f.txt'}, 'target'),
+]
+
+
+@mock.patch('azext_storage_preview.sdkutil.get_blob_service_by_type')
+class TestAzCopyAccountName(unittest.TestCase):
+
+    def test_invalid_account_name_rejected(self, get_blob_service_by_type):
+        get_blob_service_by_type.return_value.__name__ = 'BlockBlobService'
+        for validator, args, _ in AZCOPY_URL_VALIDATORS:
+            for name in INVALID_ACCOUNT_NAMES:
+                ns = Namespace(account_name=name, **args)
+                with self.subTest(validator=validator.__name__, name=name), \
+                        self.assertRaises(InvalidArgumentValueError):
+                    validator(_mock_cmd(), ns)
+        get_blob_service_by_type.return_value.assert_not_called()
+
+    def test_valid_account_name(self, get_blob_service_by_type):
+        from azext_storage_preview.vendored_sdks.azure_storage.v2018_03_28.blob.blockblobservice import \
+            BlockBlobService
+        get_blob_service_by_type.return_value = BlockBlobService
+        for validator, args, attr in AZCOPY_URL_VALIDATORS:
+            for name in VALID_ACCOUNT_NAMES:
+                ns = Namespace(account_name=name, **args)
+                with self.subTest(validator=validator.__name__, name=name):
+                    validator(_mock_cmd(), ns)
+                    self.assertEqual(getattr(ns, attr), 'https://{}.blob.core.windows.net/cont/dir/f.txt'.format(name))
+
+
+@mock.patch('azext_storage_preview._validators._query_account_key', return_value='querykey')
+class TestAccountKeyLookup(unittest.TestCase):
+
+    def test_invalid_account_name_not_queried(self, query_account_key):
+        for name in INVALID_ACCOUNT_NAMES:
+            ns = Namespace(account_name=name, account_key=None, sas_token=None, connection_string=None)
+            with self.subTest(name=name), self.assertRaises(InvalidArgumentValueError) as ctx:
+                _validators.validate_client_parameters(_mock_cmd(), ns)
+            self.assertNotIn(name, str(ctx.exception))
+        query_account_key.assert_not_called()
+
+    def test_custom_endpoint_not_queried(self, query_account_key):
+        ns = Namespace(account_name='evil.example/x?', account_url='https://custom.endpoint.example', account_key=None,
+                       sas_token=None, connection_string=None)
+        with self.assertRaisesRegex(InvalidArgumentValueError, 'no credentials provided'):
+            _validators.validate_client_parameters(_mock_cmd(), ns)
+        query_account_key.assert_not_called()
+
+    def test_valid_account_name_queried(self, query_account_key):
+        ns = Namespace(account_name='My-Acct01', account_key=None, sas_token=None, connection_string=None)
+        _validators.validate_client_parameters(_mock_cmd(), ns)
+        query_account_key.assert_called_once_with(mock.ANY, 'My-Acct01')
+        self.assertEqual(ns.account_key, 'querykey')
+
+
 if __name__ == '__main__':
     unittest.main()

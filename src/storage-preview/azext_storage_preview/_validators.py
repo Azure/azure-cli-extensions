@@ -12,7 +12,7 @@ from azure.cli.core.commands.validators import validate_key_value_pairs
 from azure.cli.core.profiles import get_sdk
 from azure.cli.core.azclierror import UnrecognizedArgumentError
 from azure.cli.command_modules.storage._validators import _validate_storage_url_recognized
-from azure.cli.command_modules.storage.storage_url_helpers import StorageResourceIdentifier
+from azure.cli.command_modules.storage.storage_url_helpers import StorageResourceIdentifier, is_valid_hostname_label
 from knack.util import CLIError
 from knack.log import get_logger
 from ._client_factory import get_storage_data_service_client, blob_data_service_factory, cf_blob_service, \
@@ -155,7 +155,12 @@ def validate_client_parameters(cmd, namespace):
         n.account_name = n.account_name[:-10]
 
     # if account name is specified but no key, attempt to query
-    if n.account_name and not n.account_key and not n.sas_token:
+    if n.account_name and not n.account_key and not n.sas_token and not getattr(n, 'account_url', None):
+        # Azure account names are always valid hostname labels, so the lookup below could not succeed for any other
+        # value, and its failure warning would echo it. Reject it up front with core's invalid account name error.
+        # With a custom endpoint the name is not part of the host, so leave it to the checks further down.
+        get_account_url(cmd.cli_ctx, n.account_name, 'blob')
+    if n.account_name and not n.account_key and not n.sas_token and is_valid_hostname_label(n.account_name):
         message = """
 There are no credentials provided in your command and environment, we will query for account key for your storage account.
 It is recommended to provide --connection-string, --account-key or --sas-token in your command as credentials.

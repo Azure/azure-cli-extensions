@@ -35,6 +35,10 @@ logger = get_logger(__name__)
 def get_data_service_client(cli_ctx, service_type, account_name, account_key, connection_string=None,
                             sas_token=None, socket_timeout=None, token_credential=None, endpoint_suffix=None):
     logger.debug('Getting data service client service_type=%s', service_type.__name__)
+    if account_name and not connection_string:
+        # the SDK builds the endpoint host from the account name, so it must be a valid name; core's get_account_url
+        # performs that check (the URL it returns is not needed here)
+        get_account_url(cli_ctx, account_name, 'blob')
     try:
         client_kwargs = {'account_name': account_name,
                          'account_key': account_key,
