@@ -75,11 +75,6 @@ class Update(AAZCommand):
             arg_group="Properties",
             help="The mutable capacity policy for the runtime composition.",
         )
-        _args_schema.tags = AAZDictArg(
-            options=["--tags"],
-            arg_group="Properties",
-            help="Resource tags.",
-        )
 
         capacity_profile = cls._args_schema.capacity_profile
         capacity_profile.maximum_nodes = AAZIntArg(
@@ -96,9 +91,6 @@ class Update(AAZCommand):
                 minimum=0,
             ),
         )
-
-        tags = cls._args_schema.tags
-        tags.Element = AAZStrArg()
         return cls._args_schema
 
     def _execute_operations(self):
@@ -212,7 +204,6 @@ class Update(AAZCommand):
                 typ_kwargs={"flags": {"required": True, "client_flatten": True}}
             )
             _builder.set_prop("properties", AAZObjectType)
-            _builder.set_prop("tags", AAZDictType, ".tags")
 
             properties = _builder.get(".properties")
             if properties is not None:
@@ -222,10 +213,6 @@ class Update(AAZCommand):
             if capacity_profile is not None:
                 capacity_profile.set_prop("maximumNodes", AAZIntType, ".maximum_nodes")
                 capacity_profile.set_prop("minimumNodes", AAZIntType, ".minimum_nodes")
-
-            tags = _builder.get(".tags")
-            if tags is not None:
-                tags.set_elements(AAZStrType, ".")
 
             return self.serialize_content(_content_value)
 
@@ -250,18 +237,16 @@ class Update(AAZCommand):
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.location = AAZStrType(
-                flags={"required": True},
-            )
             _schema_on_200.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.properties = AAZObjectType()
+            _schema_on_200.properties = AAZObjectType(
+                flags={"required": True},
+            )
             _schema_on_200.system_data = AAZObjectType(
                 serialized_name="systemData",
                 flags={"read_only": True},
             )
-            _schema_on_200.tags = AAZDictType()
             _schema_on_200.type = AAZStrType(
                 flags={"read_only": True},
             )
@@ -276,6 +261,9 @@ class Update(AAZCommand):
             properties.integration_profile = AAZObjectType(
                 serialized_name="integrationProfile",
             )
+            properties.message = AAZStrType(
+                flags={"read_only": True},
+            )
             properties.orchestrator_binding_resource_id = AAZStrType(
                 serialized_name="orchestratorBindingResourceId",
                 flags={"required": True},
@@ -287,6 +275,12 @@ class Update(AAZCommand):
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
+            )
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
+            properties.subnet_resource_id = AAZStrType(
+                serialized_name="subnetResourceId",
             )
 
             capacity_profile = cls._schema_on_200.properties.capacity_profile
@@ -323,9 +317,6 @@ class Update(AAZCommand):
             system_data.last_modified_by_type = AAZStrType(
                 serialized_name="lastModifiedByType",
             )
-
-            tags = cls._schema_on_200.tags
-            tags.Element = AAZStrType()
 
             return cls._schema_on_200
 

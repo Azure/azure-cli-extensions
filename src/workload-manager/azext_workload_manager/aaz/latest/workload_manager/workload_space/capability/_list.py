@@ -171,34 +171,47 @@ class List(AAZCommand):
             _element.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _element.kind = AAZStrType()
-            _element.location = AAZStrType(
+            _element.kind = AAZStrType(
                 flags={"required": True},
             )
             _element.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _element.properties = AAZObjectType()
+            _element.properties = AAZObjectType(
+                flags={"required": True},
+            )
             _element.system_data = AAZObjectType(
                 serialized_name="systemData",
                 flags={"read_only": True},
             )
-            _element.tags = AAZDictType()
             _element.type = AAZStrType(
                 flags={"read_only": True},
             )
 
             properties = cls._schema_on_200.value.Element.properties
-            properties.effective_version = AAZStrType(
-                serialized_name="effectiveVersion",
+            properties.message = AAZStrType(
                 flags={"read_only": True},
             )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
+            properties.settings = AAZListType()
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
             properties.version_policy = AAZStrType(
                 serialized_name="versionPolicy",
+            )
+
+            settings = cls._schema_on_200.value.Element.properties.settings
+            settings.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.settings.Element
+            _element.name = AAZStrType(
+                flags={"required": True},
+            )
+            _element.value = AAZStrType(
                 flags={"required": True},
             )
 
@@ -221,9 +234,6 @@ class List(AAZCommand):
             system_data.last_modified_by_type = AAZStrType(
                 serialized_name="lastModifiedByType",
             )
-
-            tags = cls._schema_on_200.value.Element.tags
-            tags.Element = AAZStrType()
 
             return cls._schema_on_200
 

@@ -80,11 +80,6 @@ class Update(AAZCommand):
             arg_group="Properties",
             help="The runtime network configuration.",
         )
-        _args_schema.tags = AAZDictArg(
-            options=["--tags"],
-            arg_group="Properties",
-            help="Resource tags.",
-        )
 
         identity_profile = cls._args_schema.identity_profile
         identity_profile.execution_identity = AAZObjectArg(
@@ -103,15 +98,12 @@ class Update(AAZCommand):
         network_profile.egress_mode = AAZStrArg(
             options=["egress-mode"],
             help="Indicates who manages runtime egress.",
-            enum={"CustomerManaged": "CustomerManaged"},
+            enum={"CustomerManaged": "CustomerManaged", "ServiceManaged": "ServiceManaged"},
         )
         network_profile.subnet_resource_id = AAZResourceIdArg(
             options=["subnet-resource-id"],
             help="The customer-provided subnet used by the runtime.",
         )
-
-        tags = cls._args_schema.tags
-        tags.Element = AAZStrArg()
         return cls._args_schema
 
     def _execute_operations(self):
@@ -225,7 +217,6 @@ class Update(AAZCommand):
                 typ_kwargs={"flags": {"required": True, "client_flatten": True}}
             )
             _builder.set_prop("properties", AAZObjectType)
-            _builder.set_prop("tags", AAZDictType, ".tags")
 
             properties = _builder.get(".properties")
             if properties is not None:
@@ -244,10 +235,6 @@ class Update(AAZCommand):
             if network_profile is not None:
                 network_profile.set_prop("egressMode", AAZStrType, ".egress_mode")
                 network_profile.set_prop("subnetResourceId", AAZStrType, ".subnet_resource_id")
-
-            tags = _builder.get(".tags")
-            if tags is not None:
-                tags.set_elements(AAZStrType, ".")
 
             return self.serialize_content(_content_value)
 
@@ -272,19 +259,19 @@ class Update(AAZCommand):
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.kind = AAZStrType()
-            _schema_on_200.location = AAZStrType(
+            _schema_on_200.kind = AAZStrType(
                 flags={"required": True},
             )
             _schema_on_200.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.properties = AAZObjectType()
+            _schema_on_200.properties = AAZObjectType(
+                flags={"required": True},
+            )
             _schema_on_200.system_data = AAZObjectType(
                 serialized_name="systemData",
                 flags={"read_only": True},
             )
-            _schema_on_200.tags = AAZDictType()
             _schema_on_200.type = AAZStrType(
                 flags={"read_only": True},
             )
@@ -293,8 +280,14 @@ class Update(AAZCommand):
             properties.identity_profile = AAZObjectType(
                 serialized_name="identityProfile",
             )
+            properties.message = AAZStrType(
+                flags={"read_only": True},
+            )
             properties.network_profile = AAZObjectType(
                 serialized_name="networkProfile",
+            )
+            properties.ownership = AAZStrType(
+                flags={"read_only": True},
             )
             properties.provider_resource_id = AAZStrType(
                 serialized_name="providerResourceId",
@@ -308,10 +301,14 @@ class Update(AAZCommand):
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
 
             identity_profile = cls._schema_on_200.properties.identity_profile
             identity_profile.execution_identity = AAZObjectType(
                 serialized_name="executionIdentity",
+                flags={"required": True},
             )
 
             execution_identity = cls._schema_on_200.properties.identity_profile.execution_identity
@@ -378,9 +375,6 @@ class Update(AAZCommand):
             system_data.last_modified_by_type = AAZStrType(
                 serialized_name="lastModifiedByType",
             )
-
-            tags = cls._schema_on_200.tags
-            tags.Element = AAZStrType()
 
             return cls._schema_on_200
 

@@ -6,38 +6,67 @@
 # pylint: disable=too-many-lines
 # pylint: disable=too-many-statements
 
-from azure.cli.core.aaz import AAZArgEnum, AAZResourceIdArg, has_value
+from knack.log import get_logger
+from azure.cli.core.aaz import AAZDictArg, AAZStrArg, has_value
 from azure.cli.core.azclierror import InvalidArgumentValueError
 
 from azext_workload_manager.aaz.latest.workload_manager.workload_space.capability import (
     Create as _CapabilityCreate,
+    Update as _CapabilityUpdate,
 )
 from azext_workload_manager.aaz.latest.workload_manager.workload_space.runtime_binding import (
     Create as _RuntimeBindingCreate,
+    Update as _RuntimeBindingUpdate,
 )
 from azext_workload_manager.aaz.latest.workload_manager.workload_space.runtime_link import (
     Create as _RuntimeLinkCreate,
+    Update as _RuntimeLinkUpdate,
 )
 
 
-class CapabilityCreate(_CapabilityCreate):
+logger = get_logger(__name__)
 
-    _args_schema = None
-    _arguments_schema = None
 
+class _ProxyUpdateArgs:
     @classmethod
     def _build_arguments_schema(cls, *args, **kwargs):
-        args_schema = super()._build_arguments_schema(*args, **kwargs)
-        args_schema.kind.enum = AAZArgEnum({
-            **args_schema.kind.enum.items,
-            "PodSnapshotRestore": "PodSnapshotRestore",
-        })
-        return args_schema
-
-
-class RuntimeBindingCreate(_RuntimeBindingCreate):
+        schema = super()._build_arguments_schema(*args, **kwargs)
+        schema.tags = AAZDictArg(options=["--tags"], help="Deprecated and ignored. Set tags on the workload space.")
+        schema.tags.Element = AAZStrArg()
+        return schema
 
     def pre_operations(self):
+        if has_value(self.ctx.args.tags):
+            logger.warning("--tags is deprecated and ignored for workload-space child resources.")
+        super().pre_operations()
+
+
+class _ProxyCreateArgs(_ProxyUpdateArgs):
+    @classmethod
+    def _build_arguments_schema(cls, *args, **kwargs):
+        schema = super()._build_arguments_schema(*args, **kwargs)
+        schema.location = AAZStrArg(options=["-l", "--location"],
+                                    help="Deprecated and ignored. Set location on the workload space.")
+        return schema
+
+    def pre_operations(self):
+        if has_value(self.ctx.args.location):
+            logger.warning("--location is deprecated and ignored for workload-space child resources.")
+        super().pre_operations()
+
+
+class CapabilityCreate(_ProxyCreateArgs, _CapabilityCreate):
+    pass
+
+
+class CapabilityUpdate(_ProxyUpdateArgs, _CapabilityUpdate):
+    pass
+
+
+class RuntimeBindingCreate(_ProxyCreateArgs, _RuntimeBindingCreate):
+
+    def pre_operations(self):
+        super().pre_operations()
         args = self.ctx.args
         if has_value(args.managed) and has_value(args.referenced):
             raise InvalidArgumentValueError(
@@ -51,27 +80,13 @@ class RuntimeBindingCreate(_RuntimeBindingCreate):
             )
 
 
-class RuntimeLinkCreate(_RuntimeLinkCreate):
+class RuntimeBindingUpdate(_ProxyUpdateArgs, _RuntimeBindingUpdate):
+    pass
 
-    _args_schema = None
-    _arguments_schema = None
 
-    @classmethod
-    def _build_arguments_schema(cls, *args, **kwargs):
-        args_schema = super()._build_arguments_schema(*args, **kwargs)
-        args_schema.subnet_resource_id = AAZResourceIdArg(
-            options=["--subnet-resource-id"],
-            arg_group="Properties",
-            help="Resource ID of the subnet used by the runtime link.",
-        )
-        return args_schema
+class RuntimeLinkCreate(_ProxyCreateArgs, _RuntimeLinkCreate):
+    pass
 
-    class RuntimeLinksCreateOrUpdate(_RuntimeLinkCreate.RuntimeLinksCreateOrUpdate):
 
-        @property
-        def content(self):
-            content = super().content
-            subnet = self.ctx.args.subnet_resource_id
-            if has_value(subnet):
-                content["properties"]["subnetResourceId"] = subnet.to_serialized_data()
-            return content
+class RuntimeLinkUpdate(_ProxyUpdateArgs, _RuntimeLinkUpdate):
+    pass

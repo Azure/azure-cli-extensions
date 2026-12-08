@@ -3,6 +3,12 @@
 Release History
 ===============
 
+Upcoming
+++++++++
+* Align standalone resource commands with the corrected ``2026-11-01-preview`` API.
+  Child location and tags are deprecated and no longer sent. Capability settings
+  and resource readiness information are supported.
+
 1.0.0b1
 +++++++
 * Add ``workload-space up`` to deploy a complete runtime composition through an incremental ARM deployment.

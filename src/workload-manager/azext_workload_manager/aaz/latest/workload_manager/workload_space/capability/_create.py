@@ -18,7 +18,7 @@ class Create(AAZCommand):
     """Create a capability.
 
     :example: Enable the Agent Sandbox capability
-        az workload-manager workload-space capability create --resource-group rg-workload --space-name managed-agents-prod --capability-name agentSandbox --location eastus2 --kind AgentSandbox --version-policy ServiceManaged
+        az workload-manager workload-space capability create --resource-group rg-workload --space-name managed-agents-prod --capability-name agentSandbox --kind AgentSandbox --version-policy ServiceManaged
     """
 
     _aaz_info = {
@@ -68,11 +68,31 @@ class Create(AAZCommand):
         # define Arg Group "Properties"
 
         _args_schema = cls._args_schema
+        _args_schema.settings = AAZListArg(
+            options=["--settings"],
+            arg_group="Properties",
+            help="Capability-specific configuration entries. AKS core capabilities require this collection to be empty or omitted.",
+        )
         _args_schema.version_policy = AAZStrArg(
             options=["--version-policy"],
             arg_group="Properties",
             help="The version selection policy for the capability.",
             enum={"ServiceManaged": "ServiceManaged"},
+        )
+
+        settings = cls._args_schema.settings
+        settings.Element = AAZObjectArg()
+
+        _element = cls._args_schema.settings.Element
+        _element.name = AAZStrArg(
+            options=["name"],
+            help="The name of the capability-specific setting.",
+            required=True,
+        )
+        _element.value = AAZStrArg(
+            options=["value"],
+            help="The string value of the capability-specific setting.",
+            required=True,
         )
 
         # define Arg Group "Resource"
@@ -82,27 +102,12 @@ class Create(AAZCommand):
             options=["--kind"],
             arg_group="Resource",
             help="Metadata used by portal/tooling/etc to render different UX experiences for resources of the same type; e.g. ApiApps are a kind of Microsoft.Web/sites type.  If supported, the resource provider must validate and persist this value.",
-            enum={"AgentSandbox": "AgentSandbox"},
+            required=True,
+            enum={"AgentSandbox": "AgentSandbox", "PodSnapshotRestore": "PodSnapshotRestore"},
             fmt=AAZStrArgFormat(
                 pattern="^[-\\w\\._,\\(\\\\\\)]+$",
             ),
         )
-        _args_schema.location = AAZResourceLocationArg(
-            arg_group="Resource",
-            help="The geo-location where the resource lives",
-            required=True,
-            fmt=AAZResourceLocationArgFormat(
-                resource_group_arg="resource_group",
-            ),
-        )
-        _args_schema.tags = AAZDictArg(
-            options=["--tags"],
-            arg_group="Resource",
-            help="Resource tags.",
-        )
-
-        tags = cls._args_schema.tags
-        tags.Element = AAZStrArg()
         return cls._args_schema
 
     def _execute_operations(self):
@@ -215,18 +220,22 @@ class Create(AAZCommand):
                 typ=AAZObjectType,
                 typ_kwargs={"flags": {"required": True, "client_flatten": True}}
             )
-            _builder.set_prop("kind", AAZStrType, ".kind")
-            _builder.set_prop("location", AAZStrType, ".location", typ_kwargs={"flags": {"required": True}})
-            _builder.set_prop("properties", AAZObjectType)
-            _builder.set_prop("tags", AAZDictType, ".tags")
+            _builder.set_prop("kind", AAZStrType, ".kind", typ_kwargs={"flags": {"required": True}})
+            _builder.set_prop("properties", AAZObjectType, ".", typ_kwargs={"flags": {"required": True}})
 
             properties = _builder.get(".properties")
             if properties is not None:
-                properties.set_prop("versionPolicy", AAZStrType, ".version_policy", typ_kwargs={"flags": {"required": True}})
+                properties.set_prop("settings", AAZListType, ".settings")
+                properties.set_prop("versionPolicy", AAZStrType, ".version_policy")
 
-            tags = _builder.get(".tags")
-            if tags is not None:
-                tags.set_elements(AAZStrType, ".")
+            settings = _builder.get(".properties.settings")
+            if settings is not None:
+                settings.set_elements(AAZObjectType, ".")
+
+            _elements = _builder.get(".properties.settings[]")
+            if _elements is not None:
+                _elements.set_prop("name", AAZStrType, ".name", typ_kwargs={"flags": {"required": True}})
+                _elements.set_prop("value", AAZStrType, ".value", typ_kwargs={"flags": {"required": True}})
 
             return self.serialize_content(_content_value)
 
@@ -251,34 +260,47 @@ class Create(AAZCommand):
             _schema_on_200_201.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200_201.kind = AAZStrType()
-            _schema_on_200_201.location = AAZStrType(
+            _schema_on_200_201.kind = AAZStrType(
                 flags={"required": True},
             )
             _schema_on_200_201.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200_201.properties = AAZObjectType()
+            _schema_on_200_201.properties = AAZObjectType(
+                flags={"required": True},
+            )
             _schema_on_200_201.system_data = AAZObjectType(
                 serialized_name="systemData",
                 flags={"read_only": True},
             )
-            _schema_on_200_201.tags = AAZDictType()
             _schema_on_200_201.type = AAZStrType(
                 flags={"read_only": True},
             )
 
             properties = cls._schema_on_200_201.properties
-            properties.effective_version = AAZStrType(
-                serialized_name="effectiveVersion",
+            properties.message = AAZStrType(
                 flags={"read_only": True},
             )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
+            properties.settings = AAZListType()
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
             properties.version_policy = AAZStrType(
                 serialized_name="versionPolicy",
+            )
+
+            settings = cls._schema_on_200_201.properties.settings
+            settings.Element = AAZObjectType()
+
+            _element = cls._schema_on_200_201.properties.settings.Element
+            _element.name = AAZStrType(
+                flags={"required": True},
+            )
+            _element.value = AAZStrType(
                 flags={"required": True},
             )
 
@@ -301,9 +323,6 @@ class Create(AAZCommand):
             system_data.last_modified_by_type = AAZStrType(
                 serialized_name="lastModifiedByType",
             )
-
-            tags = cls._schema_on_200_201.tags
-            tags.Element = AAZStrType()
 
             return cls._schema_on_200_201
 
