@@ -6,6 +6,7 @@
 
 from azure.cli.core.commands.client_factory import prepare_client_kwargs_track2
 from azure.cli.core.profiles import ResourceType, get_sdk
+from azure.cli.command_modules.storage._client_factory import get_account_url
 from .profiles import CUSTOM_DATA_STORAGE_BLOB
 
 MISSING_CREDENTIALS_ERROR_MESSAGE = """
@@ -20,14 +21,6 @@ Missing credentials to access storage service. The following variations are acce
         set AZURE_STORAGE_CONNECTION_STRING environment variable); some shells will require
         quoting to preserve literal character interpretation.
 """
-
-
-def get_account_url(cli_ctx, account_name, service):
-    from knack.util import CLIError
-    if account_name is None:
-        raise CLIError("Please provide storage account name or connection string.")
-    storage_endpoint = cli_ctx.cloud.suffixes.storage_endpoint
-    return "https://{}.{}.{}".format(account_name, service, storage_endpoint)
 
 
 def get_credential(kwargs):

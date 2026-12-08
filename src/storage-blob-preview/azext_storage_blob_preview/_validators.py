@@ -18,7 +18,7 @@ from azure.cli.command_modules.storage.url_quote_util import encode_for_url
 from knack.log import get_logger
 from knack.util import CLIError
 from .profiles import CUSTOM_DATA_STORAGE_BLOB
-from ._client_factory import cf_blob_service
+from ._client_factory import cf_blob_service, get_account_url
 
 storage_account_key_options = {'primary': 'key1', 'secondary': 'key2'}
 logger = get_logger(__name__)
@@ -218,6 +218,10 @@ def validate_source_url(cmd, namespace):  # pylint: disable=too-many-statements,
         # assume that user intends to copy blob in the same account
         source_account_name = ns.get('account_name', None)
 
+    # build the source endpoint before any request so an invalid account name is rejected up front
+    source_account_url = get_account_url(cmd.cli_ctx, source_account_name,
+                                         'blob' if valid_blob_source else 'file')
+
     # determine if the copy will happen in the same storage account
     same_account = False
 
@@ -268,14 +272,12 @@ def validate_source_url(cmd, namespace):  # pylint: disable=too-many-statements,
     if file_snapshot:
         query_params.append('sharesnapshot={}'.format(file_snapshot))
 
-    uri = 'https://{0}.{1}.{6}/{2}/{3}{4}{5}'.format(
-        source_account_name,
-        'blob' if valid_blob_source else 'file',
+    uri = '{0}/{1}/{2}{3}{4}'.format(
+        source_account_url,
         container if valid_blob_source else share,
         encode_for_url(blob if valid_blob_source else path),
         '?' if query_params else '',
-        '&'.join(query_params),
-        cmd.cli_ctx.cloud.suffixes.storage_endpoint)
+        '&'.join(query_params))
 
     namespace.source_url = uri
 

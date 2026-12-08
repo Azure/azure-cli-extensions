@@ -3,6 +3,10 @@
 Release History
 ===============
 
+1.0.0b4
+++++++
+* Validate storage account names before building service endpoints
+
 1.0.0b3
 ++++++
 * Bump main cli version requirement to 2.75.0
