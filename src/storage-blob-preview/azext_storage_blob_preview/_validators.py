@@ -12,6 +12,8 @@ from azure.cli.core.commands.validators import validate_key_value_pairs
 from azure.cli.core.profiles import ResourceType, get_sdk
 
 from azure.cli.command_modules.storage._client_factory import storage_client_factory
+from azure.cli.command_modules.storage._validators import _is_valid_storage_account_name
+from azure.cli.command_modules.storage.storage_url_helpers import is_valid_hostname_label
 from azure.cli.command_modules.storage.util import guess_content_type
 from azure.cli.command_modules.storage.url_quote_util import encode_for_url
 
@@ -121,7 +123,12 @@ def validate_client_parameters(cmd, namespace):
         n.account_name = n.account_name[:-10]
 
     # if account name is specified but no key, attempt to query
-    if n.account_name and not n.account_key and not n.sas_token:
+    if n.account_name and not n.account_key and not n.sas_token and not getattr(n, 'account_url', None):
+        # Azure account names are always valid hostname labels, so the lookup below could not succeed for any other
+        # value, and its failure warning would echo it. Reject it up front with core's invalid account name error.
+        # With a custom endpoint the name is not part of the host, so leave it to the checks further down.
+        get_account_url(cmd.cli_ctx, n.account_name, 'blob')
+    if n.account_name and not n.account_key and not n.sas_token and is_valid_hostname_label(n.account_name):
         message = """
 There are no credentials provided in your command and environment, we will query for account key for your storage account.
 It is recommended to provide --connection-string, --account-key or --sas-token in your command as credentials.
@@ -168,6 +175,7 @@ def validate_source_url(cmd, namespace):  # pylint: disable=too-many-statements,
         '\n\tOR --source-share --source-path [--source-account-name & key]'
 
     ns = vars(namespace)
+    ns['source_is_validated_same_account'] = False
 
     # source as blob
     container = ns.pop('source_container', None)
@@ -236,6 +244,9 @@ def validate_source_url(cmd, namespace):  # pylint: disable=too-many-statements,
                 source_account_key = _query_account_key(cmd.cli_ctx, source_account_name)
             except ValueError:
                 raise RequiredArgumentMissingError('Source storage account {} not found.'.format(source_account_name))
+
+    ns['source_is_validated_same_account'] = bool(
+        valid_blob_source and same_account and _is_valid_storage_account_name(source_account_name))
 
     # if oauth, use user delegation key to generate sas
     source_user_delegation_key = None
