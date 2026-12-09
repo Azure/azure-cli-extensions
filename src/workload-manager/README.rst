@@ -35,6 +35,10 @@ Use ``az workload-manager workload-space up`` to provision a workload space
 with AKS and ACI runtime bindings, a runtime link, and the AgentSandbox and
 PodSnapshotRestore capabilities.
 
+The deployment uses the same ``2026-11-01-preview`` API as the standalone
+commands. Only the workload space has location and tags. Both capabilities
+use the service's default version policy.
+
 Use an existing resource group in the selected subscription. Configure the required
 provider and feature registrations and Workload Manager service permissions before
 running the command. The subscription must be enabled for the Workload Manager
