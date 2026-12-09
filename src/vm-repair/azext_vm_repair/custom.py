@@ -173,7 +173,7 @@ def _enrich_repair_controller_context(command, cmd, resource_group_name, vm_name
         logger.debug('Could not fetch repair VM disk controller type for telemetry: %s', exception)
 
 
-def create(cmd, vm_name, resource_group_name, repair_password=None, repair_username=None, repair_vm_name=None, copy_disk_name=None, repair_group_name=None, unlock_encrypted_vm=False, enable_nested=False, associate_public_ip=False, distro='ubuntu', encrypt_recovery_key="", disable_trusted_launch=False, os_disk_type=None, tags=None, copy_tags=False, size=None, disk_controller_type=None, yes=False):
+def create(cmd, vm_name, resource_group_name, repair_password=None, repair_username=None, repair_vm_name=None, copy_disk_name=None, repair_group_name=None, unlock_encrypted_vm=False, enable_nested=False, associate_public_ip=False, distro='ubuntu', encrypt_recovery_key="", disable_trusted_launch=False, os_disk_type=None, tags=None, copy_tags=False, size=None, disk_controller_type=None, yes=False, vnet_name=None, subnet=None, nsg=None):
     """
     This function creates a repair VM.
 
@@ -197,6 +197,9 @@ def create(cmd, vm_name, resource_group_name, repair_password=None, repair_usern
     - copy_tags: If True, tags will be copied from the source VM to the repair VM. Default is False.
     - size: The size of the repair VM. If not provided, the size of the broken vm will be used.
     - disk_controller_type: Optional SCSI or NVMe override for the repair VM disk controller.
+    - vnet_name: Virtual network containing the repair VM subnet.
+    - subnet: Subnet name or resource ID for the repair VM.
+    - nsg: Network security group name or resource ID, or an empty string for no NIC NSG.
     """
 
     # Logging all the command parameters, except the sensitive data.
@@ -317,6 +320,9 @@ def create(cmd, vm_name, resource_group_name, repair_password=None, repair_usern
             'public_ip_address': public_ip_name if associate_public_ip else '',
             'tags': merged_tags,
         }
+        for name, value in (('vnet_name', vnet_name), ('subnet', subnet), ('nsg', nsg)):
+            if value is not None:
+                create_repair_vm_command[name] = value
         # Linux-specific consideration(s)
         if is_linux:
             create_repair_vm_command['custom_data'] = _get_cloud_init_script()

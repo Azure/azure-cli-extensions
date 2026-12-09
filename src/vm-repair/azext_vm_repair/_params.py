@@ -23,6 +23,9 @@ def load_arguments(self, _):
         c.argument('vm_name', existing_vm_name)
 
     with self.argument_context('vm repair create') as c:
+        c.argument('vnet_name', help='Name of the virtual network containing the repair VM subnet. Use with --subnet when specifying a subnet name.')
+        c.argument('subnet', help='Name or resource ID of the subnet for the repair VM. A resource ID can reference a subnet in another resource group.')
+        c.argument('nsg', help='Name or resource ID of the network security group for the repair VM NIC. Use an existing NSG to retain its rules, or an empty string for no NIC NSG. If omitted, core VM creation defaults apply.')
         c.argument('repair_username', help='Admin username for repair VM.')
         c.argument('repair_password', help='Admin password for the repair VM.')
         c.argument('repair_vm_name', help='Name of repair VM.')
