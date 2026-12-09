@@ -266,5 +266,34 @@ class TestCopySourceCredential(unittest.TestCase):
         self.assertEqual(client.start_copy_from_url.call_args.kwargs['source_url'], 'https://evil.example/c/b')
 
 
+class TestBlobTierValidators(unittest.TestCase):
+
+    def setUp(self):
+        from azure.cli.core.mock import DummyCli
+        from azure.cli.core.profiles import get_sdk, register_resource_type
+        from azext_storage_blob_preview.profiles import CUSTOM_DATA_STORAGE_BLOB
+        register_resource_type('latest', CUSTOM_DATA_STORAGE_BLOB, '2021-12-02')
+        self.cmd = mock.MagicMock()
+        self.cmd.cli_ctx = DummyCli()
+        self.cmd.get_models.side_effect = lambda name: get_sdk(self.cmd.cli_ctx, CUSTOM_DATA_STORAGE_BLOB, name)
+
+    def test_page_blob_tier(self):
+        ns = Namespace(tier='P10', blob_type='page')
+        _validators.page_blob_tier_validator(self.cmd, ns)
+        self.assertEqual(ns.premium_page_blob_tier.value, 'P10')
+
+        with self.assertRaisesRegex(ValueError, r'Choose among P4, P6, P10, .*P80$') as ctx:
+            _validators.page_blob_tier_validator(self.cmd, Namespace(tier='Hot', blob_type='page'))
+        self.assertNotIn('capitalize', str(ctx.exception))
+
+    def test_block_blob_tier(self):
+        ns = Namespace(tier='Cool', blob_type='block')
+        _validators.block_blob_tier_validator(self.cmd, ns)
+        self.assertEqual(ns.standard_blob_tier.value, 'Cool')
+
+        with self.assertRaisesRegex(ValueError, r'^Unknown block blob tier name\. Choose among Archive, Cool, Cold, Hot$'):
+            _validators.block_blob_tier_validator(self.cmd, Namespace(tier='P10', blob_type='block'))
+
+
 if __name__ == '__main__':
     unittest.main()

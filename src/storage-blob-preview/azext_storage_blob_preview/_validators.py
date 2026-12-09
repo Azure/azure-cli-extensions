@@ -460,13 +460,11 @@ def page_blob_tier_validator(cmd, namespace):
     if namespace.blob_type != 'page' and namespace.tier:
         raise ValueError('Blob tier is only applicable to page blobs on premium storage accounts.')
 
+    t_tier = cmd.get_models('_generated.models._azure_blob_storage_enums#PremiumPageBlobAccessTier')
     try:
-        namespace.premium_page_blob_tier = getattr(cmd.get_models(
-            '_generated.models._azure_blob_storage_enums#PremiumPageBlobAccessTier'), namespace.tier)
+        namespace.premium_page_blob_tier = getattr(t_tier, namespace.tier)
     except AttributeError:
-        from azure.cli.command_modules.storage.sdkutil import get_blob_tier_names
-        tier_names = get_blob_tier_names(
-            cmd.cli_ctx, '_generated.models._azure_blob_storage_enums#PremiumPageBlobAccessTier')
+        tier_names = [t.value for t in t_tier]
         raise ValueError('Unknown premium page blob tier name. Choose among {}'.format(', '.join(tier_names)))
 
 
@@ -477,11 +475,11 @@ def block_blob_tier_validator(cmd, namespace):
     if namespace.blob_type != 'block' and namespace.tier:
         raise ValueError('Blob tier is only applicable to block blobs on standard storage accounts.')
 
+    t_tier = cmd.get_models('_models#StandardBlobTier')
     try:
-        namespace.standard_blob_tier = getattr(cmd.get_models('_models#StandardBlobTier'), namespace.tier)
+        namespace.standard_blob_tier = getattr(t_tier, namespace.tier)
     except AttributeError:
-        from azure.cli.command_modules.storage.sdkutil import get_blob_tier_names
-        tier_names = get_blob_tier_names(cmd.cli_ctx, '_models#StandardBlobTier')
+        tier_names = [t.value for t in t_tier]
         raise ValueError('Unknown block blob tier name. Choose among {}'.format(', '.join(tier_names)))
 
 

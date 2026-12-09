@@ -6,6 +6,7 @@ Release History
 1.0.0b4
 ++++++
 * Validate storage account names before building service endpoints and only reuse destination credentials for copy sources on the same account; require Azure CLI 2.94.0 or later
+* Fix error message for an invalid `--tier`
 
 1.0.0b3
 ++++++
