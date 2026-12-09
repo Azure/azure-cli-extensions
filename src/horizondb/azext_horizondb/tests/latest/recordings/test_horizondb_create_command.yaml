@@ -1,0 +1,1828 @@
+interactions:
+- request:
+    body: '{"location": "indiasouthcentral", "properties": {"backup": {"retentionDays":
+      7}, "network": {"publicAccess": "Enabled"}, "postgreSqlVersion": "17"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '148'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"postgreSqlVersion":"17","creationMode":"Create","network":{"publicAccess":"Enabled"},"backup":{"geoRedundancy":"Disabled","retentionDays":7},"provisioningState":"Provisioning"},"location":"indiasouthcentral","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002","name":"cli-horizondb-000002","type":"Microsoft.HorizonDb/clusters"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+      cache-control:
+      - no-cache
+      content-length:
+      - '459'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:12:49 GMT
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/operationResults/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '11999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"4843de7d-583d-45b5-95e4-3fea22380e86","status":"InProgress","startTime":"2026-12-07T22:12:50.407Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '108'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:12:51 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"4843de7d-583d-45b5-95e4-3fea22380e86","status":"InProgress","startTime":"2026-12-07T22:12:50.407Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '108'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:13:52 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"4843de7d-583d-45b5-95e4-3fea22380e86","status":"InProgress","startTime":"2026-12-07T22:12:50.407Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '108'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:14:53 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"4843de7d-583d-45b5-95e4-3fea22380e86","status":"InProgress","startTime":"2026-12-07T22:12:50.407Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '108'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:15:55 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"4843de7d-583d-45b5-95e4-3fea22380e86","status":"InProgress","startTime":"2026-12-07T22:12:50.407Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '108'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:16:56 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"4843de7d-583d-45b5-95e4-3fea22380e86","status":"InProgress","startTime":"2026-12-07T22:12:50.407Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '108'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:17:57 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"4843de7d-583d-45b5-95e4-3fea22380e86","status":"InProgress","startTime":"2026-12-07T22:12:50.407Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '108'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:18:59 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-3249d4bacf8b5fb9?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"4843de7d-583d-45b5-95e4-3fea22380e86","status":"Succeeded","startTime":"2026-12-07T22:12:50.407Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:20:01 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"identity":{"type":"None"},"properties":{"postgreSqlVersion":"17","creationMode":"Create","network":{"publicAccess":"Enabled"},"backup":{"geoRedundancy":"Disabled","retentionDays":7,"earliestRestorePointUtc":"2026-12-07T22:12:52.8848759+00:00"},"aiModelManagement":"Disabled","readWritePool":{},"state":"Ready","provisioningState":"Succeeded"},"location":"indiasouthcentral","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002","name":"cli-horizondb-000002","type":"Microsoft.HorizonDb/clusters"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '611'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:20:02 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"identity":{"type":"None"},"properties":{"postgreSqlVersion":"17","creationMode":"Create","network":{"publicAccess":"Enabled"},"backup":{"geoRedundancy":"Disabled","retentionDays":7,"earliestRestorePointUtc":"2026-12-07T22:12:52.8848759+00:00"},"aiModelManagement":"Disabled","readWritePool":{},"state":"Ready","provisioningState":"Succeeded"},"location":"indiasouthcentral","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002","name":"cli-horizondb-000002","type":"Microsoft.HorizonDb/clusters"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '611'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:20:04 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"identity":{"type":"None"},"properties":{"postgreSqlVersion":"17","creationMode":"Create","network":{"publicAccess":"Enabled"},"backup":{"geoRedundancy":"Disabled","retentionDays":7,"earliestRestorePointUtc":"2026-12-07T22:12:52.8848759+00:00"},"aiModelManagement":"Disabled","readWritePool":{},"state":"Ready","provisioningState":"Succeeded"},"location":"indiasouthcentral","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002","name":"cli-horizondb-000002","type":"Microsoft.HorizonDb/clusters"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '611'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:20:05 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"properties": {"computeModel": {"computeGeneration": 1, "computeProcessor":
+      "Intel", "vCores": 2, "type": "Provisioned"}, "highAvailability": {"mode": "ZoneRedundant"},
+      "nodeCount": 2}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '186'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"computeModel":{"type":"Provisioned","computeProcessor":"Intel","computeGeneration":1,"vCores":2},"nodeCount":2,"highAvailability":{"mode":"ZoneRedundant"},"state":"Provisioning","provisioningState":"Provisioning"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool","name":"cli-pool","type":"Microsoft.HorizonDb/clusters/pools"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+      cache-control:
+      - no-cache
+      content-length:
+      - '474'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:20:07 GMT
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/operationResults/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '11999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"ddfd92e0-f1b5-491d-b9a9-b2fdbdf018e5","status":"InProgress","startTime":"2026-12-07T22:20:07.32Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:20:08 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"ddfd92e0-f1b5-491d-b9a9-b2fdbdf018e5","status":"InProgress","startTime":"2026-12-07T22:20:07.32Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:21:10 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"ddfd92e0-f1b5-491d-b9a9-b2fdbdf018e5","status":"InProgress","startTime":"2026-12-07T22:20:07.32Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:22:12 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"ddfd92e0-f1b5-491d-b9a9-b2fdbdf018e5","status":"InProgress","startTime":"2026-12-07T22:20:07.32Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:23:13 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"ddfd92e0-f1b5-491d-b9a9-b2fdbdf018e5","status":"InProgress","startTime":"2026-12-07T22:20:07.32Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:24:14 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"ddfd92e0-f1b5-491d-b9a9-b2fdbdf018e5","status":"InProgress","startTime":"2026-12-07T22:20:07.32Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:25:15 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"ddfd92e0-f1b5-491d-b9a9-b2fdbdf018e5","status":"InProgress","startTime":"2026-12-07T22:20:07.32Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:26:17 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"ddfd92e0-f1b5-491d-b9a9-b2fdbdf018e5","status":"InProgress","startTime":"2026-12-07T22:20:07.32Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:27:18 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-8f8307619143db5a?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"ddfd92e0-f1b5-491d-b9a9-b2fdbdf018e5","status":"Succeeded","startTime":"2026-12-07T22:20:07.32Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '106'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:28:19 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"computeModel":{"type":"Provisioned","computeProcessor":"Intel","computeGeneration":1,"vCores":2},"nodeCount":2,"highAvailability":{"mode":"ZoneRedundant"},"parameterGroup":{"parameterGroupResourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/parameterGroups/default_pg17","applyMethod":"PendingReboot","syncStatus":"InSync"},"scheduledMaintenance":{"maintenanceManagementType":"System"},"state":"Ready","provisioningState":"Succeeded"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool","name":"cli-pool","type":"Microsoft.HorizonDb/clusters/pools"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '765'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:28:21 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"properties": {"administratorLogin": "scenarioadmin", "administratorLoginPassword":
+      "REDACTED-password-1!", "state": "Enabled"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '129'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/authentications/passwordMethod?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"state":"Enabled","provisioningState":"Provisioning","administratorLogin":"scenarioadmin"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/authentications/passwordMethod","name":"passwordMethod","type":"Microsoft.HorizonDb/clusters/authentications"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-0063748b2fee78f8?api-version=2026-10-01-preview
+      cache-control:
+      - no-cache
+      content-length:
+      - '382'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:28:23 GMT
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/operationResults/recorded-operation-0063748b2fee78f8?api-version=2026-10-01-preview
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '11999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-0063748b2fee78f8?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"919ff3c2-44d9-4c7c-885e-871e7cf6d1d4","status":"Succeeded","startTime":"2026-12-07T22:28:23.133Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:28:24 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/authentications/passwordMethod?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"state":"Enabled","administratorLogin":"scenarioadmin"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/authentications/passwordMethod","name":"passwordMethod","type":"Microsoft.HorizonDb/clusters/authentications"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '347'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:28:25 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"properties": {"endIpAddress": "10.0.0.254", "startIpAddress": "10.0.0.1"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '76'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool/firewallRules/example-firewall-rule-01?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"startIpAddress":"10.0.0.1","endIpAddress":"10.0.0.254","description":"CustomerFirewallRule","provisioningState":"Provisioning"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool/firewallRules/example-firewall-rule-01","name":"example-firewall-rule-01","type":"Microsoft.HorizonDb/clusters/pools/firewallRules"}'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-055241206173ffd4?api-version=2026-10-01-preview
+      cache-control:
+      - no-cache
+      content-length:
+      - '457'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:28:26 GMT
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/operationResults/recorded-operation-055241206173ffd4?api-version=2026-10-01-preview
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '11999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-055241206173ffd4?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"9f1c081b-d2ef-438f-b2dd-fc9d2f3c16fc","status":"InProgress","startTime":"2026-12-07T22:28:27.4Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '106'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:28:28 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/azureAsyncOperation/recorded-operation-055241206173ffd4?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"9f1c081b-d2ef-438f-b2dd-fc9d2f3c16fc","status":"Succeeded","startTime":"2026-12-07T22:28:27.4Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '105'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:29:00 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool/firewallRules/example-firewall-rule-01?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"startIpAddress":"10.0.0.1","endIpAddress":"10.0.0.254","description":"CustomerFirewallRule","provisioningState":"Succeeded"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool/firewallRules/example-firewall-rule-01","name":"example-firewall-rule-01","type":"Microsoft.HorizonDb/clusters/pools/firewallRules"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '454'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:29:00 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --location --version --pool-name --compute-processor --compute-generation
+        --v-cores --node-count --high-availability-mode --public-access --firewall-rule-name
+        --start-ip-address --end-ip-address --administrator-login --admin-password
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"identity":{"type":"None"},"properties":{"postgreSqlVersion":"17","creationMode":"Create","network":{"publicAccess":"Enabled"},"backup":{"geoRedundancy":"Disabled","retentionDays":7,"earliestRestorePointUtc":"2026-12-07T22:12:52.8848759+00:00"},"aiModelManagement":"Disabled","readWritePool":{"designatedPoolResourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool"},"state":"Ready","provisioningState":"Succeeded"},"location":"indiasouthcentral","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002","name":"cli-horizondb-000002","type":"Microsoft.HorizonDb/clusters"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '814'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:29:02 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster pool show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cluster-name -n
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"computeModel":{"type":"Provisioned","computeProcessor":"Intel","computeGeneration":1,"vCores":2},"nodeCount":2,"highAvailability":{"mode":"ZoneRedundant"},"parameterGroup":{"parameterGroupResourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/indiasouthcentral/parameterGroups/default_pg17","applyMethod":"PendingReboot","syncStatus":"InSync"},"scheduledMaintenance":{"maintenanceManagementType":"System"},"state":"Ready","provisioningState":"Succeeded"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool","name":"cli-pool","type":"Microsoft.HorizonDb/clusters/pools"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '765'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:29:03 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster authentication password show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cluster-name
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/authentications/passwordMethod?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"state":"Enabled","administratorLogin":"scenarioadmin"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/authentications/passwordMethod","name":"passwordMethod","type":"Microsoft.HorizonDb/clusters/authentications"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '347'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:29:05 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16498'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster pool firewall-rule show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cluster-name --pool-name -n
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool/firewallRules/example-firewall-rule-01?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"startIpAddress":"10.0.0.1","endIpAddress":"10.0.0.254","description":"CustomerFirewallRule","provisioningState":"Succeeded"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool/firewallRules/example-firewall-rule-01","name":"example-firewall-rule-01","type":"Microsoft.HorizonDb/clusters/pools/firewallRules"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '454'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:29:06 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16498'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster delete
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '0'
+      ParameterSetName:
+      - -g -n --yes
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: DELETE
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_create_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002?api-version=2026-10-01-preview
+  response:
+    body:
+      string: ''
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/India%20South%20Central/azureAsyncOperation/recorded-operation-7bd44643b3611e36?api-version=2026-10-01-preview
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Mon, 07 Dec 2026 22:29:08 GMT
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/India%20South%20Central/operationResults/recorded-operation-7bd44643b3611e36?api-version=2026-10-01-preview
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-deletes:
+      - '799'
+      x-ms-ratelimit-remaining-subscription-global-deletes:
+      - '11999'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --yes
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/India%20South%20Central/azureAsyncOperation/recorded-operation-7bd44643b3611e36?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"a6dd7be8-ded7-4f78-b787-4577ad5c30ac","status":"InProgress","startTime":"2026-12-07T22:29:09.123Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '108'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:29:09 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --yes
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/India%20South%20Central/azureAsyncOperation/recorded-operation-7bd44643b3611e36?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"a6dd7be8-ded7-4f78-b787-4577ad5c30ac","status":"InProgress","startTime":"2026-12-07T22:29:09.123Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '108'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:29:26 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --yes
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/India%20South%20Central/azureAsyncOperation/recorded-operation-7bd44643b3611e36?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"name":"a6dd7be8-ded7-4f78-b787-4577ad5c30ac","status":"Succeeded","startTime":"2026-12-07T22:29:09.123Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '107'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 07 Dec 2026 22:29:42 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --yes
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.HorizonDb/locations/India%20South%20Central/operationResults/recorded-operation-7bd44643b3611e36?api-version=2026-10-01-preview
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Mon, 07 Dec 2026 22:29:44 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+    status:
+      code: 200
+      message: OK
+version: 1

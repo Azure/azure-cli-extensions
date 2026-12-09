@@ -21,8 +21,65 @@ with your own values and a location where HorizonDB is available to your subscri
 
 ## Create a cluster and a pool
 
-A cluster does not automatically create a compute pool. Create the cluster first,
-then create its pool:
+Use `az horizondb create` to create a cluster and its pool in one command:
+
+```powershell
+az horizondb create --resource-group example-resource-group --name example-cluster --location eastus2 --version 17 --geo-redundancy Disabled --pool-name example-pool --compute-processor AMD --compute-generation 3 --v-cores 2 --node-count 1 --high-availability-mode Disabled
+```
+
+`--pool-name` is optional on `az horizondb create` and defaults to `defaultpool`.
+When firewall options are supplied, the rule is created on that same pool.
+
+For omitted or empty creation settings, this command forwards PostgreSQL version
+`17`, compute processor `Intel`, compute generation `1`, `2` vCores, `2` nodes,
+and high-availability mode `ZoneRedundant`. These are runtime fallbacks for
+`az horizondb create` only, not argument-schema defaults or changes to the
+standalone cluster and pool commands. Explicit settings are preserved.
+
+For a single-node pool, supply both `--node-count 1` and
+`--high-availability-mode Disabled`. `AnyZone` and `ZoneRedundant` require at
+least two nodes; invalid combinations are rejected before creating the cluster.
+
+The command waits for each operation in order: cluster, pool, optional Microsoft
+Entra authentication, optional Microsoft Entra administrator, optional password
+authentication, and optional pool firewall rules. It returns the created cluster
+only after all requested operations complete. It does not support `--no-wait`.
+If any operation fails, later operations are not run and already-created resources
+are retained.
+
+Progress messages start with `Creating cluster "name"...` before the cluster
+creation request is submitted.
+
+Add authentication and firewall options as needed:
+
+```powershell
+az horizondb create --resource-group example-resource-group --name example-cluster --location eastus2 --version 17 --pool-name example-pool --compute-processor AMD --compute-generation 3 --v-cores 2 --node-count 1 --high-availability-mode Disabled --microsoft-entra-auth Enabled --object-id 11111111-1111-1111-1111-111111111111 --principal-name database-admins --principal-type Group --password-auth Enabled --administrator-login exampleadmin --admin-password --public-access Enabled --firewall-rule-name client-access --start-ip-address 203.0.113.10 --end-ip-address 203.0.113.10
+```
+
+`--microsoft-entra-auth` and `--password-auth` accept `Enabled` or `Disabled`;
+omitting them skips the corresponding authentication operation unless the
+corresponding administrator arguments are supplied. Always supply `--administrator-login` and
+`--admin-password` together. Supplying both implies `--password-auth Enabled`
+unless explicitly set. `--password-auth Enabled` requires both credentials;
+`--password-auth Disabled` does not allow either credential argument.
+Microsoft Entra administrator arguments imply `--microsoft-entra-auth Enabled`
+unless explicitly set, and require `--object-id`, `--principal-name`, and
+`--principal-type` together. `--microsoft-entra-auth Disabled` does not allow any
+Microsoft Entra administrator arguments. `--tenant-id` is optional and defaults
+to the subscription's tenant. Microsoft Entra authentication can also be
+configured without creating an administrator.
+
+`--firewall-rule-name`, `--start-ip-address`, and `--end-ip-address` are optional
+on `az horizondb create`. Omit all three to skip firewall configuration, or supply
+all three to create a rule; `--description` optionally describes that rule.
+Replace the documentation-only IP addresses above with your client addresses.
+The standalone `cluster pool firewall-rule create` command still requires both IP
+bounds. Firewall rules do not enable public
+access; set `--public-access Enabled` explicitly when needed. Pass
+`--admin-password` without a value to enter and confirm the password securely.
+
+The separate `cluster create` command does not automatically create a compute
+pool. To manage the steps independently, create the cluster first, then its pool:
 
 ```powershell
 az group create --name example-resource-group --location eastus2
@@ -53,6 +110,20 @@ For example, scale the pool's vCores:
 ```powershell
 az horizondb cluster pool update --resource-group example-resource-group --cluster-name example-cluster --name example-pool --v-cores 4
 ```
+
+## Inspect nodes allocated to a pool
+
+`node list` returns the service-managed nodes currently allocated to the pool,
+not the pool's configured node count. Use a name from that list to inspect a
+node's `properties.role` and `properties.availabilityZone`:
+
+```powershell
+az horizondb cluster pool node list --resource-group example-resource-group --cluster-name example-cluster --pool-name example-pool
+az horizondb cluster pool node show --resource-group example-resource-group --cluster-name example-cluster --pool-name example-pool --name node-01
+```
+
+Both commands accept `--subscription`. For `show`, you can pass the full node
+resource ID with `--ids` instead of specifying its names.
 
 ## Manage cluster authentication
 
@@ -227,6 +298,7 @@ or delete to return after submission; use `firewall-rule wait --created` or
 
 *Commands:*
 
+- `az horizondb create`: Create a cluster and pool, optionally configuring authentication and pool firewall rules.
 - `az horizondb cluster create`: Create a HorizonDB cluster.
 - `az horizondb cluster restore`: Restore a HorizonDB cluster from a source cluster.
 - `az horizondb cluster delete`: Delete a HorizonDB cluster.

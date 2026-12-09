@@ -16,7 +16,8 @@ class ArmOperationResultsRecordingProcessor(RecordingProcessor):
     @staticmethod
     def _scrub_uri(uri):
         parsed = urlsplit(uri)
-        match = re.search(r'/(?:operationresults|azureasyncoperation)/([^/]+)', parsed.path, flags=re.IGNORECASE)
+        match = re.search(
+            r'/(?:operationresults|azureasyncoperation|operationstatuses)/([^/]+)', parsed.path, flags=re.IGNORECASE)
         if not match:
             return uri
 
