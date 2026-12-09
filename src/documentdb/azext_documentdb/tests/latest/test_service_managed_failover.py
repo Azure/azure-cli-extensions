@@ -5,9 +5,12 @@
 
 import json
 import unittest
+from argparse import ArgumentParser
+from contextlib import contextmanager
 from unittest.mock import Mock
 
 from knack.cli import CLI
+from knack.parser import CLICommandParser
 
 from azure.cli.core.aaz import AAZUndefined
 
@@ -15,12 +18,36 @@ from azext_documentdb import DocumentdbCommandsLoader
 from azext_documentdb.aaz.latest.documentdb.mongocluster import Create, List, Show, Update
 from azext_documentdb.aaz.latest.documentdb.mongocluster.identity import Assign, Remove
 from azext_documentdb.aaz.latest.documentdb.mongocluster.replica import List as ReplicaList
+from azext_documentdb.custom import MongoClusterCreate, MongoClusterUpdate, ReplicaCreate, ResetPassword, Restore
 from azext_documentdb.tests.latest.test_stable_api import AAZRequestTestMixin
 
 
 class ServiceManagedFailoverTest(AAZRequestTestMixin, unittest.TestCase):
 
     _MODES = (None, "Enabled", "Disabled", "FutureServiceMode")
+    _FAILOVER_OPTIONS = ("--service-managed-failover-mode", "--failover-mode")
+
+    @contextmanager
+    def _fresh_argument_schemas(self):
+        missing = object()
+        cached = [
+            (command_type, name, command_type.__dict__.get(name, missing))
+            for command_type in (Create, Update, MongoClusterCreate, MongoClusterUpdate,
+                                 Restore, ReplicaCreate, ResetPassword)
+            for name in ("_arguments_schema", "_args_schema")
+        ]
+        try:
+            for command_type, name, value in cached:
+                # Do not add a missing local cache: that would hide the inheritance regression.
+                if value is not missing:
+                    setattr(command_type, name, None)
+            yield
+        finally:
+            for command_type, name, value in cached:
+                if value is not missing:
+                    setattr(command_type, name, value)
+                elif name in command_type.__dict__:
+                    delattr(command_type, name)
 
     def _cluster(self, mode):
         resource = {
@@ -189,6 +216,87 @@ class ServiceManagedFailoverTest(AAZRequestTestMixin, unittest.TestCase):
                         "properties": expected_properties,
                     }, json.loads(request.body))
 
+    def test_registered_aliases_serialize_identically_after_generated_schemas_are_cached(self):
+        for public_cache in (False, True):
+            with self.subTest(public_cache=public_cache), self._fresh_argument_schemas():
+                for generated in (Create, Update):
+                    if public_cache:
+                        generated.get_arguments_schema()
+                    else:
+                        generated._build_arguments_schema()
+
+                cli_ctx = Mock(spec=CLI, enable_color=False, cloud=Mock(profile="latest"))
+                commands = DocumentdbCommandsLoader(cli_ctx=cli_ctx).load_command_table(None)
+                cases = (
+                    ("documentdb mongocluster create", MongoClusterCreate, {
+                        "cluster_name": "test-cluster", "location": "eastus2",
+                        "admin_user": "testadmin", "admin_password": "unit-test-password", "tier": "M30",
+                        "storage_size": 128, "shard_count": 1, "high_availability": "Disabled",
+                    }),
+                    ("documentdb mongocluster update", MongoClusterUpdate, {
+                        "cluster_name": "test-cluster", "tags": {"owner": "after"},
+                    }),
+                )
+                for name, command_type, arguments in cases:
+                    registered = commands[name]
+                    self.assertIsInstance(registered, command_type)
+                    registered.load_arguments()
+                    parser = ArgumentParser()
+                    CLICommandParser._add_argument(
+                        parser, registered.arguments["service_managed_failover_mode"],
+                    )
+                    for mode in self._MODES:
+                        payloads = []
+                        options = (None,) if mode is None else self._FAILOVER_OPTIONS
+                        for option in options:
+                            with self.subTest(command=name, mode=mode, option=option):
+                                parsed = vars(parser.parse_args([] if option is None else [option, mode]))
+                                command = self._create_command(type(registered), **arguments, **parsed)
+                                initial = self._cluster(None) if command_type is MongoClusterUpdate else None
+
+                                request, client = self._send_request(command, initial_resource=initial)
+
+                                if command_type is MongoClusterUpdate:
+                                    self._assert_update_requests(client)
+                                else:
+                                    self._assert_request(request, "PUT", self._CLUSTER_ID)
+                                payload = json.loads(request.body)
+                                self._assert_failover(payload["properties"], mode)
+                                payloads.append(payload)
+                        if mode is not None:
+                            self.assertEqual(payloads[0], payloads[1])
+
+                for generated in (Create, Update):
+                    self.assertEqual(
+                        ["--service-managed-failover-mode"],
+                        generated.get_arguments_schema().service_managed_failover_mode._options,
+                    )
+
+    def test_derived_create_parsers_do_not_expose_either_failover_option(self):
+        with self._fresh_argument_schemas():
+            Create.get_arguments_schema()
+            Update.get_arguments_schema()
+            cli_ctx = Mock(spec=CLI, enable_color=False, cloud=Mock(profile="latest"))
+            commands = DocumentdbCommandsLoader(cli_ctx=cli_ctx).load_command_table(None)
+            cases = (
+                ("documentdb mongocluster restore", ["--restore-time", "2026-06-30T10:00:00Z"]),
+                ("documentdb mongocluster replica create", []),
+            )
+            for name, extra_args in cases:
+                command = commands[name]
+                command.load_arguments()
+                parser = ArgumentParser()
+                for argument in command.arguments.values():
+                    CLICommandParser._add_argument(parser, argument)
+                base_args = [
+                    "-n", "test-cluster", "-g", "test-rg", "--location", "eastus2",
+                    "--source-cluster", self._SOURCE_ID,
+                ] + extra_args
+                for option in self._FAILOVER_OPTIONS:
+                    with self.subTest(command=name, option=option):
+                        _, unknown = parser.parse_known_args(base_args + [option, "Enabled"])
+                        self.assertEqual([option, "Enabled"], unknown)
+
     def test_only_create_update_register_preview_failover_input_and_commands_stay_stable(self):
         cli_ctx = Mock(spec=CLI, enable_color=False, cloud=Mock(profile="latest"))
         loader = DocumentdbCommandsLoader(cli_ctx=cli_ctx)
@@ -205,16 +313,17 @@ class ServiceManagedFailoverTest(AAZRequestTestMixin, unittest.TestCase):
                 for argument in command.arguments.values():
                     settings = argument.type.settings
                     if settings.get("preview_info") is not None:
-                        previews.add((name, tuple(argument.options_list)))
-                    if "--service-managed-failover-mode" in argument.options_list:
+                        previews.add((name, frozenset(argument.options_list)))
+                    if set(self._FAILOVER_OPTIONS).intersection(argument.options_list):
                         found.add(name)
+                        self.assertEqual(set(self._FAILOVER_OPTIONS), set(argument.options_list))
                         self.assertFalse(settings.get("required", False))
                         self.assertEqual(AAZUndefined, settings.get("default", AAZUndefined))
                         self.assertIsNotNone(argument.preview_info)
 
         self.assertEqual(expected, found)
         self.assertEqual({
-            (name, ("--service-managed-failover-mode",)) for name in expected
+            (name, frozenset(self._FAILOVER_OPTIONS)) for name in expected
         }, previews)
         for name, group in loader.command_group_table.items():
             with self.subTest(group=name):

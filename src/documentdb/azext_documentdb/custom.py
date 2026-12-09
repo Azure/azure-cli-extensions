@@ -100,6 +100,32 @@ def _build_identity_provider(args):
         args.identity_provider.microsoft_entra_id.principal_type = args.principal_type
 
 
+class MongoClusterCreate(_MongoClusterCreate):
+    _arguments_schema = None
+    _args_schema = None
+
+    @classmethod
+    def _build_arguments_schema(cls, *args, **kwargs):
+        args_schema = super()._build_arguments_schema(*args, **kwargs)
+        failover_mode = args_schema.service_managed_failover_mode
+        failover_mode._options = ["--service-managed-failover-mode", "--failover-mode"]
+        failover_mode._help["name"] = " ".join(failover_mode._options)
+        return args_schema
+
+
+class MongoClusterUpdate(_MongoClusterUpdate):
+    _arguments_schema = None
+    _args_schema = None
+
+    @classmethod
+    def _build_arguments_schema(cls, *args, **kwargs):
+        args_schema = super()._build_arguments_schema(*args, **kwargs)
+        failover_mode = args_schema.service_managed_failover_mode
+        failover_mode._options = ["--service-managed-failover-mode", "--failover-mode"]
+        failover_mode._help["name"] = " ".join(failover_mode._options)
+        return args_schema
+
+
 class UserAssign(_UserAssign):
     # Keep wrapper arguments separate from the generated command's cached schema.
     _arguments_schema = None

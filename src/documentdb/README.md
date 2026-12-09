@@ -65,7 +65,8 @@ az documentdb mongocluster delete -n MyCluster -g MyResourceGroup
 ### Service-managed failover (Preview argument)
 
 The optional `--service-managed-failover-mode` argument is available only on
-`az documentdb mongocluster create` and `az documentdb mongocluster update`. Known
+`az documentdb mongocluster create` and `az documentdb mongocluster update`. The
+shorter `--failover-mode` alias selects the same optional Preview argument. Known
 values are `Enabled` and `Disabled`; the argument also accepts future service-defined
 mode strings. The CLI supplies no default: omitting it on create sends no failover
 setting, and omitting it on update does not request a mode change. Omission is not an
