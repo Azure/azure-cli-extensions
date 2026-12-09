@@ -105,6 +105,14 @@ class MemberJoinTest(unittest.TestCase):
 
 
 class TableFormatTest(unittest.TestCase):
+    def test_member_summary_reads_upgrade_profile_mode(self):
+        for mode in ('FullyManaged', 'SelfManaged'):
+            with self.subTest(mode=mode):
+                row, = appnet_member_list_table_format([{
+                    'properties': {'upgradeProfile': {'mode': mode}},
+                }])
+                self.assertEqual(mode, row['mode'])
+
     def test_versions_preserves_both_upgrade_modes(self):
         rows = appnet_list_versions_table_format([{'properties': {
             'kubernetesVersion': '1.35',

@@ -46,7 +46,7 @@ def _appnet_member_show_table_format(result):
         name: name,
         location: location,
         clusterType: properties.clusterType,
-        mode: properties.mode,
+        mode: properties.upgradeProfile.mode,
         provisioningState: properties.provisioningState,
         clusterResourceId: properties.metadata.resourceId
     }""")
