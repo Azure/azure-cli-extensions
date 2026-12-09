@@ -33,7 +33,7 @@ class FailoverResponse(HttpResponse):
         self.headers = CaseInsensitiveDict(headers or {})
         self.headers['Content-Type'] = 'application/json'
         self.content_type = 'application/json'
-        self.reason = 'Conflict' if status_code == 409 else 'OK'
+        self.reason = {400: 'Bad Request', 409: 'Conflict'}.get(status_code, 'OK')
         self._body = json.dumps(body).encode() if body is not None else b''
 
     def body(self):
@@ -135,7 +135,7 @@ class ClusterFailoverTests(TestCase):
                     parser.parse_args([option, 'unsupported'])
 
     def test_invalid_or_missing_selectors_fail_before_http(self):
-        for cluster_name in ['', '-cluster', 'cluster-', 'Cluster', 'bad.name', 'a' * 64]:
+        for cluster_name in ['', 'a' * 64]:
             with self.subTest(cluster_name=cluster_name):
                 with self.assertRaises(InvalidArgumentValueError):
                     self.invoke(cluster_name=cluster_name)
@@ -146,6 +146,21 @@ class ClusterFailoverTests(TestCase):
                 with self.assertRaises(InvalidArgumentValueError):
                     Failover(cli_ctx=self.cli_ctx)(command_args=args)
         self.assertEqual(self.requests, [])
+
+    def test_regex_invalid_cluster_names_surface_mocked_rejection(self):
+        message = 'Mock service rejected the cluster name.'
+        cluster_prefix = self.cluster_id.rsplit('/', 1)[0]
+        for cluster_name in ['-cluster', 'cluster-', 'Cluster', 'bad.name']:
+            with self.subTest(cluster_name=cluster_name):
+                self.requests.clear()
+                self.responses = [(400, {'error': {'code': 'MockInvalidClusterName', 'message': message}}, {})]
+                with self.assertRaisesRegex(HttpResponseError, message) as error:
+                    self.invoke(cluster_name=cluster_name)
+                self.assertEqual(error.exception.status_code, 400)
+                self.assertEqual([(request.method, request.url) for request in self.requests], [
+                    ('POST', f'https://management.azure.com{cluster_prefix}/{cluster_name}'
+                             '/failover?api-version=2026-10-01-preview'),
+                ])
 
     def test_cli_resource_id_and_explicit_subscription_selectors(self):
         subscription = {
