@@ -280,6 +280,49 @@ class NestedCommandWarningsTest(unittest.TestCase):
         self.assertEqual(['create warning'], result['warnings'])
         self.assertEqual('SUCCESS', TestCommandHelper.instances[0].status)
 
+    def test_repair_vm_lookup_failure_after_a_successful_script_is_returned(self):
+        # The script already ran; a failed lookup used to escape as an exception with no parent status.
+        for command, kwargs in ((custom.repair_and_restore, {}),
+                                (custom.repair_button, {'button_command': 'fstab', 'yes': True})):
+            with self.subTest(command=command.__name__):
+                TestCommandHelper.instances = []
+                create_result = {'repair_vm_name': 'repair-vm', 'copied_disk_name': 'disk-copy',
+                                 'repair_resource_group': 'repair-rg', 'warnings': ['create warning']}
+                with mock.patch('azext_vm_repair.custom.get_vm_by_aaz', side_effect=RuntimeError('telemetry unavailable')), \
+                        mock.patch('azext_vm_repair.custom._check_existing_rg', return_value=False), \
+                        mock.patch('azext_vm_repair.custom.create', return_value=create_result), \
+                        mock.patch('azext_vm_repair.custom.run', return_value={'script_status': 'SUCCESS'}), \
+                        mock.patch('azext_vm_repair.custom.restore') as restore, \
+                        mock.patch('azext_vm_repair.custom._clean_up_resources') as cleanup, \
+                        mock.patch('azext_vm_repair.custom._call_az_command', side_effect=RuntimeError('vm show failed')):
+                    result = command(mock.MagicMock(), 'source-vm', 'source-rg', **kwargs)
+
+                self.assertEqual('ERROR', result['status'])
+                self.assertEqual('vm show failed', result['error_message'])
+                self.assertIn("repair VM 'repair-vm'", result['message'])
+                self.assertIn("'repair-rg'", result['message'])
+                self.assertIn('az vm repair restore -n source-vm -g source-rg', result['message'])
+                self.assertIn('create warning', result['warnings'])
+                self.assertNotIn('warning_codes', result)
+
+                # The repaired disk copy has not been swapped back, so nothing is restored or deleted.
+                restore.assert_not_called()
+                cleanup.assert_not_called()
+
+                # Owned by vm-repair, with the diagnostics and the warning codes kept for telemetry.
+                helper = TestCommandHelper.instances[0]
+                self.assertEqual('ERROR', helper.status)
+                self.assertFalse(helper.nested_script_failed)
+                self.assertEqual('vm show failed', helper.error_message)
+                self.assertIn('RuntimeError', helper.error_stack_trace)
+                self.assertEqual(len(helper.warnings), len(helper.warning_codes))
+
+    def test_successful_repair_vm_lookup_still_restores(self):
+        result = self._run_nested_command(custom.repair_and_restore)
+
+        self.assertEqual('SUCCESS', TestCommandHelper.instances[0].status)
+        self.assertEqual(['create warning'], result['warnings'])
+
     def test_run_command_error_is_handled_without_script_status(self):
         # A failed `run` returns status ERROR and no script_status; reading it used to raise KeyError.
         run_out = {'status': 'ERROR', 'message': 'Repair run failed. Run ID not found.',

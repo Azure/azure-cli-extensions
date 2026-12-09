@@ -198,6 +198,35 @@ def _nested_create_failed(command, create_out):
     return failure
 
 
+def _lookup_repair_vm_id(command, repair_vm_name, repair_group_name, source_vm_name, source_group_name):
+    """Look up the repair VM id the restore step needs.
+
+    Returns (repair_vm_id, None) on success. When the lookup fails, the script has already run on the
+    repair VM and its repaired disk copy has not been swapped back, so the repair resources are kept
+    rather than cleaned up. The failure is owned by vm-repair, and the failure payload keeps every
+    advisory raised so far and tells the caller where the kept resources are.
+    """
+    show_vm_id = 'az vm show -g {g} -n {n} --query id -o tsv' \
+        .format(g=_legacy_value(repair_group_name), n=_legacy_value(repair_vm_name))
+    try:
+        return _call_az_command(show_vm_id).rstrip('\r\n'), None
+    except Exception as exception:  # pylint: disable=broad-except
+        command.set_status_error()
+        command.error_stack_trace = traceback.format_exc()
+        command.error_message = str(exception)
+        command.message = (
+            "The repair script completed, but the repair VM '{n}' could not be looked up, so the repaired disk "
+            "was not restored to the source VM. The repair resources were kept in the resource group '{g}'. "
+            "Once the repair VM is reachable, run 'az vm repair restore -n {s} -g {sg}' to restore the disk."
+        ).format(n=repair_vm_name, g=repair_group_name, s=source_vm_name, sg=source_group_name)
+        failure = _merge_warnings_into_failure(command, {})
+        failure['status'] = 'ERROR'
+        failure['message'] = command.message
+        failure['error_message'] = command.error_message
+        command.return_dict = failure
+        return None, failure
+
+
 def _parse_preview_url(preview):
     """Extract the fork and branch from a preview map.json URL.
 
@@ -1370,10 +1399,10 @@ def repair_and_restore(cmd, vm_name, resource_group_name, repair_password=None, 
 
     # Run the restore command
     logger.info('Running restore command')
-    show_vm_id = 'az vm show -g {g} -n {n} --query id -o tsv' \
-        .format(g=_legacy_value(repair_group_name), n=_legacy_value(repair_vm_name))
-
-    repair_vm_id = _call_az_command(show_vm_id).rstrip('\r\n')
+    repair_vm_id, lookup_failure = _lookup_repair_vm_id(
+        command, repair_vm_name, repair_group_name, vm_name, resource_group_name)
+    if lookup_failure is not None:
+        return lookup_failure
 
     restore_out = restore(cmd, vm_name, resource_group_name, copy_disk_name, repair_vm_id, yes=True, no_cleanup=no_cleanup)
     if restore_out['status'] != 'SUCCESS':
@@ -1476,10 +1505,10 @@ def repair_button(cmd, vm_name, resource_group_name, button_command, repair_pass
         return command.init_return_dict()
 
     logger.info('Running restore command')
-    show_vm_id = 'az vm show -g {g} -n {n} --query id -o tsv' \
-        .format(g=_legacy_value(repair_group_name), n=_legacy_value(repair_vm_name))
-
-    repair_vm_id = _call_az_command(show_vm_id).rstrip('\r\n')
+    repair_vm_id, lookup_failure = _lookup_repair_vm_id(
+        command, repair_vm_name, repair_group_name, vm_name, resource_group_name)
+    if lookup_failure is not None:
+        return lookup_failure
 
     restore_out = restore(cmd, vm_name, resource_group_name, copy_disk_name, repair_vm_id, yes=True, no_cleanup=no_cleanup)
     if restore_out['status'] != 'SUCCESS':

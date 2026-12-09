@@ -4,7 +4,7 @@ Release History
 
 2.5.2
 +++++
-Add structured quality telemetry that identifies command versus repair-script failures, correlates each invocation, reports diagnostics and warning counts, and distinguishes default, preview, and custom repair script sources. Command output continues to return warnings as messages only, without exposing internal warning codes. ``az vm repair repair-and-restore`` and ``az vm repair repair-button`` now return a result with the failure details and any advisory warnings when the repair VM creation, the repair script, the run step, or the restore step fails, instead of returning nothing or raising an error when the creation or run step itself fails. The log-truncation advisory from ``az vm repair run`` is now returned in its ``warnings`` output as well.
+Add structured quality telemetry that identifies command versus repair-script failures, correlates each invocation, reports diagnostics and warning counts, and distinguishes default, preview, and custom repair script sources. Command output continues to return warnings as messages only, without exposing internal warning codes. ``az vm repair repair-and-restore`` and ``az vm repair repair-button`` now return a result with the failure details and any advisory warnings when the repair VM creation, the repair script, the run step, the repair VM lookup, or the restore step fails, instead of returning nothing or raising an error when the creation, run, or lookup step itself fails. If the repair VM cannot be looked up after the script has run, the repair resources are kept and the result explains how to run ``az vm repair restore``. The log-truncation advisory from ``az vm repair run`` is now returned in its ``warnings`` output as well.
 
 2.5.1
 ++++++

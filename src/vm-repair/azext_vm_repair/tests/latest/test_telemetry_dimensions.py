@@ -307,6 +307,41 @@ class TelemetryDimensionTests(unittest.TestCase):
         self.assertEqual('VM_REPAIR_COMMAND', track_combined.call_args.kwargs['failure_owner'])
 
 
+    @patch('azext_vm_repair.command_helper_class.get_subscription_id', return_value='subscription')
+    @patch('azext_vm_repair.command_helper_class._track_command_telemetry_repair_and_restore')
+    def test_combined_command_lookup_failure_has_owner_and_diagnostic(self, track_combined, _):
+        helper = command_helper.__new__(command_helper)
+        helper.start_time = 0
+        helper.logger = self.logger
+        helper.cmd = Mock()
+        helper.command_name = 'vm repair repair-and-restore'
+        helper.command_params = {}
+        helper.status = 'ERROR'
+        helper.message = "The repair script completed, but the repair VM could not be looked up."
+        helper.error_message = 'vm show failed'
+        helper.error_stack_trace = 'Traceback'
+        helper.return_dict = {}
+        helper.warnings = ['create warning']
+        helper.warning_codes = ['ADVISORY_WARNING']
+        helper.invocation_id = 'invocation-id'
+        helper.is_verbose = True
+        helper.nested_script_failed = False
+        helper.nested_script_diagnostic = None
+        helper.os_family = None
+        helper.vm_size = None
+        helper.disk_controller_type = None
+        helper.repair_vm_disk_controller_type = None
+        helper.hyperv_generation = None
+
+        del helper
+        gc.collect()
+
+        kwargs = track_combined.call_args.kwargs
+        self.assertEqual('VM_REPAIR_COMMAND', kwargs['failure_owner'])
+        self.assertTrue(kwargs['has_diagnostic'])
+        self.assertEqual(1, kwargs['warning_count'])
+
+
 class SourceResourceContextTests(unittest.TestCase):
 
     def setUp(self):
