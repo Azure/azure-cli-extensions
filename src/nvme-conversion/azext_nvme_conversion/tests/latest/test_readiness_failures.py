@@ -29,6 +29,18 @@ def command_client(message):
 
 
 class CompletionTests(unittest.TestCase):
+    def test_guest_failure_diagnostics_survive_validation_errors(self):
+        from azext_nvme_conversion._linux_checks import prepare_linux
+        from azext_nvme_conversion._windows_checks import prepare_windows
+        for platform, invoke in (
+                ('Linux', lambda client: prepare_linux(client, 'rg', 'vm', False, False)),
+                ('Windows', lambda client: prepare_windows(client, 'rg', 'vm', False))):
+            with self.subTest(platform=platform):
+                marker = 'NVME_PREPARATION_RESULT' if platform == 'Linux' else 'NVME_WINDOWS_PREPARATION_RESULT'
+                client = command_client('[ERROR] Specific guest failure detail\n' + marker + ':FAILED\n')
+                with self.assertRaisesRegex(ValidationError, 'Specific guest failure detail'):
+                    invoke(client)
+
     def test_linux_missing_failed_or_wrong_completion_is_not_ready(self):
         from azext_nvme_conversion._linux_checks import prepare_linux
         for message in ('', 'sed: cannot write file', '[INFO] driver found',
@@ -158,6 +170,8 @@ class LinuxPayloadFaultTests(unittest.TestCase):
         image = ('initrd.img-guest-kernel' if distro in ('ubuntu', 'debian') else
                  'initrd-guest-kernel' if distro in ('suse', 'sles') else 'initramfs-guest-kernel.img')
         write(root, 'boot/' + image, listing)
+        write(root, 'boot/grub2/grub.cfg',
+              f'linux /vmlinuz-guest-kernel root=UUID=root nvme_core.io_timeout=240\ninitrd /{image}\n')
         write(root, 'dev/null', '')
         for name, body in {
             'uname': 'echo guest-kernel\n', 'hostname': 'echo fixture\n',
@@ -286,7 +300,8 @@ class LinuxPayloadFaultTests(unittest.TestCase):
                           'version older-kernel\nlinux /vmlinuz-older-kernel\n')
                 result = self.run_guest(root, '')
                 self.assert_failed(result)
-                self.assertIn('No usable boot image found for kernel older-kernel.', result.stdout)
+                self.assertIn('older-kernel', result.stdout + result.stderr)
+                self.assertIn('boot', (result.stdout + result.stderr).lower())
 
     def test_kernel_package_query_failure_prevents_mutation(self):
         for distro, command, body in (
@@ -306,6 +321,7 @@ class LinuxPayloadFaultTests(unittest.TestCase):
     def test_module_only_inventory_is_not_ready(self):
         root, _ = self.guest(distro='rhel')
         (root / 'boot/vmlinuz-guest-kernel').unlink()
+        (root / 'boot/grub2/grub.cfg').unlink()
         write(root, 'kernel-image-files', '')
         result = self.run_guest(root, '')
         self.assert_failed(result)
@@ -321,6 +337,76 @@ class LinuxPayloadFaultTests(unittest.TestCase):
         result = self.run_guest(root, '')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('NVME_PREPARATION_RESULT:READY', result.stdout)
+
+    def test_referenced_boot_files_must_exist_even_with_builtin_drivers(self):
+        builtin = 'kernel/drivers/nvme/host/nvme.ko\nkernel/drivers/pci/host/pci-hyperv.ko\n'
+        for missing in ('kernel', 'initrd', 'kernel-with-alternative'):
+            with self.subTest(missing=missing):
+                root, image = self.guest(builtin=builtin)
+                write(root, 'boot/grub2/grub.cfg',
+                      'linux /vmlinuz-guest-kernel root=UUID=root nvme_core.io_timeout=240\n'
+                      'initrd /initrd.img-guest-kernel\n')
+                if missing == 'initrd':
+                    image.unlink()
+                else:
+                    (root / 'boot/vmlinuz-guest-kernel').unlink()
+                    if missing == 'kernel-with-alternative':
+                        write(root, 'boot/vmlinux-guest-kernel.xz', 'alternative kernel fixture\n')
+                result = self.run_guest(root, '')
+                self.assert_failed(result)
+                self.assertIn('boot', (result.stdout + result.stderr).lower())
+
+    def test_missing_package_kernel_image_is_not_hidden_by_ready_initrd(self):
+        root, _ = self.guest()
+        (root / 'boot/vmlinuz-guest-kernel').unlink()
+        result = self.run_guest(root, '')
+        self.assert_failed(result)
+        self.assertIn('guest-kernel', result.stdout + result.stderr)
+
+    def test_compressed_kernel_can_be_the_only_kernel_executable(self):
+        root, _ = self.guest(distro='sles')
+        (root / 'boot/vmlinuz-guest-kernel').unlink()
+        write(root, 'boot/vmlinux-guest-kernel.xz', 'compressed kernel fixture\n')
+        write(root, 'kernel-image-files', '/boot/vmlinux-guest-kernel.xz\n')
+        write(root, 'boot/grub2/grub.cfg',
+              'linux /vmlinux-guest-kernel.xz root=UUID=root nvme_core.io_timeout=240\n'
+              'initrd /initrd-guest-kernel\n')
+        result = self.run_guest(root, '')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_arm_image_kernel_layout_is_a_usable_boot_executable(self):
+        root, _ = self.guest(distro='sles')
+        (root / 'boot/vmlinuz-guest-kernel').unlink()
+        write(root, 'lib/modules/guest-kernel/Image', 'ARM kernel fixture\n')
+        (root / 'boot/Image-guest-kernel').symlink_to('/lib/modules/guest-kernel/Image')
+        write(root, 'kernel-image-files', '/lib/modules/guest-kernel/Image\n')
+        write(root, 'boot/grub2/grub.cfg',
+              'linux /boot/Image-guest-kernel root=UUID=root nvme_core.io_timeout=240\n'
+              'initrd /boot/initrd-guest-kernel\n')
+        result = self.run_guest(root, '')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_optional_tuned_initrd_is_expanded_without_skipping_real_files(self):
+        for value, expected in (('', True), ('/tuned.img', True), ('/missing.img', False),
+                                ('/boot/tuned*.img', False)):
+            with self.subTest(value=value):
+                root, _ = self.guest(distro='rhel')
+                write(root, 'boot/grub2/grubenv', '# GRUB Environment Block\ntuned_initrd=' + value + '\n')
+                write(root, 'boot/tuned.img', 'optional initrd fixture\n')
+                write(root, 'boot/grub2/grub.cfg',
+                      'linux /vmlinuz-guest-kernel root=UUID=root nvme_core.io_timeout=240\n'
+                      'initrd /initramfs-guest-kernel.img $tuned_initrd\n')
+                result = self.run_guest(root, '')
+                self.assertEqual(result.returncode == 0, expected, result.stdout + result.stderr)
+                if not expected:
+                    self.assert_failed(result)
+
+    def test_unset_optional_initrd_cannot_replace_the_required_boot_image(self):
+        root, _ = self.guest(distro='rhel')
+        write(root, 'boot/grub2/grubenv', '# GRUB Environment Block\ntuned_initrd=\n')
+        write(root, 'boot/grub2/grub.cfg',
+              'linux /vmlinuz-guest-kernel root=UUID=root nvme_core.io_timeout=240\ninitrd $tuned_initrd\n')
+        self.assert_failed(self.run_guest(root, ''))
 
     def test_compressed_vmlinux_files_do_not_invent_kernel_releases(self):
         for suffix in ('gz', 'xz', 'zst'):
@@ -438,3 +524,67 @@ class LinuxPayloadFaultTests(unittest.TestCase):
                     self.assertEqual(installed.read_text(), old)
                     installed = root / 'tmp/nvme-conversion-dryrun/modified/99-azure-nvme-fallback.rules'
                 self.assertIn('ATTRS{nsid}=="1", SYMLINK+="disk/azure/root"', installed.read_text())
+
+    def test_stale_fallback_is_checked_and_repaired_with_vm_utils_installed(self):
+        for mode in ('', '-fix', '-dryrun'):
+            with self.subTest(mode=mode):
+                root, _ = self.guest()
+                write(root, 'etc/udev/rules.d/80-azure-disk.rules', '# package rules fixture\n')
+                target = 'etc/udev/rules.d/99-azure-nvme-fallback.rules'
+                old = 'KERNEL=="nvme*n1", SYMLINK+="disk/azure/root"\n'
+                write(root, target, old)
+                result = self.run_guest(root, mode)
+                if not mode:
+                    self.assert_failed(result)
+                    self.assertEqual((root / target).read_text(), old)
+                    continue
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                installed = root / target
+                if mode == '-dryrun':
+                    self.assertEqual(installed.read_text(), old)
+                    installed = root / 'tmp/nvme-conversion-dryrun/modified/99-azure-nvme-fallback.rules'
+                self.assertIn('ATTRS{nsid}=="1", SYMLINK+="disk/azure/root"', installed.read_text())
+
+    def test_alias_dependent_fstab_requires_a_provider_or_uuid_repair(self):
+        for device in ('/dev/disk/azure/root-part1', '/dev/disk/azure/data/by-lun/7',
+                       '/dev/disk/azure/data/by-name/volume'):
+            with self.subTest(device=device):
+                original = device + ' / ext4 defaults 0 1\n'
+                root, _ = self.guest(fstab=original)
+                (root / 'bin/azure-nvme-id').unlink()
+                result = self.run_guest(root, '')
+                self.assert_failed(result)
+                self.assertEqual((root / 'etc/fstab').read_text(), original)
+                result = self.run_guest(root, '-fix')
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                if '/by-name/' in device:
+                    self.assertEqual((root / 'etc/fstab').read_text(), 'UUID=correct-uuid / ext4 defaults 0 1\n')
+
+    def test_valid_alias_providers_and_resource_disk_paths_are_preserved(self):
+        root, _ = self.guest(fstab='/dev/disk/azure/data/by-lun/7 /data ext4 defaults 0 2\n'
+                             '/dev/disk/azure/resource-part1 /mnt/resource ext4 defaults,nofail 0 2\n')
+        write(root, 'etc/udev/rules.d/80-azure-disk.rules', '# package rules fixture\n')
+        original = (root / 'etc/fstab').read_text()
+        result = self.run_guest(root, '')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((root / 'etc/fstab').read_text(), original)
+
+    def test_vm_utils_do_not_imply_legacy_root_alias_support(self):
+        root, _ = self.guest(fstab='/dev/disk/azure/root-part1 / ext4 defaults 0 1\n')
+        write(root, 'etc/udev/rules.d/80-azure-disk.rules', '# package rules fixture\n')
+        self.assert_failed(self.run_guest(root, ''))
+        result = self.run_guest(root, '-fix')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((root / 'etc/fstab').read_text(), 'UUID=correct-uuid / ext4 defaults 0 1\n')
+        self.assertFalse((root / 'etc/udev/rules.d/99-azure-nvme-fallback.rules').exists())
+
+    def test_fallback_comment_changes_do_not_require_repair(self):
+        root, _ = self.guest()
+        result = self.run_guest(root, '-fix')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        target = 'etc/udev/rules.d/99-azure-nvme-fallback.rules'
+        original = '# additional operator comment\n' + (root / target).read_text() + '\n'
+        write(root, target, original)
+        result = self.run_guest(root, '')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual((root / target).read_text(), original)

@@ -233,9 +233,9 @@ def nvme_conversion_check(cmd, resource_group_name, vm_name, vm_size=None,
             'status': 'info',
             'message': f'VM is already running {_get_current_controller(vm)}. No conversion needed.'
         }
-        if os_type == 'Windows' and _get_current_controller(vm) == 'NVMe' and not ignore_os_check:
-            results['checks']['osReadiness'] = _check_existing_windows_nvme(
-                compute_client, resource_group_name, vm_name, vm, ignore_windows_version_check)
+        if _get_current_controller(vm) == 'NVMe' and not ignore_os_check:
+            results['checks']['osReadiness'] = _check_existing_nvme(
+                compute_client, resource_group_name, vm_name, vm, os_type, ignore_windows_version_check)
         results['overallStatus'] = (
             'failed' if any(value['status'] == 'failed' for value in results['checks'].values()) else 'passed')
         _status(f'       VM is already running {_get_current_controller(vm)}. No conversion needed.')
@@ -339,9 +339,9 @@ def _start_vm_after_conversion(compute_client, resource_group_name, vm_name, os_
                     windows_post_boot = {'status': 'verified', 'rebooted': fix_os}
                 except (AzureError, ValidationError) as e:
                     raise ValidationError(
-                        f'VM {vm_name} was updated to NVMe, but Windows start or post-boot verification failed: '
-                        f'{e}. VM changes were not rolled back. '
-                        'Inspect boot diagnostics before retrying or reverting.') from e
+                        f'VM {vm_name} was updated to NVMe, but Windows start or post-boot verification failed. '
+                        'VM changes were not rolled back. '
+                        f'Inspect boot diagnostics before retrying or reverting.\n{e}') from e
             else:
                 _start_vm(compute_client, resource_group_name, vm_name)
             _status(f'       VM {vm_name} started.')
@@ -350,16 +350,18 @@ def _start_vm_after_conversion(compute_client, resource_group_name, vm_name, os_
     return windows_post_boot
 
 
-def _check_existing_windows_nvme(compute_client, resource_group_name, vm_name, vm, ignore_windows_version_check):
-    """Check the existing Windows NVMe guest without converting or modifying it."""
+def _check_existing_nvme(compute_client, resource_group_name, vm_name, vm, os_type, ignore_windows_version_check):
+    """Check an existing NVMe guest without converting or modifying it."""
     try:
         _check_vm_generation(compute_client, vm)
-        if not ignore_windows_version_check:
+        if os_type == 'Windows' and not ignore_windows_version_check:
             _check_windows_version(vm)
-        if not _check_vm_power_state(compute_client, resource_group_name, vm_name, False):
-            raise ValidationError('Windows NVMe runtime cannot be verified while the VM is not running.')
-        from azext_nvme_conversion._windows_checks import verify_windows_nvme_boot
-        verify_windows_nvme_boot(compute_client, resource_group_name, vm_name)
+        _check_vm_power_state(compute_client, resource_group_name, vm_name, False, require_running=True)
+        if os_type == 'Windows':
+            from azext_nvme_conversion._windows_checks import verify_windows_nvme_boot
+            verify_windows_nvme_boot(compute_client, resource_group_name, vm_name)
+        else:
+            _check_os_readiness(compute_client, resource_group_name, vm_name, os_type, 'NVMe')
         return {'status': 'passed'}
     except ValidationError as e:
         return {'status': 'failed', 'message': str(e)}
@@ -504,9 +506,10 @@ def _check_vm_generation(compute_client, vm):
     """Verify the VM is running a Gen2 image."""
     disk_rg = vm.storage_profile.os_disk.managed_disk.id.split('/')[4]
     os_disk = compute_client.disks.get(disk_rg, vm.storage_profile.os_disk.name)
-    if os_disk.hyper_v_generation == 'V1':
+    if os_disk.hyper_v_generation != 'V2':
         raise ValidationError(
-            'VM is running a Generation 1 image. '
+            f'VM requires an explicit Generation 2 OS disk; reported generation is '
+            f'{os_disk.hyper_v_generation or "unknown"}. '
             'NVMe controllers are only supported on Generation 2 images.')
     logger.info('VM is running a Generation 2 image.')
 

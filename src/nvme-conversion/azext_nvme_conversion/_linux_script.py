@@ -31,6 +31,8 @@ _LINUX_SCRIPT = r"""#!/bin/bash
 fix=false
 dry_run=false
 distro=""
+nvme_vm_utils_ready=false
+nvme_fallback_ready=false
 
 # Staging directory for dry-run mode
 staging_dir=""
@@ -93,10 +95,40 @@ if $dry_run && $fix; then
     setup_dryrun || exit 1
 fi
 
+nvme_boot_file_exists() {
+    local image="$1"
+    image="${image#\"}"; image="${image%\"}"
+    image="${image#\'}"; image="${image%\'}"
+    case "$image" in
+        *'$'*|"") return 1 ;;
+        \(*\)/*) image="/${image#*)/}" ;;
+    esac
+    [ -f "$image" ] && return 0
+    case "$image" in
+        /boot/*) return 1 ;;
+        *) [ -f "/boot/${image#/}" ] ;;
+    esac
+}
+
+nvme_tuned_initrd() {
+    local env_file
+    for env_file in /boot/grub2/grubenv /boot/grub/grubenv; do
+        [ -f "$env_file" ] || continue
+        if [ ! -r "$env_file" ]; then
+            echo "[ERROR] Cannot read GRUB environment: $env_file" >&2
+            return 1
+        fi
+        awk '/^tuned_initrd=/ { sub(/^tuned_initrd=/, ""); print; exit }' "$env_file"
+        return
+    done
+}
+
 # Module packages can populate an older /lib/modules directory without
 # installing that kernel. Package file lists also retain missing boot images.
 collect_guest_kernels() {
     local image_files packages status package files config field image rest kernel existing duplicate
+    local reference expanded boot_file initrd_verified
+    local references=() expanded_files=()
     case "$distro" in
         ubuntu|debian)
             if ! packages=$(dpkg-query -W -f '${db:Status-Status} ${binary:Package}\n' 'linux-image-*' 2>&1); then
@@ -120,7 +152,9 @@ collect_guest_kernels() {
             fi
             ;;
     esac
-    for image in /boot/vmlinuz-* /boot/vmlinux-* /lib/modules/*/vmlinuz /usr/lib/modules/*/vmlinuz; do
+    for image in /boot/vmlinuz-* /boot/vmlinux-* /boot/Image-* \
+                 /lib/modules/*/vmlinuz /usr/lib/modules/*/vmlinuz \
+                 /lib/modules/*/Image /usr/lib/modules/*/Image; do
         [ -f "$image" ] && image_files+=$'\n'"$image"
     done
     for config in /boot/grub/grub.cfg /boot/grub2/grub.cfg /etc/grub2-efi.cfg /boot/loader/entries/*.conf; do
@@ -132,7 +166,35 @@ collect_guest_kernels() {
         while read -r field image rest || [ -n "$field" ]; do
             case "$field" in
                 linux|linuxefi|linux16)
+                    if ! nvme_boot_file_exists "$image"; then
+                        echo "[ERROR] Missing boot file referenced by $config: $image" >&2
+                        return 1
+                    fi
                     image_files+=$'\n'"/boot/${image##*/}"
+                    ;;
+                initrd|initrdefi|initrd16)
+                    initrd_verified=false
+                    read -r -a references <<< "$image $rest"
+                    for reference in "${references[@]}"; do
+                        expanded="$reference"
+                        case "$reference" in
+                            '$tuned_initrd'|'${tuned_initrd}')
+                                expanded=$(nvme_tuned_initrd) || return 1
+                                ;;
+                        esac
+                        read -r -a expanded_files <<< "$expanded"
+                        for boot_file in "${expanded_files[@]}"; do
+                            if ! nvme_boot_file_exists "$boot_file"; then
+                                echo "[ERROR] Missing boot file referenced by $config: $boot_file" >&2
+                                return 1
+                            fi
+                            initrd_verified=true
+                        done
+                    done
+                    if ! $initrd_verified; then
+                        echo "[ERROR] No resolvable initrd file in $config." >&2
+                        return 1
+                    fi
                     ;;
             esac
         done < "$config"
@@ -144,18 +206,18 @@ collect_guest_kernels() {
         image="${image#\'}"
         image="${image%\'}"
         case "$image" in
-            /lib/modules/*/vmlinuz|/usr/lib/modules/*/vmlinuz)
-                kernel="${image%/vmlinuz}"
+            /lib/modules/*/vmlinuz|/usr/lib/modules/*/vmlinuz|/lib/modules/*/Image|/usr/lib/modules/*/Image)
+                kernel="${image%/*}"
                 kernel="${kernel##*/}"
                 ;;
-            /boot/vmlinuz-*|/boot/vmlinux-*|/vmlinuz-*|/vmlinux-*)
+            /boot/vmlinuz-*|/boot/vmlinux-*|/vmlinuz-*|/vmlinux-*|/boot/Image-*|/Image-*)
                 kernel="${image##*/}"
                 kernel="${kernel#*-}"
                 ;;
             *) continue ;;
         esac
         case "$image" in
-            */vmlinux-*.gz|*/vmlinux-*.xz|*/vmlinux-*.zst)
+            */vmlinux-*.gz|*/vmlinux-*.xz|*/vmlinux-*.zst|*/Image-*.gz|*/Image-*.xz|*/Image-*.zst)
                 kernel="${kernel%.*}"
                 ;;
         esac
@@ -185,10 +247,12 @@ collect_guest_kernels() {
 # Function to check if azure-vm-utils is installed
 check_azure_vm_utils() {
     echo "[INFO] Checking for azure-vm-utils..."
-
+    nvme_vm_utils_ready=false
+    nvme_fallback_ready=false
     if command -v azure-nvme-id &>/dev/null; then
         echo "[INFO] azure-vm-utils is installed (azure-nvme-id found)."
         if [ -f /etc/udev/rules.d/80-azure-disk.rules ] || [ -f /lib/udev/rules.d/80-azure-disk.rules ] || [ -f /usr/lib/udev/rules.d/80-azure-disk.rules ]; then
+            nvme_vm_utils_ready=true
             echo "[INFO] 80-azure-disk.rules is present. NVMe disk symlinks and io_timeout will be managed by udev."
         else
             echo "[WARNING] azure-nvme-id found but 80-azure-disk.rules is missing. Udev symlinks may not work after conversion."
@@ -197,20 +261,21 @@ check_azure_vm_utils() {
         echo "[WARNING] azure-vm-utils is not installed."
         echo "[WARNING] After conversion, /dev/disk/azure/ symlinks for NVMe disks may not be available."
         echo "[WARNING] Install azure-vm-utils from https://github.com/Azure/azure-vm-utils for best NVMe experience."
-        if $fix; then
-            _install_fallback_udev_rules
-        else
-            echo "[WARNING] Use --fix-os to install a fallback udev rule for basic NVMe symlinks and io_timeout."
-        fi
+    fi
+    if [ -f /etc/udev/rules.d/99-azure-nvme-fallback.rules ] || { ! $nvme_vm_utils_ready && $fix; }; then
+        _install_fallback_udev_rules || return 1
+        nvme_fallback_ready=true
+    elif ! $nvme_vm_utils_ready; then
+        echo "[WARNING] Use --fix-os to install fallback rules, or migrate alias-dependent mounts to UUIDs."
     fi
 }
 
 # Fallback udev rule for NVMe disks when azure-vm-utils is not available.
 # Provides: io_timeout=240s, /dev/disk/azure/root, /dev/disk/azure/data/by-lun/N
 # Does NOT provide: by-name, by-serial, by-index (those require azure-nvme-id binary)
-# Named 99- so that 80-azure-disk.rules takes precedence if azure-vm-utils is later installed.
+# Existing extension-managed rules are reconciled even when azure-vm-utils is installed.
 _FALLBACK_UDEV_RULE='# Fallback Azure NVMe udev rules (installed by az nvme-conversion)
-# Remove this file after installing azure-vm-utils (which provides 80-azure-disk.rules)
+# Keep this file current while workloads depend on its legacy root aliases.
 ACTION!="add|change", GOTO="azure_nvme_fallback_end"
 SUBSYSTEM!="block", GOTO="azure_nvme_fallback_end"
 KERNEL!="nvme*", GOTO="azure_nvme_fallback_end"
@@ -233,11 +298,16 @@ _install_fallback_udev_rules() {
     local _target="/etc/udev/rules.d/99-azure-nvme-fallback.rules"
 
     if [ -f "$_target" ]; then
-        local _existing
-        _existing=$(cat "$_target") || return 1
-        if [ "$_existing" = "$_FALLBACK_UDEV_RULE" ]; then
+        local _existing _expected
+        _existing=$(awk 'NF && $0 !~ /^[[:space:]]*#/' "$_target") || return 1
+        _expected=$(printf '%s\n' "$_FALLBACK_UDEV_RULE" | awk 'NF && $0 !~ /^[[:space:]]*#/') || return 1
+        if [ "$_existing" = "$_expected" ]; then
             echo "[INFO] Fallback udev rule already installed at $_target"
             return
+        fi
+        if ! $fix; then
+            echo "[ERROR] Extension-managed fallback udev rules are outdated. Use --fix-os to repair them."
+            return 1
         fi
     fi
 
@@ -250,7 +320,9 @@ _install_fallback_udev_rules() {
     echo "[INFO] Installing fallback NVMe udev rule at $_target"
     mkdir -p /etc/udev/rules.d || return 1
     echo "$_FALLBACK_UDEV_RULE" > "$_target" || return 1
-    udevadm control --reload-rules 2>/dev/null || true
+    if ! udevadm control --reload-rules 2>/dev/null; then
+        echo "[WARNING] Cannot reload udev rules now; the installed rules will apply at the next boot."
+    fi
     echo "[INFO] Fallback udev rule installed. Provides:"
     echo "[INFO]   - io_timeout=240s for NVMe remote disks"
     echo "[INFO]   - /dev/disk/azure/root symlink"
@@ -287,6 +359,18 @@ check_nvme_driver() {
     local kernel="${1:-$(uname -r)}" nvme_builtin=false pci_builtin=false tool image status module
     local candidates=() images=()
     echo "[INFO] Checking NVMe and Hyper-V PCI boot drivers for $kernel..."
+    local kernel_image found_kernel=false
+    for kernel_image in "/boot/vmlinuz-$kernel" "/boot/vmlinux-$kernel" \
+                        "/boot/vmlinux-$kernel.gz" "/boot/vmlinux-$kernel.xz" "/boot/vmlinux-$kernel.zst" \
+                        "/boot/Image-$kernel" "/boot/Image-$kernel.gz" "/boot/Image-$kernel.xz" "/boot/Image-$kernel.zst" \
+                        "/lib/modules/$kernel/vmlinuz" "/usr/lib/modules/$kernel/vmlinuz" \
+                        "/lib/modules/$kernel/Image" "/usr/lib/modules/$kernel/Image"; do
+        [ -f "$kernel_image" ] && found_kernel=true && break
+    done
+    if ! $found_kernel; then
+        echo "[ERROR] No usable kernel image found for kernel $kernel."
+        return 1
+    fi
     nvme_module_builtin "$kernel" nvme && nvme_builtin=true
     nvme_module_builtin "$kernel" 'hv_pci|pci[-_]hyperv' && pci_builtin=true
     if $nvme_builtin && $pci_builtin; then
@@ -559,9 +643,31 @@ nvme_device_uuid() {
     command blkid -s UUID -o value "$1"
 }
 
+nvme_fstab_device_needs_uuid() {
+    local device="$1"
+    if [[ "$device" =~ ^/dev/sd[a-z]+[0-9]*$ || "$device" =~ ^/dev/disk/azure/scsi[0-9]+/lun[0-9]+(-part[0-9]+)?$ ]]; then
+        return 0
+    elif [[ "$device" =~ ^/dev/disk/azure/root(-part[0-9]+)?$ ]]; then
+        ! $nvme_fallback_ready
+    elif [[ "$device" =~ ^/dev/disk/azure/data/by-lun/[0-9]+(-part[0-9]+)?$ ]]; then
+        ! $nvme_vm_utils_ready && ! $nvme_fallback_ready
+    elif [[ "$device" =~ ^/dev/disk/azure/os(-part[0-9]+)?$ || "$device" =~ ^/dev/disk/azure/data/by-(name|serial|index)/.+$ ]]; then
+        ! $nvme_vm_utils_ready
+    else
+        return 1
+    fi
+}
+
 nvme_fstab_has_devices() {
-    awk '$0 !~ /^[[:space:]]*#/ && ($1 ~ /^\/dev\/sd[a-z]+[0-9]*$/ || $1 ~ /^\/dev\/disk\/azure\/scsi[0-9]+\/lun[0-9]+(-part[0-9]+)?$/) { found=1 }
-         END { exit !found }' "$1"
+    local line device rest
+    [ -r "$1" ] || return 2
+    while IFS= read -r line || [ -n "$line" ]; do
+        read -r device rest <<< "$line"
+        if nvme_fstab_device_needs_uuid "$device"; then
+            return 0
+        fi
+    done < "$1"
+    return 1
 }
 
 nvme_migrate_fstab() {
@@ -569,7 +675,7 @@ nvme_migrate_fstab() {
     : > "$2" || return 1
     while IFS= read -r line || [ -n "$line" ]; do
         read -r device rest <<< "$line"
-        if [[ "$device" =~ ^/dev/sd[a-z]+[0-9]*$ || "$device" =~ ^/dev/disk/azure/scsi[0-9]+/lun[0-9]+(-part[0-9]+)?$ ]]; then
+        if nvme_fstab_device_needs_uuid "$device"; then
             if uuid=$(nvme_device_uuid "$device") && [[ -n "$uuid" && "$uuid" != *[[:space:]]* ]]; then
                 line="${line/"$device"/UUID=$uuid}"
                 echo "[INFO] Resolved $device to UUID=$uuid."
@@ -600,7 +706,7 @@ check_fstab() {
         return 0
     fi
     if ! $fix; then
-        echo "[ERROR] /etc/fstab contains deprecated device names."
+        echo "[ERROR] /etc/fstab contains device names or Azure aliases without a verified NVMe provider."
         return 1
     fi
     if $dry_run; then

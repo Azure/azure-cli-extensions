@@ -6,7 +6,7 @@
 """Azure CLI extension for converting VM disk controllers between SCSI and NVMe."""
 
 from azure.cli.core import AzCommandsLoader
-from azext_nvme_conversion._help import helps  # pylint: disable=unused-import
+from azext_nvme_conversion._help import helps  # noqa: F401 pylint: disable=unused-import
 
 
 class NvmeConversionCommandsLoader(AzCommandsLoader):

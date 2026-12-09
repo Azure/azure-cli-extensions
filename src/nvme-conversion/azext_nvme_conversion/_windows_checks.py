@@ -212,6 +212,10 @@ def _run_windows_preparation(compute_client, resource_group_name, vm_name, fix_o
     if verify_runtime:
         required.add('OSDisk:BusType:NVMe')
     if not required.issubset(lines) or any('ERROR' in line or line.endswith(':FAILED') for line in lines):
+        errors = sorted(line for line in lines if 'ERROR' in line or line.endswith(':FAILED'))
+        missing = sorted(required - lines)
+        details = errors + (['Missing confirmations: ' + ', '.join(missing)] if missing else [])
         raise ValidationError(
             'Windows NVMe preparation failed or returned incomplete driver/parameter/persistence confirmations. '
-            'Do not proceed until the required settings are verified in every ControlSet.')
+            'Do not proceed until the required settings are verified in every ControlSet.\n' +
+            '\n'.join(details))

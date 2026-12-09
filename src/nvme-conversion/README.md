@@ -2,10 +2,29 @@
 
 Convert Azure Virtual Machines between SCSI and NVMe disk controllers.
 
-For architecture, design decisions, and development setup, see [DEVELOPMENT.md](DEVELOPMENT.md).
+For contributor setup and design invariants, see [DEVELOPMENT.md](DEVELOPMENT.md).
+For test commands and the dated live-validation matrix, see [TESTING.md](TESTING.md).
 
-For readiness failure analysis, safety invariants, and release-scope rationale,
-see [READINESS-CHANGE-RATIONALE.md](READINESS-CHANGE-RATIONALE.md).
+## Prerequisites and installation
+
+- Azure CLI 2.70.0 or later and access to the selected subscription.
+- A Generation 2 VM with a managed OS disk and a target size advertising support
+  for the requested controller.
+- No ADE on OS or data disks when targeting NVMe; see [ADE exclusion](#ade-exclusion).
+- A running VM and functioning guest agent for NVMe OS checks/repairs.
+- Permissions for VM/disk/extension/SKU reads and guest RunCommand. Although
+  `check` does not intentionally modify guest configuration, RunCommand requires
+  more than Reader access. Conversion also needs deallocate/start, VM update and
+  OS-disk update permissions.
+
+After publication, install the preview with:
+
+```bash
+az extension add --name nvme-conversion --allow-preview true
+```
+
+For testing this PR before publication, use the isolated local-wheel workflow in
+the development guide.
 
 ## Why use this extension?
 
@@ -51,6 +70,8 @@ enabled, including dry-run. A stopped, deallocated, transitional or unknown
 power state fails readiness and blocks conversion before guest commands or
 resource writes. Use `--ignore-os-check` only for guests prepared separately;
 this explicit opt-out and returning to SCSI remain supported.
+An explicit `check --controller-type NVMe` also checks an already-current Linux
+or Windows NVMe guest; it does not silently treat an uninspected guest as ready.
 
 When resizing, SKU validation checks applicable subscription location/zone
 restrictions, not just advertised zone support. Restricted resizes fail before
@@ -71,6 +92,18 @@ check/fix/dry-run behavior is preserved. Compressed `vmlinux` files normalize th
 `.gz`, `.xz` or `.zst` suffix before resolving the kernel release, so SLES package
 compression is not mistaken for another kernel. Real missing module directories
 or initramfs images still block readiness.
+Required static GRUB/BLS kernel and initrd references are checked independently
+of whether NVMe/Hyper-V PCI drivers are built in. A missing referenced boot file
+cannot be repaired merely by adding drivers. ARM `Image` layouts are supported;
+RHEL's optional `tuned_initrd` is resolved from the GRUB environment, and any
+referenced nonempty value must identify an existing file.
+
+Persistent Azure aliases in fstab need a known NVMe provider. Legacy root aliases
+require current extension-managed fallback rules; supported OS/data aliases may
+use azure-vm-utils with its disk rules. Without the appropriate provider, checks
+fail and `--fix-os` either installs/repairs the fallback or resolves the current
+filesystem to a UUID. Existing valid aliases are preserved. Temporary
+`/dev/disk/azure/resource*` paths are not migrated to persistent UUIDs.
 
 Windows preparation requires the `stornvme.sys` binary, boot start for
 `stornvme`/`vpci`/`pci`, absence of the NVMe/virtual-PCI startup overrides, and
@@ -91,6 +124,9 @@ The Windows result includes `windowsPostBoot.status`: `verified`, `pending` for
 deferred/no-wait starts, or `skipped` when OS checks were explicitly disabled.
 `status: succeeded` describes the control-plane conversion, not verified guest
 readiness when `windowsPostBoot` is pending/skipped.
+Linux `--start-vm` waits for the control-plane start operation, not an independent
+guest boot-health or NVMe-root verification. Validate those separately before
+considering a Linux workload healthy.
 
 Disk and controller updates require confirmed deallocation. A stopped,
 transitional or unknown power state is not treated as deallocated.
@@ -148,13 +184,12 @@ This gate cannot be bypassed with OS/SKU skip flags or dry-run. A return to SCSI
 is not blocked by the NVMe ADE exclusion. SSE, customer-managed server-side keys
 and encryption at host are not ADE.
 
-Successful checks include `vmResourceId` and a versioned `nvmeEligibility` object
+Successful ADE checks include `vmResourceId` and a versioned `nvmeEligibility` object
 with source VM identity, UTC check time, OS/data disk IDs and explicit ADE-free
 states. Failed/unknown ADE checks return no eligibility object and stop before
 guest RunCommand. Consumers must require `overallStatus: passed`, not just a
 zero process exit. This is diagnostic control-plane metadata, not signed Azure
-attestation or an ALAR prerequisite. ALAR does not require this extension or its
-JSON output; its separate local guard checks recovery-key/encryption evidence.
+attestation or a guarantee of OS readiness.
 
 ## Parameters
 
@@ -191,8 +226,11 @@ does not report success. Dry-run only stages normalized defaults and proposed
 commands.
 
 Fallback udev OS-disk aliases use the namespace ID, not the kernel-name suffix,
-so a data namespace named `nvme0n1` cannot take the OS alias. `--fix-os` refreshes
-an older extension-managed fallback rule; dry-run stages it without replacement.
+so a data namespace named `nvme0n1` cannot take the OS alias. A stale
+extension-managed rule fails checks even if azure-vm-utils was installed later.
+`--fix-os` refreshes its rules; dry-run stages the replacement without applying it.
+Comment-only differences do not require repair. Filename numbering alone does
+not give one producer priority over another.
 
 ### RHEL 7 standalone EFI
 

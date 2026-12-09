@@ -50,9 +50,11 @@ def load_arguments(self, _):
         c.argument('fix_os', options_list=['--fix-os'],
                    action='store_true', default=False,
                    help='Automatically fix OS settings for NVMe readiness. '
-                        'On Windows, sets the stornvme driver to boot start. '
-                        'On Linux, rebuilds initramfs, sets grub io_timeout, fixes fstab device names, '
-                        'and installs fallback udev rules if azure-vm-utils is not present.')
+                        'On Windows, prepares boot drivers and NVMe parameters; with synchronous '
+                        '--start-vm, reapplies settings after the first NVMe boot and performs an '
+                        'additional controlled restart to verify persistence. '
+                        'On Linux, repairs initramfs, grub timeout, unsupported fstab paths and '
+                        'missing or stale extension-managed fallback rules.')
         c.argument('dry_run', options_list=['--dry-run'],
                    action='store_true', default=False,
                    help='Linux only: run all OS checks and stage proposed changes in '

@@ -38,6 +38,10 @@ long-summary: |
     If --controller-type is not specified, the command auto-detects the current type
     and toggles to the opposite. If --vm-size is not specified and the current size
     supports both SCSI and NVMe, the current size is kept.
+    NVMe OS checks require a running guest unless --ignore-os-check is explicit.
+    Windows --fix-os with synchronous --start-vm performs an additional controlled
+    restart after the first NVMe boot and verifies registry persistence and the boot disk.
+    Failures after disk/controller updates are partial conversions, not automatic rollbacks.
 examples:
   - name: Convert a VM to NVMe (auto-detect, keep current size)
     text: >
@@ -109,12 +113,15 @@ long-summary: |
     Runs all pre-flight validation checks and reports the results as a JSON object
     with pass/fail status per check. Checks include:
     - VM exists and is Generation 2
-    - No Azure Disk Encryption for Linux
+    - No Azure Disk Encryption on OS or data disks for NVMe, with a verifiable inventory
     - Current disk controller type
     - Target SKU supports the desired controller
     - OS readiness (stornvme driver on Windows, NVMe driver/grub/fstab on Linux)
 
     If --controller-type is not specified, checks readiness for toggling to the opposite type.
+    Explicitly checking an already-current NVMe controller still validates the guest.
+    NVMe guest checks require a running VM unless OS checks are explicitly disabled.
+    Require overallStatus: passed; the command's process exit alone is not readiness proof.
     Use this command to validate VMs before conversion, especially in bulk scenarios.
 examples:
   - name: Check if a VM is ready for conversion

@@ -148,6 +148,16 @@ class NvmeConversionUnitTests(unittest.TestCase):
         # Should not raise
         _check_vm_generation(compute_client, vm)
 
+    def test_check_vm_generation_requires_explicit_v2(self):
+        from azext_nvme_conversion.custom import _check_vm_generation
+        from azure.cli.core.azclierror import ValidationError
+        for generation in (None, '', 'V3'):
+            with self.subTest(generation=generation):
+                vm = _make_vm()
+                client = _make_compute_client(vm, generation=generation)
+                with self.assertRaisesRegex(ValidationError, 'Generation 2'):
+                    _check_vm_generation(client, vm)
+
     def test_linux_script_not_empty(self):
         from azext_nvme_conversion._linux_script import get_linux_check_script
         script = get_linux_check_script()
@@ -962,6 +972,33 @@ class CheckEndToEndTests(unittest.TestCase):
         result = self._run_check(vm=vm, new_controller_type='NVMe')
         self.assertEqual(result['overallStatus'], 'passed')
         self.assertEqual(result['checks']['controllerCheck']['status'], 'info')
+
+    def test_existing_linux_nvme_requires_running_guest(self):
+        vm = _make_vm(controller='NVMe')
+        client = _make_compute_client(vm)
+        result = self._run_check(vm=vm, client=client, new_controller_type='NVMe', ignore_os_check=False)
+        self.assertEqual(result['overallStatus'], 'failed')
+        self.assertEqual(result['checks']['osReadiness']['status'], 'failed')
+        client.virtual_machines.instance_view.assert_called_once()
+        client.virtual_machines.begin_run_command.assert_not_called()
+
+    def test_existing_linux_nvme_checks_guest_readiness(self):
+        for ready in (True, False):
+            with self.subTest(ready=ready):
+                vm = _make_vm(controller='NVMe')
+                client = _make_compute_client(vm)
+                client.virtual_machines.instance_view.return_value.statuses = [
+                    SimpleNamespace(code='PowerState/running')]
+                message = ('NVME_PREPARATION_RESULT:READY' if ready else
+                           '[ERROR] Missing boot driver\nNVME_PREPARATION_RESULT:FAILED')
+                client.virtual_machines.begin_run_command.return_value.result.return_value.value = [
+                    SimpleNamespace(message=message)]
+                result = self._run_check(
+                    vm=vm, client=client, new_controller_type='NVMe', ignore_os_check=False)
+                self.assertEqual(result['overallStatus'], 'passed' if ready else 'failed')
+                client.virtual_machines.begin_run_command.assert_called_once()
+                client.virtual_machines.begin_deallocate.assert_not_called()
+                client.disks.begin_update.assert_not_called()
 
     def test_check_gen1_fails(self):
         vm = _make_vm(controller='SCSI')

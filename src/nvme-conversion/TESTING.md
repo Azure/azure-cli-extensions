@@ -1,344 +1,165 @@
-# NVMe Conversion Extension — Live Test Tracker
+# Testing nvme-conversion
 
-## Live conversion matrix (2026-12-08)
+## Local regression suite
 
-**Final result: 13/13 image/architecture cases passed.** The exact candidate
-wheel was installed into an isolated extension directory, using Azure CLI
-2.94.1 in `westus3`, zone 1. The verified global peak was three concurrent VM
-jobs, within the approved eight-hour limit. VMs had no public IP addresses;
-an outbound-only NAT gateway supported the guest agents.
-
-Tested wheel: `nvme_conversion-1.0.0b1-py3-none-any.whl`
-
-SHA256: `c0b05ef990a9de635fbb38518ff29b041eec85621d35ddfeb2f338ed55878fcb`
-
-| Image | Architecture | Exact image URN | Result |
-|---|---|---|---|
-| Ubuntu 22.04 | x86_64 | `Canonical:0001-com-ubuntu-server-jammy:22_04-lts-gen2:22.04.202612030` | PASS |
-| Ubuntu 22.04 | ARM64 | `Canonical:0001-com-ubuntu-server-jammy:22_04-lts-arm64:22.04.202612030` | PASS |
-| Ubuntu 24.04 | x86_64 | `Canonical:ubuntu-24_04-lts:server:24.04.202612030` | PASS |
-| Ubuntu 24.04 | ARM64 | `Canonical:ubuntu-24_04-lts:server-arm64:24.04.202612030` | PASS |
-| RHEL 9 | x86_64 | `RedHat:RHEL:9-lvm-gen2:9.9.2026112411` | PASS |
-| RHEL 9 | ARM64 | `RedHat:rhel-arm64:9_8-arm64:9.8.2026102709` | PASS |
-| SLES 15 SP6 | x86_64 | `SUSE:sles-15-sp6:gen2:2026.11.16` | PASS |
-| SLES 15 SP6 | ARM64 | `SUSE:sles-15-sp6-arm64:gen2:2026.11.16` | PASS |
-| SLES 16 | x86_64 | `SUSE:sles-16-0-x86-64:gen2:2026.10.30` | PASS |
-| SLES 16 | ARM64 | `SUSE:sles-16-0-arm64:gen2:2026.10.30` | PASS |
-| Windows Server 2019 | x86_64 | `MicrosoftWindowsServer:WindowsServer:2019-datacenter-gensecond:17763.9488.261112` | PASS |
-| Windows Server 2022 | x86_64 | `MicrosoftWindowsServer:WindowsServer:2022-datacenter-g2:20348.5773.261025` | PASS |
-| Windows Server 2025 | x86_64 | `MicrosoftWindowsServer:WindowsServer:2025-datacenter-g2:26100.33828.261112` | PASS |
-
-Most x86_64 cases converted `Standard_D2s_v5` to `Standard_D2s_v6`.
-RHEL x86_64 used `Standard_E4bds_v5` for both controllers, covering conversion
-without resizing. ARM64 cases converted `Standard_D2ps_v6` to
-`Standard_D2ps_v7`. Every case rolled back to its original size and SCSI.
-
-Each case verified the initial SCSI guest, converted with `--fix-os --start-vm`,
-verified the physical NVMe OS disk from inside the guest, restarted and verified
-it again, then rolled back and verified an actual SCSI boot. This produced 52
-guest proofs with four distinct boot observations per case, not just
-control-plane controller checks. Linux checks required runtime timeout 240 and
-exactly one corresponding boot argument; Windows checks required the actual
-NVMe bus and persisted `IoTimeoutValue=240`. SAS is accepted only as a Windows
-SCSI transport, never as NVMe. Positive conversions did not bypass OS or SKU
-validation.
-
-Additional live checks passed:
-
-- A deallocated VM failed NVMe readiness and refused conversion before changing
-  its size/controller.
-- An actual `NotAvailableForSubscription` target (`Standard_D2nds_v6`), selected
-  using the extension's SDK inventory, failed readiness and conversion with the
-  restriction reason. VM configuration and OS-disk capabilities remained unchanged.
-  This negative case explicitly skipped OS checks only to isolate the SKU gate
-  on an already prepared, deallocated test VM; SKU checks stayed enabled.
-- Ubuntu 24.04 on both architectures attached a fresh data disk at LUN 7
-  (namespace 9). The exact packaged fallback installer was activated separately,
-  even on images containing azure-vm-utils, and udev events were retriggered.
-  OS and data aliases stayed distinct across NVMe boots. The ARM64 data disk was
-  named `/dev/nvme1n1`, demonstrating why the `n1` suffix is not an OS identifier.
-- Initial SLES attempts exposed compressed `vmlinux` filenames being treated as
-  extra kernel releases. The corrected inventory and regression tests were
-  included in the final wheel; both SLES versions passed on both architectures.
-
-All five newly created resource groups, including the earlier diagnostic labs,
-were deleted and their absence verified against fresh Azure inventory. Existing
-VMs/resource groups and the globally installed extension were not changed.
-This result covers the listed images, SKUs and CLI version; it is not blanket
-certification of every Azure image, region or runtime.
-
-## Copilot preflight and Linux boot regression coverage
-
-The latest regressions cover running-guest requirements for NVMe checks and
-conversion, explicit OS-check opt-out and SCSI rollback, subscription location/
-zone restrictions on resizes, and retaining the current SKU. Failed preflights
-must not invoke guest commands, deallocate the VM or update resources.
-
-Linux fixtures exercise namespace-ID OS aliases and refreshing existing fallback
-rules, exact timeout values in every effective GRUB/BLS entry, stale defaults,
-duplicates, ineffective generation, incomplete/failed BLS inventory, missing
-`grubby`, distribution-specific loader selection, dry-run and repeat behavior.
-They run the actual embedded functions in temporary chroots.
-
-From `src/nvme-conversion`, run on Linux as root using the development environment:
+From `src/nvme-conversion`, using the development environment described in
+[DEVELOPMENT.md](DEVELOPMENT.md):
 
 ```bash
-python3 -B -m pytest \
-  azext_nvme_conversion/tests/latest/test_nvme_conversion.py \
-  azext_nvme_conversion/tests/latest/test_readiness_failures.py \
-  azext_nvme_conversion/tests/latest/test_linux_efi_timeout.py \
-  azext_nvme_conversion/tests/latest/test_windows_readiness.py \
+python -B -m pytest azext_nvme_conversion/tests/latest \
   -k "not NvmeConversionCheckTest and not NvmeConversionConvertTest" \
   -q -p no:cacheprovider
 ```
 
-Result: **153 passed, 144 subtests passed, 2 live scenarios deselected**.
-Changed-file flake8, Python compilation, `bash -n` on the exact embedded payload,
-the preview wheel build and `git diff --check` also passed. No live Azure
-operations, mounts, real-disk changes or host registry writes were performed.
-These synthetic regressions are not live VM boot certification.
+Linux guest-payload tests require Linux root and existing Bash/coreutils/awk tools
+for disposable chroots. They do not mount real disks, install packages or call
+Azure. Native Windows payload tests require PowerShell (`pwsh`); `NVME_TEST_PWSH`
+can select an existing executable. They mock registry, disk, SC and flush
+operations rather than changing the host. Missing platform prerequisites cause
+explicit skips, not acceptance.
 
-## Windows readiness and persistence regressions
+The two `ScenarioTest` placeholders remain skipped; unskipping them does not
+provision a lab or supply their resource placeholders. They are not the live
+validation procedure.
 
-The Windows guest script now verifies the driver binary, all required boot-driver
-and NVMe DWORD settings, registry flush/readback and the actual NVMe OS disk.
-PCI overrides remain allowed. Boot orchestration covers guest-agent readiness,
-opt-in post-first-boot remediation/restart, persistence after restart and
-explicit pending/partial-failure results.
-
-From `src/nvme-conversion`, run:
+For the standalone GRUB/BLS fixtures, from the repository root:
 
 ```bash
-python3 -B -m pytest \
-  azext_nvme_conversion/tests/latest/test_nvme_conversion.py \
-  azext_nvme_conversion/tests/latest/test_readiness_failures.py \
-  azext_nvme_conversion/tests/latest/test_linux_efi_timeout.py \
-  azext_nvme_conversion/tests/latest/test_windows_readiness.py \
-  -k "not NvmeConversionCheckTest and not NvmeConversionConvertTest" \
-  -q -p no:cacheprovider
-```
-
-Result: **129 passed, 80 subtests passed, 2 live scenarios deselected**.
-Native guest-script tests use PowerShell when available; `NVME_TEST_PWSH` can
-select an existing executable. They mock registry/CIM/disk/SC operations and
-never modify the host registry. Without PowerShell those native cases explicitly
-skip rather than claiming acceptance.
-
-Covered cases include missing driver/parameter/PCI settings, incorrect value
-types, preserved PCI overrides, failed SC/flush/readback, root-flush fallback,
-non-NVMe boot disks, agent timeout, deferred/no-wait/skipped checks, post-reboot
-drift and already-current Windows NVMe checks without conversion.
-These are functional synthetic regressions, not live Windows boot validation.
-See [READINESS-CHANGE-RATIONALE.md](READINESS-CHANGE-RATIONALE.md) for the public
-source attribution, safety contract and release-scope explanation.
-
-## Linux kernel-inventory regression coverage
-
-The prepared Linux script derives kernel releases from installed package files
-and boot-image/GRUB/BLS references. The package-owned RHEL `kmod-kvdo` directory
-is not another installed kernel. Genuine missing images, missing module
-inventories, or failed package queries still block readiness. Existing check,
-fix, dry-run, driver-rebuild, fstab, and EFI behavior remains covered.
-
-From `src/nvme-conversion`, run on Linux as root for the disposable chroot tests:
-
-```bash
-python3 -B -m pytest \
-  azext_nvme_conversion/tests/latest/test_readiness_failures.py \
-  azext_nvme_conversion/tests/latest/test_linux_efi_timeout.py \
-  -q -p no:cacheprovider
-```
-
-Result for the prepared patch: **42 passed, 51 subtests passed**.
-The regressions cover the extra module directory in check/fix/dry-run, multiple
-real kernels, package-listed/boot-referenced missing images, package-query
-failures, debug/header files and rescue aliases. The fixtures do not make Azure
-calls, mount real disks, or install packages.
-
-Compressed `vmlinux` regressions cover `.gz`, `.xz` and `.zst` package files in
-check/fix/dry-run modes, deduplication against the real kernel release, and
-continued refusal for genuinely missing modules or initramfs images. The `.gz`
-and `.xz` cases reproduce the SLES 15 SP6 and SLES 16 live preflight failures.
-
-### Style and package verification
-
-Completed validation:
-
-```bash
-python3 -B -m flake8 --max-line-length=120 \
-  --ignore=E501,W503,W504,C901 \
-  azext_nvme_conversion/_linux_script.py \
-  azext_nvme_conversion/tests/latest/test_readiness_failures.py
-python3 -B setup.py bdist_wheel
-git diff --check
-```
-
-Results: **changed-file flake8 passed; preview wheel build passed; whitespace
-check passed**. The exact embedded Bash also passed `bash -n`, and changed
-documentation relative links were validated. A fixture continuation indentation
-was normalized without changing its command text.
-
-Validation limits are explicit: repository discovery in `azdev style` stalled
-and was stopped, so that attempt is not counted as passed. The broader documented
-full-package flake8 command reports `F401` for the unchanged side-effect help
-registration import in `__init__.py`; its content was verified against the PR
-baseline and was not changed as part of this fix. No lint rules, registered
-repositories, installed tools, or release metadata were modified.
-
-The older live records below are historical and are not acceptance evidence for
-this newly changed payload.
-
-## VM-wide ADE exclusion regression update (2026-11-24)
-
-The control-plane preflight now rejects ADE on OS or data disks, custom-named
-Linux/Windows ADE handlers, unknown or residual encryption settings, incomplete
-inventory and API failures. Guest commands and controller/disk writes must not
-run after rejection. SSE/encryption at host and returning to SCSI remain separate
-from the NVMe ADE exclusion.
-
-Run the existing workflow tests and unchanged EFI regressions with:
-
-```bash
-python3 -B -m pytest \
-  azext_nvme_conversion/tests/latest/test_nvme_conversion.py \
-  azext_nvme_conversion/tests/latest/test_linux_efi_timeout.py \
-  -k "not NvmeConversionCheckTest and not NvmeConversionConvertTest" -v
-```
-
-The new tests use mocked Azure responses, not encrypted live VMs. The versioned
-`nvmeEligibility` output is diagnostic metadata; ALAR no longer consumes or
-requires it. Its local BEK/encryption guard is validated separately. These are ADE-refusal tests, not
-successful ADE conversion or decryption certification. No new VMs are deployed.
-
-## RHEL 7 standalone EFI regression update (2026-11-23)
-
-The embedded Linux script now repairs the resolved RHEL 7 standalone EFI
-configuration even when defaults or another generated file already contain
-`nvme_core.io_timeout=240`. It checks every kernel entry, rejects incorrect,
-duplicate, or conflicting timeout arguments, and preserves dry-run and repeat
-behavior. Modern redirect stubs are not overwritten.
-
-Run the 13 isolated regressions from the repository root on Linux as root:
-
-```bash
-python3 -B -m unittest discover \
+python -B -m unittest discover \
   -s src/nvme-conversion/azext_nvme_conversion/tests/latest \
   -p test_linux_efi_timeout.py -v
 ```
 
-Result: **13 passed**. The tests execute the actual embedded timeout functions
-in temporary chroots with existing Bash/coreutils/awk tools and stubbed GRUB
-generation. They make no Azure calls, mounts, or package installations, and
-require no ALAR checkout. Other hosts explicitly skip them.
+Run full-package style and build checks from the extension directory:
 
-The existing documented extension unit command also passed: **58 tests passed,
-2 live scenario tests deselected**. Separately, ALAR/shared-script validation
-passed **37 unit tests and 191 differential fixtures**.
+```bash
+python -B -m flake8 --max-line-length=120 --ignore=E501,W503,W504,C901 azext_nvme_conversion
+python -B -m pylint --rcfile ../../pylintrc azext_nvme_conversion
+python -B setup.py bdist_wheel
+git diff --check
+```
 
-Live validation used the exact image `RedHat:RHEL:79-gen2:7.9.2023030110`.
-A rebuilt ALAR candidate embedding the corrected script completed actual
-check/dry-run/apply/repeat, SCSI/NVMe/second-NVMe/SCSI rollback, runtime timeout
-240 on both NVMe boots, repeat identity, and a native missing-timeout fault
-repair. This is shared-script/ALAR validation, not a new end-to-end execution
-of `az nvme-conversion convert`. Both existing VMs were deallocated afterward;
-no new VMs were created. Stable public SSH acceptance remains separate.
+Use `azdev style nvme-conversion` and `azdev linter nvme-conversion` in a configured
+azdev environment as the repository-level checks. CI is authoritative for the
+configured interpreter matrix; do not treat a stalled local discovery command
+as a pass.
 
-The historical live tracker below is retained unchanged.
+Coverage includes explicit completion/error propagation, Gen2 and ADE gates,
+SKU restrictions, stopped/current-controller checks, namespace aliases and
+provider upgrades, boot-file inventories, compressed kernel images, all-entry
+GRUB/BLS timeout checks, UUID migration and mutation failures. Windows tests cover
+ControlSets, parameter types, allowed PCI overrides, SC/flush/readback failures,
+guest-agent deadlines, startup/restart persistence and partial-conversion errors.
 
-**Date**: 2026-05-10
-**Resource Group**: `nvme-conversion-test`
-**Location**: `westus3`
-**Extension version**: `1.0.0b1`
-**az CLI versions**: WSL 2.86.0 / Windows 2.85.0
+## Repeatable live-test procedure
 
-## Test VMs
+Use only explicitly approved disposable resources with a known cost/time limit
+and ownership tags. Never select an existing VM merely because its name looks
+like a test. Build and install the exact candidate into an isolated extension
+directory, record its SHA256 and resolve `latest` image references to exact
+versions before provisioning.
 
-| VM Name | OS | Image | Size | Initial Controller | Status |
-|---|---|---|---|---|---|
-| nvme-test-ubuntu | Linux | Canonical:ubuntu-24_04-lts:server:latest | Standard_D2s_v5 | SCSI | Provisioned |
-| nvme-test-rhel | Linux | RedHat:RHEL:9-lvm-gen2:latest | Standard_D2s_v5 | SCSI | Provisioned |
-| nvme-test-sles | Linux | SUSE:sles-15-sp6:gen2:latest | Standard_D2s_v5 | SCSI | Provisioned |
-| nvme-test-azl4 | Linux | microsoftazurelinux:azurelinux-4:4:latest | Standard_D2s_v5 | SCSI | Provisioned |
-| nvme-test-win | Windows | MicrosoftWindowsServer:WindowsServer:2022-datacenter-g2:latest | Standard_D2s_v5 | SCSI | Provisioned |
+For each Gen2, managed-disk, ADE-free case:
 
-## Test Plan
+1. Provision on a SCSI-capable source size and verify the actual SCSI OS disk
+   inside the guest using RunCommand. Record its boot identity.
+2. Run `check --controller-type NVMe --vm-size <target-size>`. An unprepared guest
+   may fail OS readiness; other preflight failures must be resolved, not bypassed.
+3. On Linux, run `convert --controller-type NVMe --vm-size <target-size> --dry-run`
+   and confirm the controller and size have not changed.
+4. Run `convert --controller-type NVMe --vm-size <target-size> --fix-os --start-vm --yes`.
+   Do not use OS/SKU skip flags in a positive acceptance case.
+5. Verify the physical NVMe OS disk in the guest, not just the ARM controller
+   property. Linux checks include `findmnt`/`lsblk`, runtime
+   `/sys/module/nvme_core/parameters/io_timeout=240` and exactly one corresponding
+   argument in `/proc/cmdline`. Windows checks include the OS disk's NVMe bus
+   and persisted `IoTimeoutValue=240`.
+6. Restart and repeat guest verification with a different boot identity.
+   Explicit current-NVMe checks must also run guest validation.
+7. Convert to SCSI with the original size, start it, and verify an actual SCSI
+   boot. Windows may expose its SCSI transport as SAS; that is never accepted
+   as NVMe.
+8. Delete only the newly created owned resources, verify their absence, and
+   preserve sanitized command/results evidence outside the extension source.
 
-### Phase A — `check` command (read-only, no changes)
+Also test stopped-VM refusal, a provider-advertised unavailable target SKU,
+managed fallback upgrades with azure-vm-utils present, and alias-dependent
+fstab behavior. A negative SKU case may explicitly disable OS checks to isolate
+the SKU gate, but must keep SKU validation enabled and verify VM/disk state is
+unchanged. Do not corrupt or delete boot files on real VMs to reproduce the
+missing-file cases; disposable chroot regressions cover those safely.
 
-| # | Test | VM | CLI | Expected | Result | Notes |
-|---|---|---|---|---|---|---|
-| A1 | Check Ubuntu (SCSI→NVMe, no --vm-size) | nvme-test-ubuntu | WSL | passed (SKU warns) | **PASS** | After fix: warns about missing DiskControllerTypes but passes |
-| A1-pre | Check Ubuntu (before SKU fix) | nvme-test-ubuntu | WSL | skuValidation failed | **PASS** | Correctly detected D2s_v5 lacks NVMe before the fix |
-| A2 | Check RHEL (--ignore-sku-check) | nvme-test-rhel | WSL | passed | **PASS** | All checks pass including osReadiness via RunCommand |
-| A3 | Check SLES (--ignore-sku-check, no OS) | nvme-test-sles | WSL | passed | **PASS** | Validation checks pass (ADE, Gen2, controller) |
-| A4 | Check AzL4 (--ignore-sku-check, no OS) | nvme-test-azl4 | WSL | passed | **PASS** | Validation checks pass |
-| A5 | Check Win2022 from Windows CLI | nvme-test-win | **Win CMD** | osReadiness failed | **PASS** | StartOverride:ERROR detected correctly. windowsVersion: passed |
-| A6 | Check Ubuntu full (all checks) | nvme-test-ubuntu | WSL | passed | **PASS** | All 7 checks pass including osReadiness and skuValidation |
-| A7 | Check already-on-target (--controller-type SCSI) | nvme-test-ubuntu | WSL | info/no-change | **PASS** | Returns `controllerCheck: info` |
+## Recorded 13-case baseline: 2026-12-08
 
-> **Finding A1b (critical)**: No v5 D-series SKU has `DiskControllerTypes` in the SKU API.
-> Only v6+ and Ebds/Ebs v5 series advertise it. When absent, it means SCSI-only.
->
-> **Fix applied**: SKU validation now treats missing `DiskControllerTypes` as "unknown" —
-> warns but doesn't block. The VM update API will fail safely if the SKU truly doesn't support it.
->
-> **Finding A5**: Windows Server 2022 has `StartOverride` registry key that blocks NVMe.
-> This is expected and fixable with `--fix-os`. The check correctly identifies this.
+The following matrix passed real conversion, two NVMe boot observations and SCSI
+rollback using the candidate represented by commit `a01bda368`, Azure CLI 2.94.1,
+`westus3` zone 1 and **Standard security**. It is dated baseline evidence, not
+certification of subsequent payload changes or Trusted Launch/Secure Boot.
 
-### Phase B — `convert` command (SCSI → NVMe)
+| OS | x86_64 exact image URN | ARM64 exact image URN |
+|---|---|---|
+| Ubuntu 22.04 | `Canonical:0001-com-ubuntu-server-jammy:22_04-lts-gen2:22.04.202612030` | `Canonical:0001-com-ubuntu-server-jammy:22_04-lts-arm64:22.04.202612030` |
+| Ubuntu 24.04 | `Canonical:ubuntu-24_04-lts:server:24.04.202612030` | `Canonical:ubuntu-24_04-lts:server-arm64:24.04.202612030` |
+| RHEL 9 | `RedHat:RHEL:9-lvm-gen2:9.9.2026112411` | `RedHat:rhel-arm64:9_8-arm64:9.8.2026102709` |
+| SLES 15 SP6 | `SUSE:sles-15-sp6:gen2:2026.11.16` | `SUSE:sles-15-sp6-arm64:gen2:2026.11.16` |
+| SLES 16 | `SUSE:sles-16-0-x86-64:gen2:2026.10.30` | `SUSE:sles-16-0-arm64:gen2:2026.10.30` |
+| Windows Server 2019 | `MicrosoftWindowsServer:WindowsServer:2019-datacenter-gensecond:17763.9488.261112` | Not tested |
+| Windows Server 2022 | `MicrosoftWindowsServer:WindowsServer:2022-datacenter-g2:20348.5773.261025` | Not tested |
+| Windows Server 2025 | `MicrosoftWindowsServer:WindowsServer:2025-datacenter-g2:26100.33828.261112` | Not tested |
 
-| # | Test | VM | CLI | Expected | Result | Notes |
-|---|---|---|---|---|---|---|
-| B1 | Convert Ubuntu SCSI→NVMe (--vm-size Standard_D2s_v6 --fix-os --start-vm) | nvme-test-ubuntu | WSL | succeeded, NVMe | **PASS** | All 8 steps completed, VM running on NVMe |
-| B2 | Convert RHEL SCSI→NVMe (--vm-size Standard_D2s_v6 --fix-os --start-vm) | nvme-test-rhel | WSL | succeeded, NVMe | **PASS** | |
-| B3 | Convert SLES SCSI→NVMe (--vm-size Standard_D2s_v6 --fix-os --start-vm) | nvme-test-sles | WSL | succeeded, NVMe | **PASS** | |
-| B4 | Convert AzL4 SCSI→NVMe (--vm-size Standard_D2s_v6 --fix-os --start-vm) | nvme-test-azl4 | WSL | succeeded, NVMe | **PASS** | |
-| B5 | Convert Windows SCSI→NVMe (--vm-size Standard_D2s_v6 --fix-os --start-vm) | nvme-test-win | WSL | succeeded, NVMe | **PASS** | |
+Most x86_64 cases used `Standard_D2s_v5 -> Standard_D2s_v6`; RHEL x86_64 used
+`Standard_E4bds_v5` for both controllers. ARM64 cases used
+`Standard_D2ps_v6 -> Standard_D2ps_v7`. All 13 passed, yielding 52 guest proofs
+and four distinct boot observations per case. The verified global peak was
+three concurrent VM jobs. All five created groups, including diagnostic labs,
+were deleted; existing resources and the global extension were untouched.
 
-### Phase C — Post-conversion validation
+Tested baseline wheel SHA256:
+`c0b05ef990a9de635fbb38518ff29b041eec85621d35ddfeb2f338ed55878fcb`.
 
-| # | Test | VM | CLI | Expected | Result | Notes |
-|---|---|---|---|---|---|---|
-| C1 | Verify Ubuntu is NVMe after boot | nvme-test-ubuntu | WSL | controller=NVMe | **PASS** | az vm show confirms NVMe |
-| C2 | Verify RHEL is NVMe after boot | nvme-test-rhel | WSL | controller=NVMe | **PASS** | |
-| C3 | Verify SLES is NVMe after boot | nvme-test-sles | WSL | controller=NVMe | **PASS** | |
-| C4 | Verify AzL4 is NVMe after boot | nvme-test-azl4 | WSL | controller=NVMe | **PASS** | |
-| C5 | Verify Windows is NVMe after boot | nvme-test-win | WSL | controller=NVMe | **PASS** | |
+The baseline included deallocated-VM refusal and an SDK-inventoried
+`NotAvailableForSubscription` negative case with no VM/disk changes. Ubuntu
+24.04 cases separately activated the exact fallback installer and verified
+LUN 7/namespace 9 aliases across boots, including an ARM64 data device named
+`nvme1n1`. That direct-installer check did not establish the wrapper's
+already-installed-provider upgrade behavior; dedicated regressions now cover it.
 
-### Phase D — `convert` command (NVMe → SCSI revert)
+Initial SLES runs exposed compressed `vmlinux` names being treated as extra
+kernel releases. The baseline includes the corrected `.gz`/`.xz` inventory
+behavior on both architectures. Current tests also cover `.zst` and preserve
+failure for genuinely missing modules and required boot images.
 
-| # | Test | VM | CLI | Expected | Result | Notes |
-|---|---|---|---|---|---|---|
-| D1 | Convert Ubuntu NVMe→SCSI (--start-vm) | nvme-test-ubuntu | WSL | succeeded, SCSI | **PASS** | Reverted to D2s_v5 SCSI, VM running |
-| D2 | Convert Windows NVMe→SCSI (--start-vm) | nvme-test-win | WSL | succeeded, SCSI | **PASS** | Reverted to D2s_v5 SCSI, VM running |
+## Review-remediation verification: 2026-12-09
 
-### Phase E — Edge cases & error paths
+The final review-remediation payload passed 168 local tests and 164 subtests;
+two historical ScenarioTest placeholders were deselected. Full-package flake8,
+repository-configured Pylint (10.00/10), wheel build/CRC, exact source parity,
+Python compilation and embedded Bash syntax checks passed. The standalone
+GRUB/BLS command passed 22 tests; the index command reported 9 tests with two
+CI-only skips.
 
-| # | Test | VM | CLI | Expected | Result | Notes |
-|---|---|---|---|---|---|---|
-| E1 | Convert already-NVMe with --controller-type NVMe | nvme-test-rhel | WSL | no-change | **PASS** | Returns status:no-change cleanly |
-| E2 | Check with --ignore-os-check | nvme-test-ubuntu | WSL | passed (skips OS) | **PASS** | No powerState/osReadiness checks in output |
-| E3 | Convert with --dry-run (Linux) | nvme-test-sles | WSL | dry-run-complete | **PASS** | VM unchanged, returns immediately |
-| E4 | Convert with --no-wait --start-vm | nvme-test-azl4 | WSL | succeeded, no wait | **PASS** | Conversion completed, VM reverted to SCSI |
-| E5 | Check from Windows CLI | nvme-test-win | **Win CMD** | osReadiness failed | **PASS** | Extension works correctly from Windows CMD |
+The exact candidate below also passed a fresh four-case live run using the
+same image versions and SKU paths listed above:
 
-### Phase F — Windows version coverage
+- Ubuntu 24.04 ARM64.
+- RHEL 9 x86_64.
+- SLES 16 ARM64.
+- SLES 15 SP6 x86_64.
 
-| # | Test | VM | CLI | Expected | Result | Notes |
-|---|---|---|---|---|---|---|
-| F1 | Check Win2022 (from WSL) | nvme-test-win | WSL | osReadiness: StartOverride:ERROR | **PASS** | Most popular server version |
-| F2 | Check Win2022 (from Win CMD) | nvme-test-win | **Win CMD** | osReadiness: StartOverride:ERROR | **PASS** | Same result from both CLIs |
-| F3 | Check Win2019 (from WSL) | nvme-test-w2019 | WSL | windowsVersion: passed, osReadiness: failed | **PASS** | Min NVMe version, StartOverride issue detected |
-| F4 | Check Win2019 (from Win CMD) | nvme-test-w2019 | **Win CMD** | windowsVersion: passed, osReadiness: failed | **PASS** | Identical results from both CLIs |
+All four completed actual SCSI-to-NVMe conversion, two distinct NVMe boots,
+explicit already-current NVMe guest readiness checks and SCSI rollback:
+16 physical guest proofs with four distinct boot identities per case.
+Ubuntu additionally verified that `convert --fix-os` repaired seeded unsafe
+managed fallback rules, preserved working root/data aliases, and refused a
+stopped already-current NVMe guest without changing its controller or size.
+Peak concurrency was three jobs; all eight NVMe lab groups created across the
+baseline and follow-up attempts were absent from fresh Azure inventory.
 
-> **Most used Windows Server versions on Azure** (by market share):
-> 1. Windows Server 2022 — current mainstream (tested: Win2022 ✓)
-> 2. Windows Server 2019 — still widely deployed, minimum for NVMe (testing: Win2019)
-> 3. Windows Server 2025 — newest, same NVMe behavior as 2022 (not testing: same code path)
-> 4. Windows Server 2016 — legacy, BLOCKED by our version check (< 2019)
+Tested review-remediation wheel SHA256:
+`38fb8fc80b46f796647e5951abe9161c33fce2c3e0b4cd9d49585a67f84aaf87`.
 
-### Phase G — Cleanup
-
-| # | Task | Result | Notes |
-|---|---|---|---|
-| G1 | Delete resource group nvme-conversion-test | | |
+Earlier follow-up attempts exposed RHEL's optional `tuned_initrd` and SLES
+ARM `Image` compatibility gaps in the new boot-file guards. Both were fixed
+before this successful run. An interrupted attempt is not counted as acceptance.
+The other nine baseline cases were not rerun with this newer payload; the
+Standard-security and synthetic missing-file coverage limits above still apply.
