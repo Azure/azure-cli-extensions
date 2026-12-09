@@ -480,7 +480,7 @@ class ChaosStudio(DefaultExtension):
                 self._validate_existing(current, requested, cluster_id)
                 self._require_owned_bootstrap(current, extension_id, install_id)
                 if self._platform_identity(current) != (principal, tenant):
-                    raise AzureResponseError("Platform identity changed before activation; no activation was submitted.")
+                    raise AzureResponseError("Platform identity changed; no activation was submitted.")
             settings[self.ENABLED_KEY] = "true"
             settings[self.SERVER_ENDPOINT_KEY] = endpoint
             update = PatchExtension(configuration_settings=settings)
@@ -516,11 +516,14 @@ class ChaosStudio(DefaultExtension):
             if (not labels or len(expected_endpoint) > 261
                     or not all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
                                for label in labels)):
-                raise InvalidArgumentValueError("--chaos-expected-endpoint must be an HTTPS origin without a port or path.")
+                raise InvalidArgumentValueError(
+                    "--chaos-expected-endpoint must be an HTTPS origin without a port or path.")
         if install_id is not None and (
                 expected_endpoint is None
-                or not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", install_id)):
-            raise InvalidArgumentValueError("--chaos-install-id requires a lowercase UUIDv4 and --chaos-expected-endpoint.")
+                or not re.fullmatch(
+                    r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", install_id)):
+            raise InvalidArgumentValueError(
+                "--chaos-install-id requires a lowercase UUIDv4 and --chaos-expected-endpoint.")
         if resume_install and install_id is None:
             raise InvalidArgumentValueError("--chaos-resume-install requires the original --chaos-install-id.")
 
@@ -539,7 +542,8 @@ class ChaosStudio(DefaultExtension):
         if (self._state(extension) != "succeeded" or self._stage(extension) != "false"
                 or extension.auto_upgrade_minor_version is not False
                 or self.SERVER_ENDPOINT_KEY in extension.configuration_settings):
-            raise InvalidArgumentValueError("Guarded recovery requires a completed, disabled bootstrap without an endpoint.")
+            raise InvalidArgumentValueError(
+                "Guarded recovery requires a completed, disabled bootstrap without an endpoint.")
 
     @staticmethod
     def _state(extension):
