@@ -12,6 +12,8 @@
 
 
 def load_command_table(self, _):  # pylint: disable=unused-argument
-    from .custom import MemberJoin
+    from .custom import AppnetCreate, MemberJoin
+    with self.command_group('appnet'):
+        self.command_table["appnet create"] = AppnetCreate(loader=self)
     with self.command_group('appnet member'):
         self.command_table["appnet member join"] = MemberJoin(loader=self)

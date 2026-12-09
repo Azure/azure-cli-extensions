@@ -7,7 +7,7 @@
 
 # pylint: disable=protected-access
 
-from azure.cli.core.aaz import AAZResourceLocationArgFormat, has_value
+from azure.cli.core.aaz import AAZArgEnum, AAZResourceLocationArgFormat, has_value
 from azure.cli.core.azclierror import ArgumentUsageError, RequiredArgumentMissingError
 from azure.cli.core.commands.client_factory import get_mgmt_service_client
 from azure.cli.core.profiles import ResourceType
@@ -15,11 +15,24 @@ from azure.core.exceptions import AzureError
 from azure.mgmt.core.tools import is_valid_resource_id
 from knack.log import get_logger
 
+from .aaz.latest.appnet._create import Create
 from .aaz.latest.appnet.member._join import Join
 
 
 logger = get_logger(__name__)
 MANAGED_CLUSTER_API_VERSION = "2023-09-01"
+
+
+class AppnetCreate(Create):
+
+    @classmethod
+    def _build_arguments_schema(cls, *args, **kwargs):
+        schema = super()._build_arguments_schema(*args, **kwargs)
+        schema.identity_type.enum = AAZArgEnum({"None": "None", "SystemAssigned": "SystemAssigned"})
+        schema.identity_type._help["short-summary"] = (
+            "Type of managed service identity. User-assigned identities are not supported."
+        )
+        return schema
 
 
 class MemberJoin(Join):

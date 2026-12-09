@@ -3,13 +3,21 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 
+import json
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
+from azure.cli.core import get_default_cli
+from azure.cli.core.aaz._client import AAZMgmtClient
+from azure.cli.core.aaz._command_ctx import AAZCommandCtx
 from azure.cli.core.azclierror import ArgumentUsageError, RequiredArgumentMissingError
+from azure.cli.core.commands import ExtensionCommandSource
+from azure.cli.core.commands.client_factory import _prepare_client_kwargs_track2
+from azure.cli.core.parser import AzCliCommandParser
 from azure.core.exceptions import HttpResponseError, ServiceRequestError
 
+from azext_appnet import AppnetCommandsLoader
 from azext_appnet.custom import MemberJoin
 from azext_appnet._format import appnet_list_versions_table_format, appnet_member_list_table_format
 
@@ -30,6 +38,45 @@ class FakeArg:
 
 def has_value(value):
     return isinstance(value, FakeArg) and value.value is not None
+
+
+class AppnetCreateTest(unittest.TestCase):
+    def setUp(self):
+        self.cli_ctx = get_default_cli()
+        loader = AppnetCommandsLoader(cli_ctx=self.cli_ctx)
+        self.command = loader.load_command_table(['appnet', 'create'])['appnet create']
+        self.command.command_source = ExtensionCommandSource(extension_name='appnet')
+        self.command.load_arguments()
+        loader.command_table = {'appnet create': self.command}
+        self.parser = AzCliCommandParser(cli_ctx=self.cli_ctx)
+        self.parser.load_command_table(loader)
+
+    def parse_arguments(self, identity_type=None):
+        arguments = ['appnet', 'create', '-g', 'rg', '-n', 'network', '-l', 'westus2']
+        if identity_type is not None:
+            arguments.extend(['--identity-type', identity_type])
+        return vars(self.parser.parse_args(arguments))
+
+    def test_create_serializes_supported_identity_types_and_default(self):
+        for value, expected in ((None, 'SystemAssigned'), ('None', 'None'),
+                                ('SystemAssigned', 'SystemAssigned')):
+            with self.subTest(identity_type=value):
+                arguments = self.parse_arguments(value)
+                arguments['subscription'] = '00000000-0000-0000-0000-000000000000'
+                context = AAZCommandCtx(self.cli_ctx, self.command.get_arguments_schema(), arguments)
+                context.format_args()
+                context._clients['MgmtClient'] = AAZMgmtClient(
+                    context, credential=mock.Mock(), **_prepare_client_kwargs_track2(self.cli_ctx),
+                )
+                request = self.command.AppLinksCreateOrUpdate(context).make_request()
+                self.assertEqual({'type': expected}, json.loads(request.body)['identity'])
+
+    def test_create_rejects_user_assigned_identity_types(self):
+        for identity_type in ('UserAssigned', 'SystemAssigned,UserAssigned'):
+            with self.subTest(identity_type=identity_type):
+                with self.assertRaises(SystemExit) as error:
+                    self.parse_arguments(identity_type)
+                self.assertEqual(2, error.exception.code)
 
 
 class MemberJoinTest(unittest.TestCase):
