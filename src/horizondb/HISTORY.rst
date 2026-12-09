@@ -3,6 +3,14 @@
 Release History
 ===============
 
+1.0.0b14
+++++++++
+* Add ``az horizondb cluster failover`` for service-selected failover within the
+  designated read-write pool. Wait for completion and return the updated cluster,
+  or use ``--no-wait`` to return after the service accepts the request.
+* Add ``az horizondb cluster pool node list`` and ``show`` to inspect allocated
+  nodes, their roles, and availability zones.
+
 1.0.0b13
 ++++++++
 * Add ``az horizondb create`` to create a cluster and pool, optionally configure
