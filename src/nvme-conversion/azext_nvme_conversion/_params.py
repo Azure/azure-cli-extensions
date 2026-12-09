@@ -41,25 +41,36 @@ def load_arguments(self, _):
                    help='Skip the Windows Server version check. NVMe requires Windows Server 2019 or later.')
 
     with self.argument_context('nvme-conversion convert') as c:
+        # Framework no-wait support suppresses JSON; this flag only skips start polling.
+        c.extra('no_wait', options_list=['--no-wait'],
+                action='store_true', default=False,
+                help='Do not wait for the final VM start. Conversion steps are still awaited; '
+                     'NVMe post-boot verification is returned as pending. '
+                     'Not supported for already-NVMe guest completion.')
         c.argument('yes', options_list=['--yes', '-y'],
                    action='store_true', default=False,
                    help='Do not prompt for confirmation.')
         c.argument('start_vm', options_list=['--start-vm'],
                    action='store_true', default=False,
-                   help='Start the VM after conversion completes. If not specified, the VM remains deallocated.')
+                   help='Start the VM after conversion completes. If not specified, the VM remains deallocated. '
+                        'With --fix-os on an already-NVMe VM, authorizes post-boot completion '
+                        'without reconverting. Windows verifies a controlled restart; Linux checks '
+                        'the current boot without an additional restart.')
         c.argument('fix_os', options_list=['--fix-os'],
                    action='store_true', default=False,
                    help='Automatically fix OS settings for NVMe readiness. '
                         'On Windows, prepares boot drivers and NVMe parameters; with synchronous '
                         '--start-vm, reapplies settings after the first NVMe boot and performs an '
                         'additional controlled restart to verify persistence. '
+                        'For an already-NVMe VM, --fix-os --start-vm completes deferred '
+                        'preparation without resizing or changing the controller; omit --no-wait. '
                         'On Linux, repairs initramfs, grub timeout, unsupported fstab paths and '
                         'missing or stale extension-managed fallback rules.')
         c.argument('dry_run', options_list=['--dry-run'],
                    action='store_true', default=False,
-                   help='Linux only: run all OS checks and stage proposed changes in '
-                        '/tmp/nvme-conversion-dryrun/ on the VM without modifying system files '
-                        'or performing the conversion. Useful for validating changes before applying.')
+                   help='Preview OS preparation without applying fixes or performing conversion. '
+                        'Both platforms print read-only repair reports without configuration changes '
+                        'or temporary/staging files. Takes precedence over --fix-os.')
         c.argument('sleep_seconds', options_list=['--sleep-seconds'],
                    type=int, default=15,
                    validator=validate_sleep_seconds,

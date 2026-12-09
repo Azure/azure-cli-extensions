@@ -20,7 +20,7 @@ def get_linux_check_script():
     - /etc/fstab for deprecated device names (/dev/sd*, /dev/disk/azure/scsi*)
 
     Supports: Ubuntu, Debian, RHEL, CentOS, Rocky, AlmaLinux, SLES, OL, Azure Linux, Mariner
-    Flags: -fix (apply fixes), -dryrun (stage changes in /tmp/nvme-conversion-dryrun/)
+    Flags: -fix (apply fixes), -dryrun (print a read-only repair report)
     """
     return _LINUX_SCRIPT
 
@@ -33,19 +33,6 @@ dry_run=false
 distro=""
 nvme_vm_utils_ready=false
 nvme_fallback_ready=false
-
-# Staging directory for dry-run mode
-staging_dir=""
-
-setup_dryrun() {
-    staging_dir="/tmp/nvme-conversion-dryrun"
-    rm -rf "$staging_dir" || return 1
-    mkdir -p "$staging_dir/original" "$staging_dir/modified" "$staging_dir/diffs" || return 1
-    echo "$(hostname)" > "$staging_dir/hostname"
-    echo "$distro" > "$staging_dir/distro"
-    uname -r > "$staging_dir/kernel"
-    echo "[INFO] Dry-run mode: staging changes in $staging_dir"
-}
 
 # Function to display usage
 usage() {
@@ -89,11 +76,6 @@ else
     exit 1
 fi
 echo "[INFO] Operating system detected: $distro"
-
-# Setup dry-run staging if enabled
-if $dry_run && $fix; then
-    setup_dryrun || exit 1
-fi
 
 nvme_boot_file_exists() {
     local image="$1"
@@ -313,7 +295,7 @@ _install_fallback_udev_rules() {
 
     if $dry_run; then
         echo "[DRYRUN] Would install fallback udev rule at $_target"
-        echo "$_FALLBACK_UDEV_RULE" > "$staging_dir/modified/99-azure-nvme-fallback.rules" || return 1
+        echo "[DRYRUN] Would set io_timeout=240 and provide namespace-based root/data Azure aliases."
         return
     fi
 
@@ -416,11 +398,11 @@ check_nvme_driver() {
     if $dry_run; then
         echo "[DRYRUN] Would explicitly include NVMe/Hyper-V PCI drivers and rebuild $kernel."
         if [ "$tool" = lsinitramfs ]; then
-            printf '%s\n' 'nvme' 'pci-hyperv' > "$staging_dir/modified/initramfs-modules.txt" || return 1
-            printf '%s\n' 'update-initramfs -u -k all' >> "$staging_dir/modified/initramfs-commands.txt" || return 1
+            echo "[DRYRUN] Would add nvme and pci-hyperv to /etc/initramfs-tools/modules."
+            echo "[DRYRUN] Would run: update-initramfs -u -k all"
         else
-            printf '%s\n' 'add_drivers+=" nvme nvme-core pci-hyperv "' > "$staging_dir/modified/dracut-nvme.conf" || return 1
-            printf '%s\n' 'dracut -f --regenerate-all' >> "$staging_dir/modified/initramfs-commands.txt" || return 1
+            echo '[DRYRUN] Would set add_drivers+=" nvme nvme-core pci-hyperv " in /etc/dracut.conf.d/nvme.conf.'
+            echo "[DRYRUN] Would run: dracut -f --regenerate-all"
         fi
         return 0
     fi
@@ -504,7 +486,7 @@ nvme_timeout_ready() {
     fi
 }
 
-set_nvme_timeout_defaults() {
+nvme_validate_timeout_defaults() {
     if [ ! -f "$1" ]; then
         echo "[ERROR] Grub defaults not found: $1."
         return 1
@@ -516,6 +498,10 @@ set_nvme_timeout_defaults() {
             return 1
         fi
     done
+}
+
+set_nvme_timeout_defaults() {
+    nvme_validate_timeout_defaults "$1" || return 1
     if ! sed -i -E "/^[[:space:]]*GRUB_CMDLINE_LINUX(_DEFAULT)?=[\"']/ { s/(^|[[:space:]\"'])nvme_core[.]io_timeout=[^[:space:]\"']+/\1/g; }" "$1"; then
         echo "[ERROR] Failed to update timeout defaults in $1."
         return 1
@@ -578,8 +564,6 @@ check_nvme_timeout() {
         echo "[INFO] nvme_core.io_timeout is set to 240."
         if $dry_run && $fix; then
             echo "[DRYRUN] nvme_core.io_timeout already set to 240. No grub changes needed."
-            echo "nvme_core_io_timeout=240" > "$staging_dir/modified/nvme-timeout-status.txt"
-            echo "status=already_configured" >> "$staging_dir/modified/nvme-timeout-status.txt"
         fi
     else
         echo "[WARNING] nvme_core.io_timeout is not set to 240."
@@ -589,18 +573,11 @@ check_nvme_timeout() {
                 return 1
             fi
             if $dry_run; then
-                echo "[DRYRUN] Staging grub changes..."
-                cp /etc/default/grub "$staging_dir/original/grub" || return 1
-                cp /etc/default/grub "$staging_dir/modified/grub" || return 1
-                set_nvme_timeout_defaults "$staging_dir/modified/grub" || return 1
-                diff -u "$staging_dir/original/grub" "$staging_dir/modified/grub" > "$staging_dir/diffs/grub.diff" 2>&1 || [ "$?" -eq 1 ] || return 1
-                echo "[DRYRUN] Grub diff staged in $staging_dir/diffs/grub.diff"
-                cat "$staging_dir/diffs/grub.diff"
+                nvme_validate_timeout_defaults /etc/default/grub || return 1
+                echo "[DRYRUN] Would normalize nvme_core.io_timeout=240 in /etc/default/grub, removing duplicates from both GRUB command-line variables."
                 echo "[DRYRUN] Would regenerate $_grub_config"
                 if $_bls; then
                     echo "[DRYRUN] Would run: grubby --update-kernel=ALL --remove-args=nvme_core.io_timeout --args=nvme_core.io_timeout=240"
-                    echo "bls_enabled=true" >> "$staging_dir/modified/nvme-timeout-status.txt"
-                    echo "grubby_available=true" >> "$staging_dir/modified/nvme-timeout-status.txt"
                 fi
             else
                 echo "[INFO] Setting nvme_core.io_timeout to 240..."
@@ -672,19 +649,27 @@ nvme_fstab_has_devices() {
 
 nvme_migrate_fstab() {
     local line device rest uuid missing=false
-    : > "$2" || return 1
+    if ! $dry_run; then
+        : > "$2" || return 1
+    fi
     while IFS= read -r line || [ -n "$line" ]; do
         read -r device rest <<< "$line"
         if nvme_fstab_device_needs_uuid "$device"; then
             if uuid=$(nvme_device_uuid "$device") && [[ -n "$uuid" && "$uuid" != *[[:space:]]* ]]; then
                 line="${line/"$device"/UUID=$uuid}"
-                echo "[INFO] Resolved $device to UUID=$uuid."
+                if $dry_run; then
+                    echo "[DRYRUN] Would replace $device with UUID=$uuid in /etc/fstab."
+                else
+                    echo "[INFO] Resolved $device to UUID=$uuid."
+                fi
             else
                 echo "[ERROR] Cannot resolve UUID for $device; leaving the original fstab unchanged."
                 missing=true
             fi
         fi
-        printf '%s\n' "$line" >> "$2" || return 1
+        if ! $dry_run; then
+            printf '%s\n' "$line" >> "$2" || return 1
+        fi
     done < "$1"
     ! $missing
 }
@@ -710,11 +695,8 @@ check_fstab() {
         return 1
     fi
     if $dry_run; then
-        cp /etc/fstab "$staging_dir/original/fstab" || return 1
-        nvme_migrate_fstab /etc/fstab "$staging_dir/modified/fstab" || return 1
-        diff -u "$staging_dir/original/fstab" "$staging_dir/modified/fstab" > "$staging_dir/diffs/fstab.diff" 2>&1 || [ "$?" -eq 1 ] || return 1
-        cat "$staging_dir/diffs/fstab.diff" || return 1
-        return 0
+        nvme_migrate_fstab /etc/fstab ""
+        return $?
     fi
     cp /etc/fstab /etc/fstab.bak || return 1
     rm -f /etc/fstab.new || return 1
@@ -741,20 +723,8 @@ check_nvme_timeout || failed=true
 check_fstab || failed=true
 if $failed; then echo "NVME_PREPARATION_RESULT:FAILED"; exit 1; fi
 
-# Generate dry-run summary report
-if $dry_run && $fix; then
-    echo ""
-    echo "[DRYRUN] ============================================"
-    echo "[DRYRUN] Summary report for $(hostname)"
-    echo "[DRYRUN] Distro: $distro | Kernel: $(uname -r)"
-    echo "[DRYRUN] Staging directory: $staging_dir"
-    echo "[DRYRUN] ============================================"
-    echo "[DRYRUN] Files in staging directory:"
-    find "$staging_dir" -type f | sort | while read -r f; do
-        echo "[DRYRUN]   $f"
-    done
-    echo "[DRYRUN] ============================================"
-    echo "[DRYRUN] No system files were modified."
+if $dry_run; then
+    echo "[DRYRUN] Read-only preparation preview complete. No configuration or staging files were written."
 fi
 
 if $dry_run; then echo "NVME_PREPARATION_RESULT:DRYRUN"; else echo "NVME_PREPARATION_RESULT:READY"; fi

@@ -6,6 +6,7 @@
 """Readiness fault regressions; guest commands run only in synthetic chroots."""
 import ast
 from fnmatch import fnmatchcase
+from hashlib import sha256
 import os
 from pathlib import Path
 import re
@@ -18,7 +19,8 @@ from unittest.mock import MagicMock, patch
 
 from azure.cli.core.azclierror import ValidationError
 from .test_linux_efi_timeout import copy_tool, prepare_base, write
-from .test_nvme_conversion import _make_compute_client, _make_vm, _windows_success_message
+from .test_nvme_conversion import (
+    _linux_boot_success_message, _make_compute_client, _make_vm, _windows_success_message)
 
 
 def command_client(message):
@@ -29,6 +31,16 @@ def command_client(message):
 
 
 class CompletionTests(unittest.TestCase):
+    def test_linux_boot_requires_all_runtime_confirmations(self):
+        from azext_nvme_conversion._linux_checks import verify_linux_nvme_boot
+        ready = _linux_boot_success_message()
+        verify_linux_nvme_boot(command_client(ready), 'rg', 'vm')
+        for message in ('', 'NVME_LINUX_BOOT_RESULT:READY', ready + '[ERROR] Root disk changed\n',
+                        ready + 'NVME_LINUX_BOOT_RESULT:FAILED\n',
+                        *(ready.replace(line + '\n', '') for line in ready.splitlines())):
+            with self.subTest(message=message), self.assertRaises(ValidationError):
+                verify_linux_nvme_boot(command_client(message), 'rg', 'vm')
+
     def test_guest_failure_diagnostics_survive_validation_errors(self):
         from azext_nvme_conversion._linux_checks import prepare_linux
         from azext_nvme_conversion._windows_checks import prepare_windows
@@ -45,6 +57,7 @@ class CompletionTests(unittest.TestCase):
         from azext_nvme_conversion._linux_checks import prepare_linux
         for message in ('', 'sed: cannot write file', '[INFO] driver found',
                         'NVME_PREPARATION_RESULT:DRYRUN', 'NVME_PREPARATION_RESULT:FAILED',
+                        'NVME_PREPARATION_RESULT:READY\nNVME_PREPARATION_RESULT:DRYRUN',
                         'NVME_PREPARATION_RESULT:READY\nNVME_PREPARATION_RESULT:FAILED'):
             for fix in (False, True):
                 with self.subTest(message=message, fix=fix), self.assertRaises(ValidationError):
@@ -66,6 +79,20 @@ class CompletionTests(unittest.TestCase):
                     ready + 'NVME_WINDOWS_PREPARATION_RESULT:FAILED\n'):
                 with self.subTest(message=message, fix=fix), self.assertRaises(ValidationError):
                     prepare_windows(command_client(message), 'rg', 'vm', fix)
+
+    def test_windows_dryrun_requires_complete_preview_confirmations(self):
+        from azext_nvme_conversion._windows_checks import prepare_windows
+        ready = _windows_success_message(dry_run=True).replace(
+            'stornvme:IoTimeoutValue:OK', 'stornvme:IoTimeoutValue:PLANNED')
+        for fix in (False, True):
+            with self.subTest(fix=fix):
+                prepare_windows(command_client(ready), 'rg', 'vm', fix, dry_run=True)
+            for message in ('', _windows_success_message(), 'NVME_WINDOWS_PREPARATION_RESULT:DRYRUN',
+                            ready + '[ERROR] Access denied\n', ready + 'NVME_WINDOWS_PREPARATION_RESULT:FAILED\n',
+                            ready + _windows_success_message(),
+                            *(ready.replace(line + '\n', '') for line in ready.splitlines())):
+                with self.subTest(fix=fix, message=message), self.assertRaises(ValidationError):
+                    prepare_windows(command_client(message), 'rg', 'vm', fix, dry_run=True)
 
     def test_windows_fix_waits_checks_exit_and_all_controlsets(self):
         from azext_nvme_conversion._windows_checks import prepare_windows
@@ -132,9 +159,14 @@ class ConversionSafetyTests(unittest.TestCase):
                     error = AzureError(f'{stage} {failure} failed')
                     target = operations[index] if failure == 'request' else operations[index].return_value.result
                     target.side_effect = error
-                    with self.assertRaises(AzureError) as raised:
+                    expected_error = ValidationError if stage == 'start' else AzureError
+                    with self.assertRaisesRegex(expected_error, f'{stage} {failure} failed') as raised:
                         self.convert(client, ignore_os_check=False, start_vm=True, sleep_seconds=0)
-                    self.assertIs(raised.exception, error)
+                    if stage == 'start':
+                        self.assertIs(raised.exception.__cause__, error)
+                        self.assertIn('not rolled back', str(raised.exception))
+                    else:
+                        self.assertIs(raised.exception, error)
                     for operation in operations[:index + 1]:
                         operation.assert_called_once()
                     for operation in operations[:index]:
@@ -143,15 +175,40 @@ class ConversionSafetyTests(unittest.TestCase):
                         operation.assert_not_called()
                     client.virtual_machines.begin_restart.assert_not_called()
 
-    def test_windows_dryrun_never_prepares_guest_or_updates_resources(self):
+    def test_windows_dryrun_previews_guest_without_updates_or_start_even_with_fix(self):
         for fix in (False, True):
             client = _make_compute_client(_make_vm(os_type='Windows'))
-            with self.subTest(fix=fix), self.assertRaises(ValidationError):
-                self.convert(client, dry_run=True, fix_os=fix)
-            client.virtual_machines.begin_run_command.assert_not_called()
+            client.virtual_machines.instance_view.return_value.statuses = [
+                MagicMock(code='PowerState/running')]
+            client.virtual_machines.begin_run_command.return_value.result.return_value.value = [
+                MagicMock(message=_windows_success_message(dry_run=True))]
+            with self.subTest(fix=fix):
+                result = self.convert(
+                    client, dry_run=True, fix_os=fix, ignore_sku_check=False,
+                    ignore_os_check=False, start_vm=True, no_wait=True)
+                self.assertEqual(result['status'], 'dry-run-complete')
+            client.virtual_machines.begin_run_command.assert_called_once()
+            client.resource_skus.list.assert_called_once()
+            client.virtual_machine_extensions.list.assert_called_once()
             client.virtual_machines.begin_deallocate.assert_not_called()
             client.virtual_machines.begin_create_or_update.assert_not_called()
             client.disks.begin_update.assert_not_called()
+            client.virtual_machines.begin_start.assert_not_called()
+            client.virtual_machines.begin_restart.assert_not_called()
+
+    def test_windows_dryrun_keeps_ade_and_running_guest_gates(self):
+        from types import SimpleNamespace
+        for blocker in ('ade', 'stopped'):
+            client = _make_compute_client(_make_vm(os_type='Windows'))
+            if blocker == 'ade':
+                client.disks.get.return_value.encryption_settings_collection = SimpleNamespace(enabled=True)
+            with self.subTest(blocker=blocker), self.assertRaisesRegex(
+                    ValidationError, 'ADE' if blocker == 'ade' else 'must be running'):
+                self.convert(client, dry_run=True, ignore_os_check=False)
+            client.virtual_machines.begin_run_command.assert_not_called()
+            client.virtual_machines.begin_deallocate.assert_not_called()
+            client.disks.begin_update.assert_not_called()
+            client.virtual_machines.begin_create_or_update.assert_not_called()
 
     def test_non_deallocated_states_are_stopped_and_verified_before_writes(self):
         for state in ('stopped', 'starting', 'stopping', 'deallocating', None):
@@ -185,6 +242,35 @@ class ConversionSafetyTests(unittest.TestCase):
         client.virtual_machines.begin_deallocate.assert_not_called()
         self.assertEqual(client.virtual_machines.instance_view.call_count, 2)
 
+    def test_bad_or_unverifiable_resize_targets_never_prepare_either_os(self):
+        from types import SimpleNamespace
+        from azure.core.exceptions import AzureError
+        from azure.cli.core.azclierror import InvalidArgumentValueError
+        for os_type in ('Linux', 'Windows'):
+            for blocker in ('controller', 'restriction', 'inventory'):
+                with self.subTest(os_type=os_type, blocker=blocker):
+                    client = _make_compute_client(_make_vm(os_type=os_type))
+                    client.virtual_machines.instance_view.return_value.statuses = [
+                        SimpleNamespace(code='PowerState/running')]
+                    sku = client.resource_skus.list.return_value[0]
+                    sku.name = 'Standard_D2s_v6'
+                    if blocker == 'controller':
+                        sku.capabilities[0].value = 'SCSI'
+                    elif blocker == 'restriction':
+                        sku.restrictions = [SimpleNamespace(
+                            type='Location', reason_code='NotAvailableForSubscription',
+                            values=['eastus'], restriction_info=None)]
+                    else:
+                        client.resource_skus.list.side_effect = AzureError('SKU inventory unavailable')
+                    with self.assertRaises((AzureError, InvalidArgumentValueError)):
+                        self.convert(client, vm_size=sku.name, ignore_sku_check=False,
+                                     ignore_os_check=False, fix_os=True, start_vm=True)
+                    client.virtual_machines.begin_run_command.assert_not_called()
+                    client.virtual_machines.begin_deallocate.assert_not_called()
+                    client.disks.begin_update.assert_not_called()
+                    client.virtual_machines.begin_create_or_update.assert_not_called()
+                    client.virtual_machines.begin_start.assert_not_called()
+
 
 @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() == 0, 'Linux root required')
 class LinuxPayloadFaultTests(unittest.TestCase):
@@ -194,7 +280,7 @@ class LinuxPayloadFaultTests(unittest.TestCase):
         cls.addClassCleanup(cls.tmp.cleanup)
         cls.base = Path(cls.tmp.name) / 'base'
         prepare_base(cls.base)
-        for name in ('mkdir', 'touch', 'mv', 'rm', 'tee', 'find'):
+        for name in ('mkdir', 'touch', 'mv', 'rm', 'tee', 'find', 'sort'):
             source = shutil.which(name)
             if source is None:
                 raise RuntimeError(f'Missing fixture tool: {name}')
@@ -255,6 +341,50 @@ class LinuxPayloadFaultTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('NVME_PREPARATION_RESULT:FAILED', result.stdout)
         self.assertNotIn('NVME_PREPARATION_RESULT:READY', result.stdout)
+
+    def boot_probe(self, source='/dev/mapper/rootvg-rootlv', expected='/dev/mapper/rootvg-rootlv',
+                   disks='nvme0n1 disk\nrootvg-rootlv lvm\n', timeout='240',
+                   cmdline='root=UUID=root nvme_core.io_timeout=240'):
+        from azext_nvme_conversion._linux_checks import _LINUX_NVME_BOOT_SCRIPT
+        root, _ = self.guest()
+        write(root, 'root-source', source + '\n')
+        write(root, 'expected-root-device', expected + '\n')
+        write(root, 'root-disks', disks)
+        write(root, 'sys/module/nvme_core/parameters/io_timeout', timeout + '\n')
+        write(root, 'proc/cmdline', cmdline + '\n')
+        write(root, 'bin/findmnt', '#!/bin/bash\n'
+              'if [[ "$*" == *SOURCE* ]]; then cat /root-source; else echo 8:1; fi\n')
+        write(root, 'bin/lsblk', '#!/bin/bash\n'
+              '[ "${*: -1}" = "$(cat /expected-root-device)" ] || exit 42\ncat /root-disks\n')
+        (root / 'bin/findmnt').chmod(0o755)
+        (root / 'bin/lsblk').chmod(0o755)
+        write(root, 'run.sh', _LINUX_NVME_BOOT_SCRIPT)
+        return self.run_guest(root, '')
+
+    def test_linux_boot_health_resolves_lvm_btrfs_and_root_device_fallback(self):
+        for source, expected in (
+                ('/dev/mapper/rootvg-rootlv', '/dev/mapper/rootvg-rootlv'),
+                ('/dev/nvme0n1p2[/@/.snapshots/1/snapshot]', '/dev/nvme0n1p2'),
+                ('/dev/root', '/dev/block/8:1')):
+            with self.subTest(source=source):
+                result = self.boot_probe(source=source, expected=expected)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn('NVME_LINUX_BOOT_RESULT:READY', result.stdout)
+                self.assertNotIn('NVME_LINUX_BOOT_RESULT:FAILED', result.stdout)
+
+    def test_linux_boot_health_rejects_non_nvme_roots_and_unapplied_or_ambiguous_timeouts(self):
+        for options in (
+                {'disks': 'sda disk\nrootvg-rootlv lvm\n'},
+                {'disks': 'nvme0n1 disk\nsda disk\n'},
+                {'disks': 'rootvg-rootlv lvm\n'}, {'timeout': '30'}, {'timeout': ''},
+                {'cmdline': 'root=UUID=root'}, {'cmdline': 'nvme_core.io_timeout=2400'},
+                {'cmdline': 'nvme_core.io_timeout=240 nvme_core.io_timeout=240'},
+                {'cmdline': 'nvme_core.io_timeout=240 nvme_core.io_timeout=30'}):
+            with self.subTest(options=options):
+                result = self.boot_probe(**options)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn('NVME_LINUX_BOOT_RESULT:FAILED', result.stdout)
+                self.assertNotIn('NVME_LINUX_BOOT_RESULT:READY', result.stdout)
 
     def test_ready_realistic_images_on_supported_layouts(self):
         for distro in ('ubuntu', 'debian', 'sles', 'rhel', 'ol'):
@@ -530,14 +660,28 @@ class LinuxPayloadFaultTests(unittest.TestCase):
         self.assert_failed(result)
         self.assertIn('mv-failed', result.stderr)
 
-    def test_dryrun_stages_without_guest_mutation(self):
+    def test_dryrun_reports_repairs_without_creating_changing_or_removing_files(self):
         root, image = self.guest(listing='', fstab='/dev/sdaa1 / ext4 defaults 0 1\n')
-        before = ((root / 'etc/fstab').read_bytes(), image.read_bytes())
+        write(root, 'bin/blkid', '#!/bin/bash\necho correct-uuid\n')
+        write(root, 'etc/default/grub', 'GRUB_CMDLINE_LINUX="quiet"\n')
+        write(root, 'boot/grub2/grub.cfg', 'linux /vmlinuz-guest-kernel root=UUID=root\n'
+              'initrd /initrd.img-guest-kernel\n')
+        write(root, 'tmp/nvme-conversion-dryrun/existing-report', 'do not remove or change\n')
+        # The fixture's /dev/null is a regular file, unlike the real guest device.
+        before = {str(path.relative_to(root)): (sha256(path.read_bytes()).hexdigest(), path.stat().st_mtime_ns)
+                  for path in root.rglob('*')
+                  if path != root / 'dev/null' and not path.is_symlink() and path.is_file()}
         result = self.run_guest(root, '-dryrun')
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('NVME_PREPARATION_RESULT:DRYRUN', result.stdout)
         self.assertNotIn('NVME_PREPARATION_RESULT:READY', result.stdout)
-        self.assertEqual(before, ((root / 'etc/fstab').read_bytes(), image.read_bytes()))
+        after = {str(path.relative_to(root)): (sha256(path.read_bytes()).hexdigest(), path.stat().st_mtime_ns)
+                 for path in root.rglob('*')
+                 if path != root / 'dev/null' and not path.is_symlink() and path.is_file()}
+        self.assertEqual(set(before), set(after))
+        self.assertEqual([name for name in before if before[name] != after[name]], [])
+        for repair in ('fallback', 'update-initramfs', 'nvme_core.io_timeout=240', 'UUID=correct-uuid'):
+            self.assertIn(repair, result.stdout)
 
     def test_udev_rule_uses_literal_dollar_and_namespace_attribute(self):
         self.assertNotIn('echo $((', self.script)
@@ -575,8 +719,10 @@ class LinuxPayloadFaultTests(unittest.TestCase):
                 installed = root / target
                 if mode == '-dryrun':
                     self.assertEqual(installed.read_text(), old)
-                    installed = root / 'tmp/nvme-conversion-dryrun/modified/99-azure-nvme-fallback.rules'
-                self.assertIn('ATTRS{nsid}=="1", SYMLINK+="disk/azure/root"', installed.read_text())
+                    self.assertIn('Would install fallback', result.stdout)
+                    self.assertFalse((root / 'tmp/nvme-conversion-dryrun').exists())
+                else:
+                    self.assertIn('ATTRS{nsid}=="1", SYMLINK+="disk/azure/root"', installed.read_text())
 
     def test_stale_fallback_is_checked_and_repaired_with_vm_utils_installed(self):
         for mode in ('', '-fix', '-dryrun'):
@@ -595,8 +741,10 @@ class LinuxPayloadFaultTests(unittest.TestCase):
                 installed = root / target
                 if mode == '-dryrun':
                     self.assertEqual(installed.read_text(), old)
-                    installed = root / 'tmp/nvme-conversion-dryrun/modified/99-azure-nvme-fallback.rules'
-                self.assertIn('ATTRS{nsid}=="1", SYMLINK+="disk/azure/root"', installed.read_text())
+                    self.assertIn('Would install fallback', result.stdout)
+                    self.assertFalse((root / 'tmp/nvme-conversion-dryrun').exists())
+                else:
+                    self.assertIn('ATTRS{nsid}=="1", SYMLINK+="disk/azure/root"', installed.read_text())
 
     def test_alias_dependent_fstab_requires_a_provider_or_uuid_repair(self):
         for device in ('/dev/disk/azure/root-part1', '/dev/disk/azure/data/by-lun/7',

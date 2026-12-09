@@ -146,14 +146,12 @@ class EfiTimeoutTests(unittest.TestCase):
         (root / 'bin/update-grub').chmod(0o755)
         write(root, 'commands.log', '')
         write(root, 'dev/null', '')
-        for directory in ('tmp/staging/original', 'tmp/staging/modified', 'tmp/staging/diffs'):
-            (root / directory).mkdir(parents=True, exist_ok=True)
         functions = '\n\n'.join(re.findall(
-            r'^(?:nvme_timeout_(?:entries_)?ready|set_(?:rhel7|nvme)_timeout_defaults|check_nvme_timeout)\(\) \{\n.*?^\}',
+            r'^(?:nvme_timeout_(?:entries_)?ready|nvme_validate_timeout_defaults|set_(?:rhel7|nvme)_timeout_defaults|check_nvme_timeout)\(\) \{\n.*?^\}',
             script, re.MULTILINE | re.DOTALL))
         write(root, 'run.sh', functions + '\ndistro=' + distro + '\nfix=' + ('false' if mode == 'check' else 'true')
               + '\ndry_run=' + ('true' if mode == 'dryrun' else 'false')
-              + '\nstaging_dir=/tmp/staging\ncheck_nvme_timeout\n')
+              + '\ncheck_nvme_timeout\n')
         before = {str(path.relative_to(root)): path.read_bytes() for path in (root / 'boot').rglob('*') if path.is_file()}
         return root, self.run_guest(root), before
 
@@ -193,7 +191,7 @@ class EfiTimeoutTests(unittest.TestCase):
                 self.assertIn('[ERROR] nvme_core.io_timeout is not set to 240.', result.stdout)
 
     def test_dryrun_does_not_change_boot_files(self):
-        """Stage defaults and target diagnostics without rebuilding real fixture files."""
+        """Report proposed changes without rebuilding or staging fixture files."""
         for root, result, before in self.each_source(mode='dryrun'):
             after = {str(path.relative_to(root)): path.read_bytes()
                      for path in (root / 'boot').rglob('*') if path.is_file()}
@@ -314,7 +312,7 @@ class EfiTimeoutTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('grubby', result.stdout)
 
-    def test_non_efi_dryrun_only_stages_normalized_defaults(self):
+    def test_non_efi_dryrun_only_reports_normalization_without_writing_files(self):
         for root, result, before in self.each_source(
                 mode='dryrun', version='9.8', efi=False, grub_argument='nvme_core.io_timeout=2400',
                 defaults_argument='nvme_core.io_timeout=30 nvme_core.io_timeout=60'):
@@ -323,7 +321,8 @@ class EfiTimeoutTests(unittest.TestCase):
                      for path in (root / 'boot').rglob('*') if path.is_file()}
             self.assertEqual(before, after)
             self.assertEqual((root / 'etc/default/grub').read_text().count('nvme_core.io_timeout='), 2)
-            self.assertEqual((root / 'tmp/staging/modified/grub').read_text().count('nvme_core.io_timeout='), 1)
+            self.assertIn('Would normalize nvme_core.io_timeout=240', result.stdout)
+            self.assertFalse((root / 'tmp/staging').exists())
             self.assertNotIn('grub2-mkconfig', (root / 'commands.log').read_text())
 
     def test_repairs_use_each_distribution_grub_layout_and_are_idempotent(self):

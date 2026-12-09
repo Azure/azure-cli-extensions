@@ -13,7 +13,6 @@ Orchestrates the full SCSI<->NVMe conversion flow:
   5. Deallocate VM, update disk capabilities, update VM, optionally start
 """
 
-import logging
 import sys
 from datetime import datetime, timezone
 from azure.core.exceptions import AzureError
@@ -23,8 +22,9 @@ from azure.cli.core.azclierror import (
     ResourceNotFoundError,
     ValidationError,
 )
+from knack.log import get_logger
 
-logger = logging.getLogger(__name__)
+logger = get_logger(__name__)
 
 
 def _status(msg):
@@ -53,8 +53,6 @@ def nvme_conversion_convert(cmd, resource_group_name, vm_name, vm_size=None,
     # Phase 1: Validation
     vm = _validate_vm(compute_client, resource_group_name, vm_name)
     os_type = _detect_os_type(vm)
-    if dry_run and os_type != 'Linux':
-        raise ValidationError('--dry-run is supported only for Linux; no guest preparation was performed.')
     original_vm_size = vm.hardware_profile.vm_size
 
     # Auto-detect target controller type if not specified
@@ -62,6 +60,10 @@ def nvme_conversion_convert(cmd, resource_group_name, vm_name, vm_size=None,
     if (new_controller_type or _get_current_controller(vm)) == 'NVMe':
         _check_ade_eligibility(compute_client, resource_group_name, vm_name, vm)
     if new_controller_type is None:
+        if _get_current_controller(vm) == 'NVMe' and (fix_os or dry_run):
+            return _complete_nvme_guest(
+                compute_client, resource_group_name, vm, os_type, vm_size, start_vm, no_wait,
+                dry_run, ignore_os_check, ignore_windows_version_check, yes)
         return {'status': 'no-change', 'vm': vm_name, 'message': 'VM is already on the desired controller type.'}
 
     # Resolve SKU list once when SKU-based validation/resolution is enabled.
@@ -104,10 +106,11 @@ def nvme_conversion_convert(cmd, resource_group_name, vm_name, vm_size=None,
         _status('[4/8] SKU validation skipped.')
 
     # Phase 3: OS preparation (requires running VM)
+    preview_report = None
     if not ignore_os_check and vm_is_running:
         _status('[5/8] Checking OS readiness via RunCommand (60-120s)...')
-        _prepare_os(compute_client, resource_group_name, vm_name, os_type,
-                    new_controller_type, fix_os, dry_run)
+        preview_report = _prepare_os(compute_client, resource_group_name, vm_name, os_type,
+                                     new_controller_type, fix_os, dry_run)
     elif not vm_is_running:
         _status('[5/8] OS readiness check skipped (VM is not running).')
     else:
@@ -116,7 +119,10 @@ def nvme_conversion_convert(cmd, resource_group_name, vm_name, vm_size=None,
     # Dry-run stops here
     if dry_run:
         _status('Dry-run complete. No VM changes were made.')
-        return {'status': 'dry-run-complete', 'vm': vm_name}
+        result = {'status': 'dry-run-complete', 'vm': vm_name}
+        if preview_report is not None:
+            result['report'] = preview_report
+        return result
 
     # Phase 4: Conversion
     if vm_is_running or _get_vm_power_state(compute_client, resource_group_name, vm_name) != 'PowerState/deallocated':
@@ -130,7 +136,7 @@ def nvme_conversion_convert(cmd, resource_group_name, vm_name, vm_size=None,
     _update_vm(compute_client, resource_group_name, vm, vm_size, new_controller_type)
 
     # Phase 5: Start VM
-    windows_post_boot = _start_vm_after_conversion(
+    post_boot = _start_vm_after_conversion(
         compute_client, resource_group_name, vm_name, os_type, new_controller_type,
         start_vm, no_wait, sleep_seconds, fix_os, ignore_os_check)
 
@@ -143,17 +149,16 @@ def nvme_conversion_convert(cmd, resource_group_name, vm_name, vm_size=None,
         'controllerType': new_controller_type,
         'vmStarted': start_vm,
     }
-    if windows_post_boot is not None:
-        result['windowsPostBoot'] = windows_post_boot
+    if post_boot is not None:
+        result[f'{os_type.lower()}PostBoot'] = post_boot
 
     if new_controller_type == 'NVMe':
-        revert_cmd = (
+        result['revertCommand'] = (
             f'az nvme-conversion convert --resource-group {resource_group_name} '
             f'--vm-name {vm_name} --controller-type SCSI '
             f'--vm-size {original_vm_size} --start-vm --yes'
         )
-        logger.warning('To revert: %s', revert_cmd)
-        result['revertCommand'] = revert_cmd
+        logger.warning('To revert: %s', result['revertCommand'])
 
     return result
 
@@ -306,24 +311,87 @@ def nvme_conversion_check(cmd, resource_group_name, vm_name, vm_size=None,
 # Internal helpers
 # ---------------------------------------------------------------------------
 
+def _complete_nvme_guest(compute_client, resource_group_name, vm, os_type, vm_size, start_vm, no_wait,
+                         dry_run, ignore_os_check, ignore_windows_version_check, yes):
+    """Finish guest preparation without repeating disk/controller conversion."""
+    vm_name = vm.name
+    current_size = vm.hardware_profile.vm_size
+    if vm_size and vm_size.lower() != current_size.lower():
+        raise ValidationError(
+            'Post-boot completion does not resize the VM. Omit --vm-size or specify the current size.')
+    if ignore_os_check:
+        raise ValidationError('--ignore-os-check cannot be used for post-boot completion or its preview.')
+    if not dry_run:
+        if not start_vm:
+            raise ValidationError(
+                'Use --start-vm with --fix-os to authorize post-boot completion and guest preparation.')
+        if no_wait:
+            raise ValidationError('--no-wait cannot verify post-boot completion. Omit --no-wait.')
+
+    _check_vm_generation(compute_client, vm)
+    if os_type == 'Windows' and not ignore_windows_version_check:
+        _check_windows_version(vm)
+    if dry_run:
+        _check_vm_power_state(compute_client, resource_group_name, vm_name, False, require_running=True)
+        report = _prepare_os(compute_client, resource_group_name, vm_name, os_type, 'NVMe', False, True)
+        return {'status': 'dry-run-complete', 'vm': vm_name, 'report': report}
+
+    power_state = _get_vm_power_state(compute_client, resource_group_name, vm_name)
+    if power_state not in (
+            'PowerState/running', 'PowerState/starting', 'PowerState/stopped', 'PowerState/deallocated'):
+        raise ValidationError(
+            f'Cannot complete {os_type} preparation with unknown or transitional power state: {power_state}.')
+    if not yes:
+        from knack.prompting import prompt_y_n
+        action = 'restart Windows and verify persistence' if os_type == 'Windows' else 'verify Linux boot health'
+        if not prompt_y_n(
+                f'VM \'{vm_name}\' already uses NVMe. This will start it if necessary, repair guest settings, '
+                f'and {action}. The disk controller and VM size will not change. Continue?',
+                default='n'):
+            raise SystemExit('Aborted by user.')
+
+    _status(f'Completing {os_type} NVMe post-boot preparation for {vm_name} without reconverting...')
+    try:
+        if power_state in ('PowerState/stopped', 'PowerState/deallocated'):
+            _start_vm(compute_client, resource_group_name, vm_name)
+        _verify_after_conversion(compute_client, resource_group_name, vm_name, os_type, True)
+    except (AzureError, ValidationError) as e:
+        raise ValidationError(
+            f'{os_type} NVMe post-boot completion failed. The disk controller and VM size were not changed '
+            'by this operation. Guest settings or power state may have changed; inspect boot diagnostics '
+            f'before retrying.\n{e}') from e
+    return {
+        'status': 'succeeded', 'vm': vm_name, 'resourceGroup': resource_group_name,
+        'previousSize': current_size, 'newSize': current_size, 'controllerType': 'NVMe', 'vmStarted': True,
+        'conversionPerformed': False,
+        f'{os_type.lower()}PostBoot': {'status': 'verified', 'rebooted': os_type == 'Windows'},
+    }
+
+
 def _start_vm_after_conversion(compute_client, resource_group_name, vm_name, os_type, new_controller_type,
                                start_vm, no_wait, sleep_seconds, fix_os, ignore_os_check):
-    """Start the converted VM and return any Windows post-boot verification state."""
-    windows_post_boot = None
-    windows_nvme = os_type == 'Windows' and new_controller_type == 'NVMe'
-    if windows_nvme:
+    """Start the converted VM and return its OS-specific post-boot verification state."""
+    post_boot = None
+    nvme = new_controller_type == 'NVMe'
+    if nvme:
         if ignore_os_check:
-            windows_post_boot = {'status': 'skipped', 'message': 'OS readiness checks were explicitly disabled.'}
+            post_boot = {'status': 'skipped', 'message': 'OS readiness checks were explicitly disabled.'}
         elif not start_vm or no_wait:
             verify_command = (
                 f'az nvme-conversion check --resource-group {resource_group_name} '
                 f'--vm-name {vm_name} --controller-type NVMe')
+            complete_command = (
+                f'az nvme-conversion convert --resource-group {resource_group_name} '
+                f'--vm-name {vm_name} --controller-type NVMe --fix-os --start-vm')
+            action = ('restart Windows and verify persistence and the NVMe boot disk' if os_type == 'Windows'
+                      else 'verify the Linux NVMe boot disk and current kernel timeout settings')
             message = (
-                'Windows post-boot preparation is pending. After the first NVMe boot, wait for the VM Agent, '
-                'apply the documented guest NVMe parameter remediation if required, restart Windows, '
-                'and verify the settings and NVMe boot disk.')
-            logger.warning('%s Verify with: %s', message, verify_command)
-            windows_post_boot = {'status': 'pending', 'message': message, 'verifyCommand': verify_command}
+                f'{os_type} post-boot preparation is pending. Complete it through the CLI to start the VM '
+                f'if necessary, repair guest settings and {action}.')
+            logger.warning('%s Complete with: %s', message, complete_command)
+            post_boot = {
+                'status': 'pending', 'message': message,
+                'completeCommand': complete_command, 'verifyCommand': verify_command}
     if start_vm:
         if no_wait:
             _status(f'[8/8] Starting VM {vm_name} (--no-wait)...')
@@ -332,14 +400,14 @@ def _start_vm_after_conversion(compute_client, resource_group_name, vm_name, os_
             _status(f'[8/8] Waiting {sleep_seconds}s then starting VM {vm_name}...')
             import time
             time.sleep(sleep_seconds)
-            if windows_nvme and not ignore_os_check:
+            if nvme and not ignore_os_check:
                 try:
                     _start_vm(compute_client, resource_group_name, vm_name)
-                    _verify_windows_after_conversion(compute_client, resource_group_name, vm_name, fix_os)
-                    windows_post_boot = {'status': 'verified', 'rebooted': fix_os}
+                    _verify_after_conversion(compute_client, resource_group_name, vm_name, os_type, fix_os)
+                    post_boot = {'status': 'verified', 'rebooted': os_type == 'Windows' and fix_os}
                 except (AzureError, ValidationError) as e:
                     raise ValidationError(
-                        f'VM {vm_name} was updated to NVMe, but Windows start or post-boot verification failed. '
+                        f'VM {vm_name} was updated to NVMe, but {os_type} start or post-boot verification failed. '
                         'VM changes were not rolled back. '
                         f'Inspect boot diagnostics before retrying or reverting.\n{e}') from e
             else:
@@ -347,7 +415,7 @@ def _start_vm_after_conversion(compute_client, resource_group_name, vm_name, os_
             _status(f'       VM {vm_name} started.')
     else:
         _status('[8/8] VM not started (use --start-vm to start automatically).')
-    return windows_post_boot
+    return post_boot
 
 
 def _check_existing_nvme(compute_client, resource_group_name, vm_name, vm, os_type, ignore_windows_version_check):
@@ -362,6 +430,8 @@ def _check_existing_nvme(compute_client, resource_group_name, vm_name, vm, os_ty
             verify_windows_nvme_boot(compute_client, resource_group_name, vm_name)
         else:
             _check_os_readiness(compute_client, resource_group_name, vm_name, os_type, 'NVMe')
+            from azext_nvme_conversion._linux_checks import verify_linux_nvme_boot
+            verify_linux_nvme_boot(compute_client, resource_group_name, vm_name)
         return {'status': 'passed'}
     except ValidationError as e:
         return {'status': 'failed', 'message': str(e)}
@@ -697,14 +767,13 @@ def _prepare_os(compute_client, resource_group_name, vm_name, os_type,
     if new_controller_type != 'NVMe':
         if fix_os or dry_run:
             logger.info('No OS preparation required for SCSI.')
-        return
+        return None
 
     if os_type == 'Windows':
         from azext_nvme_conversion._windows_checks import prepare_windows
-        prepare_windows(compute_client, resource_group_name, vm_name, fix_os)
-    else:
-        from azext_nvme_conversion._linux_checks import prepare_linux
-        prepare_linux(compute_client, resource_group_name, vm_name, fix_os, dry_run)
+        return prepare_windows(compute_client, resource_group_name, vm_name, fix_os, dry_run=dry_run)
+    from azext_nvme_conversion._linux_checks import prepare_linux
+    return prepare_linux(compute_client, resource_group_name, vm_name, fix_os, dry_run)
 
 
 def _check_os_readiness(compute_client, resource_group_name, vm_name, os_type, new_controller_type):
@@ -774,16 +843,21 @@ def _start_vm_no_wait(compute_client, resource_group_name, vm_name):
     logger.info('VM %s start initiated (not waiting for completion).', vm_name)
 
 
-def _verify_windows_after_conversion(compute_client, resource_group_name, vm_name, fix_os):
-    from azext_nvme_conversion._windows_checks import (
-        prepare_windows, verify_windows_nvme_boot, wait_windows_guest_ready)
+def _verify_after_conversion(compute_client, resource_group_name, vm_name, os_type, fix_os):
+    from azext_nvme_conversion._guest_checks import wait_guest_ready
+    if os_type == 'Windows':
+        from azext_nvme_conversion._windows_checks import verify_windows_nvme_boot
+        verify_boot = verify_windows_nvme_boot
+    else:
+        from azext_nvme_conversion._linux_checks import verify_linux_nvme_boot
+        verify_boot = verify_linux_nvme_boot
 
-    wait_windows_guest_ready(compute_client, resource_group_name, vm_name)
-    if fix_os:
-        prepare_windows(compute_client, resource_group_name, vm_name, True)
-    verify_windows_nvme_boot(compute_client, resource_group_name, vm_name)
-    if fix_os:
+    wait_guest_ready(compute_client, resource_group_name, vm_name, os_type)
+    if fix_os or os_type == 'Linux':
+        _prepare_os(compute_client, resource_group_name, vm_name, os_type, 'NVMe', fix_os, False)
+    verify_boot(compute_client, resource_group_name, vm_name)
+    if fix_os and os_type == 'Windows':
         logger.info('Restarting Windows to verify NVMe parameter persistence.')
         compute_client.virtual_machines.begin_restart(resource_group_name, vm_name).result()
-        wait_windows_guest_ready(compute_client, resource_group_name, vm_name)
-        verify_windows_nvme_boot(compute_client, resource_group_name, vm_name)
+        wait_guest_ready(compute_client, resource_group_name, vm_name, os_type)
+        verify_boot(compute_client, resource_group_name, vm_name)

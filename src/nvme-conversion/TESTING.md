@@ -57,6 +57,25 @@ boundary, rejected confirmation, unmanaged OS disks and Windows resource-disk
 compatibility. No-wait must skip only the start poller, not preceding updates.
 Native Windows fixtures reject missing ControlSets and ambiguous/non-NVMe boot
 disks, including an NVMe data disk alongside a SCSI OS disk.
+Windows dry-run fixtures exercise ready/repairable/blocked guests, complete
+preview confirmations, preserved registry values and zero service/flush/write
+operations, including with `--fix-os`. Conversion tests retain ADE/power/SKU
+checks and assert no lifecycle or disk/controller writes after preview.
+The complete 27-repair plan for three ControlSets is also checked against the
+4096-byte RunCommand output limit using CRLF-encoded guest output.
+Windows completion tests start stopped guests when authorized, repair/restart/
+verify without reconversion, enforce confirmation and preflight gates, and
+surface failures without reporting verified status. They also cover read-only
+completion previews and rejection of resize/no-wait/disabled-OS-check requests.
+Linux preview tests compare guest-file hashes and modification times, including
+preserving an old staging directory. Linux boot tests cover LVM, Btrfs, root
+device fallback, non-NVMe/mixed disk ancestry, runtime timeouts and duplicate or
+missing kernel arguments. Linux completion mirrors Windows without an extra
+automatic restart and returns `linuxPostBoot` rather than `windowsPostBoot`.
+Real CLI-invoker tests isolate account/config stores and block networking. They
+verify that --no-wait preserves dry-run report JSON/table rows and pending
+conversion JSON, while still awaiting disk/VM updates and skipping only start
+polling. Handler-only mocks cannot detect framework output suppression.
 
 ## Repeatable live-test procedure
 
@@ -72,8 +91,9 @@ For each Gen2, managed-disk, ADE-free case:
    inside the guest using RunCommand. Record its boot identity.
 2. Run `check --controller-type NVMe --vm-size <target-size>`. An unprepared guest
    may fail OS readiness; other preflight failures must be resolved, not bypassed.
-3. On Linux, run `convert --controller-type NVMe --vm-size <target-size> --dry-run`
-   and confirm the controller and size have not changed.
+3. Run `convert --controller-type NVMe --vm-size <target-size> --dry-run`.
+   Inspect the output-only repair report. Confirm the controller/size and guest
+   files/registry have not changed and no staging files were created.
 4. Run `convert --controller-type NVMe --vm-size <target-size> --fix-os --start-vm --yes`.
    Do not use OS/SKU skip flags in a positive acceptance case.
 5. Verify the physical NVMe OS disk in the guest, not just the ARM controller
@@ -95,6 +115,11 @@ fstab behavior. A negative SKU case may explicitly disable OS checks to isolate
 the SKU gate, but must keep SKU validation enabled and verify VM/disk state is
 unchanged. Do not corrupt or delete boot files on real VMs to reproduce the
 missing-file cases; disposable chroot regressions cover those safely.
+For a deferred conversion, run `windowsPostBoot.completeCommand` or
+`linuxPostBoot.completeCommand` and verify guest health without any new
+deallocation, resize or disk/controller update. Windows with --fix-os verifies a
+controlled restart; Linux must not add an automatic restart. Unapplied Linux
+boot-time repairs must not be reported as verified.
 
 ## Recorded 13-case baseline: 2026-12-08
 
@@ -170,3 +195,59 @@ ARM `Image` compatibility gaps in the new boot-file guards. Both were fixed
 before this successful run. An interrupted attempt is not counted as acceptance.
 The other nine baseline cases were not rerun with this newer payload; the
 Standard-security and synthetic missing-file coverage limits above still apply.
+
+The baselines above belong to their recorded payloads. The following live smoke
+test validates the newer parity and CLI-output payload without recertifying all
+13 baseline image combinations.
+
+## Live parity and CLI-output verification: 2026-12-09
+
+The corrected candidate passed all three representative real-VM cases using
+Azure CLI 2.94.1, the exact image versions listed above, `westus3` zone 1 and
+Standard security:
+
+| Case | Size/controller path | Startup mode | Guest observations / distinct boots |
+|---|---|---|---|
+| RHEL 9 x86_64, LVM image | `Standard_E4bds_v5`, SCSI -> NVMe -> SCSI | Synchronous | 5 / 4 |
+| SLES 16 ARM64, Btrfs image | `Standard_D2ps_v6 -> Standard_D2ps_v7 -> Standard_D2ps_v6` | No-wait, then CLI completion | 5 / 4 |
+| Windows Server 2022 x86_64 | `Standard_D2s_v5 -> Standard_D2s_v6 -> Standard_D2s_v5` | Deferred start, then CLI completion | 5 / 5 |
+
+Across the accepted cases:
+
+- All three proved physical NVMe guest root disks, current timeout settings,
+  explicit current-NVMe checks and actual SCSI rollback.
+- Initial and already-NVMe previews with `--fix-os --start-vm --no-wait --dry-run`
+  returned report JSON without changing the inspected boot/configuration files
+  or registry values, boot identity or VM/disk configuration. Linux created no
+  staging directory.
+- Unsupported-size transitions failed before OS preparation; before/after
+  fingerprints and VM/disk state were unchanged. Windows hit the earlier
+  resource-disk compatibility guard before the NVMe controller-capability check.
+- Already-NVMe completion returned `conversionPerformed: false`, retained disk
+  identity, size, SKU and controller, and verified OS-specific boot health.
+  Windows completion changed the boot identity through its controlled restart;
+  Linux completion did not. A separate harness restart then proved another
+  NVMe boot on both platforms.
+
+There were **15 physical guest observations and 13 distinct observed boots**.
+The verified peak was three concurrent VM jobs. All three groups created for
+these attempts were deleted, and a fresh subscription inventory found no
+remaining NVMe test groups. Existing VMs and the normal extension installation
+were not changed.
+
+Tested wheel SHA256:
+`f871ec56412ec86faf853014762c82f654162be17362b118a425bde7770dcfcf`.
+
+The first attempt exposed Azure CLI framework no-wait handling discarding the
+handler's result dictionaries. The corrected payload explicitly registers
+start-only no-wait, returns preview report arrays/table rows, and uses CLI-aware
+diagnostic logging. Real CLI-invoker regressions passed on both OS paths, along
+with 203 local tests and 296 subtests, full-package flake8, configured Pylint
+(10.00/10), build and exact source/package checks.
+
+Acceptance combines only fully passed cases against the same corrected wheel
+across two runs; earlier failures remain qualified evidence, not passes. The
+observer permits case-only ARM resource-ID differences and VM size/SKU fields
+populated after startup only when independently confirmed by the authoritative
+Disk API. Real identity/size/SKU/controller changes remain failures. No Trusted
+Launch/Secure Boot certification is claimed.

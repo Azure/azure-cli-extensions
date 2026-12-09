@@ -27,6 +27,10 @@ def convert_result_table_format(result):
     if not result:
         return []
 
+    if result.get('status') == 'dry-run-complete' and result.get('report') is not None:
+        return [{'VM': result.get('vm', ''), 'Status': result['status'], 'Plan': line}
+                for line in result['report']]
+
     return [{
         'VM': result.get('vm', ''),
         'ResourceGroup': result.get('resourceGroup', ''),

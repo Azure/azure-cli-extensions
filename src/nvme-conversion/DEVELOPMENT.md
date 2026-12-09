@@ -51,7 +51,8 @@ extension directory.
 | `__init__.py`, `commands.py`, `_params.py`, `_help.py` | Command loading, registration, arguments and help |
 | `custom.py` | VM/ADE/SKU validation, orchestration, deallocation, updates and startup |
 | `_client_factory.py` | Compute management client using the CLI context |
-| `_linux_checks.py`, `_linux_script.py` | RunCommand result validation and the embedded Linux payload |
+| `_guest_checks.py` | Shared bounded guest-agent readiness polling |
+| `_linux_checks.py`, `_linux_script.py` | Configured Linux readiness, physical NVMe root/current-kernel verification and read-only previews |
 | `_windows_checks.py` | Windows version, boot settings, guest-agent waits and runtime verification |
 | `_format.py`, `_validators.py` | Table output and argument validation |
 
@@ -66,7 +67,8 @@ polling and Windows post-boot remediation affect the request count.
   before NVMe preparation. Unknown inventories and API failures must not mean
   "not encrypted".
 - Validate target capabilities and applicable subscription restrictions before
-  deallocation. Retaining a current SKU is distinct from requesting a resize.
+  OS preparation or deallocation. Retaining a current SKU is distinct from
+  requesting a resize. Metadata preflight does not reserve Azure capacity.
 - Run guest checks only on a running VM. Explicit checks of an already-current
   NVMe controller still validate the guest unless OS checks were disabled.
 - Verify referenced boot files and a usable kernel executable for each genuine
@@ -86,7 +88,17 @@ polling and Windows post-boot remediation affect the request count.
   details, and never continue to controller writes after preparation fails.
 - Require confirmed deallocation before disk/controller writes. Startup and
   post-boot failures are partial conversions, not automatic rollbacks.
-- Keep check read-only, repairs opt-in and Linux dry-run limited to staging.
+- Complete deferred NVMe preparation through the CLI, not user-run guest
+  scripts. On an already-NVMe VM, require explicit --fix-os/--start-vm and
+  confirmation; never repeat disk/controller updates or resizing. Windows
+  verifies persistence after a controlled restart; Linux only verifies the
+  current boot and does not add a restart.
+- Keep check read-only and repairs opt-in. Both dry-run paths only print repair
+  reports, even when --fix-os is supplied; neither writes temporary/staging files.
+  Require complete preview confirmations without accepting them as READY.
+- Return preview reports and deferred-start JSON even with --no-wait. Register
+  the start-only flag explicitly; framework no-wait support discards results.
+  Use the CLI-aware logger for diagnostic output, not unconfigured root logging.
 
 ## Upstream attribution
 
@@ -97,8 +109,8 @@ used its public script version `2026082514`.
 
 The required Windows state includes the `stornvme.sys` binary, DWORD boot-start
 settings for `stornvme`/`vpci`/`pci`, removal of blocking stornvme/vpci overrides,
-and the NVMe parameter values documented in the README's deferred-verification
-procedure. PCI `StartOverride` is allowed and preserved. Repairs validate SC
+and the NVMe parameter values documented in the README's Windows readiness
+section. PCI `StartOverride` is allowed and preserved. Repairs validate SC
 completion, flush registry state and require readback; synchronous NVMe startup
 also verifies persistence after the opt-in controlled restart.
 

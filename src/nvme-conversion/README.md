@@ -5,6 +5,10 @@ Convert Azure Virtual Machines between SCSI and NVMe disk controllers.
 For contributor setup and design invariants, see [DEVELOPMENT.md](DEVELOPMENT.md).
 For test commands and the dated live-validation matrix, see [TESTING.md](TESTING.md).
 
+The requirements, commands, safety gates and parameters below apply to both
+platforms. Jump directly to [Windows guidance](#windows) or
+[Linux guidance](#linux) for platform-specific preparation and boot verification.
+
 ## Prerequisites and installation
 
 - Azure CLI 2.70.0 or later and access to the selected subscription.
@@ -33,13 +37,13 @@ The built-in `az vm update --disk-controller-type` only sets the controller prop
 | Step | `az vm update` | `az nvme-conversion convert` |
 |---|---|---|
 | Pre-flight validation (Gen2, ADE, SKU) | Manual | Automatic |
-| OS readiness check & fix (drivers, grub, fstab) | Manual RunCommand per distro | `--fix-os` |
+| OS readiness check & fix | Manual guest preparation | `--fix-os` |
 | OS disk `supportedCapabilities` update | Separate `az disk update` | Automatic |
 | VM deallocate | Separate `az vm deallocate` | Automatic (skips only if confirmed deallocated) |
 | VM resize + controller change | `az vm update` | Combined in one step |
 | VM start | Separate `az vm start` | `--start-vm` |
 | Rollback instructions | None | Provided in output |
-| Dry-run mode | None | `--dry-run` (Linux only) |
+| Dry-run mode | None | `--dry-run` |
 
 ## Usage
 
@@ -56,8 +60,8 @@ az nvme-conversion check --resource-group myRG --vm-name myVM
 # Explicitly convert to SCSI with a different size
 az nvme-conversion convert --resource-group myRG --vm-name myVM --controller-type SCSI --vm-size Standard_E4s_v5 --start-vm
 
-# Dry-run for Linux VMs (stage changes without applying)
-az nvme-conversion convert --resource-group myRG --vm-name myVM --dry-run
+# Preview NVMe preparation without applying fixes or converting
+az nvme-conversion convert --resource-group myRG --vm-name myVM --controller-type NVMe --dry-run
 
 # Auto-fix OS settings during conversion
 az nvme-conversion convert --resource-group myRG --vm-name myVM --fix-os --start-vm --yes
@@ -75,101 +79,29 @@ or Windows NVMe guest; it does not silently treat an uninspected guest as ready.
 
 When resizing, SKU validation checks applicable subscription location/zone
 restrictions, not just advertised zone support. Restricted resizes fail before
-deallocation and report the restriction reason. Keeping the current SKU does
-not require availability for a new allocation.
+OS preparation or deallocation and report the restriction reason. With SKU
+checks enabled, unsupported or unverifiable target sizes also stop before guest
+repairs. Keeping the current SKU does not require availability for a new allocation.
+These are preflight checks, not a reservation: Azure capacity/allocation or
+update failures can still occur later, after guest preparation.
 
-Linux preparation verifies the actual NVMe PCI and Hyper-V PCI modules for each
-installed kernel, using its distribution-specific boot images. Empty inventories,
-failed inspections/rebuilds and remaining errors block conversion, including with
-`--fix-os`. Multi-letter SCSI names are supported; UUID queries do not depend on
-`blkid` field order. Unresolved legacy fstab entries fail without replacing fstab.
+Both platforms require explicit, complete RunCommand confirmations. Failed or
+incomplete inspections and repairs block conversion, including with `--fix-os`.
+See the platform sections for the specific settings and checks.
 
-Kernel inventory comes from installed kernel package files and boot-image/GRUB/BLS
-references, not every `/lib/modules` directory. Module-only folders such as those
-populated by RHEL's `kmod-kvdo` are not additional kernels. Package-query failures
-and missing images for genuine installed/boot-referenced kernels remain blocking;
-check/fix/dry-run behavior is preserved. Compressed `vmlinux` files normalize their
-`.gz`, `.xz` or `.zst` suffix before resolving the kernel release, so SLES package
-compression is not mistaken for another kernel. Real missing module directories
-or initramfs images still block readiness.
-Required static GRUB/BLS kernel and initrd references are checked independently
-of whether NVMe/Hyper-V PCI drivers are built in. A missing referenced boot file
-cannot be repaired merely by adding drivers. ARM `Image` layouts are supported;
-RHEL's optional `tuned_initrd` is resolved from the GRUB environment, and any
-referenced nonempty value must identify an existing file.
-
-Persistent Azure aliases in fstab need a known NVMe provider. Legacy root aliases
-require current extension-managed fallback rules; supported OS/data aliases may
-use azure-vm-utils with its disk rules. Without the appropriate provider, checks
-fail and `--fix-os` either installs/repairs the fallback or resolves the current
-filesystem to a UUID. Existing valid aliases are preserved. Temporary
-`/dev/disk/azure/resource*` paths are not migrated to persistent UUIDs.
-
-Windows preparation requires the `stornvme.sys` binary, boot start for
-`stornvme`/`vpci`/`pci`, absence of the NVMe/virtual-PCI startup overrides, and
-the required NVMe parameters in every ControlSet. PCI `StartOverride` is allowed
-and is not removed. Fixes wait for `sc.exe`, check its exit code, write DWORD
-values, flush registry state synchronously and verify it again. Both platforms
-require explicit, complete RunCommand confirmations. Windows rejects `--dry-run`
-before guest preparation, even when `--fix-os` is supplied.
-
-Windows `--start-vm` without `--no-wait` verifies guest-agent readiness and actual
-NVMe boot-disk enumeration. With `--fix-os`, it reapplies settings after the first
-NVMe boot, performs a controlled restart and verifies persistence. Without
-`--fix-os`, post-boot checks are read-only. A failed start or post-boot check
-reports that conversion may already have changed the VM; no automatic rollback
-is performed.
-
-The Windows result includes `windowsPostBoot.status`: `verified`, `pending` for
-deferred/no-wait starts, or `skipped` when OS checks were explicitly disabled.
-`status: succeeded` describes the control-plane conversion, not verified guest
-readiness when `windowsPostBoot` is pending/skipped.
-Linux `--start-vm` waits for the control-plane start operation, not an independent
-guest boot-health or NVMe-root verification. Validate those separately before
-considering a Linux workload healthy.
+Dry-run prints a repair report on both platforms without writing configuration,
+temporary preview or staging files. It takes precedence over `--fix-os` and stops before deallocation,
+disk/controller updates or startup, even with `--start-vm`/`--no-wait`.
+It returns `status: dry-run-complete`, not a readiness or actual NVMe-boot
+guarantee. When guest preview runs, the result includes a `report` array of
+inspection and proposed-repair lines; table output displays these as plan rows.
+The report remains available with `--no-wait`. The platform sections explain
+what each preview inspects.
 
 Disk and controller updates require confirmed deallocation. A stopped,
 transitional or unknown power state is not treated as deallocated.
-
-## Deferred Windows post-boot verification
-
-When `windowsPostBoot.status` is `pending`, start Windows if necessary and wait
-for the VM Agent to report Ready. The following **guest PowerShell** repairs
-parameters that first-time NVMe device installation can reset. It assumes the
-required pre-conversion boot-driver preparation already completed.
-
-```powershell
-$ErrorActionPreference = 'Stop'
-$sets = @(Get-ChildItem HKLM:\SYSTEM |
-    Where-Object { $_.PSChildName -match '^ControlSet[0-9]+$' })
-if ($sets.Count -eq 0) { throw 'No Windows ControlSets found' }
-$values = @{ IoTimeoutValue = 240; BusType = 17; StorageSupportedFeatures = 3 }
-foreach ($set in $sets) {
-    $path = Join-Path $set.PSPath 'Services\stornvme\Parameters'
-    New-Item $path -Force | Out-Null
-    foreach ($value in $values.GetEnumerator()) {
-        Set-ItemProperty $path -Name $value.Key -Value $value.Value -Type DWord
-    }
-    $pnp = Join-Path $path 'PnpInterface'
-    New-Item $pnp -Force | Out-Null
-    Set-ItemProperty $pnp -Name '5' -Value 1 -Type DWord
-}
-$key = Get-Item HKLM:\SYSTEM
-try { $key.Flush() } finally { $key.Dispose() }
-```
-
-Restart Windows, wait for guest-agent readiness again, then verify without
-changing the controller:
-
-```bash
-az vm restart --resource-group myRG --name myVM
-az nvme-conversion check --resource-group myRG --vm-name myVM --controller-type NVMe
-```
-
-Require `overallStatus: passed`. Explicitly selecting the already-current NVMe
-controller now verifies Windows registry settings and the actual NVMe boot disk;
-it does not perform another conversion. If preparation was skipped or the check
-fails, do not treat the control-plane conversion result as boot-readiness proof.
+Startup and post-boot failures can leave a partial conversion; no automatic
+rollback is performed.
 
 ## ADE exclusion
 
@@ -203,14 +135,146 @@ attestation or a guarantee of OS readiness.
 | `--fix-os` | Auto-fix OS settings for NVMe readiness | No |
 | `--ignore-sku-check` | Skip SKU validation | No |
 | `--ignore-os-check` | Skip OS readiness check | No |
-| `--ignore-windows-version-check` | Skip Windows version check | No |
-| `--dry-run` | Linux only: stage changes without applying | No |
+| `--dry-run` | Preview OS preparation without applying fixes or converting | No |
 | `--sleep-seconds` | Delay before starting VM (default: 15) | No |
 | `--yes -y` | Skip confirmation prompts | No |
 | `--no-wait` | Do not wait for VM start to complete | No |
 
+## NVMe startup results and deferred completion
 
-## Linux GRUB and BLS timeout handling
+For synchronous NVMe startup with OS checks enabled, the CLI waits for the guest
+agent and verifies guest readiness and the actual NVMe boot disk. The result uses
+`windowsPostBoot` on Windows and `linuxPostBoot` on Linux, with the same statuses:
+
+- `verified`: the OS-specific boot checks passed.
+- `pending`: startup was deferred or `--no-wait` was used.
+- `skipped`: OS checks were explicitly disabled.
+
+`--no-wait` skips only waiting for the final start. Preparation, deallocation
+and disk/VM updates are still awaited, and the CLI returns the pending result
+and completion command rather than discarding JSON output.
+
+`status: succeeded` alone describes the conversion; it is not verified guest
+health while post-boot status is pending/skipped. Windows persistence verification
+and Linux current-boot verification differ as described in their sections below.
+
+For automated conversion or completion, use the same command on either OS:
+
+```bash
+az nvme-conversion convert --resource-group myRG --vm-name myVM --controller-type NVMe --fix-os --start-vm
+```
+
+For a pending result, this is also returned as
+`windowsPostBoot.completeCommand` or `linuxPostBoot.completeCommand`.
+On an already-NVMe VM, it starts the guest if necessary, repairs settings and
+verifies boot health. It does **not** deallocate, resize or update disk/controller
+properties. The result includes `conversionPerformed: false`.
+
+Completion requires `--fix-os --start-vm`, waits synchronously and prompts for
+confirmation unless `--yes` is supplied. Do not combine it with `--no-wait`,
+`--ignore-os-check` or a different `--vm-size`. Gen2 and ADE checks still apply.
+An in-progress start is waited on without starting twice; unknown or
+stopping/deallocating states fail instead of starting blindly.
+
+On a running already-NVMe guest, `--controller-type NVMe --dry-run` previews
+repairs without startup or configuration changes. Without `--fix-os` or
+`--dry-run`, selecting the current controller remains a no-op.
+
+For read-only verification, use `az nvme-conversion check --controller-type NVMe`
+with the VM's resource group and name, and require `overallStatus: passed`.
+No manual guest scripts are required.
+
+
+## Windows
+
+### Readiness and preparation
+
+Windows preparation requires the `stornvme.sys` binary, boot start for
+`stornvme`/`vpci`/`pci`, absence of the NVMe/virtual-PCI startup overrides, and
+the required NVMe parameters in every ControlSet. PCI `StartOverride` is allowed
+and is not removed. Fixes wait for `sc.exe`, check its exit code, write DWORD
+values, flush registry state synchronously and verify it again.
+
+The required DWORD parameters are `IoTimeoutValue=240`, `BusType=17`,
+`StorageSupportedFeatures=3` and `PnpInterface\5=1` under stornvme's parameters.
+The extension manages these values; users do not need to edit the registry.
+
+The Windows-only option `--ignore-windows-version-check` skips the Windows
+version check; it does not bypass the common ADE exclusion.
+
+### Dry-run preview
+
+Windows `--dry-run` inspects every ControlSet and prints the required DWORD
+and startup-override repairs without registry/service changes, registry flushes
+or staging files. Missing parameter keys/values and wrong value types are
+reported as planned repairs; missing driver binaries/services, empty ControlSet
+inventories and inspection errors still fail.
+
+### Startup and persistence verification
+
+Windows `--start-vm` without `--no-wait` verifies guest-agent readiness and actual
+NVMe boot-disk enumeration. With `--fix-os`, it reapplies settings after the first
+NVMe boot, performs a controlled restart and verifies persistence. Without
+`--fix-os`, post-boot checks are read-only. A failed start or post-boot check
+reports that conversion may already have changed the VM.
+
+`windowsPostBoot.rebooted` records whether the controlled persistence restart
+was performed. Use the common completion command above after deferred startup;
+the CLI handles registry repairs and the restart, not user-run scripts.
+
+## Linux
+
+### Readiness and preparation
+
+Linux preparation verifies the actual NVMe PCI and Hyper-V PCI modules for each
+installed kernel, using its distribution-specific boot images. Empty inventories,
+failed inspections/rebuilds and remaining errors block conversion, including with
+`--fix-os`. Multi-letter SCSI names are supported; UUID queries do not depend on
+`blkid` field order. Unresolved legacy fstab entries fail without replacing fstab.
+
+Kernel inventory comes from installed kernel package files and boot-image/GRUB/BLS
+references, not every `/lib/modules` directory. Module-only folders such as those
+populated by RHEL's `kmod-kvdo` are not additional kernels. Package-query failures
+and missing images for genuine installed/boot-referenced kernels remain blocking;
+check/fix/dry-run behavior is preserved. Compressed `vmlinux` files normalize their
+`.gz`, `.xz` or `.zst` suffix before resolving the kernel release, so SLES package
+compression is not mistaken for another kernel. Real missing module directories
+or initramfs images still block readiness.
+Required static GRUB/BLS kernel and initrd references are checked independently
+of whether NVMe/Hyper-V PCI drivers are built in. A missing referenced boot file
+cannot be repaired merely by adding drivers. ARM `Image` layouts are supported;
+RHEL's optional `tuned_initrd` is resolved from the GRUB environment, and any
+referenced nonempty value must identify an existing file.
+
+Persistent Azure aliases in fstab need a known NVMe provider. Legacy root aliases
+require current extension-managed fallback rules; supported OS/data aliases may
+use azure-vm-utils with its disk rules. Without the appropriate provider, checks
+fail and `--fix-os` either installs/repairs the fallback or resolves the current
+filesystem to a UUID. Existing valid aliases are preserved. Temporary
+`/dev/disk/azure/resource*` paths are not migrated to persistent UUIDs.
+
+### Dry-run preview
+
+Linux `--dry-run` reports proposed initramfs/driver rebuilds, GRUB normalization,
+fstab UUID migrations and fallback-rule changes. It does not create preview
+directories, backups or temporary files, or delete an earlier staging directory.
+
+### Startup verification
+
+For NVMe conversion, synchronous Linux `--start-vm` waits for a ready guest agent,
+rechecks configured OS readiness, resolves the root filesystem through LVM or
+Btrfs subvolume paths to physical NVMe disks, and requires runtime
+`nvme_core.io_timeout=240` plus exactly one corresponding kernel command-line
+argument.
+
+Linux does **not** perform an additional automatic restart, including with
+`--fix-os`. `linuxPostBoot.rebooted` is false and `verified` describes the current
+boot, not persistence across another reboot. If repairs change boot-time settings
+that are not active yet, verification fails instead of claiming success. Restart
+with Azure CLI in the appropriate maintenance window, then rerun completion or
+the read-only check.
+
+### Linux GRUB and BLS timeout handling
 
 Linux readiness requires exactly one `nvme_core.io_timeout=240` argument in
 every effective GRUB kernel entry or BLS entry. Defaults alone, substring
@@ -222,17 +286,17 @@ otherwise every BLS options entry must contain the explicit value.
 sets the shared kernel arguments to 240, regenerates the selected configuration
 and rechecks the effective entries. BLS repair requires `grubby` and replaces
 existing timeout arguments across all kernels. Failed or ineffective generation
-does not report success. Dry-run only stages normalized defaults and proposed
-commands.
+does not report success. Dry-run only reports the required normalization and
+proposed commands.
 
 Fallback udev OS-disk aliases use the namespace ID, not the kernel-name suffix,
 so a data namespace named `nvme0n1` cannot take the OS alias. A stale
 extension-managed rule fails checks even if azure-vm-utils was installed later.
-`--fix-os` refreshes its rules; dry-run stages the replacement without applying it.
+`--fix-os` refreshes its rules; dry-run reports the replacement without applying it.
 Comment-only differences do not require repair. Filename numbering alone does
 not give one producer priority over another.
 
-### RHEL 7 standalone EFI
+#### RHEL 7 standalone EFI
 
 For RHEL/redhat/CentOS 7 guests with `/etc/grub2-efi.cfg`, Linux readiness checks
 the resolved standalone EFI kernel entries rather than accepting a timeout argument

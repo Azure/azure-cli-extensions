@@ -299,18 +299,21 @@ class LinuxChecksUnitTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             prepare_linux(compute_client, 'rg', 'vm', fix_os=True, dry_run=False)
 
-    def test_prepare_linux_dryrun_does_not_raise_on_errors(self):
+    def test_prepare_linux_dryrun_reports_planned_repairs_but_rejects_errors(self):
         from azext_nvme_conversion._linux_checks import prepare_linux
         compute_client = MagicMock()
         output_value = MagicMock()
-        output_value.message = '[ERROR] fstab issue\n[DRYRUN] Staged fix\nNVME_PREPARATION_RESULT:DRYRUN\n'
+        output_value.message = '[DRYRUN] Would replace a deprecated fstab path\nNVME_PREPARATION_RESULT:DRYRUN\n'
         result = MagicMock()
         result.value = [output_value]
         poller = MagicMock()
         poller.result.return_value = result
         compute_client.virtual_machines.begin_run_command.return_value = poller
-        # With dry_run=True, should not raise
         prepare_linux(compute_client, 'rg', 'vm', fix_os=False, dry_run=True)
+        from azure.cli.core.azclierror import ValidationError
+        output_value.message += '[ERROR] Cannot inspect fstab\n'
+        with self.assertRaisesRegex(ValidationError, 'Cannot inspect fstab'):
+            prepare_linux(compute_client, 'rg', 'vm', fix_os=False, dry_run=True)
 
     def test_prepare_linux_passes_requested_modes_and_bounded_guest_timeout(self):
         from azext_nvme_conversion._linux_checks import prepare_linux
@@ -380,7 +383,7 @@ class ValidatorUnitTests(unittest.TestCase):
 # Helpers for mocked end-to-end tests
 # ---------------------------------------------------------------------------
 
-def _windows_success_message(fix_os=False, runtime=False):
+def _windows_success_message(fix_os=False, runtime=False, dry_run=False):
     lines = [
         'stornvme:DriverFile:OK',
         'stornvme:Start:OK', 'stornvme:StartOverride:OK',
@@ -388,12 +391,17 @@ def _windows_success_message(fix_os=False, runtime=False):
         'stornvme:IoTimeoutValue:OK', 'stornvme:BusType:OK',
         'stornvme:StorageSupportedFeatures:OK', 'stornvme:PnpInterface5:OK',
     ]
-    if fix_os:
+    if fix_os and not dry_run:
         lines.append('SYSTEM:RegistryFlush:OK')
     if runtime:
         lines.append('OSDisk:BusType:NVMe')
-    lines.append('NVME_WINDOWS_PREPARATION_RESULT:READY')
+    lines.append('NVME_WINDOWS_PREPARATION_RESULT:' + ('DRYRUN' if dry_run else 'READY'))
     return '\n'.join(lines) + '\n'
+
+
+def _linux_boot_success_message():
+    return ('OSDisk:Controller:NVMe\nnvme_core:io_timeout:240\nKernelCmdline:io_timeout:240\n'
+            'NVME_LINUX_BOOT_RESULT:READY\n')
 
 
 def _make_vm(os_type='Linux', controller='SCSI', size='Standard_E4bds_v5',
@@ -601,9 +609,13 @@ class ConvertEndToEndTests(unittest.TestCase):
         client.resource_skus.list.return_value = [original_sku, target_sku]
         client.virtual_machines.instance_view.side_effect = [
             SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/running')]),
-            SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/deallocated')])]
-        client.virtual_machines.begin_run_command.return_value.result.return_value.value = [
-            SimpleNamespace(message='NVME_PREPARATION_RESULT:READY')]
+            SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/deallocated')]),
+            SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/running')],
+                            vm_agent=SimpleNamespace(statuses=[SimpleNamespace(display_status='Ready')]))]
+        client.virtual_machines.begin_run_command.return_value.result.side_effect = [
+            SimpleNamespace(value=[SimpleNamespace(message=message)]) for message in (
+                'NVME_PREPARATION_RESULT:READY', 'NVME_PREPARATION_RESULT:READY',
+                _linux_boot_success_message())]
         flow = MagicMock()
         for name, operation in (
                 ('power', client.virtual_machines.instance_view),
@@ -621,7 +633,8 @@ class ConvertEndToEndTests(unittest.TestCase):
         self.assertEqual(result['status'], 'succeeded')
         self.assertEqual([entry[0] for entry in flow.mock_calls], [
             'power', 'guest', 'guest().result', 'stop', 'stop().result', 'power',
-            'disk', 'disk().result', 'vm', 'vm().result', 'start', 'start().result'])
+            'disk', 'disk().result', 'vm', 'vm().result', 'start', 'start().result',
+            'power', 'guest', 'guest().result', 'guest', 'guest().result'])
         client.resource_skus.list.assert_called_once_with(filter="location eq 'eastus'")
         client.virtual_machine_extensions.list.assert_called_once_with('rg1', 'testvm')
         disk_rg, disk_name, update = client.disks.begin_update.call_args.args
@@ -1084,12 +1097,13 @@ class CheckEndToEndTests(unittest.TestCase):
                     SimpleNamespace(code='PowerState/running')]
                 message = ('NVME_PREPARATION_RESULT:READY' if ready else
                            '[ERROR] Missing boot driver\nNVME_PREPARATION_RESULT:FAILED')
-                client.virtual_machines.begin_run_command.return_value.result.return_value.value = [
-                    SimpleNamespace(message=message)]
+                client.virtual_machines.begin_run_command.return_value.result.side_effect = [
+                    SimpleNamespace(value=[SimpleNamespace(message=value)]) for value in (
+                        [message, _linux_boot_success_message()] if ready else [message])]
                 result = self._run_check(
                     vm=vm, client=client, new_controller_type='NVMe', ignore_os_check=False)
                 self.assertEqual(result['overallStatus'], 'passed' if ready else 'failed')
-                client.virtual_machines.begin_run_command.assert_called_once()
+                self.assertEqual(client.virtual_machines.begin_run_command.call_count, 2 if ready else 1)
                 client.virtual_machines.begin_deallocate.assert_not_called()
                 client.disks.begin_update.assert_not_called()
 
@@ -1122,6 +1136,135 @@ class CheckEndToEndTests(unittest.TestCase):
         vm = _make_vm(controller='SCSI', size='Standard_E8bds_v5')
         result = self._run_check(vm=vm)
         self.assertEqual(result['currentSize'], 'Standard_E8bds_v5')
+
+
+class LinuxBootFlowTests(unittest.TestCase):
+    def ready_view(self):
+        return SimpleNamespace(
+            statuses=[SimpleNamespace(code='PowerState/running')],
+            vm_agent=SimpleNamespace(statuses=[SimpleNamespace(display_status='Ready')]))
+
+    def client(self, controller='SCSI'):
+        client = _make_compute_client(_make_vm(controller=controller))
+        outputs = ['NVME_PREPARATION_RESULT:READY', _linux_boot_success_message()]
+        if controller == 'SCSI':
+            client.virtual_machines.instance_view.side_effect = [
+                self.ready_view(), SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/deallocated')]),
+                self.ready_view()]
+            outputs.insert(0, 'NVME_PREPARATION_RESULT:READY')
+        else:
+            client.virtual_machines.instance_view.return_value = self.ready_view()
+        client.virtual_machines.begin_run_command.return_value.result.side_effect = [
+            SimpleNamespace(value=[SimpleNamespace(message=message)]) for message in outputs]
+        return client
+
+    def convert(self, client, **kwargs):
+        from azext_nvme_conversion.custom import nvme_conversion_convert
+        options = dict(new_controller_type='NVMe', fix_os=True, start_vm=True, yes=True, sleep_seconds=0)
+        options.update(kwargs)
+        with patch('azext_nvme_conversion._client_factory.cf_compute', return_value=client):
+            return nvme_conversion_convert(MagicMock(), 'rg1', 'testvm', **options)
+
+    def test_linux_start_verifies_guest_health_without_an_extra_restart(self):
+        for fix in (False, True):
+            with self.subTest(fix=fix):
+                client = self.client()
+                result = self.convert(client, fix_os=fix)
+                self.assertEqual(result['linuxPostBoot'], {'status': 'verified', 'rebooted': False})
+                self.assertNotIn('windowsPostBoot', result)
+                self.assertEqual(client.virtual_machines.begin_run_command.call_count, 3)
+                client.virtual_machines.begin_start.return_value.result.assert_called_once()
+                client.virtual_machines.begin_restart.assert_not_called()
+                client.disks.begin_update.assert_called_once()
+                client.virtual_machines.begin_create_or_update.assert_called_once()
+
+    def test_linux_deferred_no_wait_and_skipped_checks_have_explicit_postboot_status(self):
+        for options, status in (
+                ({'start_vm': False}, 'pending'), ({'no_wait': True}, 'pending'),
+                ({'ignore_os_check': True}, 'skipped')):
+            with self.subTest(options=options):
+                client = self.client()
+                result = self.convert(client, **options)
+                self.assertEqual(result['linuxPostBoot']['status'], status)
+                if status == 'pending':
+                    self.assertIn('--controller-type NVMe --fix-os --start-vm',
+                                  result['linuxPostBoot']['completeCommand'])
+                self.assertEqual(client.virtual_machines.begin_run_command.call_count,
+                                 0 if status == 'skipped' else 1)
+                client.virtual_machines.begin_restart.assert_not_called()
+                if options.get('no_wait'):
+                    client.virtual_machines.begin_start.return_value.result.assert_not_called()
+
+    def test_existing_linux_nvme_completion_repairs_and_verifies_without_reconversion(self):
+        client = self.client(controller='NVMe')
+        result = self.convert(client)
+        self.assertEqual(result['status'], 'succeeded')
+        self.assertFalse(result['conversionPerformed'])
+        self.assertEqual(result['linuxPostBoot'], {'status': 'verified', 'rebooted': False})
+        self.assertEqual(result['previousSize'], result['newSize'])
+        self.assertEqual(client.virtual_machines.begin_run_command.call_count, 2)
+        client.virtual_machines.begin_deallocate.assert_not_called()
+        client.virtual_machines.begin_start.assert_not_called()
+        client.virtual_machines.begin_restart.assert_not_called()
+        client.virtual_machines.begin_create_or_update.assert_not_called()
+        client.disks.begin_update.assert_not_called()
+        client.resource_skus.list.assert_not_called()
+
+    @patch('knack.prompting.prompt_y_n')
+    def test_existing_linux_nvme_dryrun_previews_without_starting_or_repairing(self, prompt):
+        client = self.client(controller='NVMe')
+        client.virtual_machines.begin_run_command.return_value.result.side_effect = [
+            SimpleNamespace(value=[SimpleNamespace(message='NVME_PREPARATION_RESULT:DRYRUN')])]
+        result = self.convert(client, fix_os=False, dry_run=True, no_wait=True, yes=False)
+        self.assertEqual(result['status'], 'dry-run-complete')
+        client.virtual_machines.begin_run_command.assert_called_once()
+        client.virtual_machines.begin_start.assert_not_called()
+        client.virtual_machines.begin_restart.assert_not_called()
+        client.disks.begin_update.assert_not_called()
+        client.virtual_machines.begin_create_or_update.assert_not_called()
+        prompt.assert_not_called()
+
+    def test_existing_linux_completion_starts_or_waits_without_an_extra_restart(self):
+        for state in ('stopped', 'deallocated', 'starting'):
+            with self.subTest(state=state):
+                client = self.client(controller='NVMe')
+                client.virtual_machines.instance_view.side_effect = [
+                    SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/' + state)]), self.ready_view()]
+                result = self.convert(client)
+                self.assertEqual(result['linuxPostBoot']['status'], 'verified')
+                self.assertEqual(client.virtual_machines.begin_start.call_count,
+                                 int(state in ('stopped', 'deallocated')))
+                client.virtual_machines.begin_restart.assert_not_called()
+                client.disks.begin_update.assert_not_called()
+                client.virtual_machines.begin_create_or_update.assert_not_called()
+
+    def test_linux_failed_boot_health_is_not_success_after_conversion(self):
+        client = self.client()
+        client.virtual_machines.begin_run_command.return_value.result.side_effect = [
+            SimpleNamespace(value=[SimpleNamespace(message=message)]) for message in (
+                'NVME_PREPARATION_RESULT:READY', 'NVME_PREPARATION_RESULT:READY',
+                '[ERROR] Root disk is not NVMe\nNVME_LINUX_BOOT_RESULT:FAILED')]
+        from azure.cli.core.azclierror import ValidationError
+        with self.assertRaisesRegex(ValidationError, 'updated to NVMe.*not rolled back'):
+            self.convert(client)
+        client.disks.begin_update.assert_called_once()
+        client.virtual_machines.begin_create_or_update.assert_called_once()
+        client.virtual_machines.begin_restart.assert_not_called()
+
+    def test_existing_linux_repairs_do_not_hide_unapplied_boot_settings(self):
+        client = self.client(controller='NVMe')
+        client.virtual_machines.begin_run_command.return_value.result.side_effect = [
+            SimpleNamespace(value=[SimpleNamespace(message=message)]) for message in (
+                'NVME_PREPARATION_RESULT:READY',
+                '[ERROR] Runtime timeout is not 240\nNVME_LINUX_BOOT_RESULT:FAILED')]
+        from azure.cli.core.azclierror import ValidationError
+        with self.assertRaisesRegex(ValidationError, 'completion failed') as raised:
+            self.convert(client)
+        self.assertIn('Boot-time repairs may require a VM restart', str(raised.exception))
+        client.virtual_machines.begin_restart.assert_not_called()
+        client.virtual_machines.begin_start.assert_not_called()
+        client.disks.begin_update.assert_not_called()
+        client.virtual_machines.begin_create_or_update.assert_not_called()
 
 
 if __name__ == '__main__':
