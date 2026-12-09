@@ -4,11 +4,11 @@
 # --------------------------------------------------------------------------------------------
 
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
+from knack.cli import CLI
 from vcr.request import Request
 
-from azure.cli.core import get_default_cli
 from azure.cli.core.aaz._command_ctx import AAZCommandCtx
 from azure.cli.core.azclierror import InvalidArgumentValueError
 
@@ -42,13 +42,14 @@ class RestoreTest(unittest.TestCase):
             "restore_time": "2026-06-30T10:00:00Z",
             **overrides,
         }
-        command = Restore(cli_ctx=get_default_cli())
-        command.ctx = AAZCommandCtx(
-            command.cli_ctx,
-            command.get_arguments_schema(),
-            command_args,
-            no_wait_arg="no_wait",
-        )
+        command = Restore(cli_ctx=Mock(spec=CLI, enable_color=False))
+        with patch("azure.cli.core.aaz._command_ctx.Profile"):
+            command.ctx = AAZCommandCtx(
+                command.cli_ctx,
+                command.get_arguments_schema(),
+                command_args,
+                no_wait_arg="no_wait",
+            )
         command.ctx.format_args()
         return command
 
@@ -200,7 +201,7 @@ class RestoreTest(unittest.TestCase):
 
     def test_restore_argument_registration_is_independent(self):
         schemas = [
-            command_type(cli_ctx=get_default_cli()).get_arguments_schema()
+            command_type(cli_ctx=Mock(spec=CLI, enable_color=False)).get_arguments_schema()
             for command_type in (Create, Update)
         ]
         restore_schema = self._create_command().get_arguments_schema()
@@ -216,7 +217,7 @@ class RestoreTest(unittest.TestCase):
         for argument in (
                 "server_version", "tier", "storage_size", "shard_count",
                 "high_availability", "data_api_mode", "network_bypass_mode",
-                "preview_features"):
+                "preview_features", "service_managed_failover_mode"):
             with self.subTest(argument=argument):
                 self.assertFalse(getattr(restore_schema, argument)._registered)
                 for schema in schemas:
@@ -279,11 +280,12 @@ class RestoreTest(unittest.TestCase):
             command.pre_operations()
 
     def test_administrator_credentials_must_be_provided_together(self):
-        command = self._create_command(admin_user="dbadmin")
-
-        with self.assertRaisesRegex(
-                InvalidArgumentValueError, "must be provided together"):
-            command.pre_operations()
+        for credentials in ({"admin_user": "dbadmin"}, {"admin_password": "P@ssword123!"}):
+            with self.subTest(argument=next(iter(credentials))):
+                command = self._create_command(**credentials)
+                with self.assertRaisesRegex(
+                        InvalidArgumentValueError, "must be provided together"):
+                    command.pre_operations()
 
     def test_cmk_payload_includes_matching_user_assigned_identity(self):
         content = self._serialize_content(self._create_command(
@@ -340,23 +342,25 @@ class RestoreTest(unittest.TestCase):
             command.pre_operations()
 
     def test_cmk_requires_complete_encryption_configuration(self):
-        command = self._create_command(
-            admin_user="dbadmin",
-            admin_password="P@ssword123!",
-            mi_user_assigned=[self._IDENTITY_ID],
-            encryption={
-                "customer_managed_key_encryption": {
-                    "key_encryption_key_identity": {
-                        "identity_type": "UserAssignedIdentity",
-                        "user_assigned_identity_resource_id": self._IDENTITY_ID,
-                    },
-                }
-            },
-        )
+        for missing_field in (
+                "identity_type", "user_assigned_identity_resource_id", "key_encryption_key_url"):
+            with self.subTest(missing_field=missing_field):
+                encryption = self._cmk_encryption()
+                cmk = encryption["customer_managed_key_encryption"]
+                if missing_field == "key_encryption_key_url":
+                    del cmk[missing_field]
+                else:
+                    del cmk["key_encryption_key_identity"][missing_field]
+                command = self._create_command(
+                    admin_user="dbadmin",
+                    admin_password="P@ssword123!",
+                    mi_user_assigned=[self._IDENTITY_ID],
+                    encryption=encryption,
+                )
 
-        with self.assertRaisesRegex(
-                InvalidArgumentValueError, "key-encryption-key-url"):
-            command.pre_operations()
+                with self.assertRaisesRegex(
+                        InvalidArgumentValueError, "requires identity-type"):
+                    command.pre_operations()
 
 
 class OperationTokenReplacerTest(unittest.TestCase):

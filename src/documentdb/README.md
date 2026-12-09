@@ -4,14 +4,17 @@ This is an extension to Azure CLI to manage **Azure DocumentDB**
 clusters (the `Microsoft.DocumentDB/mongoClusters` resource) under the
 `az documentdb mongocluster` command group.
 
-This source targets the `2026-09-01` stable management API while retaining the existing
-command surface, including planned replica promotion. Source package version `1.1.0`
-is prepared for stable release with the `Production/Stable` package classification
-and the package-level Preview flag disabled. All command groups and commands use the
-Stable CLI classification. Features selected through `--preview-features`, including
-`GeoReplicas`, retain their service-defined Preview status.
+This source targets the October `2026-10-15-preview` management API while retaining
+the existing command surface, including planned replica promotion. Source package
+version `1.2.0` retains the `Production/Stable` package classification, with no
+package-level Preview flag. All command groups and commands remain Stable. Only the
+new `--service-managed-failover-mode` argument on root `create` and `update` is marked
+Preview. Features selected through `--preview-features`, including `GeoReplicas`,
+retain their service-defined Preview status.
 
 ## How to install ##
+
+Requires Azure CLI `2.75.0` or later.
 
 ```bash
 az extension add --name documentdb
@@ -59,6 +62,54 @@ az documentdb mongocluster reset-password -n MyCluster -g MyResourceGroup --pass
 az documentdb mongocluster delete -n MyCluster -g MyResourceGroup
 ```
 
+### Service-managed failover (Preview argument)
+
+The optional `--service-managed-failover-mode` argument is available only on
+`az documentdb mongocluster create` and `az documentdb mongocluster update`. Known
+values are `Enabled` and `Disabled`; the argument also accepts future service-defined
+mode strings. The CLI supplies no default: omitting it on create sends no failover
+setting, and omitting it on update does not request a mode change. Omission is not an
+explicit request for `Disabled`.
+
+```bash
+# Create with an explicit mode, rather than relying on omission.
+az documentdb mongocluster create -n MyCluster -g MyResourceGroup --location eastus2 \
+    --admin-user dbadmin --admin-password MyP@ssw0rd123! \
+    --tier M30 --storage-size 128 --storage-type PremiumSSDv2 \
+    --shard-count 1 --high-availability Disabled \
+    --service-managed-failover-mode Disabled
+
+# Request service-managed failover.
+az documentdb mongocluster update -n MyCluster -g MyResourceGroup \
+    --service-managed-failover-mode Enabled
+
+# Explicitly disable service-managed failover.
+az documentdb mongocluster update -n MyCluster -g MyResourceGroup \
+    --service-managed-failover-mode Disabled
+```
+
+Service-managed failover, the cluster's `--high-availability` setting, and manual
+`replica promote` operations are separate controls. Setting the failover mode does
+not invoke a manual `Planned` or `Forced` promotion. The service validates the
+requested configuration; these examples do not establish eligibility or failover
+timing guarantees.
+
+When returned by the service, `properties.serviceManagedFailover.mode` is available
+in cluster `show`, cluster `list`, and `replica list` responses. An absent field does
+not establish that the mode is `Disabled`.
+
+```bash
+az documentdb mongocluster show -n MyCluster -g MyResourceGroup \
+    --query properties.serviceManagedFailover.mode
+az documentdb mongocluster list -g MyResourceGroup \
+    --query "[].{name:name,mode:properties.serviceManagedFailover.mode}"
+az documentdb mongocluster replica list --source-cluster MyCluster -g MyResourceGroup \
+    --query "[].{name:name,mode:properties.serviceManagedFailover.mode}"
+```
+
+The new argument is not available on restore, replica creation, reset-password, or
+identity commands. It does not specify how a point-in-time restore inherits settings.
+
 ### Firewall rules
 
 ```bash
@@ -99,7 +150,7 @@ az documentdb mongocluster replica create -n MyReplica -g MyResourceGroup -l cen
 az documentdb mongocluster replica promote -n MyReplica -g MyResourceGroup \
     --source-cluster MyCluster --mode Switchover --promote-option Planned
 
-# Forced promotion switches immediately and can lose recent writes; use it for recovery only.
+# Forced promotion can lose recent writes; use it for recovery only.
 az documentdb mongocluster replica promote -n MyReplica -g MyResourceGroup \
     --source-cluster MyCluster --mode Switchover --promote-option Forced
 ```
@@ -134,8 +185,9 @@ network, subnet, and private DNS integration as described in the
 [DocumentDB Private Link guide](https://learn.microsoft.com/azure/documentdb/how-to-private-link).
 Use the required DNS zone names returned by the Private Link resource list for your environment.
 
-Core networking commands select their own API versions. When an explicit DocumentDB
-API version is required, use `az rest`, for example:
+Core networking commands select their own API versions. These separate `az rest`
+examples explicitly use the `2026-09-01` stable API, independently of the extension's
+October API selection:
 
 ```bash
 az rest --method get --url "${clusterId}/privateLinkResources?api-version=2026-09-01"
