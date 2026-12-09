@@ -27,7 +27,8 @@ from azext_workload_manager.aaz.latest.workload_manager.workload_space.runtime_l
 logger = get_logger(__name__)
 
 
-class _ProxyUpdateArgs:
+# These mixins only implement AAZ argument and lifecycle hooks.
+class _ProxyUpdateArgs:  # pylint: disable=too-few-public-methods
     @classmethod
     def _build_arguments_schema(cls, *args, **kwargs):
         schema = super()._build_arguments_schema(*args, **kwargs)
@@ -41,7 +42,7 @@ class _ProxyUpdateArgs:
         super().pre_operations()
 
 
-class _ProxyCreateArgs(_ProxyUpdateArgs):
+class _ProxyCreateArgs(_ProxyUpdateArgs):  # pylint: disable=too-few-public-methods
     @classmethod
     def _build_arguments_schema(cls, *args, **kwargs):
         schema = super()._build_arguments_schema(*args, **kwargs)
