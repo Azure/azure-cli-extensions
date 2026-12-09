@@ -312,18 +312,22 @@ class LinuxChecksUnitTests(unittest.TestCase):
         # With dry_run=True, should not raise
         prepare_linux(compute_client, 'rg', 'vm', fix_os=False, dry_run=True)
 
-    def test_prepare_linux_passes_fix_flag(self):
+    def test_prepare_linux_passes_requested_modes_and_bounded_guest_timeout(self):
         from azext_nvme_conversion._linux_checks import prepare_linux
-        compute_client = MagicMock()
-        poller = MagicMock()
-        result = MagicMock()
-        result.value = [MagicMock(message='NVME_PREPARATION_RESULT:READY\n')]
-        poller.result.return_value = result
-        compute_client.virtual_machines.begin_run_command.return_value = poller
-        prepare_linux(compute_client, 'rg', 'vm', fix_os=True, dry_run=False)
-        call_args = compute_client.virtual_machines.begin_run_command.call_args
-        run_input = call_args[0][2]
-        self.assertIsNotNone(run_input.parameters)
+        for fix, dry_run, arguments in (
+                (False, False, []), (True, False, ['-fix']),
+                (False, True, ['-dryrun']), (True, True, ['-fix', '-dryrun'])):
+            with self.subTest(fix=fix, dry_run=dry_run):
+                client = MagicMock()
+                poller = client.virtual_machines.begin_run_command.return_value
+                marker = 'DRYRUN' if dry_run else 'READY'
+                poller.result.return_value.value = [
+                    SimpleNamespace(message='NVME_PREPARATION_RESULT:' + marker)]
+                prepare_linux(client, 'rg', 'vm', fix_os=fix, dry_run=dry_run)
+                run_input = client.virtual_machines.begin_run_command.call_args.args[2]
+                expected = [{'name': f'arg{i}', 'value': value} for i, value in enumerate(arguments)]
+                self.assertEqual(run_input.parameters, expected or None)
+                poller.result.assert_called_once_with(timeout=600)
 
 
 class ValidatorUnitTests(unittest.TestCase):
@@ -582,6 +586,55 @@ class ConvertEndToEndTests(unittest.TestCase):
         client.disks.begin_update.assert_called_once()
         client.virtual_machines.begin_create_or_update.assert_called_once()
 
+    def test_full_preflight_waits_for_each_update_and_preserves_vm_configuration(self):
+        vm = _make_vm()
+        vm.storage_profile.os_disk.managed_disk.id = (
+            '/subscriptions/sub1/resourceGroups/disk-rg/providers/Microsoft.Compute/disks/osdisk1')
+        vm.tags = {'keep': 'existing-tag'}
+        identity = vm.identity
+        network = vm.network_profile
+        client = _make_compute_client(vm)
+        original_sku = client.resource_skus.list.return_value[0]
+        target_sku = SimpleNamespace(
+            name='Standard_D2s_v6', resource_type='virtualMachines',
+            capabilities=original_sku.capabilities, location_info=[], restrictions=[])
+        client.resource_skus.list.return_value = [original_sku, target_sku]
+        client.virtual_machines.instance_view.side_effect = [
+            SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/running')]),
+            SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/deallocated')])]
+        client.virtual_machines.begin_run_command.return_value.result.return_value.value = [
+            SimpleNamespace(message='NVME_PREPARATION_RESULT:READY')]
+        flow = MagicMock()
+        for name, operation in (
+                ('power', client.virtual_machines.instance_view),
+                ('guest', client.virtual_machines.begin_run_command),
+                ('stop', client.virtual_machines.begin_deallocate),
+                ('disk', client.disks.begin_update),
+                ('vm', client.virtual_machines.begin_create_or_update),
+                ('start', client.virtual_machines.begin_start)):
+            flow.attach_mock(operation, name)
+
+        result, _ = self._run_convert(
+            vm=vm, client=client, vm_size=target_sku.name, start_vm=True,
+            ignore_sku_check=False, ignore_os_check=False, ignore_windows_version_check=False)
+
+        self.assertEqual(result['status'], 'succeeded')
+        self.assertEqual([entry[0] for entry in flow.mock_calls], [
+            'power', 'guest', 'guest().result', 'stop', 'stop().result', 'power',
+            'disk', 'disk().result', 'vm', 'vm().result', 'start', 'start().result'])
+        client.resource_skus.list.assert_called_once_with(filter="location eq 'eastus'")
+        client.virtual_machine_extensions.list.assert_called_once_with('rg1', 'testvm')
+        disk_rg, disk_name, update = client.disks.begin_update.call_args.args
+        self.assertEqual((disk_rg, disk_name), ('disk-rg', 'osdisk1'))
+        self.assertEqual(update.as_dict(), {
+            'supported_capabilities': {'disk_controller_types': 'SCSI, NVMe'}})
+        client.virtual_machines.begin_create_or_update.assert_called_once_with('rg1', 'testvm', vm)
+        self.assertEqual(vm.hardware_profile.vm_size, target_sku.name)
+        self.assertEqual(vm.storage_profile.disk_controller_type, 'NVMe')
+        self.assertEqual(vm.tags, {'keep': 'existing-tag'})
+        self.assertIs(vm.identity, identity)
+        self.assertIs(vm.network_profile, network)
+
     def test_convert_nvme_to_scsi_succeeds(self):
         vm = _make_vm(controller='NVMe')
         result, client = self._run_convert(vm=vm)
@@ -611,6 +664,22 @@ class ConvertEndToEndTests(unittest.TestCase):
         self.assertEqual(result['status'], 'succeeded')
         # begin_start is called but result() is not called on it
         client.virtual_machines.begin_start.assert_called_once()
+        client.virtual_machines.begin_start.return_value.result.assert_not_called()
+        client.disks.begin_update.return_value.result.assert_called_once()
+        client.virtual_machines.begin_create_or_update.return_value.result.assert_called_once()
+
+    @patch('knack.prompting.prompt_y_n', return_value=False)
+    def test_declined_confirmation_prevents_guest_and_resource_changes(self, prompt):
+        vm = _make_vm()
+        client = _make_compute_client(vm)
+        with self.assertRaisesRegex(SystemExit, 'Aborted by user'):
+            self._run_convert(vm=vm, client=client, yes=False, start_vm=True)
+        prompt.assert_called_once()
+        client.virtual_machines.begin_run_command.assert_not_called()
+        client.virtual_machines.begin_deallocate.assert_not_called()
+        client.disks.begin_update.assert_not_called()
+        client.virtual_machines.begin_create_or_update.assert_not_called()
+        client.virtual_machines.begin_start.assert_not_called()
 
     def test_convert_includes_revert_command_for_nvme(self):
         vm = _make_vm(controller='SCSI', size='Standard_E4bds_v5')
@@ -634,6 +703,9 @@ class ConvertEndToEndTests(unittest.TestCase):
         self.assertEqual(result['status'], 'dry-run-complete')
         client.virtual_machines.begin_deallocate.assert_not_called()
         client.disks.begin_update.assert_not_called()
+        client.virtual_machines.begin_create_or_update.assert_not_called()
+        client.virtual_machines.begin_start.assert_not_called()
+        self.assertEqual(vm.storage_profile.disk_controller_type, 'SCSI')
 
     def test_nvme_conversion_requires_running_guest_unless_explicitly_skipped(self):
         from azure.cli.core.azclierror import ValidationError
@@ -743,6 +815,27 @@ class SkuAvailabilityTests(unittest.TestCase):
             SimpleNamespace(location='westus', zones=['1'])]
         with self.assertRaisesRegex(InvalidArgumentValueError, 'zone'):
             self.validate()
+
+    def test_windows_resource_disk_changes_are_blocked_but_matching_sizes_and_linux_are_allowed(self):
+        from azure.cli.core.azclierror import ValidationError
+        from azext_nvme_conversion.custom import _validate_sku
+        for os_type in ('Windows', 'Linux'):
+            for original_has_disk, target_has_disk in ((True, False), (False, True), (True, True), (False, False)):
+                with self.subTest(os_type=os_type, original=original_has_disk, target=target_has_disk):
+                    original = SimpleNamespace(
+                        name=self.vm.hardware_profile.vm_size, resource_type='virtualMachines',
+                        capabilities=[SimpleNamespace(
+                            name='MaxResourceVolumeMB', value='150528' if original_has_disk else '0')])
+                    self.sku.capabilities = [
+                        SimpleNamespace(name='DiskControllerTypes', value='SCSI, NVMe'),
+                        SimpleNamespace(name='MaxResourceVolumeMB', value='150528' if target_has_disk else '0')]
+                    self.client.resource_skus.list.return_value = [original, self.sku]
+                    arguments = (self.client, self.vm, self.sku.name, 'NVMe', os_type, original.name)
+                    if os_type == 'Windows' and original_has_disk != target_has_disk:
+                        with self.assertRaisesRegex(ValidationError, 'Mismatch in resource disk support'):
+                            _validate_sku(*arguments)
+                    else:
+                        _validate_sku(*arguments)
 
     @patch('azext_nvme_conversion._client_factory.cf_compute')
     def test_restricted_resize_fails_check_and_stops_conversion_before_writes(self, mock_cf):

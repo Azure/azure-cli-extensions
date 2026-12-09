@@ -51,6 +51,13 @@ GRUB/BLS timeout checks, UUID migration and mutation failures. Windows tests cov
 ControlSets, parameter types, allowed PCI overrides, SC/flush/readback failures,
 guest-agent deadlines, startup/restart persistence and partial-conversion errors.
 
+Orchestration regressions also exercise full preflight without skip flags,
+preservation of VM configuration, request/poller failures at each conversion
+boundary, rejected confirmation, unmanaged OS disks and Windows resource-disk
+compatibility. No-wait must skip only the start poller, not preceding updates.
+Native Windows fixtures reject missing ControlSets and ambiguous/non-NVMe boot
+disks, including an NVMe data disk alongside a SCSI OS disk.
+
 ## Repeatable live-test procedure
 
 Use only explicitly approved disposable resources with a known cost/time limit

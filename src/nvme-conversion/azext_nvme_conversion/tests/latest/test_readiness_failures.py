@@ -85,10 +85,63 @@ class CompletionTests(unittest.TestCase):
 class ConversionSafetyTests(unittest.TestCase):
     def convert(self, client, **kwargs):
         from azext_nvme_conversion.custom import nvme_conversion_convert
+        options = dict(vm_size='Standard_E4bds_v5', new_controller_type='NVMe',
+                       yes=True, ignore_sku_check=True, ignore_os_check=True)
+        options.update(kwargs)
         with patch('azext_nvme_conversion._client_factory.cf_compute', return_value=client):
-            return nvme_conversion_convert(
-                MagicMock(), 'rg', 'vm', vm_size='Standard_E4bds_v5', new_controller_type='NVMe',
-                yes=True, ignore_sku_check=True, ignore_os_check=True, **kwargs)
+            return nvme_conversion_convert(MagicMock(), 'rg', 'vm', **options)
+
+    def test_unmanaged_os_disk_is_rejected_before_preflight_or_mutation(self):
+        from azext_nvme_conversion.custom import nvme_conversion_check
+        client = _make_compute_client(_make_vm())
+        client.virtual_machines.get.return_value.storage_profile.os_disk.managed_disk = None
+        with self.assertRaisesRegex(ValidationError, 'unmanaged'):
+            self.convert(client)
+        with patch('azext_nvme_conversion._client_factory.cf_compute', return_value=client):
+            report = nvme_conversion_check(MagicMock(), 'rg', 'vm')
+        self.assertEqual(report['overallStatus'], 'failed')
+        self.assertEqual(report['checks']['vmExists']['status'], 'failed')
+        client.virtual_machine_extensions.list.assert_not_called()
+        client.resource_skus.list.assert_not_called()
+        client.virtual_machines.instance_view.assert_not_called()
+        client.virtual_machines.begin_run_command.assert_not_called()
+        client.virtual_machines.begin_deallocate.assert_not_called()
+        client.disks.begin_update.assert_not_called()
+        client.virtual_machines.begin_create_or_update.assert_not_called()
+        client.virtual_machines.begin_start.assert_not_called()
+
+    def test_request_or_poller_failure_stops_every_downstream_conversion_step(self):
+        from types import SimpleNamespace
+        from azure.core.exceptions import AzureError
+        stages = ('guest', 'deallocate', 'disk-update', 'vm-update', 'start')
+        for index, stage in enumerate(stages):
+            for failure in ('request', 'poller'):
+                with self.subTest(stage=stage, failure=failure):
+                    client = _make_compute_client(_make_vm())
+                    client.virtual_machines.instance_view.side_effect = [
+                        SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/running')]),
+                        SimpleNamespace(statuses=[SimpleNamespace(code='PowerState/deallocated')])]
+                    client.virtual_machines.begin_run_command.return_value.result.return_value.value = [
+                        SimpleNamespace(message='NVME_PREPARATION_RESULT:READY')]
+                    operations = (
+                        client.virtual_machines.begin_run_command,
+                        client.virtual_machines.begin_deallocate,
+                        client.disks.begin_update,
+                        client.virtual_machines.begin_create_or_update,
+                        client.virtual_machines.begin_start)
+                    error = AzureError(f'{stage} {failure} failed')
+                    target = operations[index] if failure == 'request' else operations[index].return_value.result
+                    target.side_effect = error
+                    with self.assertRaises(AzureError) as raised:
+                        self.convert(client, ignore_os_check=False, start_vm=True, sleep_seconds=0)
+                    self.assertIs(raised.exception, error)
+                    for operation in operations[:index + 1]:
+                        operation.assert_called_once()
+                    for operation in operations[:index]:
+                        operation.return_value.result.assert_called_once()
+                    for operation in operations[index + 1:]:
+                        operation.assert_not_called()
+                    client.virtual_machines.begin_restart.assert_not_called()
 
     def test_windows_dryrun_never_prepares_guest_or_updates_resources(self):
         for fix in (False, True):

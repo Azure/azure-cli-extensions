@@ -149,8 +149,9 @@ $global:fixture='__FIXTURE__'|ConvertFrom-Json -AsHashtable
 $global:reg=$fixture.reg
 $global:writes=0
 $global:flushes=0
+$global:scCalls=0
 function Get-ChildItem { [CmdletBinding()]param([string]$Path)
-  foreach($n in @('ControlSet001','ControlSet002')){[pscustomobject]@{PSChildName=$n;PSPath="HKLM:\SYSTEM\$n"}}
+  foreach($n in $fixture.controlSets){[pscustomobject]@{PSChildName=$n;PSPath="HKLM:\SYSTEM\$n"}}
 }
 function Join-Path { [CmdletBinding()]param([string]$Path,[string]$ChildPath) "$Path\$ChildPath" }
 function Test-Path { [CmdletBinding()]param([Alias('LiteralPath')][string]$Path,[string]$PathType)
@@ -192,11 +193,16 @@ function Remove-Item { [CmdletBinding()]param([string]$Path,[switch]$Recurse,[sw
   $reg.Remove($Path)
 }
 function Start-Process { [CmdletBinding()]param($FilePath,$ArgumentList,[switch]$Wait,[switch]$PassThru)
+  $global:scCalls++
   if(-not $Wait -or -not $PassThru){throw 'SC invocation must wait and verify exit'}
   [pscustomobject]@{ExitCode=$fixture.scExit}
 }
 function Get-Disk { [CmdletBinding()]param()
-  [pscustomobject]@{IsBoot=$true;BusType=$fixture.bus}
+  if($fixture.ContainsKey('disks')){
+    foreach($disk in $fixture.disks){[pscustomobject]$disk}
+  } else {
+    [pscustomobject]@{IsBoot=$true;BusType=$fixture.bus}
+  }
 }
 """
 
@@ -214,7 +220,8 @@ class WindowsGuestScriptTests(unittest.TestCase):
                 'IoTimeoutValue': 240, 'BusType': 17, 'StorageSupportedFeatures': 3}
             reg[root + 'stornvme\\Parameters\\PnpInterface'] = {'5': 1}
         return {'reg': reg, 'driver': True, 'flushAllBad': False, 'flushRootBad': False,
-                'noopSet': False, 'scExit': 0, 'bus': 'NVMe', **options}
+                'noopSet': False, 'scExit': 0, 'bus': 'NVMe',
+                'controlSets': ['ControlSet001', 'ControlSet002'], **options}
 
     def execute(self, fixture, fix=False, runtime=False):
         from azext_nvme_conversion._windows_checks import _windows_script
@@ -222,7 +229,7 @@ class WindowsGuestScriptTests(unittest.TestCase):
         text += '\ntry {\n' + '\n'.join(_windows_script(fix, runtime))
         text += r"""
 } finally {
- [Console]::WriteLine('AUDIT='+(@{reg=$global:reg;writes=$global:writes;flushes=$global:flushes}|ConvertTo-Json -Compress -Depth 10))
+ [Console]::WriteLine('AUDIT='+(@{reg=$global:reg;writes=$global:writes;flushes=$global:flushes;scCalls=$global:scCalls}|ConvertTo-Json -Compress -Depth 10))
 }
 """
         bootstrap = (
@@ -240,6 +247,29 @@ class WindowsGuestScriptTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('OSDisk:BusType:NVMe', result.stdout)
         self.assertEqual((audit['writes'], audit['flushes']), (0, 0))
+
+    def test_no_controlsets_refuses_preparation_before_service_or_registry_writes(self):
+        for fix in (False, True):
+            with self.subTest(fix=fix):
+                result, audit = self.execute(self.fixture(controlSets=[]), fix=fix)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn('No Windows ControlSets were found', result.stdout)
+                self.assertNotIn('NVME_WINDOWS_PREPARATION_RESULT:READY', result.stdout)
+                self.assertEqual((audit['writes'], audit['flushes'], audit['scCalls']), (0, 0, 0))
+
+    def test_runtime_requires_one_nvme_boot_disk_not_a_data_disk(self):
+        for disks, succeeds in (
+                ([], False),
+                ([{'IsBoot': False, 'BusType': 'NVMe'}], False),
+                ([{'IsBoot': True, 'BusType': 'NVMe'}, {'IsBoot': True, 'BusType': 'NVMe'}], False),
+                ([{'IsBoot': True, 'BusType': 'SCSI'}, {'IsBoot': False, 'BusType': 'NVMe'}], False),
+                ([{'IsBoot': True, 'BusType': 17}, {'IsBoot': False, 'BusType': 'SCSI'}], True)):
+            with self.subTest(disks=disks):
+                result, audit = self.execute(self.fixture(disks=disks), runtime=True)
+                self.assertEqual(result.returncode == 0, succeeds, result.stdout + result.stderr)
+                self.assertEqual('NVME_WINDOWS_PREPARATION_RESULT:READY' in result.stdout, succeeds)
+                self.assertEqual('OSDisk:BusType:NVMe' in result.stdout, succeeds)
+                self.assertEqual((audit['writes'], audit['flushes'], audit['scCalls']), (0, 0, 0))
 
     def test_missing_binary_and_wrong_parameters_are_not_ready(self):
         for scenario in ('driver', 'parameters', 'pci', 'kind', 'runtime'):
