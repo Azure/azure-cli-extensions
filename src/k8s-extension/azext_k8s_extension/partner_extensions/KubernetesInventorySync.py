@@ -154,10 +154,10 @@ def import_grafana_dashboards(cmd, grafana_resource_id, version):
 
 
 def _pop_case_insensitive(settings, key):
-    for existing in list(settings):
-        if existing.lower() == key.lower():
-            return settings.pop(existing)
-    return None
+    matches = [existing for existing in settings if existing.lower() == key.lower()]
+    if len(matches) > 1:
+        raise InvalidArgumentValueError(f"Specify '{key}' only once.")
+    return settings.pop(matches[0]) if matches else None
 
 
 def _validate_grafana_resource_id(resource_id):

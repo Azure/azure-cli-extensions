@@ -98,6 +98,7 @@ def load_arguments(self, _: CLICommand) -> None:
     with self.argument_context(f"{consts.EXTENSION_NAME} create") as c:
         c.argument('chaos_expected_endpoint',
                    arg_group='Chaos Studio',
+                   options_list=['--chaos-expected-endpoint', '--chaos-expect-url'],
                    help='Require this exact HTTPS origin from the Microsoft.ChaosStudio Workspace Connection '
                    'before activation. Does not override the endpoint.')
         c.argument('chaos_install_id',

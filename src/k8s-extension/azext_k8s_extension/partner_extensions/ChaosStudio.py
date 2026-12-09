@@ -373,65 +373,16 @@ class ChaosStudio(DefaultExtension):
                 raise InvalidArgumentValueError(
                     "Bootstrap chart {} is not registered for this cluster/train.".format(extension.version)
                 )
-            try:
-                existing = client.get(*args)
-            except ResourceNotFoundError:
-                existing = None
-            connection = arm.get(connection_id, self.CONNECTION_API_VERSION,
-                                 "Chaos Studio workspace connection", allow_not_found=True)
+            existing, return_existing = self._inspect_existing_install(
+                cmd, client, args, arm, requested, cluster_id, extension_id, connection_id,
+                expected_endpoint, install_id, resume_install, no_wait,
+            )
+            if return_existing:
+                return existing
             if existing is not None:
-                self._validate_existing(existing, extension, cluster_id)
-                if install_id is not None or self.INSTALL_ID_KEY in existing.configuration_settings:
-                    if not resume_install:
-                        raise InvalidArgumentValueError("An existing guarded install requires --chaos-resume-install.")
-                    self._require_owned_bootstrap(existing, extension_id, install_id)
-                if self.EXISTING_ROLE_KEY in existing.configuration_settings:
-                    self._legacy_role_id(
-                        existing.configuration_settings[self.EXISTING_ROLE_KEY], arm.subscription_id
-                    )
-                stage = self._stage(existing)
-                if stage == "true":
-                    self._check_active_connection(existing, connection, cluster_id, expected_endpoint)
-                    if self._state(existing) == "succeeded":
-                        self._reconcile_workspace_role(
-                            arm, workspace_id, self._prerequisite_resource_ids(
-                                arm.subscription_id, resource_group_name, cluster_name, cluster_id
-                            ),
-                        )
-                        return existing
-                    if self._state(existing) not in ("failed", "canceled", "cancelled"):
-                        if no_wait:
-                            return existing
-                        final = self._wait_existing(cmd, client, args)
-                        if expected_endpoint is not None:
-                            connection = arm.get(connection_id, self.CONNECTION_API_VERSION,
-                                                 "Chaos Studio workspace connection")
-                            self._validate_existing(final, requested, cluster_id)
-                            if self._stage(final) != "true":
-                                raise AzureResponseError("Completed activation is not enabled.")
-                        self._check_active_connection(final, connection, cluster_id, expected_endpoint)
-                        self._reconcile_workspace_role(
-                            arm, workspace_id, self._prerequisite_resource_ids(
-                                arm.subscription_id, resource_group_name, cluster_name, cluster_id
-                            ),
-                        )
-                        return final
-                elif self._state(existing) not in ("succeeded", "failed", "canceled", "cancelled"):
-                    existing = self._wait_existing(cmd, client, args)
-                if connection is not None:
-                    principal, tenant = self._platform_identity(existing)
-                    found_endpoint = self._connection_endpoint(connection, cluster_id, principal, tenant)
-                    self._require_expected_endpoint(found_endpoint, expected_endpoint)
                 # Creation on rerun is not a settings-update interface.
                 extension = existing
-            elif resume_install:
-                raise InvalidArgumentValueError("No matching disabled extension exists to resume.")
-            elif connection is not None:
-                raise InvalidArgumentValueError(
-                    "A connection already exists without its extension; refusing to adopt its identity."
-                )
-
-            if existing is None:
+            else:
                 phase = "namespace inspection"
                 cluster = self._cluster_client_factory(cmd, arm, resource_group_name, cluster_name)
                 try:
@@ -507,6 +458,65 @@ class ChaosStudio(DefaultExtension):
                     phase, extension_id, connection_id, error
                 )
             ) from error
+
+    def _inspect_existing_install(
+            self, cmd, client, args, arm, requested, cluster_id, extension_id, connection_id,
+            expected_endpoint, install_id, resume_install, no_wait):
+        """Return the existing extension and whether Create can return without another activation."""
+        try:
+            existing = client.get(*args)
+        except ResourceNotFoundError:
+            existing = None
+        connection = arm.get(connection_id, self.CONNECTION_API_VERSION,
+                             "Chaos Studio workspace connection", allow_not_found=True)
+        if existing is None:
+            if resume_install:
+                raise InvalidArgumentValueError("No matching disabled extension exists to resume.")
+            if connection is not None:
+                raise InvalidArgumentValueError(
+                    "A connection already exists without its extension; refusing to adopt its identity."
+                )
+            return None, False
+
+        self._validate_existing(existing, requested, cluster_id)
+        settings = existing.configuration_settings
+        if install_id is not None or self.INSTALL_ID_KEY in settings:
+            if not resume_install:
+                raise InvalidArgumentValueError("An existing guarded install requires --chaos-resume-install.")
+            self._require_owned_bootstrap(existing, extension_id, install_id)
+        if self.EXISTING_ROLE_KEY in settings:
+            self._legacy_role_id(settings[self.EXISTING_ROLE_KEY], arm.subscription_id)
+
+        state = self._state(existing)
+        failed_states = ("failed", "canceled", "cancelled")
+        if self._stage(existing) == "true":
+            self._check_active_connection(existing, connection, cluster_id, expected_endpoint)
+            if state not in failed_states:
+                if state != "succeeded":
+                    if no_wait:
+                        return existing, True
+                    existing = self._wait_existing(cmd, client, args)
+                    if expected_endpoint is not None:
+                        connection = arm.get(connection_id, self.CONNECTION_API_VERSION,
+                                             "Chaos Studio workspace connection")
+                        self._validate_existing(existing, requested, cluster_id)
+                        if self._stage(existing) != "true":
+                            raise AzureResponseError("Completed activation is not enabled.")
+                    self._check_active_connection(existing, connection, cluster_id, expected_endpoint)
+                resource_group_name, _, _, cluster_name, _ = args
+                self._reconcile_workspace_role(
+                    arm, requested.configuration_settings["subscriber.workspaceId"],
+                    self._prerequisite_resource_ids(arm.subscription_id, resource_group_name, cluster_name, cluster_id),
+                )
+                return existing, True
+        elif state != "succeeded" and state not in failed_states:
+            existing = self._wait_existing(cmd, client, args)
+
+        if connection is not None:
+            principal, tenant = self._platform_identity(existing)
+            found_endpoint = self._connection_endpoint(connection, cluster_id, principal, tenant)
+            self._require_expected_endpoint(found_endpoint, expected_endpoint)
+        return existing, False
 
     @staticmethod
     def _validate_install_options(expected_endpoint, install_id, resume_install):

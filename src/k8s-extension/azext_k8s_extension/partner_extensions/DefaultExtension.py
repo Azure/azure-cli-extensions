@@ -6,7 +6,7 @@
 # pylint: disable=unused-argument
 
 from azure.cli.core.util import user_confirmation
-from azure.cli.core.azclierror import ArgumentUsageError
+from azure.cli.core.azclierror import ArgumentUsageError, InvalidArgumentValueError
 
 from ..vendored_sdks.models import Extension
 from ..vendored_sdks.models import PatchExtension
@@ -130,7 +130,10 @@ class DefaultExtension(PartnerExtensionModel):
         if grafana_resource_id:
             # Dashboards are overwritten, so reject an invalid request before importing anything.
             KubernetesInventorySync.validate_update_request(patch)
-            chart_version = version or original_extension.version or original_extension.current_version
+            chart_version = version or original_extension.current_version
+            if not chart_version:
+                raise InvalidArgumentValueError(
+                    "The installed chart version is unavailable. Pass --version to import Grafana dashboards.")
             KubernetesInventorySync.import_grafana_dashboards(cmd, grafana_resource_id, chart_version)
         return patch
 
