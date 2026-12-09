@@ -156,11 +156,17 @@ def create_k8s_extension(
     no_wait=False,
     plan_name=None,
     plan_publisher=None,
-    plan_product=None
+    plan_product=None,
+    chaos_expected_endpoint=None,
+    chaos_install_id=None,
+    chaos_resume_install=False,
 ):
     """Create a new Extension Instance."""
 
     extension_type_lower = extension_type.lower()
+    if (extension_type_lower != "microsoft.chaosstudio"
+            and (chaos_expected_endpoint is not None or chaos_install_id is not None or chaos_resume_install)):
+        raise InvalidArgumentValueError("The --chaos-* installation options require Microsoft.ChaosStudio.")
     _validate_fleet_extension_type(cluster_type.lower(), extension_type_lower)
     cluster_rp, _ = get_cluster_rp_api_version(cluster_type=cluster_type, cluster_rp=cluster_resource_provider)
 
@@ -268,6 +274,8 @@ def create_k8s_extension(
         return extension_class.Install(
             cmd, client, resource_group_name, cluster_rp, cluster_type,
             cluster_name, name, extension_instance, no_wait=no_wait,
+            expected_endpoint=chaos_expected_endpoint, install_id=chaos_install_id,
+            resume_install=chaos_resume_install,
         )
 
     # Try to create the resource

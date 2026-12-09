@@ -95,6 +95,18 @@ def load_arguments(self, _: CLICommand) -> None:
                    arg_group="Marketplace",
                    options_list=['--plan-publisher'],
                    help='The plan publisher is referring to the Publisher ID of the extension that is being taken from Marketplace portal under Usage Information + Support')
+    with self.argument_context(f"{consts.EXTENSION_NAME} create") as c:
+        c.argument('chaos_expected_endpoint',
+                   arg_group='Chaos Studio',
+                   help='Require this exact HTTPS origin from the Microsoft.ChaosStudio Workspace Connection before activation. Does not override the endpoint.')
+        c.argument('chaos_install_id',
+                   arg_group='Chaos Studio',
+                   help='A new non-secret, lowercase UUIDv4 identifying a guarded Microsoft.ChaosStudio install. Requires --chaos-expected-endpoint.')
+        c.argument('chaos_resume_install',
+                   arg_group='Chaos Studio',
+                   action='store_true',
+                   help='Resume only an existing, disabled Microsoft.ChaosStudio bootstrap matching the original --chaos-install-id and install inputs.')
+
     with self.argument_context(f"{consts.EXTENSION_NAME} update") as c:
         c.argument('yes',
                    options_list=['--yes', '-y'],
