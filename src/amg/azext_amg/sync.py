@@ -143,11 +143,6 @@ def sync(cmd, source, destination, folders_to_include=None, folders_to_exclude=N
         else:
             remap_datasource_uids(source_dashboard["dashboard"], uid_mapping, data_source_missed)
 
-        if not dry_run:
-            delete_dashboard(cmd, destination_workspace, dashboard_uid,
-                             resource_group_name=destination_resource_group,
-                             ignore_error=True, subscription=destination_subscription)
-
         # sync library panels (v2 references them as LibraryPanel elements in spec.elements)
         library_panel_skipped = False
         library_panel_uids = (get_v2_library_panel_uids(source_dashboard["spec"]) if is_v2
@@ -210,6 +205,10 @@ def sync(cmd, source, destination, folders_to_include=None, folders_to_exclude=N
 
         if not dry_run:
             logger.info("Syncing dashboard: %s", dashboard_path)
+            # Leave the destination untouched when a library panel causes this dashboard to be skipped.
+            delete_dashboard(cmd, destination_workspace, dashboard_uid,
+                             resource_group_name=destination_resource_group,
+                             ignore_error=True, subscription=destination_subscription)
             _create_dashboard(cmd, destination_workspace, definition=source_dashboard, overwrite=True,
                               folder_uid=folder_uid, resource_group_name=destination_resource_group,
                               for_sync=True)
