@@ -18,7 +18,6 @@ from azext_aosm.vendored_sdks.models import NfviDetails
 class TestDeploymentInputDefinitionElementBuilder(TestCase):
     """Test the DeploymentInputDefinitionElementBuilder."""
 
-    
     @patch("builtins.open", new_callable=mock_open)
     def test_write(self, mock_open):
         """Test writing the definition element to disk."""
@@ -39,7 +38,7 @@ class TestDeploymentInputDefinitionElementBuilder(TestCase):
                 Path("/some/folder"), nfvis, schema_to_cgv_map
             )
         )
-        mock_mkdir = Mock()        
+        mock_mkdir = Mock()
         with patch(
             "pathlib.Path.mkdir",
             mock_mkdir,
@@ -47,7 +46,7 @@ class TestDeploymentInputDefinitionElementBuilder(TestCase):
             # Write the definition element to disk.
             deployment_input_definition_element_builder.write()
             mock_mkdir.assert_called_once_with(exist_ok=True)
-        mock_open.assert_called_once_with(Path("/some/folder/deploy_input.jsonc"), "w")
+        mock_open.assert_called_once_with(Path("/some/folder/deploy_input.jsonc"), "w", encoding="utf-8")
 
         expected_data = json.dumps(
             {

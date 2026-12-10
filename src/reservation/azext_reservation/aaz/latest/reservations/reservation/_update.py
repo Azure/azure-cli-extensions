@@ -103,7 +103,7 @@ class Update(AAZCommand):
         _args_schema.renew = AAZBoolArg(
             options=["--renew"],
             arg_group="Properties",
-            help="Setting this to true will automatically purchase a new reservation on the expiration date time.",
+            help="Setting this to true will automatically purchase a new reservation on the expiration date time. If this property is omitted from an update request, auto-renew will default to off.",
             default=False,
         )
 
@@ -154,7 +154,7 @@ class Update(AAZCommand):
         )
         renewal_properties.renew = AAZBoolArg(
             options=["renew"],
-            help="Setting this to true will automatically purchase a new reservation on the expiration date time.",
+            help="Setting this to true will automatically purchase a new reservation on the expiration date time. If this property is omitted from an update request, auto-renew will default to off.",
             default=False,
         )
         renewal_properties.instance_flexibility = AAZStrArg(

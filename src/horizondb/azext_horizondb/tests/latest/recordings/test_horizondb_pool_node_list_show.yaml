@@ -1,0 +1,30 @@
+interactions:
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-rg/providers/Microsoft.HorizonDb/clusters/recorded-cluster/pools/recorded-pool/nodes?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"value":[{"properties":{"role":"ReadWrite","availabilityZone":"3"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-rg/providers/Microsoft.HorizonDb/clusters/recorded-cluster/pools/recorded-pool/nodes/recorded-node-1","name":"recorded-node-1","type":"Microsoft.HorizonDb/clusters/pools/nodes"}]}'
+    headers:
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers: {}
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-rg/providers/Microsoft.HorizonDb/clusters/recorded-cluster/pools/recorded-pool/nodes/recorded-node-1?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"role":"ReadWrite","availabilityZone":"3"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-rg/providers/Microsoft.HorizonDb/clusters/recorded-cluster/pools/recorded-pool/nodes/recorded-node-1","name":"recorded-node-1","type":"Microsoft.HorizonDb/clusters/pools/nodes"}'
+    headers:
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+version: 1

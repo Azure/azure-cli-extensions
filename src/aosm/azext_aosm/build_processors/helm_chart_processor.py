@@ -282,7 +282,7 @@ class HelmChartProcessor(BaseInputProcessor):
         )
         for template in chart.get_templates():
             # Loop through each line in the template.
-            for index in range(len(template.data)):
+            for index, line in enumerate(template.data):
                 count = 0
                 # If the line contains 'imagePullSecrets:' we check if there is a
                 # value path matching the regex. If there is, we add it to the
@@ -292,7 +292,7 @@ class HelmChartProcessor(BaseInputProcessor):
                 # a line that contains 'name:' we know that the image pull secrets
                 # parameter value path is for a string and not a list, and
                 # so we can break from the loop.
-                while ("imagePullSecrets:" in template.data[index]) and (
+                while ("imagePullSecrets:" in line) and (
                     "name:" not in template.data[index + count]
                 ):
                     new_matches = re.findall(
@@ -487,7 +487,7 @@ class HelmChartProcessor(BaseInputProcessor):
                         else:
                             comment = None
 
-                if (isinstance(value, (CommentedMap, CommentedSeq))):
+                if isinstance(value, (CommentedMap, CommentedSeq)):
                     processed_element = self._get_yaml_values_and_comments(value)
                 else:
                     processed_element = value
