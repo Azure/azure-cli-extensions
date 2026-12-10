@@ -183,6 +183,24 @@ class ServiceManagedFailoverTest(AAZRequestTestMixin, unittest.TestCase):
                     self.assertEqual("test-cluster", output["name"])
                     self._assert_failover(output["properties"], mode)
 
+    def test_replica_list_preserves_identity_when_properties_are_omitted(self):
+        resource = {
+            "id": self._CLUSTER_ID,
+            "name": "test-cluster",
+            "location": "eastus2",
+        }
+        command = self._create_command(ReplicaList, source_cluster="test-cluster")
+
+        requests, _ = self._execute_requests(command, [(200, {"value": [resource]})])
+        items, next_link = command._output()
+
+        self._assert_request(requests[0], "GET", self._CLUSTER_ID + "/replicas")
+        self.assertEqual(AAZUndefined, next_link)
+        self.assertEqual(1, len(items))
+        self.assertEqual(self._CLUSTER_ID, items[0]["id"])
+        self.assertEqual("test-cluster", items[0]["name"])
+        self.assertNotIn("properties", items[0])
+
     def test_identity_get_put_preserves_omission_and_open_modes(self):
         other_identity = self._IDENTITY_ID + "-other"
         for mode in self._MODES:
