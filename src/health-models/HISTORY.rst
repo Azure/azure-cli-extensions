@@ -3,6 +3,14 @@
 Release History
 ===============
 
+1.0.0
++++++
+* Use the stable ``2026-11-01`` API and remove preview markings.
+* Adds support for entity signal aggregation groups
+* BREAKING CHANGE: ``az monitor health-models entity ingest-health-report --health-state`` no longer accepts ``Deleted``. 
+* BREAKING CHANGE: Remove ``lookBackWindow`` from threshold rules. 
+* BREAKING CHANGE: Signal recommendations now return their configuration fields under ``configuration``.
+
 1.0.0b2
 ++++++
 * Mark the ``az monitor health-models`` command group and all of its commands as preview (``[Preview]``), matching the extension's preview status.
