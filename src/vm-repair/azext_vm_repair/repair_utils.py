@@ -577,6 +577,9 @@ def _fetch_sku_disk_controller_types(sku, location):
     return [part.strip() for part in raw.split(',') if part.strip()]
 
 
+NVME_ONLY_REPAIR_VM_WARNING = 'The repair VM size only supports NVMe. Repair scripts that select disks by the SCSI model string will not find the attached OS disk. Use --size to pick a size that supports SCSI, or verify the script handles NVMe.'
+
+
 def _select_repair_disk_controller_type(source_controller, supported_types, requested=None):
     """Select a repair VM controller while preserving existing SCSI-based repair scripts."""
     if requested:
@@ -588,7 +591,7 @@ def _select_repair_disk_controller_type(source_controller, supported_types, requ
     normalized_types = {controller.lower(): controller for controller in supported_types}
     if 'scsi' in normalized_types:
         return 'SCSI', 'info', 'Source VM uses the NVMe disk controller. Creating the repair VM with SCSI so repair scripts can enumerate the attached OS disk. Override with --disk-controller-type.'
-    return None, 'warning', 'The repair VM size only supports NVMe. Repair scripts that select disks by the SCSI model string will not find the attached OS disk. Use --size to pick a size that supports SCSI, or verify the script handles NVMe.'
+    return None, 'warning', NVME_ONLY_REPAIR_VM_WARNING
 
 
 def _fetch_disk_info(resource_group_name, disk_name):
@@ -1010,6 +1013,36 @@ def _parse_run_script_raw_logs(log_string):
         logs_dict_list.append(log_dict)
 
     return logs_dict_list
+
+
+_RUN_LOG_START_MARKER = re.compile(r'^\[Log-Start [^\]]*\]')
+_RUN_LOG_STATUS_MARKER = re.compile(r'^\[STATUS\]::(?:SUCCESS|ERROR)')
+
+
+def _script_failure_diagnostic(output, raw_logs):
+    """Return the diagnostic text of a failed repair script run, or '' when there is none.
+
+    The script's Error output is the diagnostic when it exists. A script can also fail without any
+    structured Error entry, in which case the other log content is what is available to investigate.
+    That includes plain output that follows a log-start or status marker, which the parser keeps in
+    the same entry as the marker. The markers themselves carry no diagnostic information, and what
+    follows a log-end marker is the path of the log file, not script output.
+    """
+    if output and output.strip():
+        return output
+    diagnostics = []
+    for entry in _parse_run_script_raw_logs(raw_logs or ''):
+        message = entry['message']
+        if entry['level'] == 'Log-End':
+            continue
+        if entry['level'] == 'Log-Start':
+            message = _RUN_LOG_START_MARKER.sub('', message, count=1)
+        elif entry['level'] == 'STATUS':
+            message = _RUN_LOG_STATUS_MARKER.sub('', message, count=1)
+        message = message.strip()
+        if message:
+            diagnostics.append(message)
+    return '\n'.join(diagnostics)
 
 
 def _regex_split(pattern, string):
