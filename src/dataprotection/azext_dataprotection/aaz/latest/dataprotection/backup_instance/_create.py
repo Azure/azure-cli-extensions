@@ -22,9 +22,9 @@ class Create(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-06-01",
+        "version": "2026-07-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.dataprotection/backupvaults/{}/backupinstances/{}", "2026-06-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.dataprotection/backupvaults/{}/backupinstances/{}", "2026-07-01"],
         ]
     }
 
@@ -224,7 +224,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-01",
+                    "api-version", "2026-07-01",
                     required=True,
                 ),
             }
@@ -545,6 +545,11 @@ class Create(AAZCommand):
 
             label_selectors = cls._schema_on_200_201.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "KubernetesClusterBackupDatasourceParameters").label_selectors
             label_selectors.Element = AAZStrType()
+
+            disc_postgre_sql_flexible_server_backup_datasource_parameters = cls._schema_on_200_201.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "PostgreSqlFlexibleServerBackupDatasourceParameters")
+            disc_postgre_sql_flexible_server_backup_datasource_parameters.backup_solution_type = AAZStrType(
+                serialized_name="backupSolutionType",
+            )
 
             data_store_parameters_list = cls._schema_on_200_201.properties.policy_info.policy_parameters.data_store_parameters_list
             data_store_parameters_list.Element = AAZObjectType()

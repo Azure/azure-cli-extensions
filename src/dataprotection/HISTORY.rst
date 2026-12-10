@@ -3,6 +3,11 @@
 Release History
 ===============
 
+1.15.0
+++++++
+* ``az dataprotection backup-instance initialize-backupconfig``: Added ``--backup-solution-type`` (``LogicalBackup``/``PhysicalBackup``) for the AzureDatabaseForPostgreSQLFlexibleServer datasource type, generating ``PostgreSqlFlexibleServerBackupDatasourceParameters``. The output can be passed to ``az dataprotection backup-instance initialize --backup-configuration`` to configure physical backup for PostgreSQL Flexible Servers.
+* ``az dataprotection backup-instance``: Updated create, update, validation, read, delete and deleted-instance commands to API version 2026-07-01 to support PostgreSQL Flexible Server backup configuration.
+
 1.14.1
 ++++++
 * ``--use-secondary-region`` commands (for example ``az dataprotection recovery-point list``): Fixed the Resource Graph lookup of the backup instance and backup vault ignoring ``--subscription`` and searching the default subscription.
