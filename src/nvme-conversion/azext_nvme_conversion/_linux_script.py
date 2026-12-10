@@ -317,11 +317,26 @@ nvme_module_builtin() {
     grep -Eq "(^|/)($2)[.]ko$" "/lib/modules/$1/modules.builtin" 2>/dev/null
 }
 
+nvme_boot_command() {
+    local output status line
+    if output=$("$@" 2>&1); then
+        [ -z "$output" ] || printf '%s\n' "$output"
+        return 0
+    else
+        status=$?
+    fi
+    printf '[ERROR] Boot command failed (exit %s): %s\n' "$status" "$*" >&2
+    while IFS= read -r line || [ -n "$line" ]; do
+        [ -z "$line" ] || printf '[ERROR] %s\n' "$line" >&2
+    done <<< "$output"
+    return "$status"
+}
+
 nvme_verify_boot_images() {
     local tool="$1" nvme_builtin="$2" pci_builtin="$3" image listing missing=false
     shift 3
     for image in "$@"; do
-        if ! listing=$("$tool" "$image" 2>&1); then
+        if ! listing=$(nvme_boot_command "$tool" "$image"); then
             echo "[ERROR] Cannot inspect boot image $image."
             return 2
         fi
@@ -415,12 +430,12 @@ check_nvme_driver() {
                     printf '%s\n' "$module" >> /etc/initramfs-tools/modules || return 1
                 fi
             done
-            update-initramfs -u -k all || return 1
+            nvme_boot_command update-initramfs -u -k all || return 1
             ;;
         *)
             mkdir -p /etc/dracut.conf.d || return 1
             printf '%s\n' 'add_drivers+=" nvme nvme-core pci-hyperv "' > /etc/dracut.conf.d/nvme.conf || return 1
-            dracut -f --regenerate-all || return 1
+            nvme_boot_command dracut -f --regenerate-all || return 1
             ;;
     esac
     if ! nvme_verify_boot_images "$tool" "$nvme_builtin" "$pci_builtin" "${images[@]}"; then
@@ -709,18 +724,32 @@ check_fstab() {
     echo "[INFO] /etc/fstab updated with UUIDs; original saved as /etc/fstab.bak."
 }
 
+# Read-only checks and previews can collect errors; repairs stop at the first failure.
+nvme_run_check() {
+    if "$@"; then
+        return 0
+    fi
+    failed=true
+    if $fix && ! $dry_run; then
+        echo "[ERROR] Guest repair stopped after $1 failed; subsequent checks were not run."
+        echo "NVME_PREPARATION_RESULT:FAILED"
+        exit 1
+    fi
+    return 0
+}
+
 # Run the checks
 failed=false
 if ! collect_guest_kernels; then
     echo "NVME_PREPARATION_RESULT:FAILED"
     exit 1
 fi
-check_azure_vm_utils || failed=true
+nvme_run_check check_azure_vm_utils
 for kernel in "${guest_kernels[@]}"; do
-    check_nvme_driver "$kernel" || failed=true
+    nvme_run_check check_nvme_driver "$kernel"
 done
-check_nvme_timeout || failed=true
-check_fstab || failed=true
+nvme_run_check check_nvme_timeout
+nvme_run_check check_fstab
 if $failed; then echo "NVME_PREPARATION_RESULT:FAILED"; exit 1; fi
 
 if $dry_run; then

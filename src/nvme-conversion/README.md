@@ -87,6 +87,10 @@ update failures can still occur later, after guest preparation.
 
 Both platforms require explicit, complete RunCommand confirmations. Failed or
 incomplete inspections and repairs block conversion, including with `--fix-os`.
+Linux repair stops at the first failed check rather than continuing to later
+GRUB or fstab changes. Boot-tool failures retain the command, exit status and
+diagnostic output. Earlier repairs are not automatically reverted. Read-only
+checks and previews can continue collecting failures without applying repairs.
 See the platform sections for the specific settings and checks.
 
 Dry-run prints a repair report on both platforms without writing configuration,

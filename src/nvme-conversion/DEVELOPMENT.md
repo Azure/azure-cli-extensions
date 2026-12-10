@@ -86,6 +86,10 @@ polling and Windows post-boot remediation affect the request count.
   owners.
 - Treat explicit complete guest confirmations as required, retain guest failure
   details, and never continue to controller writes after preparation fails.
+- Abort subsequent guest repair phases after any failed check; do not rebuild
+  GRUB or migrate fstab after a failed driver inspection/rebuild. Keep collecting
+  failures only in read-only/preview modes. Retain boot-tool exit codes and
+  stderr context without implying rollback of repairs already applied.
 - Require confirmed deallocation before disk/controller writes. Startup and
   post-boot failures are partial conversions, not automatic rollbacks.
 - Complete deferred NVMe preparation through the CLI, not user-run guest

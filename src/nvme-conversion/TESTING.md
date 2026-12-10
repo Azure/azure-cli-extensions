@@ -76,6 +76,11 @@ Real CLI-invoker tests isolate account/config stores and block networking. They
 verify that --no-wait preserves dry-run report JSON/table rows and pending
 conversion JSON, while still awaiting disk/VM updates and skipping only start
 polling. Handler-only mocks cannot detect framework output suppression.
+SLES regressions use the full observed SLES 15 SP6/16 kernel releases and
+compressed `vmlinux`, `vmlinuz` and ARM `Image` layouts in check/fix/preview modes.
+Injected inspection/dracut failures verify that later GRUB/fstab repairs do not
+run, boot-image bytes remain unchanged and command/exit/cause details reach the
+Python caller. Failure injection is synthetic, not corruption of live guests.
 
 ## Repeatable live-test procedure
 
@@ -251,3 +256,40 @@ observer permits case-only ARM resource-ID differences and VM size/SKU fields
 populated after startup only when independently confirmed by the authoritative
 Disk API. Real identity/size/SKU/controller changes remain failures. No Trusted
 Launch/Secure Boot certification is claimed.
+
+## SLES repair-failure follow-up: 2026-12-10
+
+The fail-fast/diagnostic candidate passed **207 local tests and 320 subtests**,
+full-package flake8, configured Pylint (10.00/10), build and exact source/package
+checks. Synthetic failures verify that failed image inspection or dracut stops
+later GRUB/fstab repairs, retains tool command/exit/cause details and never emits
+READY/DRYRUN success. Earlier repairs are not automatically rolled back.
+
+The same candidate passed all four exact SLES image pins from the baseline
+matrix above:
+
+| Image | Observed kernel release | Root filesystem |
+|---|---|---|
+| SLES 15 SP6 x86_64 | `6.4.0-150600.23.143-default` | XFS |
+| SLES 15 SP6 ARM64 | `6.4.0-150600.23.143-default` | XFS |
+| SLES 16 x86_64 | `6.12.0-160000.40-azure` | Btrfs |
+| SLES 16 ARM64 | `6.12.0-160000.40-default` | Btrfs |
+
+Each ran real online `dracut -f --regenerate-all` through the exact candidate
+helper and verified boot drivers, then completed a non-mutating preview,
+SCSI-to-NVMe conversion, two distinct NVMe boots, current-NVMe readiness and
+actual SCSI rollback. This yielded **16 physical guest proofs and 16 distinct
+observed boots**; peak concurrency was three. No offline-only tmpdir override
+was added. Live boot files were not corrupted to inject failures.
+
+Tested wheel SHA256:
+`1b461eef143c2abf9230e88a12b3a16babe5be0aa75f920802b97c5bbf55e6b3`.
+
+Acceptance combines fully passed same-hash cases across two runs. Earlier
+SLES 15 attempts rebuilt successfully but stopped before conversion because
+the independent observer followed an existing `/boot/boot` symlink cycle.
+The corrected observer hashes symlink metadata/text and regular-file target
+bytes without following directory cycles; those earlier attempts are not
+counted as full passes. Both new groups were deleted and fresh inventory found
+no NVMe test groups. Standard-security and architecture-specific scope remains
+explicit; this does not recertify other OS images or Trusted Launch/Secure Boot.

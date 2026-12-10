@@ -274,6 +274,13 @@ class ConversionSafetyTests(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform == 'linux' and os.geteuid() == 0, 'Linux root required')
 class LinuxPayloadFaultTests(unittest.TestCase):
+    sles_layouts = (
+        ('sles15-x64', '6.4.0-150600.23.143-default', 'vmlinux', '.gz'),
+        ('sles15-arm', '6.4.0-150600.23.143-default', 'vmlinux', '.gz'),
+        ('sles16-x64', '6.12.0-160000.40-azure', 'vmlinuz', ''),
+        ('sles16-arm', '6.12.0-160000.40-default', 'Image', ''),
+    )
+
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory(prefix='nvme-readiness-')
@@ -336,6 +343,27 @@ class LinuxPayloadFaultTests(unittest.TestCase):
     def run_guest(self, root, mode='-fix'):
         return subprocess.run(['/usr/sbin/chroot', str(root), '/bin/bash', '/run.sh', *([mode] if mode else [])],
                               env={'PATH': '/bin'}, text=True, capture_output=True, timeout=30)
+
+    def sles_guest(self, release, prefix, suffix, **kwargs):
+        root, image = self.guest(distro='sles', **kwargs)
+        (root / 'lib/modules/guest-kernel').rename(root / 'lib/modules' / release)
+        (root / 'boot/vmlinuz-guest-kernel').unlink()
+        initrd = root / 'boot' / ('initrd-' + release)
+        image.rename(initrd)
+        kernel = f'/boot/{prefix}-{release}{suffix}'
+        if prefix == 'Image':
+            write(root, f'lib/modules/{release}/Image', 'ARM kernel fixture\n')
+            (root / kernel.lstrip('/')).symlink_to(f'/lib/modules/{release}/Image')
+        else:
+            write(root, kernel.lstrip('/'), 'kernel fixture\n')
+        package_files = kernel + '\n'
+        if prefix in ('vmlinuz', 'Image'):
+            package_files += f'/boot/vmlinux-{release}.xz\n'
+        write(root, 'kernel-image-files', package_files)
+        write(root, 'boot/grub2/grub.cfg',
+              f'linux {kernel} root=UUID=root nvme_core.io_timeout=240\ninitrd /boot/initrd-{release}\n')
+        write(root, 'etc/udev/rules.d/80-azure-disk.rules', '# fixture provider\n')
+        return root, initrd
 
     def assert_failed(self, result):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -429,6 +457,82 @@ class LinuxPayloadFaultTests(unittest.TestCase):
         root, _ = self.guest(listing='')
         write(root, 'bin/update-initramfs', '#!/bin/bash\necho rebuild-error >&2; exit 42\n')
         self.assert_failed(self.run_guest(root))
+
+    def test_sles_real_release_layouts_remain_valid_in_all_modes(self):
+        for label, release, prefix, suffix in self.sles_layouts:
+            for mode in ('', '-fix', '-dryrun'):
+                with self.subTest(layout=label, mode=mode):
+                    root, _ = self.sles_guest(release, prefix, suffix)
+                    result = self.run_guest(root, mode)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    marker = 'DRYRUN' if mode == '-dryrun' else 'READY'
+                    self.assertIn('NVME_PREPARATION_RESULT:' + marker, result.stdout)
+                    self.assertEqual(
+                        result.stdout.count('Checking NVMe and Hyper-V PCI boot drivers for ' + release + '...'), 1)
+
+    def test_sles_fatal_driver_failures_stop_later_boot_and_mount_repairs(self):
+        for label, release, prefix, suffix in self.sles_layouts:
+            for failure in ('inspection', 'rebuild'):
+                with self.subTest(layout=label, failure=failure):
+                    root, image = self.sles_guest(
+                        release, prefix, suffix, listing='', fstab='/dev/sdaa1 / ext4 defaults 0 1\n')
+                    write(root, 'etc/default/grub', 'GRUB_CMDLINE_LINUX="quiet"\n')
+                    config = root / 'boot/grub2/grub.cfg'
+                    config.write_text(config.read_text().replace(' nvme_core.io_timeout=240', ''))
+                    write(root, 'bin/grub2-mkconfig', '#!/bin/bash\n'
+                          'echo forbidden-grub-rebuild >> /commands.log\n'
+                          'echo "linux /vmlinuz nvme_core.io_timeout=240" > "$2"\n')
+                    (root / 'bin/grub2-mkconfig').chmod(0o755)
+                    write(root, 'bin/dracut',
+                          '#!/bin/bash\necho dracut-invoked >> /commands.log\n'
+                          'echo "dracut[F]: Invalid tmpdir /var/tmp" >&2\nexit 42\n')
+                    if failure == 'inspection':
+                        write(root, 'bin/lsinitrd', '#!/bin/bash\necho inspector-cause >&2\nexit 41\n')
+                    paths = [root / name for name in ('etc/default/grub', 'boot/grub2/grub.cfg', 'etc/fstab')]
+                    paths.append(image)
+                    before = {path: path.read_bytes() for path in paths}
+                    result = self.run_guest(root, '-fix')
+                    self.assert_failed(result)
+                    self.assertNotIn('NVME_PREPARATION_RESULT:DRYRUN', result.stdout)
+                    self.assertEqual({path: path.read_bytes() for path in paths}, before)
+                    self.assertFalse((root / 'etc/fstab.bak').exists())
+                    commands = (root / 'commands.log').read_text() if (root / 'commands.log').exists() else ''
+                    self.assertEqual(commands, 'dracut-invoked\n' if failure == 'rebuild' else '')
+
+    def test_sles_tool_failure_context_reaches_the_python_caller(self):
+        from azext_nvme_conversion._linux_checks import prepare_linux
+        for tool, code, cause in (
+                ('lsinitrd', 41, 'SLES inspector cannot read archive'),
+                ('dracut', 42, 'dracut[F]: Invalid tmpdir /var/tmp')):
+            with self.subTest(tool=tool):
+                root, _ = self.guest(distro='sles', listing='')
+                write(root, 'bin/' + tool, f'#!/bin/bash\necho "{cause}" >&2\nexit {code}\n')
+                result = self.run_guest(root, '-fix')
+                self.assert_failed(result)
+                self.assertIn(cause, result.stdout + result.stderr)
+                self.assertIn(f'exit {code}', result.stdout + result.stderr)
+                with self.assertRaises(ValidationError) as raised:
+                    prepare_linux(command_client(result.stdout + result.stderr), 'rg', 'vm', True, False)
+                self.assertIn(cause, str(raised.exception))
+                self.assertIn(tool, str(raised.exception))
+                self.assertIn(f'exit {code}', str(raised.exception))
+
+    def test_readonly_and_preview_collect_failures_without_mutations(self):
+        for mode in ('', '-dryrun'):
+            with self.subTest(mode=mode):
+                root, _ = self.guest(distro='sles')
+                write(root, 'bin/lsinitrd', '#!/bin/bash\necho unreadable-SLES-image >&2\nexit 41\n')
+                write(root, 'etc/default/grub', 'GRUB_CMDLINE_LINUX="quiet"\n')
+                config = root / 'boot/grub2/grub.cfg'
+                config.write_text(config.read_text().replace(' nvme_core.io_timeout=240', ''))
+                before = {path: path.read_bytes() for path in (root / 'etc').rglob('*') if path.is_file()}
+                result = self.run_guest(root, mode)
+                self.assert_failed(result)
+                self.assertNotIn('NVME_PREPARATION_RESULT:DRYRUN', result.stdout)
+                self.assertIn('Checking /etc/fstab', result.stdout)
+                self.assertIn('nvme_core.io_timeout', result.stdout)
+                self.assertEqual({path: path.read_bytes() for path in (root / 'etc').rglob('*') if path.is_file()}, before)
+                self.assertFalse((root / 'commands.log').exists())
 
     def test_successful_rebuild_explicitly_includes_both_modules(self):
         root, _ = self.guest(listing='')
