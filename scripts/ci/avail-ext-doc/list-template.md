@@ -22,4 +22,4 @@ You will be prompted to install an extension on first use.
 
 | Extension | Required Minimum CLI Version | Description | Status | Release Notes |
 |----|-----------------|-------------|---------|---------------|{% for extension in extensions %}
-|[{{ extension.name }}]({{ extension.project_url }}) | {{ extension.min_cli_core_version }} | {{ extension.desc }} | {{ extension.status }} | [{{extension.version}}]({{extension.history}}) |{% endfor %}
+|{{ markdown_link(extension.name, extension.project_url) }} | {{ extension.min_cli_core_version }} | {{ extension.desc }} | {{ extension.status }} | {{ markdown_link(extension.version, extension.history) }} |{% endfor %}
