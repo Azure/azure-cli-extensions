@@ -124,7 +124,7 @@ class TestCopySourceAccountName(unittest.TestCase):
         cf_blob_service.assert_not_called()
         query_account_key.assert_not_called()
 
-    def test_validated_same_account_flag(self, cf_blob_service, query_account_key):
+    def test_validator_sets_same_account_flag(self, cf_blob_service, query_account_key):
         cases = [
             ({'account_name': 'destacct', 'account_key': 'key'}, True),
             ({'account_name': 'destacct', 'account_key': 'key', 'source_account_name': 'otheracct',
@@ -244,7 +244,7 @@ class TestCopySourceCredential(unittest.TestCase):
             self._copy(self._dest(credential=_TokenCredential()), 'https://destacct.blob.core.windows.net/c/b')
         self.assertTrue(generate.call_args.kwargs['as_user'])
 
-    def test_validated_same_account_flag(self):
+    def test_copy_blob_uses_same_account_flag(self):
         # the destination uses a custom endpoint, so only the validator flag can make the source reuse its credential
         source = 'https://destacct.blob.core.windows.net/c/b'
         for flag, signed in ((True, True), (False, False)):

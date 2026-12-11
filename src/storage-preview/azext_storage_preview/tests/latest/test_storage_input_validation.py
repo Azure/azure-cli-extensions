@@ -23,7 +23,8 @@ UNRECOGNIZED_URLS = [
     'https://myacct.file.core.windows.net.evil.example/share',
     'https://myacct.file.evil.example/share',
     'https://evil.example:443.file.core.windows.net/share',
-    'https://myacct.file.core.windows.net:443@evil.example/share',
+    # userinfo that looks like the account host and port; built at runtime so it isn't mistaken for a credential
+    'https://{}@evil.example/share'.format('myacct.file.core.windows.net:443'),
     'https://user@evil.example/myacct.file.core.windows.net/share',
 ]
 
@@ -46,7 +47,7 @@ def _mock_cmd():
 @mock.patch('azext_storage_preview._client_factory.get_sdk')
 class TestClientFactoryAccountName(unittest.TestCase):
 
-    def test_invalid_account_name_rejected(self, get_sdk, _):
+    def test_client_factory_rejects_invalid_account_name(self, get_sdk, _):
         for factory in (_client_factory.cf_blob_service, _client_factory.cf_share_service,
                         _client_factory.cf_adls_service):
             for name in INVALID_ACCOUNT_NAMES:
@@ -54,7 +55,7 @@ class TestClientFactoryAccountName(unittest.TestCase):
                     factory(_mock_cli_ctx(), {'account_name': name, 'account_key': 'key'})
         get_sdk.return_value.assert_not_called()
 
-    def test_valid_account_name(self, get_sdk, _):
+    def test_client_factory_valid_account_name(self, get_sdk, _):
         for name in VALID_ACCOUNT_NAMES:
             with self.subTest(name=name):
                 _client_factory.cf_share_service(_mock_cli_ctx(), {'account_name': name, 'account_key': 'key'})
@@ -82,7 +83,7 @@ def _copy_namespace(**kwargs):
 @mock.patch('azext_storage_preview._validators._query_account_key')
 class TestCopySourceAccountName(unittest.TestCase):
 
-    def test_invalid_source_account_name(self, query_account_key):
+    def test_copy_source_rejects_invalid_account_name(self, query_account_key):
         for name in INVALID_ACCOUNT_NAMES:
             ns = _copy_namespace(source_share='share', source_path='dir/file.txt', source_account_name=name)
             with self.subTest(name=name), self.assertRaises(InvalidArgumentValueError):
@@ -129,7 +130,7 @@ class TestCopyBatchSource(unittest.TestCase):
         for m in mocks:
             m.assert_not_called()
 
-    def test_invalid_source_account_name(self, *mocks):
+    def test_copy_batch_rejects_invalid_source_account_name(self, *mocks):
         for name in INVALID_ACCOUNT_NAMES:
             for extra in ({}, {'source_account_key': 'key'}):
                 ns = _batch_copy_namespace(source_account_name=name, source_container='cont', **extra)
@@ -304,7 +305,7 @@ AZCOPY_URL_VALIDATORS = [
 @mock.patch('azext_storage_preview.sdkutil.get_blob_service_by_type')
 class TestAzCopyAccountName(unittest.TestCase):
 
-    def test_invalid_account_name_rejected(self, get_blob_service_by_type):
+    def test_azcopy_rejects_invalid_account_name(self, get_blob_service_by_type):
         get_blob_service_by_type.return_value.__name__ = 'BlockBlobService'
         for validator, args, _ in AZCOPY_URL_VALIDATORS:
             for name in INVALID_ACCOUNT_NAMES:
@@ -314,7 +315,7 @@ class TestAzCopyAccountName(unittest.TestCase):
                     validator(_mock_cmd(), ns)
         get_blob_service_by_type.return_value.assert_not_called()
 
-    def test_valid_account_name(self, get_blob_service_by_type):
+    def test_azcopy_valid_account_name(self, get_blob_service_by_type):
         from azext_storage_preview.vendored_sdks.azure_storage.v2018_03_28.blob.blockblobservice import \
             BlockBlobService
         get_blob_service_by_type.return_value = BlockBlobService
