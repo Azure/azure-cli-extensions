@@ -63,7 +63,7 @@ def _archive(grafana_name, backup_dir, timestamp):
     with tarfile.open(archive_file, "w:gz") as tar:
         for file_path in backup_files:
             tar.add(file_path)
-            if not os.environ.get("AMG_DEBUG", False):
+            if not os.environ.get("AMG_DEBUG"):
                 shutil.rmtree(os.path.abspath(os.path.join(file_path, os.pardir)))
     tar.close()
     logger.warning('Created archive at: %s', archive_file)

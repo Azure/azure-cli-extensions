@@ -177,3 +177,7 @@ Release History
 ++++++
 * `az grafana dashboard`, `az grafana restore`, `az grafana migrate`: use folder UIDs instead of numeric IDs to preserve dashboard and library panel folder placement
 * `az grafana restore`, `az grafana migrate`: preserve library panel folders when overwriting existing panels
+
+3.1.2
+++++++
+* `az grafana dashboard sync`: preserve destination dashboards when a library panel is excluded
