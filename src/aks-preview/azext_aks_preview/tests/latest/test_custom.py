@@ -1655,5 +1655,149 @@ class TestCreateDataCollectionEndpointNetworkAccess(unittest.TestCase):
         self.assertEqual(body["kind"], "Linux")
 
 
+class TestTransformMcObjectsWithCustomCas(unittest.TestCase):
+    @staticmethod
+    def _make_managed_cluster(raw_certs=None, name="test-aks"):
+        import base64
+        from azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks._utils.model_base import _deserialize
+        from azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks.models import ManagedCluster
+
+        payload = {"name": name, "location": "eastus", "properties": {}}
+        if raw_certs is not None:
+            payload["properties"]["securityProfile"] = {
+                "customCATrustCertificates": [
+                    base64.b64encode(cert).decode("ascii") for cert in raw_certs
+                ]
+            }
+        return _deserialize(ManagedCluster, payload)
+
+    def test_typespec_model_with_padded_pem_certs_serializes_cleanly(self):
+        import base64
+        import jmespath
+        from azext_aks_preview.commands import transform_mc_objects_with_custom_cas
+        from azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks._utils.model_base import SdkJSONEncoder
+        from azure.cli.core.commands import AzCliCommandInvoker
+        from azure.cli.core.util import todict
+        from knack.output import format_json, format_tsv, format_yaml
+        from knack.util import CommandResultItem
+
+        pem_double_pad = (
+            "-----BEGIN CERTIFICATE-----\n"
+            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQ==\n"
+            "-----END CERTIFICATE-----\n"
+        )
+        pem_single_pad = (
+            "-----BEGIN CERTIFICATE-----\n"
+            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQE=\n"
+            "-----END CERTIFICATE-----\n"
+        )
+        pem_no_pad = (
+            "-----BEGIN CERTIFICATE-----\n"
+            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA\n"
+            "-----END CERTIFICATE-----\n"
+        )
+        expected_pems = [pem_double_pad, pem_single_pad, pem_no_pad]
+        mc = self._make_managed_cluster([p.encode("utf-8") for p in expected_pems])
+
+        transformed = transform_mc_objects_with_custom_cas(mc)
+        cli_result = todict(transformed, AzCliCommandInvoker.remove_additional_prop_layer)
+
+        self.assertEqual(cli_result["securityProfile"]["customCaTrustCertificates"], expected_pems)
+
+        # JSON output must succeed without UnicodeDecodeError
+        parsed_json = json.loads(format_json(CommandResultItem(cli_result)))
+        self.assertEqual(parsed_json["securityProfile"]["customCaTrustCertificates"], expected_pems)
+
+        # YAML output must render UTF-8 strings rather than !!binary blocks
+        yaml_out = format_yaml(CommandResultItem(cli_result))
+        self.assertNotIn("!!binary", yaml_out)
+        self.assertIn("-----BEGIN CERTIFICATE-----", yaml_out)
+
+        # TSV output must render plain PEM text rather than Python bytes repr
+        tsv_out = format_tsv(CommandResultItem(cli_result["securityProfile"]["customCaTrustCertificates"][0]))
+        self.assertEqual(tsv_out, pem_double_pad + "\n")
+
+        # JMESPath string functions must work on the transformed output
+        self.assertTrue(
+            jmespath.search("starts_with(securityProfile.customCaTrustCertificates[0], '-----BEGIN')", cli_result)
+        )
+
+        # Original SDK model must remain valid for wire serialization
+        wire = json.loads(json.dumps(mc, cls=SdkJSONEncoder))
+        self.assertEqual(
+            wire["properties"]["securityProfile"]["customCATrustCertificates"],
+            [base64.b64encode(p.encode("utf-8")).decode("ascii") for p in expected_pems],
+        )
+
+    def test_list_and_item_paged_results(self):
+        from azext_aks_preview.commands import transform_mc_objects_with_custom_cas
+        from azure.cli.core.commands import AzCliCommandInvoker
+        from azure.cli.core.util import todict
+        from azure.core.paging import ItemPaged
+        from knack.output import format_json
+        from knack.util import CommandResultItem
+
+        pem = (
+            "-----BEGIN CERTIFICATE-----\n"
+            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQ==\n"
+            "-----END CERTIFICATE-----\n"
+        )
+        mc_with_ca = self._make_managed_cluster([pem.encode("utf-8")], name="aks-with-ca")
+        mc_without_ca = self._make_managed_cluster(None, name="aks-no-ca")
+
+        transformed_list = transform_mc_objects_with_custom_cas([mc_with_ca, mc_without_ca])
+        self.assertIs(transformed_list[1], mc_without_ca)
+
+        serialized = json.loads(
+            format_json(
+                CommandResultItem(todict(transformed_list, AzCliCommandInvoker.remove_additional_prop_layer))
+            )
+        )
+        self.assertEqual(serialized[0]["securityProfile"]["customCaTrustCertificates"], [pem])
+        self.assertIsNone(serialized[1]["securityProfile"])
+
+        paged = ItemPaged(
+            lambda _link: [self._make_managed_cluster([pem.encode("utf-8")], name="aks-paged")],
+            lambda page: (None, iter(page)),
+        )
+        transformed_paged = transform_mc_objects_with_custom_cas(paged)
+        self.assertEqual(len(transformed_paged), 1)
+        self.assertEqual(transformed_paged[0]["securityProfile"]["customCaTrustCertificates"], [pem])
+
+    def test_non_utf8_certificate_logs_warning_and_returns_none(self):
+        from azext_aks_preview.commands import transform_mc_objects_with_custom_cas
+        from azure.cli.core.commands import AzCliCommandInvoker
+        from azure.cli.core.util import todict
+        from knack.output import format_json
+        from knack.util import CommandResultItem
+
+        pem = (
+            "-----BEGIN CERTIFICATE-----\n"
+            "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQ==\n"
+            "-----END CERTIFICATE-----\n"
+        )
+        mc = self._make_managed_cluster([b"\xff\xfe\x00", pem.encode("utf-8")])
+
+        with patch("azext_aks_preview.commands.logger") as mock_logger:
+            transformed = transform_mc_objects_with_custom_cas(mc)
+
+        mock_logger.warning.assert_called_once_with("failed to decode customCaTrustCertificates")
+        cli_result = todict(transformed, AzCliCommandInvoker.remove_additional_prop_layer)
+        parsed = json.loads(format_json(CommandResultItem(cli_result)))
+        self.assertEqual(parsed["securityProfile"]["customCaTrustCertificates"], [None, pem])
+
+    def test_passthrough_and_idempotence(self):
+        from azext_aks_preview.commands import transform_mc_objects_with_custom_cas
+
+        self.assertIsNone(transform_mc_objects_with_custom_cas(None))
+        self.assertEqual(transform_mc_objects_with_custom_cas([]), [])
+
+        poller_like = SimpleNamespace(status=lambda: "InProgress")
+        self.assertIs(transform_mc_objects_with_custom_cas(poller_like), poller_like)
+
+        already_decoded = {"securityProfile": {"customCaTrustCertificates": ["-----BEGIN CERTIFICATE-----"]}}
+        self.assertEqual(transform_mc_objects_with_custom_cas(already_decoded), already_decoded)
+
+
 if __name__ == '__main__':
     unittest.main()
