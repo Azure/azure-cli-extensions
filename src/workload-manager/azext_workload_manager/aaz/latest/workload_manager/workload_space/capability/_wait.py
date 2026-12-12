@@ -168,34 +168,47 @@ class Wait(AAZWaitCommand):
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.kind = AAZStrType()
-            _schema_on_200.location = AAZStrType(
+            _schema_on_200.kind = AAZStrType(
                 flags={"required": True},
             )
             _schema_on_200.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.properties = AAZObjectType()
+            _schema_on_200.properties = AAZObjectType(
+                flags={"required": True},
+            )
             _schema_on_200.system_data = AAZObjectType(
                 serialized_name="systemData",
                 flags={"read_only": True},
             )
-            _schema_on_200.tags = AAZDictType()
             _schema_on_200.type = AAZStrType(
                 flags={"read_only": True},
             )
 
             properties = cls._schema_on_200.properties
-            properties.effective_version = AAZStrType(
-                serialized_name="effectiveVersion",
+            properties.message = AAZStrType(
                 flags={"read_only": True},
             )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
+            properties.settings = AAZListType()
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
             properties.version_policy = AAZStrType(
                 serialized_name="versionPolicy",
+            )
+
+            settings = cls._schema_on_200.properties.settings
+            settings.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.settings.Element
+            _element.name = AAZStrType(
+                flags={"required": True},
+            )
+            _element.value = AAZStrType(
                 flags={"required": True},
             )
 
@@ -218,9 +231,6 @@ class Wait(AAZWaitCommand):
             system_data.last_modified_by_type = AAZStrType(
                 serialized_name="lastModifiedByType",
             )
-
-            tags = cls._schema_on_200.tags
-            tags.Element = AAZStrType()
 
             return cls._schema_on_200
 

@@ -60,6 +60,11 @@ class Create(AAZCommand):
         # define Arg Group "Resource"
 
         _args_schema = cls._args_schema
+        _args_schema.identity = AAZObjectArg(
+            options=["--identity"],
+            arg_group="Resource",
+            help="The managed service identities assigned to this resource.",
+        )
         _args_schema.location = AAZResourceLocationArg(
             arg_group="Resource",
             help="The geo-location where the resource lives",
@@ -72,6 +77,14 @@ class Create(AAZCommand):
             options=["--tags"],
             arg_group="Resource",
             help="Resource tags.",
+        )
+
+        identity = cls._args_schema.identity
+        identity.type = AAZStrArg(
+            options=["type"],
+            help="Type of managed service identity (either system assigned, or none).",
+            required=True,
+            enum={"None": "None", "SystemAssigned": "SystemAssigned"},
         )
 
         tags = cls._args_schema.tags
@@ -184,8 +197,13 @@ class Create(AAZCommand):
                 typ=AAZObjectType,
                 typ_kwargs={"flags": {"required": True, "client_flatten": True}}
             )
+            _builder.set_prop("identity", AAZObjectType, ".identity")
             _builder.set_prop("location", AAZStrType, ".location", typ_kwargs={"flags": {"required": True}})
             _builder.set_prop("tags", AAZDictType, ".tags")
+
+            identity = _builder.get(".identity")
+            if identity is not None:
+                identity.set_prop("type", AAZStrType, ".type", typ_kwargs={"flags": {"required": True}})
 
             tags = _builder.get(".tags")
             if tags is not None:
@@ -214,6 +232,7 @@ class Create(AAZCommand):
             _schema_on_200_201.id = AAZStrType(
                 flags={"read_only": True},
             )
+            _schema_on_200_201.identity = AAZObjectType()
             _schema_on_200_201.location = AAZStrType(
                 flags={"required": True},
             )
@@ -230,9 +249,63 @@ class Create(AAZCommand):
                 flags={"read_only": True},
             )
 
+            identity = cls._schema_on_200_201.identity
+            identity.principal_id = AAZStrType(
+                serialized_name="principalId",
+                flags={"read_only": True},
+            )
+            identity.tenant_id = AAZStrType(
+                serialized_name="tenantId",
+                flags={"read_only": True},
+            )
+            identity.type = AAZStrType(
+                flags={"required": True},
+            )
+
             properties = cls._schema_on_200_201.properties
+            properties.operation_status = AAZObjectType(
+                serialized_name="operationStatus",
+                flags={"read_only": True},
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            operation_status = cls._schema_on_200_201.properties.operation_status
+            operation_status.capabilities = AAZListType(
+                flags={"read_only": True},
+            )
+            operation_status.kubernetes_binding = AAZObjectType(
+                serialized_name="kubernetesBinding",
+                flags={"read_only": True},
+            )
+            _CreateHelper._build_schema_dependency_status_read(operation_status.kubernetes_binding)
+            operation_status.runtime_link = AAZObjectType(
+                serialized_name="runtimeLink",
+                flags={"read_only": True},
+            )
+            _CreateHelper._build_schema_dependency_status_read(operation_status.runtime_link)
+            operation_status.serverless_binding = AAZObjectType(
+                serialized_name="serverlessBinding",
+                flags={"read_only": True},
+            )
+            _CreateHelper._build_schema_dependency_status_read(operation_status.serverless_binding)
+
+            capabilities = cls._schema_on_200_201.properties.operation_status.capabilities
+            capabilities.Element = AAZObjectType()
+
+            _element = cls._schema_on_200_201.properties.operation_status.capabilities.Element
+            _element.message = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.name = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.state = AAZStrType(
                 flags={"read_only": True},
             )
 
@@ -264,6 +337,36 @@ class Create(AAZCommand):
 
 class _CreateHelper:
     """Helper class for Create"""
+
+    _schema_dependency_status_read = None
+
+    @classmethod
+    def _build_schema_dependency_status_read(cls, _schema):
+        if cls._schema_dependency_status_read is not None:
+            _schema.message = cls._schema_dependency_status_read.message
+            _schema.provider_resource_id = cls._schema_dependency_status_read.provider_resource_id
+            _schema.state = cls._schema_dependency_status_read.state
+            return
+
+        cls._schema_dependency_status_read = _schema_dependency_status_read = AAZObjectType(
+            flags={"read_only": True}
+        )
+
+        dependency_status_read = _schema_dependency_status_read
+        dependency_status_read.message = AAZStrType(
+            flags={"read_only": True},
+        )
+        dependency_status_read.provider_resource_id = AAZStrType(
+            serialized_name="providerResourceId",
+            flags={"read_only": True},
+        )
+        dependency_status_read.state = AAZStrType(
+            flags={"read_only": True},
+        )
+
+        _schema.message = cls._schema_dependency_status_read.message
+        _schema.provider_resource_id = cls._schema_dependency_status_read.provider_resource_id
+        _schema.state = cls._schema_dependency_status_read.state
 
 
 __all__ = ["Create"]

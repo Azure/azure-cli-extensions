@@ -130,8 +130,8 @@ def _build_workload_space_template(managed_cluster_resource_id=None, workload_ex
             ('runtimeBindings', 'aks', 'Kubernetes', aks_properties),
             ('runtimeBindings', 'aci', 'ServerlessContainers', aci_properties),
             ('runtimeLinks', 'link', None, link_properties),
-            ('capabilities', 'agent-sandbox', 'AgentSandbox', {'versionPolicy': 'ServiceManaged'}),
-            ('capabilities', 'pod-snapshot-restore', 'PodSnapshotRestore', {'versionPolicy': 'ServiceManaged'})):
+            ('capabilities', 'agent-sandbox', 'AgentSandbox', {}),
+            ('capabilities', 'pod-snapshot-restore', 'PodSnapshotRestore', {})):
         resource = {
             'type': f'Microsoft.Compute/workloadSpaces/{resource_type}',
             'apiVersion': _API_VERSION,
