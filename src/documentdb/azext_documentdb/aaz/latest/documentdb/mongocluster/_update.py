@@ -22,9 +22,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-09-01",
+        "version": "2026-10-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}", "2026-09-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}", "2026-10-15-preview"],
         ]
     }
 
@@ -219,6 +219,19 @@ class Update(AAZCommand):
             nullable=True,
         )
 
+        # define Arg Group "ServiceManagedFailover"
+
+        _args_schema = cls._args_schema
+        _args_schema.service_managed_failover_mode = AAZStrArg(
+            options=["--service-managed-failover-mode"],
+            arg_group="ServiceManagedFailover",
+            help="Whether service-managed failover is enabled for the cluster.",
+            is_preview=True,
+            nullable=True,
+            enum={"Disabled": "Disabled", "Enabled": "Enabled"},
+            enum_support_extension=True,
+        )
+
         # define Arg Group "Sharding"
 
         _args_schema = cls._args_schema
@@ -325,7 +338,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-09-01",
+                    "api-version", "2026-10-15-preview",
                     required=True,
                 ),
             }
@@ -424,7 +437,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-09-01",
+                    "api-version", "2026-10-15-preview",
                     required=True,
                 ),
             }
@@ -498,6 +511,7 @@ class Update(AAZCommand):
                 properties.set_prop("previewFeatures", AAZListType, ".preview_features")
                 properties.set_prop("publicNetworkAccess", AAZStrType, ".public_network_access")
                 properties.set_prop("serverVersion", AAZStrType, ".server_version")
+                properties.set_prop("serviceManagedFailover", AAZObjectType)
                 properties.set_prop("sharding", AAZObjectType)
                 properties.set_prop("storage", AAZObjectType)
 
@@ -543,6 +557,10 @@ class Update(AAZCommand):
             preview_features = _builder.get(".properties.previewFeatures")
             if preview_features is not None:
                 preview_features.set_elements(AAZStrType, ".")
+
+            service_managed_failover = _builder.get(".properties.serviceManagedFailover")
+            if service_managed_failover is not None:
+                service_managed_failover.set_prop("mode", AAZStrType, ".service_managed_failover_mode")
 
             sharding = _builder.get(".properties.sharding")
             if sharding is not None:
@@ -699,6 +717,9 @@ class _UpdateHelper:
         properties.server_version = AAZStrType(
             serialized_name="serverVersion",
         )
+        properties.service_managed_failover = AAZObjectType(
+            serialized_name="serviceManagedFailover",
+        )
         properties.sharding = AAZObjectType()
         properties.storage = AAZObjectType()
 
@@ -840,6 +861,9 @@ class _UpdateHelper:
         restore_parameters.source_resource_id = AAZStrType(
             serialized_name="sourceResourceId",
         )
+
+        service_managed_failover = _schema_mongo_cluster_read.properties.service_managed_failover
+        service_managed_failover.mode = AAZStrType()
 
         sharding = _schema_mongo_cluster_read.properties.sharding
         sharding.shard_count = AAZIntType(

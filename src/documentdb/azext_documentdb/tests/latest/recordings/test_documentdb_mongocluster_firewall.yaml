@@ -23,15 +23,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: PUT
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002?api-version=2026-10-15-preview
   response:
     body:
       string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002\"\
         ,\n  \"name\": \"cli-mc000002\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters\"\
         ,\n  \"tags\": {},\n  \"location\": \"eastus2\",\n  \"systemData\": {\n  \
-        \  \"createdAt\": \"2026-11-19T19:54:47.5371887Z\",\n    \"createdBy\": \"\
+        \  \"createdAt\": \"2026-12-09T18:11:55.0540832Z\",\n    \"createdBy\": \"\
         test@example.com\",\n    \"createdByType\": \"User\",\n    \"lastModifiedAt\"\
-        : \"2026-11-19T19:54:47.5371887Z\",\n    \"lastModifiedBy\": \"test@example.com\"\
+        : \"2026-12-09T18:11:55.0540832Z\",\n    \"lastModifiedBy\": \"test@example.com\"\
         ,\n    \"lastModifiedByType\": \"User\"\n  },\n  \"properties\": {\n    \"\
         provisioningState\": \"InProgress\",\n    \"clusterStatus\": \"Provisioning\"\
         ,\n    \"administrator\": {\n      \"userName\": \"testadmin\"\n    },\n \
@@ -44,14 +44,15 @@ interactions:
         : \"2.0\",\n    \"dataApi\": {\n      \"mode\": \"Disabled\"\n    },\n   \
         \ \"authConfig\": {\n      \"allowedModes\": [\n        \"NativeAuth\"\n \
         \     ]\n    },\n    \"createMode\": \"Default\",\n    \"networkBypassMode\"\
-        : \"None\"\n  },\n  \"identity\": {\n    \"type\": \"None\"\n  }\n}"
+        : \"None\",\n    \"serviceManagedFailover\": {\n      \"mode\": \"Disabled\"\
+        \n    }\n  },\n  \"identity\": {\n    \"type\": \"None\"\n  }\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
-      - '1371'
+      - '1435'
       content-security-policy:
       - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
         https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
@@ -61,17 +62,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:54:48 GMT
+      - Wed, 09 Dec 2026 18:11:56 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 553327bc-9a60-4b06-bbba-94b36c2a529e
+      - dbd9987a-f4c5-4033-87d1-03fea0f79274
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -84,14 +85,12 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/34cd9706-96cd-4ede-995b-5469067e3fb8
       x-ms-ratelimit-remaining-subscription-global-writes:
       - '11999'
       x-ms-ratelimit-remaining-subscription-writes:
       - '799'
       x-msedge-ref:
-      - 'Ref A: 200CDAAFA7F34DB08FAD6BDA4D710DE2 Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:54:47Z'
+      - 'Ref A: B48F95DA616C41AF8D885DB846464294 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:11:54Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -116,15 +115,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -138,17 +137,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:54:48 GMT
+      - Wed, 09 Dec 2026 18:11:56 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - e2ee8a1e-f8d6-4c1d-b22f-49cb56823516
+      - 37090c10-2901-489f-aa9a-6ee74e2fd5e3
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -161,12 +160,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/7991bd91-ffff-4cb1-8a3b-ebbaadf5b6a3
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 65ACDEE530204506BCD3BEBEA0810A6A Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:54:49Z'
+      - 'Ref A: 99BCF5AA0F83476083E7386970607FF7 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:11:56Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -191,15 +188,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -213,17 +210,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:55:18 GMT
+      - Wed, 09 Dec 2026 18:12:27 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 390999b5-3292-4181-b3de-f6846be6de07
+      - d1d50f2c-45f3-4ce4-b37f-92af06468904
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -236,12 +233,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/7de03217-7494-4ecd-9762-cc7ebd42f4e6
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 45E48EDB7CE74D92AA3602B26FBCE134 Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:55:19Z'
+      - 'Ref A: E83A9A66A9B94B0E84B616AA1DDDB945 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:12:27Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -266,15 +261,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -288,17 +283,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:55:50 GMT
+      - Wed, 09 Dec 2026 18:12:57 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 856fb5ad-f1ac-4040-9eeb-7a9761924c0d
+      - 87a89ce3-4e2b-417f-9aac-ecb798c10aff
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -311,12 +306,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/91e8161f-5d4f-4b62-8bc4-b3b9d420db9b
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 87A7DFDD6D3C4D6BB4B91B250C6D482B Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:55:49Z'
+      - 'Ref A: 5903E383DC1B47C4861F36CCF1ABC8AF Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:12:57Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -341,15 +334,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -363,17 +356,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:56:20 GMT
+      - Wed, 09 Dec 2026 18:13:27 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - a2d00aef-be22-4e31-9be5-8f816f61ad11
+      - e78fa3f9-75af-45d7-8fc5-9e7f8e6f3220
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -386,12 +379,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/e2c12c91-ec0e-4459-902d-682746ee43eb
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 19D6D8E08CAF46659201DFDAA75C7284 Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:56:20Z'
+      - 'Ref A: A9BE6C61126145FA9AD184E9EFA85788 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:13:27Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -416,15 +407,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -438,17 +429,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:56:50 GMT
+      - Wed, 09 Dec 2026 18:13:58 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 6683519d-d04d-4f5f-8fd1-d25a835a1c0a
+      - 126c1b26-ff75-418b-b7d4-c034879fb8b5
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -461,12 +452,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/2fdf1c8a-e510-47f2-bbac-c405575f0bba
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: E3D8967B8D86412FB169A6D6B367E2CC Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:56:50Z'
+      - 'Ref A: ADEA7373B3CA466BB98EE5EA6732F9A4 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:13:58Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -491,15 +480,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -513,17 +502,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:57:21 GMT
+      - Wed, 09 Dec 2026 18:14:28 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - b78d377e-254a-4d41-b8bf-193841baeaac
+      - c2c0d99b-f333-4206-86cd-7cc681bd34e7
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -536,12 +525,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/6ec9eea0-ad2a-4520-b49e-ed3a9fcd82e3
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: B7201C13160B407AA06647B5009EF073 Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:57:21Z'
+      - 'Ref A: DDC41FCBAFC74B10B7AE7E9828FC9853 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:14:28Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -566,15 +553,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -588,17 +575,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:57:51 GMT
+      - Wed, 09 Dec 2026 18:14:58 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 36d11dbb-11a9-45ff-a6d8-c5db452f7f9d
+      - d779b4ad-cdf1-4b67-8b09-64414a79ca15
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -611,12 +598,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/d622e9cf-90be-4f1e-bc8f-863192878ee2
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 3A1040047B3F43D3876BBEE0CEC65D8F Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:57:51Z'
+      - 'Ref A: CE61FF65AB8D47E69F6BD69DF9A88E85 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:14:59Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -641,15 +626,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -663,17 +648,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:58:21 GMT
+      - Wed, 09 Dec 2026 18:15:29 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 31ad5c3c-e955-4067-847b-510fb377b031
+      - f05a0a80-75bf-40cc-949c-dee43b964c30
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -686,12 +671,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/bf5ef35a-1d77-4c8f-9a19-d95f5a3096bb
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 0F7323EA3B85440A9C82D5CBF05B97A8 Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:58:21Z'
+      - 'Ref A: 7DB94A04EC924D79A8F29513C1CD0FC8 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:15:29Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -716,15 +699,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -738,17 +721,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:58:52 GMT
+      - Wed, 09 Dec 2026 18:15:59 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 38db14f0-58e5-4ec3-9ced-ae63d0df1416
+      - f08cd7e7-d613-487d-8aba-da2548e91ddf
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -761,12 +744,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/2c881677-bb24-4be7-a8c7-cb832fc44c23
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: B6E8DF6900084FF098BEA504AFA02070 Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:58:52Z'
+      - 'Ref A: 150B1E3BE27D47A1B7FDFF0A6C7E814E Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:15:59Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -791,15 +772,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -813,17 +794,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:59:22 GMT
+      - Wed, 09 Dec 2026 18:16:30 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 67a6af61-2fbc-4bb4-b7ac-a13ee56600ba
+      - d4568e79-1974-4af3-9767-1266e68f0e88
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -836,12 +817,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/3d9f5c3c-26a0-4a06-bb82-ae88bcbe2b61
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 83FA8D01C2384B7CA3CA992DB62AAD06 Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:59:22Z'
+      - 'Ref A: D5CB357230F94C6892B4C3C05D624E8A Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:16:30Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -866,15 +845,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -888,17 +867,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 19:59:52 GMT
+      - Wed, 09 Dec 2026 18:17:01 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - ce8dccf1-4628-4a27-b337-4e873dfc9bd1
+      - 021b73ed-665e-454a-b36d-4ef0bbfaf6cf
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -911,12 +890,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/806e5f42-232f-4aa9-af8d-28ffb33bb588
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: C90489C0CC714079A317975D24B2B881 Ref B: BL2AA2010205027 Ref C: 2026-11-19T19:59:52Z'
+      - 'Ref A: 6A9D509464F548E7BB3E3D5AFD7B1F7C Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:17:01Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -941,15 +918,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -963,17 +940,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:00:23 GMT
+      - Wed, 09 Dec 2026 18:17:31 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - f18da1c4-db57-49ed-9875-e4def8046daa
+      - c0a60424-c02a-4eb7-a2b6-a8071b52d26b
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -986,12 +963,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/abe3c15c-d87b-467e-bfb3-fb298e24ff25
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 0F4AC2C218054D7081E99C34D258AC98 Ref B: BL2AA2010205027 Ref C: 2026-11-19T20:00:23Z'
+      - 'Ref A: F788E9942B1941C0A5863FA23DB7DD59 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:17:31Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1016,15 +991,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1038,17 +1013,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:00:53 GMT
+      - Wed, 09 Dec 2026 18:18:01 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 4dd8c2d3-93e8-40da-ad3d-a54be9b8320b
+      - 1292182a-0c1d-428e-97bf-f1ca59611504
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1061,12 +1036,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/693494e1-5ffa-44fc-9354-d71134041ac0
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 36171DBAFF324A5995096C46B90D58B1 Ref B: BL2AA2010205027 Ref C: 2026-11-19T20:00:53Z'
+      - 'Ref A: 2FBE62F5738A465FA5312AA5D28CBEE6 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:18:02Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1091,15 +1064,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1113,17 +1086,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:01:24 GMT
+      - Wed, 09 Dec 2026 18:18:32 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - e7d83602-108e-4201-ac80-930ae59e54b2
+      - a25de5fb-5aa4-4b72-8a9a-3cb66b9fe0b9
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1136,12 +1109,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/3a447be4-a32c-4255-877c-bde55a728ea1
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 158A377C990D40ED987ECE6B402A2888 Ref B: BL2AA2010205027 Ref C: 2026-11-19T20:01:24Z'
+      - 'Ref A: 134CA41EE74F4DF6B38AEAB79D598E68 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:18:32Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1166,15 +1137,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1188,17 +1159,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:01:54 GMT
+      - Wed, 09 Dec 2026 18:19:02 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 4c83119e-516a-4619-9d33-297ee82a9f8e
+      - 2c1af09e-2dec-48a0-9c99-d41d31a4bb17
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1211,12 +1182,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/395e68d3-2617-4aaa-a459-f2a5301bd386
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 854B866017FB4A22B5478D2DB2C6C05F Ref B: BL2AA2010205027 Ref C: 2026-11-19T20:01:54Z'
+      - 'Ref A: CF5D92AB3B5645148CB26A148B2013C5 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:19:03Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1241,165 +1210,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8\"\
+        ,\n  \"name\": \"5911c266-d61e-48cc-aaa7-99164ad1a5b8\",\n  \"status\": \"\
+        Succeeded\",\n  \"startTime\": \"2026-12-09 18:11:55 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
-      cache-control:
-      - no-cache
-      content-length:
-      - '303'
-      content-security-policy:
-      - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
-        https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
-        font-src 'self'; form-action 'self'; frame-src 'self' https://login.microsoftonline.com
-        https://microsoft-onmicrosoft-com.access.mcas.ms; img-src 'self'; script-src
-        'self'; style-src 'self'; upgrade-insecure-requests
-      content-type:
-      - application/json; charset=utf-8
-      date:
-      - Thu, 19 Nov 2026 20:02:24 GMT
-      expires:
-      - '-1'
-      location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
-      pragma:
-      - no-cache
-      referrer-policy:
-      - same-origin
-      request-id:
-      - 3d3809c5-4e9b-4b12-a69e-2045affeb2f7
-      strict-transport-security:
-      - max-age=31536000; includeSubDomains
-      vary:
-      - Accept-Encoding
-      x-cache:
-      - CONFIG_NOCACHE
-      x-content-type-options:
-      - nosniff
-      x-download-options:
-      - noopen
-      x-frame-options:
-      - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/af5fb50b-c7a4-42e7-a1b7-e888ddd3483d
-      x-ms-ratelimit-remaining-subscription-global-reads:
-      - '16499'
-      x-msedge-ref:
-      - 'Ref A: 00137AA0D36B499587CD8F883F41C642 Ref B: BL2AA2010205027 Ref C: 2026-11-19T20:02:24Z'
-      x-permitted-cross-domain-policies:
-      - none
-      x-xss-protection:
-      - 1; mode=block
-    status:
-      code: 200
-      message: OK
-- request:
-    body: null
-    headers:
-      Accept:
-      - '*/*'
-      Accept-Encoding:
-      - gzip, deflate, zstd
-      CommandName:
-      - documentdb mongocluster create
-      Connection:
-      - keep-alive
-      ParameterSetName:
-      - -n -g --location --admin-user --password --tier --storage-size --storage-type
-        --shard-count --high-availability
-      User-Agent:
-      - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
-    method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
-  response:
-    body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
-    headers:
-      azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
-      cache-control:
-      - no-cache
-      content-length:
-      - '303'
-      content-security-policy:
-      - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
-        https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
-        font-src 'self'; form-action 'self'; frame-src 'self' https://login.microsoftonline.com
-        https://microsoft-onmicrosoft-com.access.mcas.ms; img-src 'self'; script-src
-        'self'; style-src 'self'; upgrade-insecure-requests
-      content-type:
-      - application/json; charset=utf-8
-      date:
-      - Thu, 19 Nov 2026 20:02:55 GMT
-      expires:
-      - '-1'
-      location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
-      pragma:
-      - no-cache
-      referrer-policy:
-      - same-origin
-      request-id:
-      - 5856450c-a693-4f42-8607-4a1ff78ac7df
-      strict-transport-security:
-      - max-age=31536000; includeSubDomains
-      vary:
-      - Accept-Encoding
-      x-cache:
-      - CONFIG_NOCACHE
-      x-content-type-options:
-      - nosniff
-      x-download-options:
-      - noopen
-      x-frame-options:
-      - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/84dc05ef-bb84-49b1-a32d-310c81df06d9
-      x-ms-ratelimit-remaining-subscription-global-reads:
-      - '16499'
-      x-msedge-ref:
-      - 'Ref A: 676CDBA0AB774A679CEE371A2C8C1F02 Ref B: BL2AA2010205027 Ref C: 2026-11-19T20:02:55Z'
-      x-permitted-cross-domain-policies:
-      - none
-      x-xss-protection:
-      - 1; mode=block
-    status:
-      code: 200
-      message: OK
-- request:
-    body: null
-    headers:
-      Accept:
-      - '*/*'
-      Accept-Encoding:
-      - gzip, deflate, zstd
-      CommandName:
-      - documentdb mongocluster create
-      Connection:
-      - keep-alive
-      ParameterSetName:
-      - -n -g --location --admin-user --password --tier --storage-size --storage-type
-        --shard-count --high-availability
-      User-Agent:
-      - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
-    method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
-  response:
-    body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e\"\
-        ,\n  \"name\": \"683e6333-b1ba-44c1-be21-448b560a184e\",\n  \"status\": \"\
-        Succeeded\",\n  \"startTime\": \"2026-11-19 19:54:47 +0000\"\n}"
-    headers:
-      azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1413,17 +1232,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:03:25 GMT
+      - Wed, 09 Dec 2026 18:19:33 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/683e6333-b1ba-44c1-be21-448b560a184e?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5911c266-d61e-48cc-aaa7-99164ad1a5b8?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 6e8a91b9-6d43-4638-9417-3904cd90750c
+      - 71987d9f-34a0-4f27-aed1-dceab1d4c413
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1436,12 +1255,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/9f9aa4e4-61cd-4611-a298-4683b70ab899
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 14AD8F5580324E20A86F71F10CFECC9F Ref B: BL2AA2010205027 Ref C: 2026-11-19T20:03:25Z'
+      - 'Ref A: 70B657C8089541AFAFE6B4C03D4E6EFF Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:19:33Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1466,15 +1283,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002?api-version=2026-10-15-preview
   response:
     body:
       string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002\"\
         ,\n  \"name\": \"cli-mc000002\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters\"\
         ,\n  \"tags\": {},\n  \"location\": \"eastus2\",\n  \"systemData\": {\n  \
-        \  \"createdAt\": \"2026-11-19T19:54:47.5371887Z\",\n    \"createdBy\": \"\
+        \  \"createdAt\": \"2026-12-09T18:11:55.0540832Z\",\n    \"createdBy\": \"\
         test@example.com\",\n    \"createdByType\": \"User\",\n    \"lastModifiedAt\"\
-        : \"2026-11-19T19:54:47.5371887Z\",\n    \"lastModifiedBy\": \"test@example.com\"\
+        : \"2026-12-09T18:11:55.0540832Z\",\n    \"lastModifiedBy\": \"test@example.com\"\
         ,\n    \"lastModifiedByType\": \"User\"\n  },\n  \"properties\": {\n    \"\
         provisioningState\": \"Succeeded\",\n    \"clusterStatus\": \"Ready\",\n \
         \   \"administrator\": {\n      \"userName\": \"testadmin\"\n    },\n    \"\
@@ -1488,13 +1305,14 @@ interactions:
         \    \"infrastructureVersion\": \"2.0\",\n    \"dataApi\": {\n      \"mode\"\
         : \"Disabled\"\n    },\n    \"authConfig\": {\n      \"allowedModes\": [\n\
         \        \"NativeAuth\"\n      ]\n    },\n    \"createMode\": \"Default\"\
-        ,\n    \"networkBypassMode\": \"None\"\n  },\n  \"identity\": {\n    \"type\"\
+        ,\n    \"networkBypassMode\": \"None\",\n    \"serviceManagedFailover\": {\n\
+        \      \"mode\": \"Disabled\"\n    }\n  },\n  \"identity\": {\n    \"type\"\
         : \"None\"\n  }\n}"
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '1542'
+      - '1606'
       content-security-policy:
       - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
         https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
@@ -1504,7 +1322,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:03:25 GMT
+      - Wed, 09 Dec 2026 18:19:33 GMT
       expires:
       - '-1'
       pragma:
@@ -1512,7 +1330,7 @@ interactions:
       referrer-policy:
       - same-origin
       request-id:
-      - da18744c-4303-4bf5-bb03-4f3f5158fe96
+      - 2944f209-cbce-4b04-80c4-a40181ba0c50
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1528,7 +1346,7 @@ interactions:
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 70C7DDD84AE24916B6940982023274CF Ref B: BL2AA2010205027 Ref C: 2026-11-19T20:03:25Z'
+      - 'Ref A: 8E8FF4A703444B00B34DC8E5D2841B7B Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:19:33Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1537,7 +1355,7 @@ interactions:
       code: 200
       message: OK
 - request:
-    body: '{"properties": {"endIpAddress": "0.0.0.0", "startIpAddress": "0.0.0.0"}}'
+    body: '{"properties": {"endIpAddress": "203.0.113.1", "startIpAddress": "203.0.113.1"}}'
     headers:
       Accept:
       - application/json
@@ -1548,7 +1366,7 @@ interactions:
       Connection:
       - keep-alive
       Content-Length:
-      - '72'
+      - '80'
       Content-Type:
       - application/json
       ParameterSetName:
@@ -1556,13 +1374,13 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: PUT
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net?api-version=2026-10-15-preview
   response:
     body:
       string: '{}'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/5bd6d3cf-1ff3-4622-84a3-7fc7af4a2240?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/f9f06cde-1eb2-4c73-9e32-4963bfb601cd?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1576,17 +1394,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:03:27 GMT
+      - Wed, 09 Dec 2026 18:19:35 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/5bd6d3cf-1ff3-4622-84a3-7fc7af4a2240?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/f9f06cde-1eb2-4c73-9e32-4963bfb601cd?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 66598861-2153-4c51-aab3-02702de565f6
+      - d3d52dde-7bb3-489c-a500-39e35d485d09
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1599,14 +1417,12 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/e8da06d1-5ac3-4c1b-ac8d-5a35c4bb4455
       x-ms-ratelimit-remaining-subscription-global-writes:
       - '11999'
       x-ms-ratelimit-remaining-subscription-writes:
       - '799'
       x-msedge-ref:
-      - 'Ref A: 855FECD098FF49309972FB58B2BC2B27 Ref B: IAD011092216052 Ref C: 2026-11-19T20:03:26Z'
+      - 'Ref A: 463327A1CAB14AE7ADA7E11FBF99DE7C Ref B: BL2AA2010205049 Ref C: 2026-12-09T18:19:34Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1630,16 +1446,16 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net?api-version=2026-10-15-preview
   response:
     body:
-      string: '{"error":{"code":"not_found","message":"The firewall rule allow-azure
-        cannot be found. Request id: d6bce820-5d33-483e-a2dd-59f8d2552406."}}'
+      string: '{"error":{"code":"not_found","message":"The firewall rule allow-test-net
+        cannot be found. Request id: 41ec947c-29b5-4438-a1f2-d55d57c39b93."}}'
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '139'
+      - '142'
       content-security-policy:
       - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
         https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
@@ -1649,7 +1465,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:03:28 GMT
+      - Wed, 09 Dec 2026 18:19:35 GMT
       expires:
       - '-1'
       pragma:
@@ -1657,7 +1473,7 @@ interactions:
       referrer-policy:
       - same-origin
       request-id:
-      - d6bce820-5d33-483e-a2dd-59f8d2552406
+      - 41ec947c-29b5-4438-a1f2-d55d57c39b93
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       x-cache:
@@ -1668,12 +1484,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/798a361c-f346-413d-aab9-c807be2817a7
       x-ms-ratelimit-remaining-subscription-global-reads:
-      - '16498'
+      - '16499'
       x-msedge-ref:
-      - 'Ref A: 8BD3C8B45631423BB9205A96B07965DA Ref B: BL2AA2030101027 Ref C: 2026-11-19T20:03:28Z'
+      - 'Ref A: 3DD736EF4FF24267AFEFE9CC7E35F165 Ref B: BL2AA2030101053 Ref C: 2026-12-09T18:19:36Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1697,19 +1511,19 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net?api-version=2026-10-15-preview
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure\"\
-        ,\n  \"name\": \"allow-azure\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net\"\
+        ,\n  \"name\": \"allow-test-net\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
         ,\n  \"systemData\": {},\n  \"properties\": {\n    \"provisioningState\":\
-        \ \"Succeeded\",\n    \"startIpAddress\": \"0.0.0.0\",\n    \"endIpAddress\"\
-        : \"0.0.0.0\"\n  }\n}"
+        \ \"Succeeded\",\n    \"startIpAddress\": \"203.0.113.1\",\n    \"endIpAddress\"\
+        : \"203.0.113.1\"\n  }\n}"
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '424'
+      - '438'
       content-security-policy:
       - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
         https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
@@ -1719,7 +1533,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:03:59 GMT
+      - Wed, 09 Dec 2026 18:20:06 GMT
       expires:
       - '-1'
       pragma:
@@ -1727,7 +1541,7 @@ interactions:
       referrer-policy:
       - same-origin
       request-id:
-      - 4d326c41-aabf-4b27-acb6-88469f9efeb2
+      - a28ab1eb-8bbc-4013-8b6f-6eeabf194d07
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1740,12 +1554,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/59504581-5185-479d-aa3f-2a59da13f325
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 85C581BC78714175B637DF85DC7F784D Ref B: IAD011092218060 Ref C: 2026-11-19T20:03:59Z'
+      - 'Ref A: BC975C60528243688CD75BC2CEA94C1F Ref B: BN1AA2051012035 Ref C: 2026-12-09T18:20:07Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1769,19 +1581,19 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net?api-version=2026-10-15-preview
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure\"\
-        ,\n  \"name\": \"allow-azure\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net\"\
+        ,\n  \"name\": \"allow-test-net\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
         ,\n  \"systemData\": {},\n  \"properties\": {\n    \"provisioningState\":\
-        \ \"Succeeded\",\n    \"startIpAddress\": \"0.0.0.0\",\n    \"endIpAddress\"\
-        : \"0.0.0.0\"\n  }\n}"
+        \ \"Succeeded\",\n    \"startIpAddress\": \"203.0.113.1\",\n    \"endIpAddress\"\
+        : \"203.0.113.1\"\n  }\n}"
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '424'
+      - '438'
       content-security-policy:
       - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
         https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
@@ -1791,7 +1603,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:03:59 GMT
+      - Wed, 09 Dec 2026 18:20:08 GMT
       expires:
       - '-1'
       pragma:
@@ -1799,7 +1611,7 @@ interactions:
       referrer-policy:
       - same-origin
       request-id:
-      - 7fad01ee-ae06-4f7a-9ec6-9e26ec736d08
+      - 194e1cbd-adde-4350-8c28-0a2182cceda2
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1812,12 +1624,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/402812a9-c985-4c22-979c-4232a41d2d91
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 7ECECEF4573F44B58E0B00ED98B5C4DB Ref B: BL2AA2010205025 Ref C: 2026-11-19T20:04:00Z'
+      - 'Ref A: 58AC9F5A25814724A8BDEC9852FF5E80 Ref B: BN1AA2051013029 Ref C: 2026-12-09T18:20:08Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1841,19 +1651,19 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net?api-version=2026-10-15-preview
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure\"\
-        ,\n  \"name\": \"allow-azure\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net\"\
+        ,\n  \"name\": \"allow-test-net\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
         ,\n  \"systemData\": {},\n  \"properties\": {\n    \"provisioningState\":\
-        \ \"Succeeded\",\n    \"startIpAddress\": \"0.0.0.0\",\n    \"endIpAddress\"\
-        : \"0.0.0.0\"\n  }\n}"
+        \ \"Succeeded\",\n    \"startIpAddress\": \"203.0.113.1\",\n    \"endIpAddress\"\
+        : \"203.0.113.1\"\n  }\n}"
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '424'
+      - '438'
       content-security-policy:
       - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
         https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
@@ -1863,7 +1673,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:04:00 GMT
+      - Wed, 09 Dec 2026 18:20:09 GMT
       expires:
       - '-1'
       pragma:
@@ -1871,7 +1681,7 @@ interactions:
       referrer-policy:
       - same-origin
       request-id:
-      - 55d8a654-8725-4a2a-9b54-ee89fc90b13b
+      - cb88bd12-4156-4f59-ae7c-52c9cab3f20b
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1884,12 +1694,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/f26c765b-e95f-4c3c-aae1-829f65969fff
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: EA218B8792B64798B130A432FB932905 Ref B: BL2AA2010205019 Ref C: 2026-11-19T20:04:01Z'
+      - 'Ref A: 0211D654BE9D4490BB49AAFF6C7905FD Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:20:09Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1898,7 +1706,7 @@ interactions:
       code: 200
       message: OK
 - request:
-    body: '{"properties": {"endIpAddress": "255.255.255.255", "startIpAddress": "0.0.0.0"}}'
+    body: '{"properties": {"endIpAddress": "203.0.113.254", "startIpAddress": "203.0.113.1"}}'
     headers:
       Accept:
       - application/json
@@ -1909,7 +1717,7 @@ interactions:
       Connection:
       - keep-alive
       Content-Length:
-      - '80'
+      - '82'
       Content-Type:
       - application/json
       ParameterSetName:
@@ -1917,13 +1725,13 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: PUT
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net?api-version=2026-10-15-preview
   response:
     body:
       string: '{}'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/757ba805-f53d-45fb-b764-9837683ec4e5?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1937,17 +1745,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:04:01 GMT
+      - Wed, 09 Dec 2026 18:20:10 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/757ba805-f53d-45fb-b764-9837683ec4e5?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - c9e1a784-b06f-4e63-ad6e-b445653b2d9d
+      - dc04d101-a142-4567-b3d0-89981caabcfd
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -1960,14 +1768,12 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/bd8f80a1-e5e1-4799-9b9b-3f6604888e29
       x-ms-ratelimit-remaining-subscription-global-writes:
       - '11999'
       x-ms-ratelimit-remaining-subscription-writes:
       - '799'
       x-msedge-ref:
-      - 'Ref A: E67385B8BA9E4F5485AA5D64E620B2C4 Ref B: BL2AA2010205019 Ref C: 2026-11-19T20:04:01Z'
+      - 'Ref A: C9E769467C454F13A7581ED8A1EEA53D Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:20:09Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -1991,15 +1797,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/757ba805-f53d-45fb-b764-9837683ec4e5?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5\"\
-        ,\n  \"name\": \"ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 20:04:01 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/757ba805-f53d-45fb-b764-9837683ec4e5\"\
+        ,\n  \"name\": \"757ba805-f53d-45fb-b764-9837683ec4e5\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:20:10 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/757ba805-f53d-45fb-b764-9837683ec4e5?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2013,17 +1819,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:04:02 GMT
+      - Wed, 09 Dec 2026 18:20:10 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/757ba805-f53d-45fb-b764-9837683ec4e5?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 4f6af8d7-c9de-4086-bf0c-ffc1e9c0dea2
+      - aa94d7e2-39e5-4852-8d42-fe88235ac905
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2036,12 +1842,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/029c27b8-db3c-4cd1-a74d-d94abcfabb00
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 8D0325AFB2264B0999E9EFFC1BB868FC Ref B: BL2AA2010205019 Ref C: 2026-11-19T20:04:02Z'
+      - 'Ref A: D9A71AAF781A4A1F8AB617EB146999DB Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:20:10Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2065,15 +1869,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/757ba805-f53d-45fb-b764-9837683ec4e5?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5\"\
-        ,\n  \"name\": \"ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5\",\n  \"status\": \"\
-        Succeeded\",\n  \"startTime\": \"2026-11-19 20:04:01 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/757ba805-f53d-45fb-b764-9837683ec4e5\"\
+        ,\n  \"name\": \"757ba805-f53d-45fb-b764-9837683ec4e5\",\n  \"status\": \"\
+        Succeeded\",\n  \"startTime\": \"2026-12-09 18:20:10 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/757ba805-f53d-45fb-b764-9837683ec4e5?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2087,17 +1891,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:04:32 GMT
+      - Wed, 09 Dec 2026 18:20:40 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/ba00fb75-017b-4eb6-a77d-b69f3d9b8fd5?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/757ba805-f53d-45fb-b764-9837683ec4e5?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - d63767c2-d04a-47be-a148-2c885c48068d
+      - b3948617-5311-46e6-81af-a106a65ac2ad
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2110,12 +1914,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/3c24f269-ac7a-4a00-b6ff-cff17a02a76d
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: DC233CDAE438451FB5CA23DD8430D8FB Ref B: BL2AA2010205019 Ref C: 2026-11-19T20:04:33Z'
+      - 'Ref A: BCB9754E70A14308ABC7ECBCFB94B403 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:20:40Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2139,19 +1941,19 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net?api-version=2026-10-15-preview
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure\"\
-        ,\n  \"name\": \"allow-azure\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net\"\
+        ,\n  \"name\": \"allow-test-net\",\n  \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
         ,\n  \"systemData\": {},\n  \"properties\": {\n    \"provisioningState\":\
-        \ \"Succeeded\",\n    \"startIpAddress\": \"0.0.0.0\",\n    \"endIpAddress\"\
-        : \"255.255.255.255\"\n  }\n}"
+        \ \"Succeeded\",\n    \"startIpAddress\": \"203.0.113.1\",\n    \"endIpAddress\"\
+        : \"203.0.113.254\"\n  }\n}"
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '432'
+      - '440'
       content-security-policy:
       - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
         https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
@@ -2161,7 +1963,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:04:32 GMT
+      - Wed, 09 Dec 2026 18:20:40 GMT
       expires:
       - '-1'
       pragma:
@@ -2169,7 +1971,7 @@ interactions:
       referrer-policy:
       - same-origin
       request-id:
-      - db6f5933-3199-452b-83e5-d8084c43ab3e
+      - 9ca00279-9cc2-42e1-b09a-e817922e16ce
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2182,12 +1984,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/87bf97f9-05d1-4304-8e4c-4d7200140fad
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 3BF86BF64342430AB9624CB35B6F98D3 Ref B: BL2AA2010205019 Ref C: 2026-11-19T20:04:33Z'
+      - 'Ref A: B0029CB54A62468089C9AEFEA3EE3C41 Ref B: BN1AA2051013031 Ref C: 2026-12-09T18:20:41Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2211,19 +2011,19 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules?api-version=2026-10-15-preview
   response:
     body:
-      string: "{\n  \"value\": [\n    {\n      \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure\"\
-        ,\n      \"name\": \"allow-azure\",\n      \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
+      string: "{\n  \"value\": [\n    {\n      \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net\"\
+        ,\n      \"name\": \"allow-test-net\",\n      \"type\": \"Microsoft.DocumentDB/mongoClusters/firewallRules\"\
         ,\n      \"systemData\": {},\n      \"properties\": {\n        \"provisioningState\"\
-        : \"Succeeded\",\n        \"startIpAddress\": \"0.0.0.0\",\n        \"endIpAddress\"\
-        : \"255.255.255.255\"\n      }\n    }\n  ]\n}"
+        : \"Succeeded\",\n        \"startIpAddress\": \"203.0.113.1\",\n        \"\
+        endIpAddress\": \"203.0.113.254\"\n      }\n    }\n  ]\n}"
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '497'
+      - '505'
       content-security-policy:
       - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
         https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
@@ -2233,7 +2033,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:04:35 GMT
+      - Wed, 09 Dec 2026 18:20:42 GMT
       expires:
       - '-1'
       pragma:
@@ -2241,7 +2041,7 @@ interactions:
       referrer-policy:
       - same-origin
       request-id:
-      - 29e507e7-0d7b-4142-9e15-c07870e0a1d1
+      - eb4ef834-b722-4504-96f7-ebae6488c1a6
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2254,12 +2054,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/511f8ec5-cd83-48ed-bf1b-ed214c8f6f8c
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 05BB112A49D647AF9FF31979E9531170 Ref B: BL2AA2010205039 Ref C: 2026-11-19T20:04:34Z'
+      - 'Ref A: 623DA148191D487488F2B5093F2EAA5C Ref B: BN1AA2051014033 Ref C: 2026-12-09T18:20:42Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2285,13 +2083,13 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: DELETE
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-azure?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002/firewallRules/allow-test-net?api-version=2026-10-15-preview
   response:
     body:
       string: '{}'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2305,17 +2103,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:04:37 GMT
+      - Wed, 09 Dec 2026 18:20:43 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 9050c441-12a8-406e-bdd0-4766aab62336
+      - d10ba52d-ad45-49fc-b12a-21a756a7884c
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2328,14 +2126,12 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/7d2be66b-7411-498e-8f03-f417fe0613e3
       x-ms-ratelimit-remaining-subscription-deletes:
       - '799'
       x-ms-ratelimit-remaining-subscription-global-deletes:
       - '11999'
       x-msedge-ref:
-      - 'Ref A: 956E6F7CC62B48668B23D3C2D1E55518 Ref B: BL2AA2030101051 Ref C: 2026-11-19T20:04:36Z'
+      - 'Ref A: 80990670218F47C0945CF94908E58009 Ref B: BN1AA2051012035 Ref C: 2026-12-09T18:20:43Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2359,15 +2155,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/3a050c20-0b6b-406c-b48b-6bd97f46cecd\"\
-        ,\n  \"name\": \"3a050c20-0b6b-406c-b48b-6bd97f46cecd\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 20:04:37 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/69f7d257-981b-4142-b510-88c08b6cac08\"\
+        ,\n  \"name\": \"69f7d257-981b-4142-b510-88c08b6cac08\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:20:44 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2381,17 +2177,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:04:37 GMT
+      - Wed, 09 Dec 2026 18:20:43 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 590e4601-0989-4a67-a70e-9e7f17075c9d
+      - 14debcc1-4045-4b76-af03-530bc8369256
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2404,12 +2200,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/39bdc8ce-6c2f-4459-9f4b-5134a3f37924
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 0978FB9129FB45709853E4DA6D943F33 Ref B: BL2AA2030101051 Ref C: 2026-11-19T20:04:37Z'
+      - 'Ref A: D0AE3396854B4589864140CA55C987DD Ref B: BN1AA2051012035 Ref C: 2026-12-09T18:20:44Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2433,15 +2227,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/3a050c20-0b6b-406c-b48b-6bd97f46cecd\"\
-        ,\n  \"name\": \"3a050c20-0b6b-406c-b48b-6bd97f46cecd\",\n  \"status\": \"\
-        Succeeded\",\n  \"startTime\": \"2026-11-19 20:04:37 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/69f7d257-981b-4142-b510-88c08b6cac08\"\
+        ,\n  \"name\": \"69f7d257-981b-4142-b510-88c08b6cac08\",\n  \"status\": \"\
+        Succeeded\",\n  \"startTime\": \"2026-12-09 18:20:44 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2455,17 +2249,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:05:07 GMT
+      - Wed, 09 Dec 2026 18:21:14 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - a10262b1-b096-499a-8e5e-f294f42296b8
+      - 55c99a7a-f323-4f5f-ac46-376e0fca3334
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2478,12 +2272,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/0e84bbb8-0e96-4798-9ceb-5d7a7c7f02f3
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 010213A75B9045559E8CF84FEBBC326A Ref B: BL2AA2030101051 Ref C: 2026-11-19T20:05:07Z'
+      - 'Ref A: B29BC49229344EDFA50D1AD7F607E1DA Ref B: BN1AA2051012035 Ref C: 2026-12-09T18:21:15Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2507,13 +2299,13 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{}'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2527,17 +2319,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:05:08 GMT
+      - Wed, 09 Dec 2026 18:21:14 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/3a050c20-0b6b-406c-b48b-6bd97f46cecd?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/69f7d257-981b-4142-b510-88c08b6cac08?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - a106571f-7014-4bc2-ac92-e497e59b9b3a
+      - 6f7b1252-bc97-45fb-ad95-7548d76e1bd0
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2550,12 +2342,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/ffea0d6e-b846-4119-980b-8ab590ac56c3
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 74F19F795316435ABF3DEEE90D7918FC Ref B: BL2AA2030101051 Ref C: 2026-11-19T20:05:08Z'
+      - 'Ref A: 89CF60E426B14BBE89709885181A58C4 Ref B: BN1AA2051012035 Ref C: 2026-12-09T18:21:15Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2581,13 +2371,13 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: DELETE
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002?api-version=2026-09-01
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_documentdb_fw000001/providers/Microsoft.DocumentDB/mongoClusters/cli-mc000002?api-version=2026-10-15-preview
   response:
     body:
       string: '{}'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2601,17 +2391,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:05:10 GMT
+      - Wed, 09 Dec 2026 18:21:16 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 74da8991-d26e-4074-a994-6c50ec7e9513
+      - b8498199-541d-4a7c-99a7-43bd01ed7737
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2624,14 +2414,12 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/274f25ae-7225-4600-8f59-edff7ce20438
       x-ms-ratelimit-remaining-subscription-deletes:
       - '799'
       x-ms-ratelimit-remaining-subscription-global-deletes:
       - '11999'
       x-msedge-ref:
-      - 'Ref A: F31FC38216854A4E8B890C606C9A0286 Ref B: BL2AA2010204035 Ref C: 2026-11-19T20:05:10Z'
+      - 'Ref A: BA2282053D074590810C74FB90FE6F1A Ref B: BL2AA2030101007 Ref C: 2026-12-09T18:21:16Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2655,15 +2443,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84\"\
-        ,\n  \"name\": \"60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 20:05:10 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a\"\
+        ,\n  \"name\": \"4d819183-ffb9-4615-9c1b-f2574cc3217a\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:21:17 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2677,17 +2465,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:05:10 GMT
+      - Wed, 09 Dec 2026 18:21:16 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - f09e96c7-3b60-459c-b421-73b93078de75
+      - c9ecfbad-b2c0-4d62-875e-3897c806f333
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2700,12 +2488,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/882afe98-ea88-4aa8-8096-923b0cc416ae
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 61354B363F824B37A842D7ADD5873E0D Ref B: BL2AA2010204035 Ref C: 2026-11-19T20:05:10Z'
+      - 'Ref A: 6FC433C233EC431095818761B073D87E Ref B: BL2AA2030101007 Ref C: 2026-12-09T18:21:17Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2729,15 +2515,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84\"\
-        ,\n  \"name\": \"60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 20:05:10 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a\"\
+        ,\n  \"name\": \"4d819183-ffb9-4615-9c1b-f2574cc3217a\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:21:17 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2751,17 +2537,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:05:40 GMT
+      - Wed, 09 Dec 2026 18:21:46 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - c44ebc35-8429-4ea7-b8ae-7818a8fbe4ea
+      - 2b6536f2-1b26-4e62-b829-18cefc17fdea
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2774,12 +2560,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/a8f03672-0864-40b8-98ea-4569d3a15b94
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: EB476B30C3E14CC2AD12DF12BC8CFA51 Ref B: BL2AA2010204035 Ref C: 2026-11-19T20:05:41Z'
+      - 'Ref A: 33500E4EAC624BDCA0309DB60AFBC181 Ref B: BL2AA2030101007 Ref C: 2026-12-09T18:21:47Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2803,15 +2587,15 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84\"\
-        ,\n  \"name\": \"60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84\",\n  \"status\": \"\
-        InProgress\",\n  \"startTime\": \"2026-11-19 20:05:10 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a\"\
+        ,\n  \"name\": \"4d819183-ffb9-4615-9c1b-f2574cc3217a\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:21:17 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2825,17 +2609,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:06:11 GMT
+      - Wed, 09 Dec 2026 18:22:17 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - 5b25a2fe-9179-4fa3-b148-4a8fb2327660
+      - 072739f4-b931-4fe3-9d05-65891121f5a3
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2848,12 +2632,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/3872059f-1213-4ad4-a54c-87424d15dd6b
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 101ECB63EAE84462AA0D311DBD27F513 Ref B: BL2AA2010204035 Ref C: 2026-11-19T20:06:11Z'
+      - 'Ref A: 0DB8FA22FF4E4E32A45BC3852821EA28 Ref B: BL2AA2030101007 Ref C: 2026-12-09T18:22:17Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2877,15 +2659,87 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
-      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84\"\
-        ,\n  \"name\": \"60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84\",\n  \"status\": \"\
-        Succeeded\",\n  \"startTime\": \"2026-11-19 20:05:10 +0000\"\n}"
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a\"\
+        ,\n  \"name\": \"4d819183-ffb9-4615-9c1b-f2574cc3217a\",\n  \"status\": \"\
+        InProgress\",\n  \"startTime\": \"2026-12-09 18:21:17 +0000\"\n}"
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '303'
+      content-security-policy:
+      - default-src 'none'; base-uri 'self'; connect-src 'self' https://login.microsoftonline.com/33e01921-4d64-4f8c-a055-5bdaffd5e33d/oauth2/v2.0/token
+        https://login.microsoftonline.com/72f988bf-86f1-41af-91ab-2d7cd011db47/oauth2/v2.0/token;
+        font-src 'self'; form-action 'self'; frame-src 'self' https://login.microsoftonline.com
+        https://microsoft-onmicrosoft-com.access.mcas.ms; img-src 'self'; script-src
+        'self'; style-src 'self'; upgrade-insecure-requests
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 09 Dec 2026 18:22:47 GMT
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      referrer-policy:
+      - same-origin
+      request-id:
+      - 7082df7f-7269-413f-94cf-45ee29b33f8e
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      vary:
+      - Accept-Encoding
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-download-options:
+      - noopen
+      x-frame-options:
+      - SAMEORIGIN
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 161E68A2E17C41DBB3107E0FB1421301 Ref B: BL2AA2030101007 Ref C: 2026-12-09T18:22:48Z'
+      x-permitted-cross-domain-policies:
+      - none
+      x-xss-protection:
+      - 1; mode=block
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate, zstd
+      CommandName:
+      - documentdb mongocluster delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -n -g --yes
+      User-Agent:
+      - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: "{\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a\"\
+        ,\n  \"name\": \"4d819183-ffb9-4615-9c1b-f2574cc3217a\",\n  \"status\": \"\
+        Succeeded\",\n  \"startTime\": \"2026-12-09 18:21:17 +0000\"\n}"
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2899,17 +2753,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:06:41 GMT
+      - Wed, 09 Dec 2026 18:23:18 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - a456056d-f979-4277-a6d4-936d883b1d43
+      - a91d5e71-9870-4886-9e93-989ef7cdc6d5
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2922,12 +2776,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus/0705d7d6-df2c-45a3-8a60-15f8fa64979b
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 8947905BAE6C4E5ABD902400EB5F974B Ref B: BL2AA2010204035 Ref C: 2026-11-19T20:06:41Z'
+      - 'Ref A: 84C5DFE8D54242CCBFBEEE30D9438B0B Ref B: BL2AA2030101007 Ref C: 2026-12-09T18:23:18Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:
@@ -2951,13 +2803,13 @@ interactions:
       User-Agent:
       - AZURECLI/2.92.0 azsdk-python-core/1.39.0 Python/3.14.10 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{}'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterAzureAsyncOperation/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -2971,17 +2823,17 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Thu, 19 Nov 2026 20:06:41 GMT
+      - Wed, 09 Dec 2026 18:23:18 GMT
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/60c5650e-6e47-4b3a-8b59-ab6fcfdb3a84?api-version=2026-09-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.DocumentDB/locations/eastus2/mongoClusterOperationResults/4d819183-ffb9-4615-9c1b-f2574cc3217a?api-version=2026-10-15-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       referrer-policy:
       - same-origin
       request-id:
-      - d94b7672-21ea-4bc4-8976-7ac03e4024f9
+      - 158c7c41-0812-4b61-845c-750d5a119642
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       vary:
@@ -2994,12 +2846,10 @@ interactions:
       - noopen
       x-frame-options:
       - SAMEORIGIN
-      x-ms-operation-identifier:
-      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=71581c6f-df31-4790-bc49-26c6b38df8bd/eastus2/aeea902f-0e94-4e30-a384-318c987c58b4
       x-ms-ratelimit-remaining-subscription-global-reads:
       - '16499'
       x-msedge-ref:
-      - 'Ref A: 0906AC5E5AE747269B8A76B2D5D4D628 Ref B: BL2AA2010204035 Ref C: 2026-11-19T20:06:42Z'
+      - 'Ref A: 5B95722C4EB34D2E91666C3C6412FD77 Ref B: BL2AA2030101007 Ref C: 2026-12-09T18:23:19Z'
       x-permitted-cross-domain-policies:
       - none
       x-xss-protection:

@@ -20,7 +20,7 @@ from azure.cli.core.aaz import (
 )
 from azext_documentdb.aaz.latest.documentdb.mongocluster import Create as _MongoClusterCreate
 from azext_documentdb.aaz.latest.documentdb.mongocluster import Update as _MongoClusterUpdate
-from azext_documentdb.aaz.latest.documentdb.mongocluster.entra_user import Assign as _UserAssign
+from azext_documentdb.aaz.latest.documentdb.mongocluster.microsoft_entra_user import Assign as _UserAssign
 from azext_documentdb.aaz.latest.documentdb.mongocluster.replica import Promote as _ReplicaPromote
 
 logger = get_logger(__name__)
@@ -52,7 +52,7 @@ def _get_cluster_resource(cli_ctx, cluster_id):
     from azure.cli.core.commands.client_factory import get_mgmt_service_client
     from azure.cli.core.profiles import ResourceType
     client = get_mgmt_service_client(cli_ctx, ResourceType.MGMT_RESOURCE_RESOURCES)
-    return client.resources.get_by_id(cluster_id, "2026-09-01")
+    return client.resources.get_by_id(cluster_id, "2026-10-15-preview")
 
 
 def _keep_only_args(args_schema, keep):
@@ -100,7 +100,37 @@ def _build_identity_provider(args):
         args.identity_provider.microsoft_entra_id.principal_type = args.principal_type
 
 
+class MongoClusterCreate(_MongoClusterCreate):
+    _arguments_schema = None
+    _args_schema = None
+
+    @classmethod
+    def _build_arguments_schema(cls, *args, **kwargs):
+        args_schema = super()._build_arguments_schema(*args, **kwargs)
+        failover_mode = args_schema.service_managed_failover_mode
+        failover_mode._options = ["--service-managed-failover-mode", "--failover-mode"]
+        failover_mode._help["name"] = " ".join(failover_mode._options)
+        return args_schema
+
+
+class MongoClusterUpdate(_MongoClusterUpdate):
+    _arguments_schema = None
+    _args_schema = None
+
+    @classmethod
+    def _build_arguments_schema(cls, *args, **kwargs):
+        args_schema = super()._build_arguments_schema(*args, **kwargs)
+        failover_mode = args_schema.service_managed_failover_mode
+        failover_mode._options = ["--service-managed-failover-mode", "--failover-mode"]
+        failover_mode._help["name"] = " ".join(failover_mode._options)
+        return args_schema
+
+
 class UserAssign(_UserAssign):
+    # Keep wrapper arguments separate from the generated command's cached schema.
+    _arguments_schema = None
+    _args_schema = None
+
     @classmethod
     def _build_arguments_schema(cls, *args, **kwargs):
         args_schema = super()._build_arguments_schema(*args, **kwargs)
