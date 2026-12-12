@@ -8,6 +8,7 @@
 import base64
 import hashlib
 import json
+import re
 import time
 import uuid
 from urllib.parse import quote, urlencode, urlsplit
@@ -181,6 +182,7 @@ class ChaosStudio(DefaultExtension):
     CONNECTION_KIND = "AksExtension"
     SERVER_ENDPOINT_KEY = "subscriber.serverEndpoint"
     ENABLED_KEY = "subscriber.enabled"
+    INSTALL_ID_KEY = "chaosStudio.installRunId"
     PENDING_STATES = ("creating", "updating", "accepted", "running", "inprogress")
     MANAGED_KEYS = (
         "subscriber.enabled", "subscriber.serverEndpoint",
@@ -190,6 +192,7 @@ class ChaosStudio(DefaultExtension):
         "IsWorkloadIdentityEnabled", "IdentityClientId", "IdentityTenantId",
         "namespaceLifecycle.createdByInstall",
         "chaosDaemon.enabled",
+        INSTALL_ID_KEY,
     )
     DAEMON_ENABLED_KEY = "chaosDaemon.enabled"
     SAFEGUARDS_API_VERSION = "2025-05-02-preview"
@@ -302,6 +305,7 @@ class ChaosStudio(DefaultExtension):
     def _reject_managed_overrides(cls, *settings):
         for values in settings:
             conflicts = set(values).intersection(cls.MANAGED_KEYS)
+            conflicts.update(key for key in values if key.lower() == cls.INSTALL_ID_KEY.lower())
             if conflicts:
                 raise InvalidArgumentValueError(
                     "These settings are managed by Microsoft.ChaosStudio: {}.".format(
@@ -340,8 +344,13 @@ class ChaosStudio(DefaultExtension):
         return value
 
     def Install(self, cmd, client, resource_group_name, cluster_rp, cluster_type,
-                cluster_name, name, extension, no_wait=False):
+                cluster_name, name, extension, no_wait=False,
+                expected_endpoint=None, install_id=None, resume_install=False):
         """Bootstrap and activate one extension; persisted ARM state is the resume record."""
+        self._validate_install_options(expected_endpoint, install_id, resume_install)
+        if install_id is not None and extension.configuration_protected_settings:
+            raise InvalidArgumentValueError("--chaos-install-id does not support protected settings.")
+        requested = extension
         args = (resource_group_name, cluster_rp, cluster_type, cluster_name, name)
         arm = self._arm_client_factory(cmd)
         if self.EXISTING_ROLE_KEY in extension.configuration_settings:
@@ -364,52 +373,16 @@ class ChaosStudio(DefaultExtension):
                 raise InvalidArgumentValueError(
                     "Bootstrap chart {} is not registered for this cluster/train.".format(extension.version)
                 )
-            try:
-                existing = client.get(*args)
-            except ResourceNotFoundError:
-                existing = None
-            connection = arm.get(connection_id, self.CONNECTION_API_VERSION,
-                                 "Chaos Studio workspace connection", allow_not_found=True)
+            existing, return_existing = self._inspect_existing_install(
+                cmd, client, args, arm, requested, cluster_id, extension_id, connection_id,
+                expected_endpoint, install_id, resume_install, no_wait,
+            )
+            if return_existing:
+                return existing
             if existing is not None:
-                self._validate_existing(existing, extension, cluster_id)
-                if self.EXISTING_ROLE_KEY in existing.configuration_settings:
-                    self._legacy_role_id(
-                        existing.configuration_settings[self.EXISTING_ROLE_KEY], arm.subscription_id
-                    )
-                stage = self._stage(existing)
-                if stage == "true":
-                    self._check_active_connection(existing, connection, workspace_id, cluster_id)
-                    if self._state(existing) == "succeeded":
-                        self._reconcile_workspace_role(
-                            arm, workspace_id, self._prerequisite_resource_ids(
-                                arm.subscription_id, resource_group_name, cluster_name, cluster_id
-                            ),
-                        )
-                        return existing
-                    if self._state(existing) not in ("failed", "canceled", "cancelled"):
-                        if no_wait:
-                            return existing
-                        final = self._wait_existing(cmd, client, args)
-                        self._check_active_connection(final, connection, workspace_id, cluster_id)
-                        self._reconcile_workspace_role(
-                            arm, workspace_id, self._prerequisite_resource_ids(
-                                arm.subscription_id, resource_group_name, cluster_name, cluster_id
-                            ),
-                        )
-                        return final
-                elif self._state(existing) not in ("succeeded", "failed", "canceled", "cancelled"):
-                    existing = self._wait_existing(cmd, client, args)
-                if connection is not None:
-                    principal, tenant = self._platform_identity(existing)
-                    self._connection_endpoint(connection, cluster_id, principal, tenant)
                 # Creation on rerun is not a settings-update interface.
                 extension = existing
-            elif connection is not None:
-                raise InvalidArgumentValueError(
-                    "A connection already exists without its extension; refusing to adopt its identity."
-                )
-
-            if existing is None:
+            else:
                 phase = "namespace inspection"
                 cluster = self._cluster_client_factory(cmd, arm, resource_group_name, cluster_name)
                 try:
@@ -432,21 +405,33 @@ class ChaosStudio(DefaultExtension):
             ):
                 settings[self.ENABLED_KEY] = "false"
                 settings.pop(self.SERVER_ENDPOINT_KEY, None)
+                if install_id is not None:
+                    settings[self.INSTALL_ID_KEY] = install_id
                 extension.configuration_settings = settings
                 LongRunningOperation(cmd.cli_ctx)(client.begin_create(*args, extension))
                 existing = client.get(*args)
                 self._require_success(existing)
 
+            if install_id is not None:
+                self._validate_existing(existing, requested, cluster_id)
+                self._require_owned_bootstrap(existing, extension_id, install_id)
             phase = "connection"
             principal, tenant = self._platform_identity(existing)
             endpoint = self._reconcile_workspace_connection(
                 arm, workspace_id, cluster_id, principal, tenant
             )
+            self._require_expected_endpoint(endpoint, expected_endpoint)
             if self._stage(existing) == "true" and (
                 existing.configuration_settings.get(self.SERVER_ENDPOINT_KEY) != endpoint
             ):
                 raise InvalidArgumentValueError("The active endpoint conflicts with its workspace connection.")
             phase = "activation"
+            if install_id is not None:
+                current = client.get(*args)
+                self._validate_existing(current, requested, cluster_id)
+                self._require_owned_bootstrap(current, extension_id, install_id)
+                if self._platform_identity(current) != (principal, tenant):
+                    raise AzureResponseError("Platform identity changed; no activation was submitted.")
             settings[self.ENABLED_KEY] = "true"
             settings[self.SERVER_ENDPOINT_KEY] = endpoint
             update = PatchExtension(configuration_settings=settings)
@@ -458,6 +443,9 @@ class ChaosStudio(DefaultExtension):
             LongRunningOperation(cmd.cli_ctx)(result)
             final = client.get(*args)
             self._require_success(final)
+            if install_id is not None:
+                self._validate_existing(final, requested, cluster_id)
+                self._require_install_owner(final, extension_id, install_id)
             if self._platform_identity(final) != (principal, tenant):
                 raise AzureResponseError("Platform identity changed during activation; connection was retained.")
             if self._stage(final) != "true" or final.configuration_settings.get(self.SERVER_ENDPOINT_KEY) != endpoint:
@@ -470,6 +458,102 @@ class ChaosStudio(DefaultExtension):
                     phase, extension_id, connection_id, error
                 )
             ) from error
+
+    def _inspect_existing_install(
+            self, cmd, client, args, arm, requested, cluster_id, extension_id, connection_id,
+            expected_endpoint, install_id, resume_install, no_wait):
+        """Return the existing extension and whether Create can return without another activation."""
+        try:
+            existing = client.get(*args)
+        except ResourceNotFoundError:
+            existing = None
+        connection = arm.get(connection_id, self.CONNECTION_API_VERSION,
+                             "Chaos Studio workspace connection", allow_not_found=True)
+        if existing is None:
+            if resume_install:
+                raise InvalidArgumentValueError("No matching disabled extension exists to resume.")
+            if connection is not None:
+                raise InvalidArgumentValueError(
+                    "A connection already exists without its extension; refusing to adopt its identity."
+                )
+            return None, False
+
+        self._validate_existing(existing, requested, cluster_id)
+        settings = existing.configuration_settings
+        if install_id is not None or self.INSTALL_ID_KEY in settings:
+            if not resume_install:
+                raise InvalidArgumentValueError("An existing guarded install requires --chaos-resume-install.")
+            self._require_owned_bootstrap(existing, extension_id, install_id)
+        if self.EXISTING_ROLE_KEY in settings:
+            self._legacy_role_id(settings[self.EXISTING_ROLE_KEY], arm.subscription_id)
+
+        state = self._state(existing)
+        failed_states = ("failed", "canceled", "cancelled")
+        if self._stage(existing) == "true":
+            self._check_active_connection(existing, connection, cluster_id, expected_endpoint)
+            if state not in failed_states:
+                if state != "succeeded":
+                    if no_wait:
+                        return existing, True
+                    existing = self._wait_existing(cmd, client, args)
+                    if expected_endpoint is not None:
+                        connection = arm.get(connection_id, self.CONNECTION_API_VERSION,
+                                             "Chaos Studio workspace connection")
+                        self._validate_existing(existing, requested, cluster_id)
+                        if self._stage(existing) != "true":
+                            raise AzureResponseError("Completed activation is not enabled.")
+                    self._check_active_connection(existing, connection, cluster_id, expected_endpoint)
+                resource_group_name, _, _, cluster_name, _ = args
+                self._reconcile_workspace_role(
+                    arm, requested.configuration_settings["subscriber.workspaceId"],
+                    self._prerequisite_resource_ids(arm.subscription_id, resource_group_name, cluster_name, cluster_id),
+                )
+                return existing, True
+        elif state != "succeeded" and state not in failed_states:
+            existing = self._wait_existing(cmd, client, args)
+
+        if connection is not None:
+            principal, tenant = self._platform_identity(existing)
+            found_endpoint = self._connection_endpoint(connection, cluster_id, principal, tenant)
+            self._require_expected_endpoint(found_endpoint, expected_endpoint)
+        return existing, False
+
+    @staticmethod
+    def _validate_install_options(expected_endpoint, install_id, resume_install):
+        if expected_endpoint is not None:
+            prefix = "https://"
+            labels = expected_endpoint[len(prefix):].split(".") if expected_endpoint.startswith(prefix) else []
+            if (not labels or len(expected_endpoint) > 261
+                    or not all(re.fullmatch(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?", label)
+                               for label in labels)):
+                raise InvalidArgumentValueError(
+                    "--chaos-expected-endpoint must be an HTTPS origin without a port or path.")
+        if install_id is not None and (
+                expected_endpoint is None
+                or not re.fullmatch(
+                    r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", install_id)):
+            raise InvalidArgumentValueError(
+                "--chaos-install-id requires a lowercase UUIDv4 and --chaos-expected-endpoint.")
+        if resume_install and install_id is None:
+            raise InvalidArgumentValueError("--chaos-resume-install requires the original --chaos-install-id.")
+
+    @staticmethod
+    def _require_expected_endpoint(endpoint, expected_endpoint):
+        if expected_endpoint is not None and endpoint != expected_endpoint:
+            raise InvalidArgumentValueError("The Workspace Connection does not match --chaos-expected-endpoint.")
+
+    def _require_install_owner(self, extension, extension_id, install_id):
+        if (not self._same_resource_id(extension.id, extension_id)
+                or extension.configuration_settings.get(self.INSTALL_ID_KEY) != install_id):
+            raise InvalidArgumentValueError("Extension ID or guarded install ownership does not match.")
+
+    def _require_owned_bootstrap(self, extension, extension_id, install_id):
+        self._require_install_owner(extension, extension_id, install_id)
+        if (self._state(extension) != "succeeded" or self._stage(extension) != "false"
+                or extension.auto_upgrade_minor_version is not False
+                or self.SERVER_ENDPOINT_KEY in extension.configuration_settings):
+            raise InvalidArgumentValueError(
+                "Guarded recovery requires a completed, disabled bootstrap without an endpoint.")
 
     @staticmethod
     def _state(extension):
@@ -522,9 +606,10 @@ class ChaosStudio(DefaultExtension):
         if requested.configuration_protected_settings:
             raise InvalidArgumentValueError("Resume cannot replace protected settings; use update after completion.")
 
-    def _check_active_connection(self, extension, connection, workspace_id, cluster_id):
+    def _check_active_connection(self, extension, connection, cluster_id, expected_endpoint=None):
         principal, tenant = self._platform_identity(extension)
         endpoint = self._connection_endpoint(connection, cluster_id, principal, tenant)
+        self._require_expected_endpoint(endpoint, expected_endpoint)
         if extension.configuration_settings.get(self.SERVER_ENDPOINT_KEY) != endpoint:
             raise InvalidArgumentValueError("Installed endpoint conflicts with the workspace connection.")
 
@@ -595,7 +680,7 @@ class ChaosStudio(DefaultExtension):
                 "{}/connections/{}".format(workspace_id, self._recommended_connection_name(workspace_id, cluster_id)),
                 self.CONNECTION_API_VERSION, "Chaos Studio workspace connection"
             )
-            self._check_active_connection(original_extension, connection, workspace_id, cluster_id)
+            self._check_active_connection(original_extension, connection, cluster_id)
             configuration_settings.update(
                 self._reconcile_prerequisites(
                     cmd,

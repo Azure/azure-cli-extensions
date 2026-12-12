@@ -28,6 +28,8 @@ TENANT = "00000000-0000-0000-0000-000000000003"
 CLIENT = "00000000-0000-0000-0000-000000000004"
 WORKSPACE_PRINCIPAL = "00000000-0000-0000-0000-000000000005"
 CLUSTER = ChaosStudio._cluster_resource_id(SUB, "rg", "cluster")
+EXTENSION = CLUSTER + "/providers/Microsoft.KubernetesConfiguration/extensions/chaos"
+INSTALL_ID = "00000000-0000-4000-8000-000000000001"
 LEGACY_ASSIGNMENT = CLUSTER + "/providers/Microsoft.Authorization/roleAssignments/04a346ed-1e6c-5aa1-bf46-98f14cee0bd5"
 CONNECTION = "{}/connections/{}".format(
     WORKSPACE, ChaosStudio._recommended_connection_name(WORKSPACE, CLUSTER)
@@ -124,7 +126,7 @@ class Extensions:
         assert not any("Identity" in k or k.startswith("workloadIdentity.")
                        for k in model.configuration_settings if k != "workspaceManagedIdentity.objectId")
         self.events.append(("create", copy.deepcopy(model)))
-        self.extension = Extension(dict(model.as_dict(), properties=dict(
+        self.extension = Extension(dict(model.as_dict(), id=EXTENSION, properties=dict(
             model.as_dict()["properties"], provisioningState="Creating",
             aksAssignedIdentity=self.identity,
         )))
@@ -185,10 +187,11 @@ class ChaosStudioTests(unittest.TestCase):
         args.update(overrides)
         return self.partner.Create(**args)[0]
 
-    def run_install(self, no_wait=False, **overrides):
+    def run_install(self, no_wait=False, install_options=None, **overrides):
         return self.partner.Install(
             self.cmd, self.client, "rg", "Microsoft.ContainerService",
             "managedClusters", "cluster", "chaos", self.prepare(**overrides), no_wait,
+            **(install_options or {}),
         )
 
     def test_namespace_creation_input_new_and_preexisting(self):
@@ -800,6 +803,136 @@ class ChaosStudioTests(unittest.TestCase):
         with self.assertRaisesRegex(AzureResponseError, "conflicts"):
             self.run_install()
         self.assertFalse(any(e[0] in ("create", "update", "arm-put") for e in self.events))
+
+    def test_guarded_endpoint_mismatch_retains_disabled_bootstrap(self):
+        with self.assertRaisesRegex(AzureResponseError, "does not match --chaos-expected-endpoint"):
+            self.run_install(no_wait=True, install_options={"expected_endpoint": "https://different.test"})
+        self.assertIn(CONNECTION, self.arm.resources)
+        self.assertEqual(self.client.extension.configuration_settings["subscriber.enabled"], "false")
+        self.assertNotIn("subscriber.serverEndpoint", self.client.extension.configuration_settings)
+        self.assertFalse(any(e[0] in ("update", "arm-delete") for e in self.events))
+
+    def test_active_resume_honors_expected_endpoint(self):
+        self.run_install()
+        self.events.clear()
+        with self.assertRaisesRegex(AzureResponseError, "does not match --chaos-expected-endpoint"):
+            self.run_install(install_options={"expected_endpoint": "https://different.test"})
+        self.assertFalse(any(e[0] in ("create", "update", "arm-put") for e in self.events))
+
+    def test_waiting_for_active_resume_rechecks_connection(self):
+        self.run_install()
+        self.client.next_states = ["Updating", "Succeeded"]
+        connection = self.arm.resources[CONNECTION]
+        changed = copy.deepcopy(connection)
+        changed["properties"]["dataPlaneEndpoint"] = "https://different.test"
+        get = self.arm.get
+        readbacks = iter((connection, changed))
+
+        def read(resource_id, *args, **kwargs):
+            return next(readbacks) if resource_id == CONNECTION else get(resource_id, *args, **kwargs)
+
+        self.events.clear()
+        with patch.object(self.arm, "get", side_effect=read):
+            with self.assertRaisesRegex(AzureResponseError, "does not match --chaos-expected-endpoint"):
+                self.run_install(install_options={"expected_endpoint": self.arm.endpoint})
+        self.assertFalse(any(e[0] in ("create", "update", "arm-put") for e in self.events))
+
+    def test_malformed_install_options_are_refused_before_mutation(self):
+        for options in (
+                {"expected_endpoint": "https://approved.test/"},
+                {"expected_endpoint": "https://approved.test?"},
+                {"expected_endpoint": "https://user@approved.test"},
+                {"install_id": INSTALL_ID},
+                {"expected_endpoint": self.arm.endpoint, "install_id": "not-a-uuid"},
+                {"resume_install": True}):
+            with self.subTest(options=options), self.assertRaises(InvalidArgumentValueError):
+                self.run_install(install_options=options)
+        self.assertEqual(self.events, [])
+
+    def test_guarded_recovery_only_activates_the_owned_disabled_bootstrap(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        self.arm.lost_response = True
+        with self.assertRaisesRegex(AzureResponseError, "connection response lost"):
+            self.run_install(install_options=options)
+        self.assertEqual(self.client.extension.configuration_settings[ChaosStudio.INSTALL_ID_KEY], INSTALL_ID)
+
+        self.events.clear()
+        with self.assertRaisesRegex(AzureResponseError, "requires --chaos-resume-install"):
+            self.run_install()
+        self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
+
+        self.events.clear()
+        final = self.run_install(install_options=dict(options, resume_install=True))
+        self.assertEqual(final.configuration_settings["subscriber.enabled"], "true")
+        self.assertEqual(final.configuration_settings["subscriber.serverEndpoint"], self.arm.endpoint)
+        self.assertEqual(final.configuration_settings[ChaosStudio.INSTALL_ID_KEY], INSTALL_ID)
+        self.assertEqual(sum(event[0] == "update" for event in self.events), 1)
+        self.assertFalse(any(event[0] in ("create", "arm-delete") for event in self.events))
+
+    def test_guarded_recovery_refuses_missing_foreign_or_unsettled_installs(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID, "resume_install": True}
+        with self.assertRaisesRegex(AzureResponseError, "No matching disabled extension"):
+            self.run_install(install_options=options)
+        self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
+
+        self.arm.fail_connection = True
+        with self.assertRaisesRegex(AzureResponseError, "grant publication failed"):
+            self.run_install(install_options=dict(options, resume_install=False))
+        self.arm.fail_connection = False
+        bootstrap = self.client.extension
+        for mismatch in ("marker", "id", "state", "enabled", "endpoint", "connection-endpoint"):
+            with self.subTest(mismatch=mismatch):
+                self.client.extension = copy.deepcopy(bootstrap)
+                self.events.clear()
+                settings = self.client.extension.configuration_settings
+                if mismatch == "marker":
+                    settings[ChaosStudio.INSTALL_ID_KEY] = "different"
+                elif mismatch == "id":
+                    self.client.extension.id += "-different"
+                elif mismatch == "state":
+                    self.client.extension.provisioning_state = "Updating"
+                elif mismatch == "enabled":
+                    settings["subscriber.enabled"] = "true"
+                elif mismatch == "endpoint":
+                    settings["subscriber.serverEndpoint"] = self.arm.endpoint
+                else:
+                    self.arm.resources[CONNECTION] = {"properties": {
+                        "kind": ChaosStudio.CONNECTION_KIND, "targetResourceId": CLUSTER,
+                        "principalId": PRINCIPAL, "tenantId": TENANT, "dataPlaneEndpoint": "https://different.test",
+                    }}
+                with self.assertRaises(AzureResponseError):
+                    self.run_install(install_options=options)
+                self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
+
+    def test_guarded_activation_rechecks_install_ownership_after_connection_write(self):
+        put = self.arm.put
+
+        def replace_owner(resource_id, *args):
+            response = put(resource_id, *args)
+            if resource_id == CONNECTION:
+                self.client.extension.configuration_settings[ChaosStudio.INSTALL_ID_KEY] = "different"
+            return response
+
+        with patch.object(self.arm, "put", side_effect=replace_owner):
+            with self.assertRaisesRegex(AzureResponseError, "guarded install ownership does not match"):
+                self.run_install(install_options={"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID})
+        self.assertFalse(any(event[0] in ("update", "arm-delete") for event in self.events))
+
+    def test_create_command_forwards_guard_only_to_chaos_studio(self):
+        args = dict(
+            cmd=self.cmd, client=self.client, resource_group_name="rg", cluster_name="cluster",
+            name="chaos", cluster_type="managedClusters", version="0.1.6",
+            configuration_settings=[{"chaos-workspace-id": WORKSPACE}],
+            chaos_expected_endpoint=self.arm.endpoint, chaos_install_id=INSTALL_ID,
+        )
+        with patch.object(custom, "ExtensionFactory", return_value=self.partner) as factory:
+            with self.assertRaisesRegex(InvalidArgumentValueError, "require Microsoft.ChaosStudio"):
+                custom.create_k8s_extension(extension_type="Microsoft.Flux", **args)
+            factory.assert_not_called()
+            with patch.object(custom, "validate_cc_registration"):
+                final = custom.create_k8s_extension(extension_type="Microsoft.ChaosStudio", **args)
+        self.assertEqual(final.configuration_settings[ChaosStudio.INSTALL_ID_KEY], INSTALL_ID)
+        self.assertEqual(final.configuration_settings["subscriber.serverEndpoint"], self.arm.endpoint)
 
     def registered(self, *versions):
         self.versions.return_value = [SimpleNamespace(properties=SimpleNamespace(version=v)) for v in versions]
