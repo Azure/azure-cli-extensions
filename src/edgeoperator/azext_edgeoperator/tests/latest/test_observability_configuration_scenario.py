@@ -9,7 +9,7 @@ from azure.cli.testsdk import JMESPathCheck, ScenarioTest
 from azure.cli.testsdk.scenario_tests import RecordingProcessor
 
 # Fixed host used in the recording. The command derives the ARM endpoint from the
-# active cloud, which differs between environments (ALDO locally, AzureCloud in CI),
+# active cloud, which differs between environments (Azure Local Disconnected Operations locally, AzureCloud in CI),
 # so both recording and playback requests are normalized to this host.
 NORMALIZED_HOST = "https://management.azure.com"
 _CONFIGURATION_PATH = re.compile(
@@ -18,7 +18,7 @@ _CONFIGURATION_PATH = re.compile(
 
 
 class PrivateAuthRequestFilter(RecordingProcessor):
-    """Drop ALDO private-cloud token requests/responses when recording live."""
+    """Drop Azure Local Disconnected Operations private-cloud token requests/responses when recording live."""
 
     def process_request(self, request):
         if "autonomous.cloud.private" in request.uri and "observabilityConfiguration" not in request.uri:
