@@ -27,6 +27,8 @@ With ``--no-wait``, both commands immediately return ``status: Accepted`` and an
 derived from the ``Azure-AsyncOperation`` response header, with signed query parameters removed.
 HTTP trace details for collection submission and operation-status polling are redacted, including
 with ``--debug``, because they can contain destination credentials or signed URLs.
+Transport failures return a generic error without the underlying exception details,
+which can also contain destination credentials or signed URLs.
 
 To start collection and wait for the result later::
 
@@ -55,9 +57,12 @@ The commands use the public `Microsoft.EdgeOperator LogCollections REST API spec
 at commit ``36d6e55a9329bd27812467e7b39af9c2b0e06828`` (API version ``2026-06-01-preview``).
 Log collection commands require the Operator subscription.
 
-Requests and history queries use ``logRangeStartTime`` and, for collection requests, ``logRangeEndTime``.
-Job responses use ``jobStartTime`` / ``jobEndTime``, ``collectionStartTime`` / ``collectionEndTime``,
-and ``logRangeStartTime`` / ``logRangeEndTime`` so related timestamps group together in JSON output.
+The CLI follows the timestamp names defined by this pinned specification.
+``--log-range-start-time`` maps to ``logRangeStartTime`` in collection requests and history queries;
+``--log-range-end-time`` maps to ``logRangeEndTime`` in collection requests.
+Job responses preserve the service's ``jobStartTime`` / ``jobEndTime``,
+``collectionStartTime`` / ``collectionEndTime``, and ``logRangeStartTime`` / ``logRangeEndTime`` fields
+without CLI-side renaming.
 Table output uses ``JobStartTime`` and ``JobEndTime``.
 
 Recording scenario tests

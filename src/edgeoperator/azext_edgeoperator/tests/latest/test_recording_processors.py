@@ -42,6 +42,34 @@ class RecordingProcessorsTest(TestCase):
                     "saveToPath": LogCollectionDestinationScrubber.SAVE_TO_PATH, "storageKind": "FileShare",
                 })
 
+    def test_scrubs_all_history_destinations_without_changing_other_fields_or_body_type(self):
+        jobs = [
+            {"name": "first", "properties": {"saveToPath": r"\\private-server\logs", "storageKind": "FileShare"}},
+            {"name": "second", "properties": {"saveToPath": r"\\another-server\logs"}},
+            {"name": "azure", "properties": {"storageKind": "Azure"}},
+            {"name": "missing"},
+            {"name": "null", "properties": None},
+        ]
+        next_link = "https://management.azure.com/history?next=page2"
+        payload = json.dumps({"value": jobs, "nextLink": next_link})
+        expected = json.loads(payload)
+        for job in expected["value"][:2]:
+            job["properties"]["saveToPath"] = LogCollectionDestinationScrubber.SAVE_TO_PATH
+        for body in (payload, payload.encode("utf-8")):
+            with self.subTest(body_type=type(body)):
+                response = {"body": {"string": body}}
+                result = LogCollectionDestinationScrubber().process_response(response)["body"]["string"]
+                self.assertIsInstance(result, type(body))
+                self.assertEqual(json.loads(result), expected)
+
+    def test_preserves_history_bodies_without_destinations(self):
+        for payload in ('{"value": []}', '{"value": [{"properties": {"storageKind": "Azure"}}]}'):
+            for body in (payload, payload.encode("utf-8")):
+                with self.subTest(body=body):
+                    response = {"body": {"string": body}}
+                    result = LogCollectionDestinationScrubber().process_response(response)["body"]["string"]
+                    self.assertEqual(result, body)
+
     def test_normalizes_arm_request_hosts(self):
         for host in ("management", "armmanagement"):
             with self.subTest(host=host):

@@ -35,9 +35,14 @@ class LogCollectionDestinationScrubber(RecordingProcessor):
         body = response.get("body", {}).get("string")
         if body:
             payload = json.loads(body)
-            properties = (payload or {}).get("properties", {})
-            if "saveToPath" in properties:
-                properties["saveToPath"] = self.SAVE_TO_PATH
+            jobs = (payload or {}).get("value", [payload or {}])
+            changed = False
+            for job in jobs:
+                properties = job.get("properties") or {}
+                if "saveToPath" in properties:
+                    properties["saveToPath"] = self.SAVE_TO_PATH
+                    changed = True
+            if changed:
                 sanitized = json.dumps(payload)
                 response["body"]["string"] = sanitized.encode("utf-8") if isinstance(body, bytes) else sanitized
         return response

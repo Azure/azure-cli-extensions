@@ -7,6 +7,7 @@ import io
 import json
 import logging
 import tempfile
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 
@@ -21,6 +22,7 @@ from azure.cli.core.azclierror import (
 )
 from knack.log import get_logger
 from requests import Response
+from requests.exceptions import ConnectionError as RequestConnectionError, SSLError, Timeout
 
 from azext_edgeoperator._format import transform_log_collection_list
 from azext_edgeoperator._params import load_arguments
@@ -157,6 +159,53 @@ class LogCollectionHttpLoggingTest(TestCase):
         output = self.log_output.getvalue()
         self.assertNotIn("smb-password-secret-marker", output)
         self.assertIn("Subsequent request error", output)
+
+    def test_transport_failures_redact_secrets_in_cli_error_output(self):
+        from azure.cli.core.util import handle_exception
+
+        password = "smb-password-secret-marker"
+        signed_url = STATUS_URL.replace("sig=redacted", "sig=operation-signature-secret")
+        for error_type in (RequestConnectionError, SSLError, Timeout):
+            for level in (logging.ERROR, logging.DEBUG):
+                for failing_method in ("POST", "GET"):
+                    with self.subTest(error=error_type, level=level, method=failing_method):
+                        requests = []
+
+                        def send(request, **_):
+                            requests.append(request)
+                            if request.method == failing_method:
+                                try:
+                                    raise ValueError("{} {}".format(request.url, password))
+                                except ValueError as cause:
+                                    raise error_type("{} {}".format(request.url, password)) from cause
+                            response = Response()
+                            response.request = request
+                            response.url = request.url
+                            response.status_code = 202
+                            response.headers["Azure-AsyncOperation"] = signed_url
+                            return response
+
+                        with patch("requests.Session.send", side_effect=send), \
+                                self.assertLogs("cli.azure.cli.core.azclierror", level=level) as errors, \
+                                self.assertLogs("az_command_data_logger", level=level) as command_errors:
+                            try:
+                                collect_logs_indirect(
+                                    self.cmd, "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z",
+                                    r"\\fileserver\logs", username="operator", password=password,
+                                )
+                            except AzureResponseError as error:
+                                rendered_traceback = traceback.format_exc()
+                                handle_exception(error)
+                            else:
+                                self.fail("Expected a safe transport error.")
+
+                        output = "\n".join(errors.output + command_errors.output) + rendered_traceback
+                        self.assertIn("Log collection request failed", output)
+                        self.assertNotIn(password, output)
+                        self.assertNotIn("operation-signature-secret", output)
+                        self.assertNotIn("direct cause", rendered_traceback)
+                        if failing_method == "GET":
+                            self.assertEqual(requests[-1].url, signed_url)
 
 
 class LogCollectionCustomTest(TestCase):

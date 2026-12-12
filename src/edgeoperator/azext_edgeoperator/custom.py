@@ -20,6 +20,7 @@ from azure.cli.core.azclierror import (
 from azure.cli.core.commands.client_factory import get_subscription_id
 from azure.cli.core.util import send_raw_request
 from knack.log import get_logger
+from requests.exceptions import RequestException
 
 
 logger = get_logger(__name__)
@@ -57,6 +58,11 @@ def _send_log_collection_request(cli_ctx, method, url, **kwargs):
     token = _SENSITIVE_HTTP_REQUEST.set(True)
     try:
         return send_raw_request(cli_ctx, method, url, **kwargs)
+    except RequestException:
+        raise AzureResponseError(
+            "Log collection request failed due to a transport error. "
+            "Check connectivity and TLS configuration before retrying."
+        ) from None
     finally:
         _SENSITIVE_HTTP_REQUEST.reset(token)
 
