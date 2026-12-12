@@ -25,6 +25,8 @@ helps['dataprotection backup-instance initialize'] = """
         text: az dataprotection backup-instance initialize --datasource-type AzureDisk -l southeastasia --policy-id {disk_policy_id} --datasource-id {disk_id}
       - name: Initialize backup instance request for an AzureElasticSAN volume group
         text: az dataprotection backup-instance initialize --datasource-type AzureElasticSAN -l southeastasia --policy-id {esan_policy_id} --datasource-id {volume_group_id} --friendly-name myEsanBackupInstance --backup-configuration {backup_configuration}
+      - name: Initialize backup instance request for an Azure Database for PostgreSQL Flexible Server with physical backup
+        text: az dataprotection backup-instance initialize --datasource-type AzureDatabaseForPostgreSQLFlexibleServer -l centralus --policy-id {pgflex_policy_id} --datasource-id {pgflex_server_id} --backup-configuration backupconfig.json
 """
 
 helps['dataprotection backup-instance update'] = """
@@ -221,7 +223,7 @@ helps['dataprotection resource-guard list-protected-operations'] = """
 
 helps['dataprotection backup-instance initialize-backupconfig'] = """
     type: command
-    short-summary: Initialize JSON request body for initializing and configuring backup for AzureKubernetesService, AzureElasticSAN or AzureBlobs (for vaulted backups) resources. The generated JSON is meant for use with other CLI commands, and may not work as an input for non-CLI scenarios without modification.
+    short-summary: Initialize JSON request body for initializing and configuring backup for AzureKubernetesService, AzureElasticSAN, AzureDatabaseForPostgreSQLFlexibleServer or AzureBlobs (for vaulted backups) resources. The generated JSON is meant for use with other CLI commands, and may not work as an input for non-CLI scenarios without modification.
     examples:
       - name: Initialize backup configuration for AzureKubernetesService
         text: az dataprotection backup-instance initialize-backupconfig --datasource-type AzureKubernetesService --label-selectors key=val foo=bar --excluded-namespaces excludeNS1 excludeNS2
@@ -235,6 +237,8 @@ helps['dataprotection backup-instance initialize-backupconfig'] = """
         text: az dataprotection backup-instance initialize-backupconfig --datasource-type AzureDataLakeStorage --auto-protection true --exclusion-prefixes "logs-" "temp-"
       - name: Initialize backup configuration for AzureElasticSAN
         text: az dataprotection backup-instance initialize-backupconfig --datasource-type AzureElasticSAN --resource-selectors volume001
+      - name: Initialize backup configuration for physical backup of an Azure Database for PostgreSQL Flexible Server
+        text: az dataprotection backup-instance initialize-backupconfig --datasource-type AzureDatabaseForPostgreSQLFlexibleServer --backup-solution-type PhysicalBackup
 
 """
 
