@@ -1964,6 +1964,37 @@ examples:
       az cosmosdb sql softdeleted-database recover --location westus --account-name MyAccount --name MyDatabase --resource-group MyResourceGroup
 """
 
+helps['cosmosdb table softdeleted-table'] = """
+type: group
+short-summary: Manage soft-deleted Azure Cosmos DB tables.
+"""
+
+helps['cosmosdb table softdeleted-table list'] = """
+type: command
+short-summary: List soft-deleted tables for an account in the specified location.
+examples:
+  - name: List soft-deleted tables.
+    text: az cosmosdb table softdeleted-table list -g MyGroup -a MyAccount -l westus
+"""
+
+helps['cosmosdb table softdeleted-table show'] = """
+type: command
+short-summary: Show a soft-deleted table.
+"""
+
+helps['cosmosdb table softdeleted-table recover'] = """
+type: command
+short-summary: Recover a soft-deleted table.
+examples:
+  - name: Recover the Orders table.
+    text: az cosmosdb table softdeleted-table recover -g MyGroup -a MyAccount -l westus -n Orders
+"""
+
+helps['cosmosdb table softdeleted-table delete'] = """
+type: command
+short-summary: Permanently purge a soft-deleted table. This cannot be undone.
+"""
+
 helps['cosmosdb sql softdeleted-container'] = """
 type: group
 short-summary: Manage soft-deleted containers for Azure Cosmos DB SQL API.
