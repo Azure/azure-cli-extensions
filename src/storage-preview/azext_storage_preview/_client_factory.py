@@ -6,6 +6,7 @@
 from azure.cli.core.commands.client_factory import get_mgmt_service_client, _get_add_headers_callback, \
     prepare_client_kwargs_track2
 from azure.cli.core.profiles import get_sdk
+from azure.cli.command_modules.storage._client_factory import get_account_url
 from knack.util import CLIError
 from knack.log import get_logger
 
@@ -34,6 +35,10 @@ logger = get_logger(__name__)
 def get_data_service_client(cli_ctx, service_type, account_name, account_key, connection_string=None,
                             sas_token=None, socket_timeout=None, token_credential=None, endpoint_suffix=None):
     logger.debug('Getting data service client service_type=%s', service_type.__name__)
+    if account_name and not connection_string:
+        # the SDK builds the endpoint host from the account name, so it must be a valid name; core's get_account_url
+        # performs that check (the URL it returns is not needed here)
+        get_account_url(cli_ctx, account_name, 'blob')
     try:
         client_kwargs = {'account_name': account_name,
                          'account_key': account_key,
@@ -127,13 +132,6 @@ def cf_mgmt_file_services(cli_ctx, _):
 
 def cf_local_users(cli_ctx, _):
     return storage_client_factory(cli_ctx).local_users
-
-
-def get_account_url(cli_ctx, account_name, service):
-    if account_name is None:
-        raise CLIError("Please provide storage account name or connection string.")
-    storage_endpoint = cli_ctx.cloud.suffixes.storage_endpoint
-    return "https://{}.{}.{}".format(account_name, service, storage_endpoint)
 
 
 def _config_location_mode(kwargs, client_kwargs):

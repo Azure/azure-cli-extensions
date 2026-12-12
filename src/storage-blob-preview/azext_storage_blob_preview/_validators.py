@@ -12,13 +12,15 @@ from azure.cli.core.commands.validators import validate_key_value_pairs
 from azure.cli.core.profiles import ResourceType, get_sdk
 
 from azure.cli.command_modules.storage._client_factory import storage_client_factory
+from azure.cli.command_modules.storage._validators import _is_valid_storage_account_name
+from azure.cli.command_modules.storage.storage_url_helpers import is_valid_hostname_label
 from azure.cli.command_modules.storage.util import guess_content_type
 from azure.cli.command_modules.storage.url_quote_util import encode_for_url
 
 from knack.log import get_logger
 from knack.util import CLIError
 from .profiles import CUSTOM_DATA_STORAGE_BLOB
-from ._client_factory import cf_blob_service
+from ._client_factory import cf_blob_service, get_account_url
 
 storage_account_key_options = {'primary': 'key1', 'secondary': 'key2'}
 logger = get_logger(__name__)
@@ -121,7 +123,12 @@ def validate_client_parameters(cmd, namespace):
         n.account_name = n.account_name[:-10]
 
     # if account name is specified but no key, attempt to query
-    if n.account_name and not n.account_key and not n.sas_token:
+    if n.account_name and not n.account_key and not n.sas_token and not getattr(n, 'account_url', None):
+        # Azure account names are always valid hostname labels, so the lookup below could not succeed for any other
+        # value, and its failure warning would echo it. Reject it up front with core's invalid account name error.
+        # With a custom endpoint the name is not part of the host, so leave it to the checks further down.
+        get_account_url(cmd.cli_ctx, n.account_name, 'blob')
+    if n.account_name and not n.account_key and not n.sas_token and is_valid_hostname_label(n.account_name):
         message = """
 There are no credentials provided in your command and environment, we will query for account key for your storage account.
 It is recommended to provide --connection-string, --account-key or --sas-token in your command as credentials.
@@ -168,6 +175,7 @@ def validate_source_url(cmd, namespace):  # pylint: disable=too-many-statements,
         '\n\tOR --source-share --source-path [--source-account-name & key]'
 
     ns = vars(namespace)
+    ns['source_is_validated_same_account'] = False
 
     # source as blob
     container = ns.pop('source_container', None)
@@ -218,6 +226,10 @@ def validate_source_url(cmd, namespace):  # pylint: disable=too-many-statements,
         # assume that user intends to copy blob in the same account
         source_account_name = ns.get('account_name', None)
 
+    # build the source endpoint before any request so an invalid account name is rejected up front
+    source_account_url = get_account_url(cmd.cli_ctx, source_account_name,
+                                         'blob' if valid_blob_source else 'file')
+
     # determine if the copy will happen in the same storage account
     same_account = False
 
@@ -232,6 +244,9 @@ def validate_source_url(cmd, namespace):  # pylint: disable=too-many-statements,
                 source_account_key = _query_account_key(cmd.cli_ctx, source_account_name)
             except ValueError:
                 raise RequiredArgumentMissingError('Source storage account {} not found.'.format(source_account_name))
+
+    ns['source_is_validated_same_account'] = bool(
+        valid_blob_source and same_account and _is_valid_storage_account_name(source_account_name))
 
     # if oauth, use user delegation key to generate sas
     source_user_delegation_key = None
@@ -268,14 +283,12 @@ def validate_source_url(cmd, namespace):  # pylint: disable=too-many-statements,
     if file_snapshot:
         query_params.append('sharesnapshot={}'.format(file_snapshot))
 
-    uri = 'https://{0}.{1}.{6}/{2}/{3}{4}{5}'.format(
-        source_account_name,
-        'blob' if valid_blob_source else 'file',
+    uri = '{0}/{1}/{2}{3}{4}'.format(
+        source_account_url,
         container if valid_blob_source else share,
         encode_for_url(blob if valid_blob_source else path),
         '?' if query_params else '',
-        '&'.join(query_params),
-        cmd.cli_ctx.cloud.suffixes.storage_endpoint)
+        '&'.join(query_params))
 
     namespace.source_url = uri
 
@@ -295,6 +308,7 @@ def get_content_setting_validator(settings_class, update, guess_from_file=None, 
         clear_content_settings = ns.pop('clear_content_settings', False)
 
         # retrieve the existing object properties for an update
+        props = None
         if update and not clear_content_settings:
             account = ns.get('account_name')
             key = ns.get('account_key')
@@ -447,13 +461,11 @@ def page_blob_tier_validator(cmd, namespace):
     if namespace.blob_type != 'page' and namespace.tier:
         raise ValueError('Blob tier is only applicable to page blobs on premium storage accounts.')
 
+    t_tier = cmd.get_models('_generated.models._azure_blob_storage_enums#PremiumPageBlobAccessTier')
     try:
-        namespace.premium_page_blob_tier = getattr(cmd.get_models(
-            '_generated.models._azure_blob_storage_enums#PremiumPageBlobAccessTier'), namespace.tier)
+        namespace.premium_page_blob_tier = getattr(t_tier, namespace.tier)
     except AttributeError:
-        from azure.cli.command_modules.storage.sdkutil import get_blob_tier_names
-        tier_names = get_blob_tier_names(
-            cmd.cli_ctx, '_generated.models._azure_blob_storage_enums#PremiumPageBlobAccessTier')
+        tier_names = [t.value for t in t_tier]
         raise ValueError('Unknown premium page blob tier name. Choose among {}'.format(', '.join(tier_names)))
 
 
@@ -464,11 +476,11 @@ def block_blob_tier_validator(cmd, namespace):
     if namespace.blob_type != 'block' and namespace.tier:
         raise ValueError('Blob tier is only applicable to block blobs on standard storage accounts.')
 
+    t_tier = cmd.get_models('_models#StandardBlobTier')
     try:
-        namespace.standard_blob_tier = getattr(cmd.get_models('_models#StandardBlobTier'), namespace.tier)
+        namespace.standard_blob_tier = getattr(t_tier, namespace.tier)
     except AttributeError:
-        from azure.cli.command_modules.storage.sdkutil import get_blob_tier_names
-        tier_names = get_blob_tier_names(cmd.cli_ctx, '_models#StandardBlobTier')
+        tier_names = [t.value for t in t_tier]
         raise ValueError('Unknown block blob tier name. Choose among {}'.format(', '.join(tier_names)))
 
 

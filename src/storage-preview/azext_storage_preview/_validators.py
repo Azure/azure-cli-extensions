@@ -11,10 +11,12 @@ from azure.cli.core.commands.client_factory import get_mgmt_service_client
 from azure.cli.core.commands.validators import validate_key_value_pairs
 from azure.cli.core.profiles import get_sdk
 from azure.cli.core.azclierror import UnrecognizedArgumentError
+from azure.cli.command_modules.storage._validators import _validate_storage_url_recognized
+from azure.cli.command_modules.storage.storage_url_helpers import StorageResourceIdentifier, is_valid_hostname_label
 from knack.util import CLIError
 from knack.log import get_logger
 from ._client_factory import get_storage_data_service_client, blob_data_service_factory, cf_blob_service, \
-    cf_share_service, cf_share_client
+    cf_share_service, cf_share_client, get_account_url
 from .util import guess_content_type
 from .oauth_token_util import TokenUpdater
 from .profiles import CUSTOM_MGMT_STORAGE, CUSTOM_DATA_STORAGE_FILESHARE, CUSTOM_DATA_STORAGE_BLOB
@@ -153,7 +155,12 @@ def validate_client_parameters(cmd, namespace):
         n.account_name = n.account_name[:-10]
 
     # if account name is specified but no key, attempt to query
-    if n.account_name and not n.account_key and not n.sas_token:
+    if n.account_name and not n.account_key and not n.sas_token and not getattr(n, 'account_url', None):
+        # Azure account names are always valid hostname labels, so the lookup below could not succeed for any other
+        # value, and its failure warning would echo it. Reject it up front with core's invalid account name error.
+        # With a custom endpoint the name is not part of the host, so leave it to the checks further down.
+        get_account_url(cmd.cli_ctx, n.account_name, 'blob')
+    if n.account_name and not n.account_key and not n.sas_token and is_valid_hostname_label(n.account_name):
         message = """
 There are no credentials provided in your command and environment, we will query for account key for your storage account.
 It is recommended to provide --connection-string, --account-key or --sas-token in your command as credentials.
@@ -294,6 +301,7 @@ def get_content_setting_validator(settings_class, update, guess_from_file=None, 
         clear_content_settings = ns.pop('clear_content_settings', False)
 
         # retrieve the existing object properties for an update
+        props = None
         if update and not clear_content_settings:
             account = ns.get('account_name')
             key = ns.get('account_key')
@@ -645,8 +653,9 @@ def process_file_upload_batch_parameters(cmd, namespace):
         raise ValueError('incorrect usage: source must be a directory')
 
     # 2. try to extract account name and container name from destination string
-    from .storage_url_helpers import StorageResourceIdentifier
     identifier = StorageResourceIdentifier(cmd.cli_ctx.cloud, namespace.destination)
+    _validate_storage_url_recognized(cmd, identifier, '--destination', 'file', 'file share', '<share>',
+                                     '--file-endpoint')
     if identifier.is_url():
         if identifier.filename or identifier.directory:
             raise ValueError('incorrect usage: destination must be a file share url')
@@ -800,6 +809,8 @@ def get_source_file_or_blob_service_client_track2(cmd, namespace):
         source_account, source_key, source_sas = ns['account_name'], ns['account_key'], ns['sas_token']
 
     if source_account:
+        # build the source endpoint before any request so an invalid account name is rejected up front
+        get_account_url(cmd.cli_ctx, source_account, 'blob' if source_container else 'file')
         if not (source_key or source_sas):
             # when neither storage account key nor SAS is given, try to fetch the key in the current
             # subscription
@@ -809,13 +820,14 @@ def get_source_file_or_blob_service_client_track2(cmd, namespace):
         if source_key or source_container or source_share:
             raise ValueError(usage_string)
 
-        from .storage_url_helpers import StorageResourceIdentifier
         if source_sas:
             source_uri = '{}{}{}'.format(source_uri, '?', source_sas.lstrip('?'))
         identifier = StorageResourceIdentifier(cmd.cli_ctx.cloud, source_uri)
         nor_container_or_share = not identifier.container and not identifier.share
         if not identifier.is_url():
             raise ValueError('incorrect usage: --source-uri expects a URI')
+        _validate_storage_url_recognized(cmd, identifier, '--source-uri', '<blob|file>', 'container or file share',
+                                         '<container|share>', '--blob-endpoint/--file-endpoint')
         if identifier.blob or identifier.directory or identifier.filename or nor_container_or_share:
             raise ValueError('incorrect usage: --source-uri has to be blob container or file share')
 
@@ -882,8 +894,8 @@ def process_file_download_batch_parameters(cmd, namespace):
 
 
 def process_file_batch_source_parameters(cmd, namespace):
-    from .storage_url_helpers import StorageResourceIdentifier
     identifier = StorageResourceIdentifier(cmd.cli_ctx.cloud, namespace.source)
+    _validate_storage_url_recognized(cmd, identifier, '--source', 'file', 'file share', '<share>', '--file-endpoint')
     if identifier.is_url():
         if identifier.filename or identifier.directory:
             raise ValueError('incorrect usage: source should be either share URL or name')
@@ -955,6 +967,10 @@ def validate_source_uri(cmd, namespace):  # pylint: disable=too-many-statements
         # assume that user intends to copy blob in the same account
         source_account_name = ns.get('account_name', None)
 
+    # build the source endpoint before any request so an invalid account name is rejected up front
+    source_account_url = get_account_url(cmd.cli_ctx, source_account_name,
+                                         'blob' if valid_blob_source else 'file')
+
     # determine if the copy will happen in the same storage account
     same_account = False
 
@@ -989,14 +1005,12 @@ def validate_source_uri(cmd, namespace):  # pylint: disable=too-many-statements
     if file_snapshot:
         query_params.append('sharesnapshot={}'.format(file_snapshot))
 
-    uri = 'https://{0}.{1}.{6}/{2}/{3}{4}{5}'.format(
-        source_account_name,
-        'blob' if valid_blob_source else 'file',
+    uri = '{0}/{1}/{2}{3}{4}'.format(
+        source_account_url,
         container if valid_blob_source else share,
         encode_for_url(blob if valid_blob_source else path),
         '?' if query_params else '',
-        '&'.join(query_params),
-        cmd.cli_ctx.cloud.suffixes.storage_endpoint)
+        '&'.join(query_params))
 
     namespace.copy_source = uri
 
