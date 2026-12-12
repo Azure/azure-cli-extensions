@@ -3585,3 +3585,19 @@ def cli_cosmosdb_sql_softdeleted_container_recover(client,
     """Recover a soft-deleted container."""
     from azext_cosmosdb_preview.vendored_sdks.azure_mgmt_cosmosdb.models import SoftDeleteActionKind
     return client.begin_restore(resource_group, location, account_name, database_name, container_name, soft_delete_action_kind=SoftDeleteActionKind.RESTORE_SOFT_DELETED_RESOURCE)
+
+
+def cli_cosmosdb_softdeleted_table_list(client, resource_group_name, location, account_name):
+    return client.list(resource_group_name, location, account_name)
+
+
+def cli_cosmosdb_softdeleted_table_show(client, resource_group_name, location, account_name, table_name):
+    return client.get(resource_group_name, location, account_name, table_name)
+
+
+def cli_cosmosdb_softdeleted_table_recover(client, resource_group_name, location, account_name, table_name):
+    return client.begin_restore(resource_group_name, location, account_name, table_name)
+
+
+def cli_cosmosdb_softdeleted_table_delete(client, resource_group_name, location, account_name, table_name):
+    return client.begin_purge(resource_group_name, location, account_name, table_name)
