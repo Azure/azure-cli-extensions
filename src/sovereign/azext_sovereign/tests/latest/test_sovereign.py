@@ -11,7 +11,6 @@ import shutil
 import tempfile
 import uuid
 from pathlib import Path
-from unittest.mock import patch
 
 from azure.core.exceptions import HttpResponseError
 from azure.cli.core._profile import Profile
@@ -21,14 +20,16 @@ from azure.cli.testsdk import ScenarioTest
 from azure.cli.testsdk.scenario_tests import AllowLargeResponse, RecordingProcessor
 from azure.cli.testsdk.scenario_tests.const import MOCKED_SUBSCRIPTION_ID, MOCKED_TENANT_ID
 
-from azext_sovereign import custom
-
-
 POLICY_ID = '/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02'
 POLICY_VERSION = '1.1.0-preview'
 POLICY_API = '2024-04-01'
 GROUP_API = '2022-09-01'
 SCOPE_LABEL = 'CLI recording subscription'
+LOCATION = 'koreacentral'
+POLICY_PARAMETERS = {'effect': {'value': 'Audit'}, 'listOfAllowedLocations': {'value': [LOCATION]}}
+CREATE_COMMAND = (
+    'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
+    '--location {location} --identity type=SystemAssigned --scope "@{scope}" --dimension-settings "@{settings}" ')
 
 
 def _live_target(environment):
@@ -134,9 +135,10 @@ def _readonly_fixture(value, subscription):
         r'/subscriptions/([^/]+)/resourceGroups/([^/]+)/providers/Microsoft.Sovereign/sovereignViews/([^/]+)',
         value, re.IGNORECASE)
     if not match or match[1].lower() != subscription.lower():
-        raise ValueError('Set SOVEREIGN_CLI_READONLY_VIEW_ID to the approved bake view in the selected subscription.')
-    if not match[2].startswith('rg-do-not-delete-azcli-') or not match[3].startswith('do-not-delete-azcli-'):
-        raise ValueError('Read-only recording must target the designated retained bake fixture.')
+        raise ValueError('Set SOVEREIGN_CLI_READONLY_VIEW_ID to the approved data fixture in the selected subscription.')
+    group = re.fullmatch(r'rg-sovrec-readonly-([0-9a-f]{12})', match[2])
+    if not group or match[3] != f'sv-sovrec-readonly-{group[1]}':
+        raise ValueError('Read-only recording must target a dedicated Sovereign CLI recording fixture.')
     return match[2], match[3]
 
 
@@ -165,7 +167,7 @@ class SovereignScenario(ScenarioTest):
             self._subscription, self._tenant = MOCKED_SUBSCRIPTION_ID, MOCKED_TENANT_ID
             self.vcr.record_mode = 'none'
         if self.cli_ctx.cloud.name != 'AzureCloud':
-            raise ValueError('These UK South scenarios require the approved AzureCloud test context.')
+            raise ValueError('These Korea Central scenarios require the approved AzureCloud test context.')
         super().setUp()
         if self.in_recording:
             account = Profile(cli_ctx=self.cli_ctx).get_subscription(self._subscription)
@@ -175,25 +177,7 @@ class SovereignScenario(ScenarioTest):
             self.name_replacer.register_name_pair(self._subscription, MOCKED_SUBSCRIPTION_ID)
             self.name_replacer.register_name_pair(self._tenant, MOCKED_TENANT_ID)
             self.name_replacer.register_name_pair(self._scope_name, SCOPE_LABEL)
-        self.kwargs.update(subscription=self._subscription, location='uksouth')
-        if not self.in_recording:
-            # Legacy cassettes include CREATE retries; replace them and this stub in the next approved recording.
-            request = custom._CreatePrerequisites._request
-            name_check_path = (f'/subscriptions/{self._subscription}/providers/Microsoft.Sovereign/'
-                               'locations/uksouth/checkNameAvailability')
-
-            def playback_request(preparation, method, path, api_version, body=None, allow_missing=False):
-                if method == 'POST' and path == name_check_path:
-                    self.assertEqual(api_version, '2026-10-31-preview')
-                    self.assertEqual(body['type'], 'Microsoft.Sovereign/sovereignViews')
-                    self.assertIn(body['name'], self._views)
-                    return {'nameAvailable': True}
-                return request(preparation, method, path, api_version, body, allow_missing)
-
-            preflight = patch.object(custom._CreatePrerequisites, '_request', playback_request)
-            preflight.start()
-            self.addCleanup(preflight.stop)
-            self.logger.warning('Regional name check is mocked for legacy playback; live re-recording is pending.')
+        self.kwargs.update(subscription=self._subscription, location=LOCATION)
         self._inputs = Path(tempfile.mkdtemp(prefix='sovereign-cli-recording-'))
         self.addCleanup(self._cleanup_owned_resources)
         provider = self.cmd(
@@ -201,7 +185,7 @@ class SovereignScenario(ScenarioTest):
         ).get_output_in_json()
         self.assertEqual(provider['registrationState'], 'Registered', 'Register test scopes separately before recording.')
         resource_type = next(item for item in provider['resourceTypes'] if item['resourceType'] == 'sovereignViews')
-        self.assertIn('UK South', resource_type['locations'])
+        self.assertIn('Korea Central', resource_type['locations'])
         self.assertIn('2026-10-31-preview', resource_type['apiVersions'])
 
     def _create_group(self):
@@ -209,9 +193,9 @@ class SovereignScenario(ScenarioTest):
         self.kwargs.update(rg=self._group, case=self._testMethodName)
         self.cmd('az group exists --subscription {subscription} -n {rg}', checks=[self.check('@', False)])
         self.cmd(
-            'az group create --subscription {subscription} -n {rg} --location uksouth '
+            'az group create --subscription {subscription} -n {rg} --location {location} '
             '--tags purpose=SovereignCliRecording recordingTest={case}',
-            checks=[self.check('location', 'uksouth')])
+            checks=[self.check('location', LOCATION)])
 
     def _prepare_view(self):
         name = self.create_random_name(prefix='sv-sovrec-', length=32)
@@ -227,8 +211,13 @@ class SovereignScenario(ScenarioTest):
         })
         self._write_json('initiatives', [{
             'policy-initiative-id': POLICY_ID, 'dimension': 'DataResidency', 'policy-version': POLICY_VERSION,
-            'assignment-parameters': {'effect': {'value': 'Audit'}, 'listOfAllowedLocations': {'value': ['uksouth']}},
+            'assignment-parameters': POLICY_PARAMETERS,
         }])
+        self._write_json('settings', {
+            'data-residency': {
+                'resource-evaluation-scope': 'ResourceOnly', 'parameters': {'allowed-locations': [LOCATION]},
+            },
+        })
         self.kwargs['manifest'] = str(self._inputs / 'create-manifest.json')
         return name, assignment_id
 
@@ -247,21 +236,35 @@ class SovereignScenario(ScenarioTest):
 
     def _verify_assignment(self, name, assignment_id):
         properties = self._arm_get(assignment_id, POLICY_API)['properties']
-        owner = (f'/subscriptions/{self._subscription}/resourceGroups/{self._group}'
-                 f'/providers/Microsoft.Sovereign/sovereignViews/{name}')
-        self.assertEqual(properties['metadata']['sovereignViewResourceId'].lower(), owner.lower())
+        self.assertEqual(properties['metadata']['sovereignViewResourceId'].lower(), self._view_id(name).lower())
         self.assertEqual(properties['policyDefinitionId'].lower(), POLICY_ID.lower())
         self.assertEqual(properties['definitionVersion'], '1.1.*-preview')
         self.assertEqual(properties['enforcementMode'], 'DoNotEnforce')
         self.assertEqual(properties['parameters']['effect']['value'], 'Audit')
-        self.assertEqual(properties['parameters']['listOfAllowedLocations']['value'], ['uksouth'])
+        self.assertEqual(properties['parameters']['listOfAllowedLocations']['value'], [LOCATION])
+
+    def _view_id(self, name):
+        return (f'/subscriptions/{self._subscription}/resourceGroups/{self._group}'
+                f'/providers/Microsoft.Sovereign/sovereignViews/{name}')
+
+    def _prepare_existing_assignment(self, name, assignment_id):
+        self.assertIsNone(self._arm_get(assignment_id, POLICY_API, allow_missing=True))
+        send_raw_request(self.cli_ctx, 'PUT', f'{assignment_id}?api-version={POLICY_API}', body=json.dumps({
+            'properties': {
+                'policyDefinitionId': POLICY_ID, 'definitionVersion': '1.1.*-preview',
+                'displayName': f'{name} - DataResidency', 'enforcementMode': 'DoNotEnforce',
+                'parameters': POLICY_PARAMETERS, 'metadata': {'sovereignViewResourceId': self._view_id(name)},
+            },
+        }))
+        self._verify_assignment(name, assignment_id)
 
     def _verify_view(self, assignment_id):
         self.kwargs['assignment'] = assignment_id
         self.cmd(
             'az sovereign sovereign-view show --subscription {subscription} -g {rg} -n {name}',
             checks=[
-                self.check('location', 'uksouth'), self.check('properties.provisioningState', 'Succeeded'),
+                self.check('location', LOCATION), self.check('properties.provisioningState', 'Succeeded'),
+                self.check('properties.dimensionSettings.dataResidency.parameters.allowedLocations', [LOCATION]),
                 self.check('identity.type', 'SystemAssigned'),
                 self.exists('identity.principalId'),
                 self.check('properties.scope.subscriptions[0].id', '{subscription}'),
@@ -274,61 +277,41 @@ class SovereignScenario(ScenarioTest):
         self._create_group()
         name, assignment_id = self._prepare_view()
         self.cmd(
-            'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
-            '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
-            '--policy-initiatives "@{initiatives}" --create-policy-assignments --what-if',
+            CREATE_COMMAND + '--policy-initiatives "@{initiatives}" --create-policy-assignments --what-if',
             checks=[self.check('status', 'Preview'), self.check('assignments[0].status', 'Planned')])
         self.assertFalse(Path(self.kwargs['manifest']).exists())
         self.cmd(
-            'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
-            '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
-            '--policy-initiatives "@{initiatives}" --create-policy-assignments --manifest-file "{manifest}" --yes')
+            CREATE_COMMAND + '--policy-initiatives "@{initiatives}" --create-policy-assignments '
+            '--manifest-file "{manifest}" --yes')
         self.assertEqual(json.loads(Path(self.kwargs['manifest']).read_text(encoding='utf-8'))['status'], 'Succeeded')
         self._verify_view(assignment_id)
         self._verify_assignment(name, assignment_id)
-        if self.in_recording:
-            with self.assertRaisesRegex(ValidationError, 'is not available'):
-                self.cmd(
-                    'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
-                    '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
-                    '--policy-initiatives "@{initiatives}" --create-policy-assignments --what-if')
-        else:
-            self.cmd(
-                'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
-                '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
-                '--policy-initiatives "@{initiatives}" --create-policy-assignments --what-if',
-                checks=[self.check('assignments[0].status', 'Reused')])
-        self._write_json('existing', [{
-            'policy-initiative-id': POLICY_ID, 'dimension': 'DataResidency', 'policy-version': POLICY_VERSION,
-            'policy-assignment-ids': [assignment_id],
-        }])
-        if self.in_recording:
-            with self.assertRaisesRegex(ValidationError, 'is not available'):
-                self.cmd(
-                    'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
-                    '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
-                    '--policy-initiatives "@{existing}"')
-        else:
-            self.cmd(
-                'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
-                '--location uksouth --identity type=SystemAssigned --scope "@{scope}" --policy-initiatives "@{existing}"')
+        with self.assertRaisesRegex(ValidationError, 'is not available'):
+            self.cmd(CREATE_COMMAND + '--policy-initiatives "@{initiatives}" --create-policy-assignments --what-if')
         self._write_json('tags', {'recording': 'true'})
         self.cmd(
             'az sovereign sovereign-view update --subscription {subscription} -g {rg} -n {name} --tags "@{tags}"',
             checks=[self.check('tags.recording', 'true')])
         self._verify_view(assignment_id)
+
+        direct_name, direct_assignment = self._prepare_view()
+        self._prepare_existing_assignment(direct_name, direct_assignment)
+        self._write_json('existing', [{
+            'policy-initiative-id': POLICY_ID, 'dimension': 'DataResidency', 'policy-version': POLICY_VERSION,
+            'policy-assignment-ids': [direct_assignment],
+        }])
+        self.cmd(CREATE_COMMAND + '--policy-initiatives "@{existing}"')
+        self._verify_view(direct_assignment)
         self.cmd(
             'az sovereign sovereign-view list --subscription {subscription} -g {rg}',
-            checks=[self.check('length(@)', 1), self.check('[0].location', 'uksouth')])
+            checks=[self.check('length(@)', 2), self.check('[].location', [LOCATION, LOCATION])])
 
     @AllowLargeResponse(size_kb=2048)
     def test_sovereign_recorded_no_wait(self):
         self._create_group()
         name, assignment_id = self._prepare_view()
         result = self.cmd(
-            'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
-            '--location uksouth --identity type=SystemAssigned --scope "@{scope}" '
-            '--policy-initiatives "@{initiatives}" --create-policy-assignments '
+            CREATE_COMMAND + '--policy-initiatives "@{initiatives}" --create-policy-assignments '
             '--manifest-file "{manifest}" --yes --no-wait')
         self.assertEqual(result.output, '')
         manifest = json.loads(Path(self.kwargs['manifest']).read_text(encoding='utf-8'))
@@ -348,11 +331,10 @@ class SovereignScenario(ScenarioTest):
                 if group is not None:
                     self.assertEqual(group.get('tags', {}).get('purpose'), 'SovereignCliRecording')
                     self.assertEqual(group.get('tags', {}).get('recordingTest'), self._testMethodName)
-                    self.assertEqual(group['location'], 'uksouth')
+                    self.assertEqual(group['location'], LOCATION)
                     inventory = self.cmd(
                         'az resource list --subscription {subscription} -g {rg}').get_output_in_json()
-                    allowed = {f'{group_id}/providers/Microsoft.Sovereign/sovereignViews/{name}'.lower()
-                               for name in self._views}
+                    allowed = {self._view_id(name).lower() for name in self._views}
                     self.assertTrue(all(item['id'].lower() in allowed for item in inventory),
                                     'Unexpected group resource; cleanup stopped.')
                     for item in inventory:
@@ -381,7 +363,7 @@ class SovereignScenario(ScenarioTest):
 
 
 class SovereignReadOnlyScenario(ScenarioTest):
-    """Read-only bake-data coverage; no resource preparer, update or cleanup."""
+    """Read-only report coverage; no resource preparer, update or cleanup."""
 
     def __init__(self, method_name):
         super().__init__(method_name)
@@ -410,12 +392,16 @@ class SovereignReadOnlyScenario(ScenarioTest):
                 raise ValueError('Read-only fixture tenant does not match the selected subscription.')
             for old, new in ((subscription, MOCKED_SUBSCRIPTION_ID), (tenant, MOCKED_TENANT_ID),
                              (group, 'recorded-bake-rg'), (name, 'recorded-bake-view'),
+                             (name.rsplit('-', 1)[1], 'recorded-run'),
                              (account['name'], SCOPE_LABEL)):
                 self.name_replacer.register_name_pair(old, new)
         self.kwargs.update(subscription=subscription, rg=group, name=name)
         view = self.cmd(
             'az sovereign sovereign-view show --subscription {subscription} -g {rg} -n {name}',
-            checks=[self.check('location', 'uksouth'), self.check('tags.retention', 'do-not-delete')]
+            checks=[
+                self.check('location', LOCATION), self.check('tags.purpose', 'SovereignCliRecordingData'),
+                self.check('properties.dimensionSettings.dataResidency.parameters.allowedLocations', [LOCATION]),
+            ]
         ).get_output_in_json()
         self.initial_assignments = view['properties']['policyInitiatives']
 
@@ -428,28 +414,44 @@ class SovereignReadOnlyScenario(ScenarioTest):
             'az sovereign sovereign-view operational-status --subscription {subscription} '
             '-g {rg} --sovereign-view-name {name} --mode Detailed',
             checks=[self.check('status', 'Healthy')])
-        self.cmd(
+        summary = self.cmd(
             'az sovereign sovereign-view compliance-summary --subscription {subscription} '
-            '-g {rg} --sovereign-view-name {name}',
-            checks=[self.check('reportStatus.state', 'UpToDate'), self.greater_than('overallSummary.totalResources', 0)])
+            '-g {rg} --sovereign-view-name {name}').get_output_in_json()
+        if summary['reportStatus']['state'] == 'Generating':
+            self.assertIsNone(summary.get('overallSummary'))
+        else:
+            self.assertEqual(summary['reportStatus']['state'], 'UpToDate')
+            self.assertGreater(summary['overallSummary']['totalResources'], 0)
+
         details = self.cmd(
             'az sovereign sovereign-view compliance-detail --subscription {subscription} '
-            '-g {rg} --sovereign-view-name {name} --top 5 --skip 0',
-            checks=[self.check('reportStatus.state', 'UpToDate'), self.greater_than('length(resources)', 0)]
-        ).get_output_in_json()
-        self.assertLessEqual(len(details['resources']), 5)
-        self.cmd(
-            'az sovereign sovereign-view filter-value --subscription {subscription} '
-            '-g {rg} --sovereign-view-name {name} --requested-filter Region',
-            checks=[self.check('dataState', 'Processed'), self.check("contains(values[].value, 'uksouth')", True)])
+            '-g {rg} --sovereign-view-name {name} --top 5 --skip 0').get_output_in_json()
         noncompliant = self.cmd(
             'az sovereign sovereign-view compliance-detail --subscription {subscription} '
             '-g {rg} --sovereign-view-name {name} --top 5 '
-            '--compliance-dimensions "[{{dimension:DataResidency,states:[NonCompliant]}}]"',
-            checks=[self.greater_than('length(resources)', 0)]
-        ).get_output_in_json()
-        resource = noncompliant['resources'][0]
-        self.kwargs['resource'] = resource['resourceId']
+            '--compliance-dimensions "[{{dimension:DataResidency,states:[NonCompliant]}}]"').get_output_in_json()
+        for page in (details, noncompliant):
+            if page['reportStatus']['state'] == 'Generating':
+                self.assertEqual(page['totalResources'], 0)
+                self.assertFalse(page.get('resources'))
+            else:
+                self.assertEqual(page['reportStatus']['state'], 'UpToDate')
+                self.assertGreater(len(page['resources']), 0)
+                self.assertLessEqual(len(page['resources']), 5)
+
+        filters = self.cmd(
+            'az sovereign sovereign-view filter-value --subscription {subscription} '
+            '-g {rg} --sovereign-view-name {name} --requested-filter Region').get_output_in_json()
+        if filters['dataState'] == 'Processing':
+            self.assertEqual(filters['totalCount'], 0)
+            self.assertFalse(filters.get('values'))
+        else:
+            self.assertEqual(filters['dataState'], 'Processed')
+            self.assertIn(LOCATION, [item['value'] for item in filters['values']])
+
+        self.kwargs['resource'] = (
+            noncompliant['resources'][0]['resourceId'] if noncompliant.get('resources') else
+            '/subscriptions/{subscription}/resourceGroups/{rg}'.format_map(self.kwargs))
         try:
             reasoning = self.cmd(
                 'az sovereign sovereign-view compliance-resource-detail --subscription {subscription} '
@@ -461,6 +463,6 @@ class SovereignReadOnlyScenario(ScenarioTest):
             self.logger.warning('Recorded missing resource-reasoning details; happy-path fixture coverage is pending.')
         after = self.cmd(
             'az sovereign sovereign-view show --subscription {subscription} -g {rg} -n {name}',
-            checks=[self.check('location', 'uksouth'), self.check('tags.retention', 'do-not-delete')]
+            checks=[self.check('location', LOCATION), self.check('tags.purpose', 'SovereignCliRecordingData')]
         ).get_output_in_json()
         self.assertEqual(after['properties']['policyInitiatives'], self.initial_assignments)

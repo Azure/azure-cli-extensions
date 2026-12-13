@@ -20,29 +20,31 @@ interactions:
     body:
       string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg/providers/Microsoft.Sovereign/sovereignViews/recorded-bake-view",
         "name": "recorded-bake-view", "type": "microsoft.sovereign/sovereignviews",
-        "location": "uksouth", "tags": {"purpose": "SovereignCliBake", "retention":
-        "do-not-delete", "bakeRun": "azcli-bake-20261128", "region": "uksouth", "createdOn":
-        "2026-11-28"}, "systemData": {"createdBy": "recording@example.invalid", "createdByType":
-        "User", "createdAt": "2026-11-28T17:12:03.7099987Z", "lastModifiedBy": "recording@example.invalid",
-        "lastModifiedByType": "User", "lastModifiedAt": "2026-11-28T17:12:03.7099987Z"},
-        "identity": {"principalId": "00000000-0000-0000-0000-000000000000", "tenantId":
-        "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"}, "properties":
-        {"provisioningState": "Succeeded", "scope": {"managementGroups": [], "subscriptions":
-        [{"id": "00000000-0000-0000-0000-000000000000", "name": "CLI recording subscription"}]},
-        "policyInitiatives": [{"policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "location": "koreacentral", "tags": {"purpose": "SovereignCliRecordingData",
+        "recordingRun": "recorded-run"}, "systemData": {"createdBy": "recording@example.invalid",
+        "createdByType": "User", "createdAt": "2026-12-13T09:55:08.8393436Z", "lastModifiedBy":
+        "recording@example.invalid", "lastModifiedByType": "User", "lastModifiedAt":
+        "2026-12-13T09:55:08.8393436Z"}, "identity": {"principalId": "00000000-0000-0000-0000-000000000000",
+        "tenantId": "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"},
+        "properties": {"provisioningState": "Succeeded", "scope": {"managementGroups":
+        [], "subscriptions": [{"id": "00000000-0000-0000-0000-000000000000", "name":
+        "CLI recording subscription"}]}, "policyInitiatives": [{"policyInitiativeId":
+        "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
         "dimension": "DataResidency", "policyVersion": "1.1.0-preview", "policyAssignmentIds":
-        ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001"]}]}}'
+        ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001"]}],
+        "dimensionSettings": {"dataResidency": {"resourceEvaluationScope": "ResourceOnly",
+        "parameters": {"allowedLocations": ["koreacentral"]}}}}}'
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '1365'
+      - '1438'
       content-type:
       - application/json; charset=utf-8
       date:
-      - Sun, 29 Nov 2026 15:35:57 GMT
+      - Sun, 13 Dec 2026 10:07:34 GMT
       etag:
-      - '"f004fc32-0000-1100-0000-6b0b0b7b0000"'
+      - '"77139d22-0000-2500-0000-6b1e6b990000"'
       expires:
       - '-1'
       pragma:
@@ -58,7 +60,7 @@ interactions:
       x-ms-ratelimit-remaining-subscription-resource-requests:
       - '99'
       x-msedge-ref:
-      - 'Ref A: F4D2EC5481594C3D96F1F18FC36A4F56 Ref B: PNQ241100403052 Ref C: 2026-11-29T15:35:57Z'
+      - 'Ref A: F02DF9AEC68B41BDB9595613135B80A9 Ref B: PNQ241100404052 Ref C: 2026-12-13T10:07:34Z'
     status:
       code: 200
       message: OK
@@ -96,7 +98,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Sun, 29 Nov 2026 15:36:01 GMT
+      - Sun, 13 Dec 2026 10:07:37 GMT
       expires:
       - '-1'
       pragma:
@@ -104,19 +106,19 @@ interactions:
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       x-azure-ref:
-      - 20261129T153601Z-169549977f6cbdkjhC1DUBkvgg000000214000000000zsx9
+      - 20261213T100736Z-r167489864dzmmfrhC1PNQv7qc0000000v3g000000003nmu
       x-cache:
       - CONFIG_NOCACHE
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '386'
+      - '747'
       x-ms-providerhub-traffic:
       - 'True'
       x-ms-ratelimit-remaining-subscription-resource-requests:
       - '99'
       x-msedge-ref:
-      - 'Ref A: 5B91BF1D27CE4AE381BBC68D0A1C779C Ref B: PNQ241100402034 Ref C: 2026-11-29T15:35:59Z'
+      - 'Ref A: 93C4465BEB6842F9AF94980B992A1005 Ref B: PNQ241100406025 Ref C: 2026-12-13T10:07:35Z'
     status:
       code: 200
       message: OK
@@ -154,7 +156,7 @@ interactions:
       content-type:
       - application/json; charset=utf-8
       date:
-      - Sun, 29 Nov 2026 15:36:02 GMT
+      - Sun, 13 Dec 2026 10:07:40 GMT
       expires:
       - '-1'
       pragma:
@@ -162,19 +164,19 @@ interactions:
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       x-azure-ref:
-      - 20261129T153603Z-169549977f6spn66hC1DUBugx400000021r0000000001ns0
+      - 20261213T100739Z-r167489864db9554hC1PNQwwr80000000ts0000000004mfx
       x-cache:
       - CONFIG_NOCACHE
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '540'
+      - '861'
       x-ms-providerhub-traffic:
       - 'True'
       x-ms-ratelimit-remaining-subscription-resource-requests:
       - '99'
       x-msedge-ref:
-      - 'Ref A: 3ABD5003949E40038B4D77A7A24C56FA Ref B: PNQ241100401062 Ref C: 2026-11-29T15:36:02Z'
+      - 'Ref A: 427749E7ED524AF6B026687A629A3426 Ref B: PNQ241100401054 Ref C: 2026-12-13T10:07:38Z'
     status:
       code: 200
       message: OK
@@ -199,25 +201,20 @@ interactions:
     uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg/providers/Microsoft.Sovereign/sovereignViews/recorded-bake-view/complianceSummary?api-version=2026-10-31-preview
   response:
     body:
-      string: '{"reportStatus": {"state": "UpToDate"}, "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg/providers/Microsoft.Sovereign/sovereignViews/recorded-bake-view",
-        "lastEvaluated": "2026-11-28T21:27:43.1651912+00:00", "overallSummary": {"totalManagementGroups":
-        0, "totalSubscriptions": 1, "totalResourceGroups": 10, "totalResources": 14,
-        "compliantCount": 7, "nonCompliantCount": 7, "constrainedCount": 0, "conflictCount":
-        0, "notApplicableCount": 0, "notEvaluatedCount": 0, "othersCount": 0}, "dimensionSummaries":
-        [{"dimension": "DataResidency", "totalResources": 14, "compliantCount": 7,
-        "nonCompliantCount": 7, "constrainedCount": 0, "conflictCount": 0, "notApplicableCount":
-        0, "notEvaluatedCount": 0, "othersCount": 0}], "error": null}'
+      string: '{"reportStatus": {"state": "Generating"}, "resourceId": null, "lastEvaluated":
+        "0001-01-01T00:00:00+00:00", "overallSummary": null, "dimensionSummaries":
+        null, "error": null}'
     headers:
       accept-ranges:
       - bytes
       cache-control:
       - no-cache
       content-length:
-      - '783'
+      - '174'
       content-type:
       - application/json; charset=utf-8
       date:
-      - Sun, 29 Nov 2026 15:36:05 GMT
+      - Sun, 13 Dec 2026 10:07:42 GMT
       expires:
       - '-1'
       pragma:
@@ -225,19 +222,19 @@ interactions:
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       x-azure-ref:
-      - 20261129T153605Z-169549977f6kqqzbhC1DUBdmwg000000212g00000000c0mg
+      - 20261213T100742Z-r167489864dzs7cshC1PNQg0g400000011kg000000009by0
       x-cache:
       - CONFIG_NOCACHE
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '119'
+      - '46'
       x-ms-providerhub-traffic:
       - 'True'
       x-ms-ratelimit-remaining-subscription-resource-requests:
       - '99'
       x-msedge-ref:
-      - 'Ref A: 371C163048ED46FAAEC53E3C9111E6E6 Ref B: PNQ241100401052 Ref C: 2026-11-29T15:36:05Z'
+      - 'Ref A: CA0A238746B242FAA64BB451FA0B8143 Ref B: PNQ241100405029 Ref C: 2026-12-13T10:07:42Z'
     status:
       code: 200
       message: OK
@@ -264,49 +261,19 @@ interactions:
     uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg/providers/Microsoft.Sovereign/sovereignViews/recorded-bake-view/complianceDetails?api-version=2026-10-31-preview
   response:
     body:
-      string: '{"reportStatus": {"state": "UpToDate"}, "lastEvaluated": "2026-11-28T21:27:43.1651912+00:00",
-        "totalResources": 14, "resources": [{"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000002",
-        "location": "uksouth", "parentResourceId": null, "dimensionDetails": [{"dimension":
-        "DataResidency", "state": "Compliant", "complianceDetails": [{"policyInitiativeId":
-        "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}, {"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-bake-rg/providers/microsoft.sovereign/sovereignviews/recorded-resource-000003",
-        "location": "uksouth", "parentResourceId": null, "dimensionDetails": [{"dimension":
-        "DataResidency", "state": "Compliant", "complianceDetails": [{"policyInitiativeId":
-        "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}, {"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-bake-rg/providers/microsoft.sovereign/sovereignviews/recorded-bake-view",
-        "location": "uksouth", "parentResourceId": null, "dimensionDetails": [{"dimension":
-        "DataResidency", "state": "Compliant", "complianceDetails": [{"policyInitiativeId":
-        "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}, {"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000004",
-        "location": "centralindia", "parentResourceId": null, "dimensionDetails":
-        [{"dimension": "DataResidency", "state": "NonCompliant", "complianceDetails":
-        [{"policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}, {"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000005",
-        "location": "swedencentral", "parentResourceId": null, "dimensionDetails":
-        [{"dimension": "DataResidency", "state": "NonCompliant", "complianceDetails":
-        [{"policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}]}'
+      string: '{"reportStatus": {"state": "Generating"}, "lastEvaluated": "0001-01-01T00:00:00+00:00",
+        "totalResources": 0, "resources": null}'
     headers:
       accept-ranges:
       - bytes
       cache-control:
       - no-cache
       content-length:
-      - '3547'
+      - '127'
       content-type:
       - application/json; charset=utf-8
       date:
-      - Sun, 29 Nov 2026 15:36:07 GMT
+      - Sun, 13 Dec 2026 10:07:44 GMT
       expires:
       - '-1'
       pragma:
@@ -314,81 +281,19 @@ interactions:
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       x-azure-ref:
-      - 20261129T153607Z-169549977f6cbdkjhC1DUBkvgg000000214000000000ztyv
+      - 20261213T100745Z-r167489864dcgp66hC1PNQg0xg0000000z400000000050k3
       x-cache:
       - CONFIG_NOCACHE
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '88'
+      - '50'
       x-ms-providerhub-traffic:
       - 'True'
       x-ms-ratelimit-remaining-subscription-resource-requests:
       - '99'
       x-msedge-ref:
-      - 'Ref A: 2B44528332924FE9B5155C76A9778104 Ref B: PNQ241100401029 Ref C: 2026-11-29T15:36:07Z'
-    status:
-      code: 200
-      message: OK
-- request:
-    body: '{"requestedFilter": "Region"}'
-    headers:
-      Accept:
-      - application/json
-      Accept-Encoding:
-      - gzip, deflate
-      CommandName:
-      - sovereign sovereign-view filter-value
-      Connection:
-      - keep-alive
-      Content-Length:
-      - '29'
-      Content-Type:
-      - application/json
-      ParameterSetName:
-      - --subscription -g --sovereign-view-name --requested-filter
-      User-Agent:
-      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
-    method: POST
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg/providers/Microsoft.Sovereign/sovereignViews/recorded-bake-view/filterValues?api-version=2026-10-31-preview
-  response:
-    body:
-      string: '{"dataState": "Processed", "requestedFilter": "Region", "totalCount":
-        4, "values": [{"value": "uksouth", "displayName": "UK South", "count": 7},
-        {"value": "swedencentral", "displayName": "Sweden Central", "count": 4}, {"value":
-        "eastus", "displayName": "East US", "count": 2}, {"value": "centralindia",
-        "displayName": "Central India", "count": 1}]}'
-    headers:
-      accept-ranges:
-      - bytes
-      cache-control:
-      - no-cache
-      content-length:
-      - '348'
-      content-type:
-      - application/json; charset=utf-8
-      date:
-      - Sun, 29 Nov 2026 15:36:09 GMT
-      expires:
-      - '-1'
-      pragma:
-      - no-cache
-      strict-transport-security:
-      - max-age=31536000; includeSubDomains
-      x-azure-ref:
-      - 20261129T153609Z-154b7857898bbjknhC1DUBbvqg0000002hqg0000000056qq
-      x-cache:
-      - CONFIG_NOCACHE
-      x-content-type-options:
-      - nosniff
-      x-envoy-upstream-service-time:
-      - '117'
-      x-ms-providerhub-traffic:
-      - 'True'
-      x-ms-ratelimit-remaining-subscription-resource-requests:
-      - '99'
-      x-msedge-ref:
-      - 'Ref A: BA764C55D47541A59FE85128E87818B9 Ref B: PNQ241100406042 Ref C: 2026-11-29T15:36:08Z'
+      - 'Ref A: B57D48B5E48A4B3AA910F10F8E1FB001 Ref B: PNQ241100402042 Ref C: 2026-12-13T10:07:44Z'
     status:
       code: 200
       message: OK
@@ -416,49 +321,19 @@ interactions:
     uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg/providers/Microsoft.Sovereign/sovereignViews/recorded-bake-view/complianceDetails?api-version=2026-10-31-preview
   response:
     body:
-      string: '{"reportStatus": {"state": "UpToDate"}, "lastEvaluated": "2026-11-28T21:27:43.1651912+00:00",
-        "totalResources": 7, "resources": [{"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000004",
-        "location": "centralindia", "parentResourceId": null, "dimensionDetails":
-        [{"dimension": "DataResidency", "state": "NonCompliant", "complianceDetails":
-        [{"policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}, {"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000005",
-        "location": "swedencentral", "parentResourceId": null, "dimensionDetails":
-        [{"dimension": "DataResidency", "state": "NonCompliant", "complianceDetails":
-        [{"policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}, {"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000006",
-        "location": "swedencentral", "parentResourceId": null, "dimensionDetails":
-        [{"dimension": "DataResidency", "state": "NonCompliant", "complianceDetails":
-        [{"policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}, {"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000007",
-        "location": "swedencentral", "parentResourceId": null, "dimensionDetails":
-        [{"dimension": "DataResidency", "state": "NonCompliant", "complianceDetails":
-        [{"policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}, {"resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000007/providers/microsoft.sovereign/sovereignviews/recorded-resource-000008",
-        "location": "swedencentral", "parentResourceId": null, "dimensionDetails":
-        [{"dimension": "DataResidency", "state": "NonCompliant", "complianceDetails":
-        [{"policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
-        "policyAssignmentId": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001",
-        "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00"}], "evaluatedAt": "2026-11-28T21:22:27.8277082+00:00",
-        "sources": ["Policy"]}]}]}'
+      string: '{"reportStatus": {"state": "Generating"}, "lastEvaluated": "0001-01-01T00:00:00+00:00",
+        "totalResources": 0, "resources": null}'
     headers:
       accept-ranges:
       - bytes
       cache-control:
       - no-cache
       content-length:
-      - '3513'
+      - '127'
       content-type:
       - application/json; charset=utf-8
       date:
-      - Sun, 29 Nov 2026 15:36:10 GMT
+      - Sun, 13 Dec 2026 10:07:47 GMT
       expires:
       - '-1'
       pragma:
@@ -466,24 +341,83 @@ interactions:
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       x-azure-ref:
-      - 20261129T153611Z-154b78578987j9drhC1DUBvnkg0000002hvg000000006g3w
+      - 20261213T100747Z-r167489864dvftgxhC1PNQ6va80000000s2000000000m5qe
       x-cache:
       - CONFIG_NOCACHE
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '65'
+      - '45'
       x-ms-providerhub-traffic:
       - 'True'
       x-ms-ratelimit-remaining-subscription-resource-requests:
       - '99'
       x-msedge-ref:
-      - 'Ref A: F11DC1C212904BCF91A89543C9FE17AF Ref B: PNQ241100404060 Ref C: 2026-11-29T15:36:10Z'
+      - 'Ref A: 7A5D0D7DC5AC48F2BC567EFF865E9671 Ref B: PNQ241100401029 Ref C: 2026-12-13T10:07:46Z'
     status:
       code: 200
       message: OK
 - request:
-    body: '{"dimension": "DataResidency", "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000004"}'
+    body: '{"requestedFilter": "Region"}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view filter-value
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '29'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --subscription -g --sovereign-view-name --requested-filter
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: POST
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg/providers/Microsoft.Sovereign/sovereignViews/recorded-bake-view/filterValues?api-version=2026-10-31-preview
+  response:
+    body:
+      string: '{"dataState": "Processing", "requestedFilter": null, "totalCount":
+        0, "values": null}'
+    headers:
+      accept-ranges:
+      - bytes
+      cache-control:
+      - no-cache
+      content-length:
+      - '85'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Sun, 13 Dec 2026 10:07:49 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20261213T100749Z-r167489864dcgp66hC1PNQg0xg0000000z400000000050qs
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-envoy-upstream-service-time:
+      - '73'
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-resource-requests:
+      - '99'
+      x-msedge-ref:
+      - 'Ref A: DC77C7D838454EEFBF7CC5AF1C62DF34 Ref B: PNQ241100403029 Ref C: 2026-12-13T10:07:49Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"dimension": "DataResidency", "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg"}'
     headers:
       Accept:
       - application/json
@@ -494,7 +428,7 @@ interactions:
       Connection:
       - keep-alive
       Content-Length:
-      - '133'
+      - '131'
       Content-Type:
       - application/json
       ParameterSetName:
@@ -506,17 +440,17 @@ interactions:
   response:
     body:
       string: '{"error": {"code": "SovereignViewComplianceResourceDetailsNotFound",
-        "message": "No compliance evaluation details were found for resource ''/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/recorded-rg-000004''
+        "message": "No compliance evaluation details were found for resource ''/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg''
         and dimension ''DataResidency'' in the requested snapshot."}}'
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '285'
+      - '283'
       content-type:
       - application/json
       date:
-      - Sun, 29 Nov 2026 15:36:12 GMT
+      - Sun, 13 Dec 2026 10:07:55 GMT
       expires:
       - '-1'
       pragma:
@@ -524,13 +458,13 @@ interactions:
       strict-transport-security:
       - max-age=31536000; includeSubDomains
       x-azure-ref:
-      - 20261129T153613Z-169549977f6kqqzbhC1DUBdmwg000000212g00000000c1n4
+      - 20261213T100755Z-r167489864dx48h2hC1PNQ6w5w0000000xz0000000004h9n
       x-cache:
       - CONFIG_NOCACHE
       x-content-type-options:
       - nosniff
       x-envoy-upstream-service-time:
-      - '112'
+      - '89'
       x-ms-failure-cause:
       - service
       x-ms-providerhub-traffic:
@@ -538,7 +472,7 @@ interactions:
       x-ms-ratelimit-remaining-subscription-resource-requests:
       - '99'
       x-msedge-ref:
-      - 'Ref A: 007FE5930DBD495BB6ABD9300BB2DDBF Ref B: PNQ241100401062 Ref C: 2026-11-29T15:36:12Z'
+      - 'Ref A: E8C96F3B02304C2D9099EA83BE537D36 Ref B: PNQ241100405029 Ref C: 2026-12-13T10:07:52Z'
     status:
       code: 400
       message: Bad Request
@@ -563,29 +497,31 @@ interactions:
     body:
       string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/recorded-bake-rg/providers/Microsoft.Sovereign/sovereignViews/recorded-bake-view",
         "name": "recorded-bake-view", "type": "microsoft.sovereign/sovereignviews",
-        "location": "uksouth", "tags": {"purpose": "SovereignCliBake", "retention":
-        "do-not-delete", "bakeRun": "azcli-bake-20261128", "region": "uksouth", "createdOn":
-        "2026-11-28"}, "systemData": {"createdBy": "recording@example.invalid", "createdByType":
-        "User", "createdAt": "2026-11-28T17:12:03.7099987Z", "lastModifiedBy": "recording@example.invalid",
-        "lastModifiedByType": "User", "lastModifiedAt": "2026-11-28T17:12:03.7099987Z"},
-        "identity": {"principalId": "00000000-0000-0000-0000-000000000000", "tenantId":
-        "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"}, "properties":
-        {"provisioningState": "Succeeded", "scope": {"managementGroups": [], "subscriptions":
-        [{"id": "00000000-0000-0000-0000-000000000000", "name": "CLI recording subscription"}]},
-        "policyInitiatives": [{"policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "location": "koreacentral", "tags": {"purpose": "SovereignCliRecordingData",
+        "recordingRun": "recorded-run"}, "systemData": {"createdBy": "recording@example.invalid",
+        "createdByType": "User", "createdAt": "2026-12-13T09:55:08.8393436Z", "lastModifiedBy":
+        "recording@example.invalid", "lastModifiedByType": "User", "lastModifiedAt":
+        "2026-12-13T09:55:08.8393436Z"}, "identity": {"principalId": "00000000-0000-0000-0000-000000000000",
+        "tenantId": "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"},
+        "properties": {"provisioningState": "Succeeded", "scope": {"managementGroups":
+        [], "subscriptions": [{"id": "00000000-0000-0000-0000-000000000000", "name":
+        "CLI recording subscription"}]}, "policyInitiatives": [{"policyInitiativeId":
+        "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
         "dimension": "DataResidency", "policyVersion": "1.1.0-preview", "policyAssignmentIds":
-        ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001"]}]}}'
+        ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/recorded-resource-000001"]}],
+        "dimensionSettings": {"dataResidency": {"resourceEvaluationScope": "ResourceOnly",
+        "parameters": {"allowedLocations": ["koreacentral"]}}}}}'
     headers:
       cache-control:
       - no-cache
       content-length:
-      - '1365'
+      - '1438'
       content-type:
       - application/json; charset=utf-8
       date:
-      - Sun, 29 Nov 2026 15:36:15 GMT
+      - Sun, 13 Dec 2026 10:07:58 GMT
       etag:
-      - '"f004fc32-0000-1100-0000-6b0b0b7b0000"'
+      - '"77139d22-0000-2500-0000-6b1e6b990000"'
       expires:
       - '-1'
       pragma:
@@ -601,7 +537,7 @@ interactions:
       x-ms-ratelimit-remaining-subscription-resource-requests:
       - '99'
       x-msedge-ref:
-      - 'Ref A: 2D7BBC2676454D6E84A9E4A23EAC49FF Ref B: PNQ241100401031 Ref C: 2026-11-29T15:36:14Z'
+      - 'Ref A: 07F4E4C7640549579141AF0D9D2DF613 Ref B: PNQ241100402060 Ref C: 2026-12-13T10:07:58Z'
     status:
       code: 200
       message: OK

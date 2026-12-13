@@ -325,12 +325,6 @@ python -m flake8 --config '..\..\.flake8' .\azext_sovereign\custom.py .\azext_so
 ```
 
 Run these commands from `src\sovereign` in your extension checkout.
-The lifecycle/no-wait cassettes predate the mandatory name check. Legacy
-playback explicitly mocks only that new request and retains its historical
-CREATE retry sequence. New live recording uses the real preflight and expects
-taken-name CREATE to fail. Refresh those cassettes and remove the legacy
-playback stub/branches before claiming recorded end-to-end coverage of this gate.
-
 All ARM requests in the focused tests are mocked. Live execution still needs
 an approved test subscription and permissions for provider registration,
 policy assignments at the evaluation scopes, and view creation in the resource
@@ -338,24 +332,28 @@ group; local tests do not establish service readiness or authorization.
 
 ## Live SDK recordings
 
-Three maintained SDK tests have actual UK South recordings:
+Three maintained SDK tests have live Korea Central recordings. The Views,
+View Data Residency settings, and policy allowed locations all use
+`koreacentral`:
 
 - `test_sovereign_recorded_lifecycle`: guided preview/create, show, assignment
-  verification, reuse, direct-existing create, tag update, list and owned cleanup.
+  verification, rejection of an unavailable name, CREATE with a separately
+  prepared assignment, tag update, list and owned cleanup.
 - `test_sovereign_recorded_no_wait`: new dedicated assignment, no-wait submit,
   manifest assertions, wait/show and owned cleanup.
 - `test_sovereign_recorded_readonly_data` (`SovereignReadOnlyScenario`):
-  status, compliance summary/detail, region filters and resource reasoning.
-  It uses a designated retained bake view without mutation/cleanup.
+  operational status, compliance summary/detail, region filters and a specific
+  missing-reasoning error. The current capture records first-report readiness
+  (`Generating` / `Processing`), not a populated snapshot.
 
 These use standard test SDK cassettes under
-`azext_sovereign\tests\latest\recordings`. All three were captured live and
-verified in offline playback; the final full module run passed 63 tests.
+`azext_sovereign\tests\latest\recordings`. Playback includes the recorded
+regional name check, with no preflight stub.
 Missing cassettes **skip** rather than implicitly calling Azure. Recording
 requires both `--live` and `SOVEREIGN_CLI_ALLOW_LIVE=1`, plus explicit
 `SOVEREIGN_CLI_TEST_SUBSCRIPTION_ID` / `SOVEREIGN_CLI_TEST_TENANT_ID` GUIDs.
 The test subscription must already be registered for the pinned Sovereign API
-in UK South; no existing development resource group is reused.
+in Korea Central; no existing development resource group is reused.
 
 All Azure calls use the selected subscription without changing the active
 account. Core scenarios create random, owned resource groups/views with one dedicated
@@ -371,12 +369,13 @@ Run all offline/support tests from this extension directory:
 python -m pytest .\azext_sovereign\tests\latest -q
 ```
 
-The read-only case additionally requires `SOVEREIGN_CLI_READONLY_VIEW_ID` to
-point to the designated `do-not-delete-azcli` bake view in the approved
-subscription. Its resource-name scrubber keeps environment identifiers out of
-the cassette. It never updates/deletes that fixture. Resource reasoning
-currently records a specific missing-details response; positive reasoning
-coverage and a repeatable evaluated fixture/reseeding contract remain pending.
+To re-record the read-only case, point `SOVEREIGN_CLI_READONLY_VIEW_ID` to an
+approved Korea Central test View tagged `purpose=SovereignCliRecordingData`
+with its own assignment. Use group `rg-sovrec-readonly-<12 hex digits>` and
+View `sv-sovrec-readonly-<same 12 hex digits>`. The test never updates or
+deletes that fixture. For a populated report capture, wait for `UpToDate`
+before recording. Populated Korea Central reports and positive resource
+reasoning remain pending.
 
 Remediation/result recordings remain deferred. Before release, complete
 formal command/argument/example coverage, compatibility and service lifecycle

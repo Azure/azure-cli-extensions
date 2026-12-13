@@ -9,4 +9,4 @@ Release History
 * Add guided CREATE prerequisite validation, optional policy assignments, preview plans, and recovery manifests.
 * Check regional name availability before CREATE prerequisites and stop when the name is unavailable.
 * Warn before DELETE confirmation that associated policy assignments will also be deleted.
-* Add UK South examples and recorded lifecycle, no-wait, and read-only compliance scenarios.
+* Add UK South examples and Korea Central lifecycle, no-wait, and read-only report recordings.
