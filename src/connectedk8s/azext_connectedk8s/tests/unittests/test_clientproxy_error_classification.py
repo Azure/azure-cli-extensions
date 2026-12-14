@@ -250,6 +250,10 @@ def test_cluster_credentials_failure_preserves_arm_error_handling(monkeypatch):
         consts.Get_Credentials_Failed_Fault_Type,
         "Unable to list cluster user credentials",
     )
+    assert arm_exception_handler.call_args.kwargs == {
+        "cmd": cmd,
+        "error": errors.CLUSTER_CREDENTIALS_GET_FAILED,
+    }
 
 
 def test_externally_closed_proxy_uses_azk8s0804(monkeypatch):

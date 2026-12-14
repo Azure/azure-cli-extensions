@@ -5193,6 +5193,8 @@ def client_side_proxy(
                 e,
                 consts.Get_Credentials_Failed_Fault_Type,
                 "Unable to list cluster user credentials",
+                cmd=cmd,
+                error=errors.CLUSTER_CREDENTIALS_GET_FAILED,
             )
             raise CLIInternalError(f"Failed to get credentials: {e}") from e
 
