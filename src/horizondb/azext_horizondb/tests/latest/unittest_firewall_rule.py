@@ -60,6 +60,16 @@ class FirewallRuleTests(TestCase):
                 command(command_args=dict(self.args, firewall_rule_name='office', start_ip_address=start,
                                           end_ip_address=end, no_wait=True))
 
+    def test_create_still_requires_both_ip_arguments(self):
+        name = 'horizondb cluster pool firewall-rule create'
+        command = self.loader.load_command_table(name.split())[name]
+        for missing in ('start_ip_address', 'end_ip_address'):
+            with self.subTest(missing=missing):
+                args = self._name_args(Create, 'office')
+                del args[missing]
+                with self.assertRaisesRegex(InvalidArgumentValueError, 'Missing required field'):
+                    command(command_args=args)
+
     def test_create_warns_about_effective_access(self):
         name = 'horizondb cluster pool firewall-rule create'
         command = self.loader.load_command_table(name.split())[name]
@@ -70,6 +80,7 @@ class FirewallRuleTests(TestCase):
                 command(command_args=dict(self.args, firewall_rule_name='office', start_ip_address='0.0.0.0',
                                           end_ip_address=end, no_wait=True))
                 self.assertIn(message, logs.output[-1])
+                self.assertEqual(logs.records[-1].levelname, 'WARNING')
 
     def test_update_validates_merged_range_before_put(self):
         name = 'horizondb cluster pool firewall-rule update'
@@ -91,6 +102,7 @@ class FirewallRuleTests(TestCase):
             with self.assertLogs(level='WARNING') as logs:
                 command(command_args=args)
             self.assertIn("from '203.0.113.10' to '203.0.113.10'", logs.output[-1])
+            self.assertEqual(logs.records[-1].levelname, 'WARNING')
             put.assert_called_once()
 
     def test_firewall_rule_name_pattern_rejects_invalid_names(self):

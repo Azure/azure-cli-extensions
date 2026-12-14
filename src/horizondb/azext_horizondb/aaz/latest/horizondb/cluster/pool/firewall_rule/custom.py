@@ -21,11 +21,16 @@ def _address(value, option):
         raise InvalidArgumentValueError(f'{option} must be a dotted-decimal IPv4 address.') from exc
 
 
-def _validate_and_warn(properties):
+def validate_firewall_rule(properties):
     start = _address(properties.start_ip_address, '--start-ip-address')
     end = _address(properties.end_ip_address, '--end-ip-address')
     if end < start:
         raise InvalidArgumentValueError('--end-ip-address must be greater than or equal to --start-ip-address.')
+    return start, end
+
+
+def _validate_and_warn(properties):
+    start, end = validate_firewall_rule(properties)
     if start.is_unspecified and end.is_unspecified:
         logger.warning('Configuring firewall rule to accept connections from all Azure resources...')
     else:

@@ -23,8 +23,8 @@ from azext_aosm.configuration_models.common_parameters_config import (
 )
 from azext_aosm.inputs.arm_template_input import ArmTemplateInput
 from azext_aosm.inputs.nexus_image_input import NexusImageFileInput
-from .onboarding_vnf_handler import OnboardingVNFCLIHandler
 from azext_aosm.common.utils import split_image_path
+from .onboarding_vnf_handler import OnboardingVNFCLIHandler
 
 logger = get_logger(__name__)
 
