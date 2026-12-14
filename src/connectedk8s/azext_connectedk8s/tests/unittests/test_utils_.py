@@ -489,7 +489,11 @@ def test_error_catalog_contains_allocated_codes_and_fault_type_aliases():
     expected_codes = {
         *(f"AZK8S{code:04d}" for code in range(1, 4)),
         *(f"AZK8S{code:04d}" for code in range(100, 108)),
-        *(f"AZK8S{code:04d}" for code in range(200, 212)),
+        *(f"AZK8S{code:04d}" for code in range(200, 207)),
+        "AZK8S0208",
+        "AZK8S0209",
+        "AZK8S0210",
+        "AZK8S0211",
         *(f"AZK8S{code:04d}" for code in range(300, 310)),
         *(f"AZK8S{code:04d}" for code in range(400, 410)),
         *(f"AZK8S{code:04d}" for code in range(500, 516)),

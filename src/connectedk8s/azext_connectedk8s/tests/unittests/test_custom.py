@@ -930,9 +930,12 @@ def test_private_key_injection_forwards_command_context(monkeypatch):
         custom.utils.inject_onboarding_private_key_secret("private-key", cmd=cmd)
 
     assert exception_handler.call_args.kwargs["cmd"] is cmd
+    assert exception_handler.call_args.kwargs["summary"] == (
+        "Unable to configure Azure Arc authentication"
+    )
 
 
-def test_private_key_injection_patches_existing_secret(monkeypatch):
+def test_private_key_injection_patches_existing_secret(monkeypatch, capsys):
     api_instance = MagicMock()
     api_instance.create_namespaced_secret.side_effect = ApiException(status=409)
     monkeypatch.setattr(
@@ -948,6 +951,10 @@ def test_private_key_injection_patches_existing_secret(monkeypatch):
 
     custom.utils.inject_onboarding_private_key_secret("private-key")
 
+    output = capsys.readouterr().out
+    assert "Configuring Azure Arc authentication." in output
+    assert "private key" not in output
+    assert "private-key" not in output
     api_instance.patch_namespaced_secret.assert_called_once()
     name, namespace, body = api_instance.patch_namespaced_secret.call_args.args
     assert name == consts.Onboarding_PrivateKey_Secret_Name
@@ -1359,8 +1366,13 @@ def test_onboarding_cluster_access_failure_is_not_reported_twice(
         assert properties[custom.consts.Telemetry_Error_Http_Status_Code_Key] == 403
 
 
-@pytest.mark.parametrize("status", [401, 403, 404, 429, 500])
-def test_private_key_failure_retains_status_and_emits_one_fault(monkeypatch, status):
+@pytest.mark.parametrize(
+    ("status", "existing_secret"),
+    [(401, False), (403, False), (404, False), (429, False), (500, False), (403, True)],
+)
+def test_private_key_failure_retains_status_and_emits_one_fault(
+    monkeypatch, status, existing_secret
+):
     cmd = SimpleNamespace(cli_ctx=SimpleNamespace(data={}))
     telemetry = MagicMock()
     monkeypatch.setattr(custom.utils, "telemetry", telemetry)
@@ -1369,7 +1381,11 @@ def test_private_key_failure_retains_status_and_emits_one_fault(monkeypatch, sta
         custom.utils, "ensure_arc_namespace_with_helm_metadata", MagicMock()
     )
     api = MagicMock()
-    api.create_namespaced_secret.side_effect = ApiException(status=status)
+    if existing_secret:
+        api.create_namespaced_secret.side_effect = ApiException(status=409)
+        api.patch_namespaced_secret.side_effect = ApiException(status=status)
+    else:
+        api.create_namespaced_secret.side_effect = ApiException(status=status)
     monkeypatch.setattr(
         custom.utils.kube_client, "CoreV1Api", MagicMock(return_value=api)
     )
@@ -1378,7 +1394,13 @@ def test_private_key_failure_retains_status_and_emits_one_fault(monkeypatch, sta
     def inject(cmd):
         custom.utils.inject_onboarding_private_key_secret("private-key", cmd=cmd)
 
-    with pytest.raises(AzCLIError):
+    with pytest.raises(
+        AzCLIError,
+        match=(
+            r"\[AZK8S0208\] AzureArcAuthenticationSetupFailed: "
+            r"Failed to configure Azure Arc authentication\."
+        ),
+    ):
         inject(cmd)
 
     telemetry.set_exception.assert_called_once()
@@ -1388,9 +1410,15 @@ def test_private_key_failure_retains_status_and_emits_one_fault(monkeypatch, sta
         properties[custom.consts.Telemetry_Error_Exception_Type_Key] == "ApiException"
     )
     assert properties[custom.consts.Telemetry_Error_Fault_Type_Key] == (
-        custom.errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED.fault_type
+        custom.errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED.fault_type
     )
-    api.patch_namespaced_secret.assert_not_called()
+    assert properties[custom.consts.Telemetry_Error_Name_Key] == (
+        "AzureArcAuthenticationSetupFailed"
+    )
+    if existing_secret:
+        api.patch_namespaced_secret.assert_called_once()
+    else:
+        api.patch_namespaced_secret.assert_not_called()
 
 
 @pytest.mark.parametrize("check", ["aks", "proxy"])
@@ -1436,6 +1464,29 @@ def test_merge_kubernetes_configurations_does_not_rereport_az_cli_error(monkeypa
 
     assert raised.value is expected
     report_error.assert_not_called()
+
+
+def test_merge_kubernetes_configurations_reports_unexpected_load_as_kubeconfig_failure(
+    monkeypatch,
+):
+    expected = FileOperationError("reported")
+    report_error = MagicMock(return_value=expected)
+    monkeypatch.setattr(
+        custom,
+        "load_kubernetes_configuration",
+        MagicMock(side_effect=RuntimeError("unexpected load failure")),
+    )
+    monkeypatch.setattr(custom.utils, "report_connectedk8s_error", report_error)
+
+    with pytest.raises(FileOperationError) as raised:
+        custom.merge_kubernetes_configurations("existing", "addition", False)
+
+    assert raised.value is expected
+    report_error.assert_called_once()
+    assert report_error.call_args.args[:2] == (
+        None,
+        custom.errors.KUBECONFIG_LOAD_FAILED,
+    )
 
 
 def test_client_side_proxy_does_not_rereport_merge_az_cli_error(monkeypatch):

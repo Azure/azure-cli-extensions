@@ -1383,10 +1383,10 @@ def create_connectedk8s(
             except Exception as e:
                 raise utils.report_connectedk8s_error(
                     cmd,
-                    errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED,
+                    errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED,
                     exception=e,
                     details=(
-                        "Failed to pre-create the onboarding private key secret on "
+                        "Failed to configure Azure Arc authentication on "
                         f"the Kubernetes cluster: {e}"
                     ),
                 ) from e
@@ -4744,7 +4744,7 @@ def merge_kubernetes_configurations(
     except Exception as ex:
         raise utils.report_connectedk8s_error(
             None,
-            errors.KUBERNETES_CONFIGURATION_LOAD_FAILED,
+            errors.KUBECONFIG_LOAD_FAILED,
             exception=ex,
             details=f"Exception while loading Kubernetes configuration: {ex}",
         ) from ex

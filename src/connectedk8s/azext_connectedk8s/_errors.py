@@ -241,12 +241,6 @@ CLUSTER_ROLE_BINDING_CREATE_FORBIDDEN = _define(
     fault_type=consts.Cannot_Create_ClusterRoleBindings_Fault_Type,
     az_error_cls=ValidationError,
 )
-KUBERNETES_CONFIGURATION_LOAD_FAILED = _define(
-    code="AZK8S0207",
-    name="KubernetesConfigurationLoadFailed",
-    description="Failed to load the Kubernetes client configuration.",
-    fault_type=consts.Failed_To_Load_K8s_Configuration_Fault_Type,
-)
 CONFIGMAP_WRITE_FAILED = _define(
     code="AZK8S0209",
     name="ConfigMapWriteFailed",
@@ -262,10 +256,10 @@ LINUX_NODE_NOT_READY = _define(
     az_error_cls=ValidationError,
 )
 
-KUBERNETES_PRIVATE_KEY_INJECTION_FAILED = _define(
+AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED = _define(
     code="AZK8S0208",
-    name="KubernetesPrivateKeyInjectionFailed",
-    description="Failed to inject the private key into the Kubernetes cluster.",
+    name="AzureArcAuthenticationSetupFailed",
+    description="Failed to configure Azure Arc authentication.",
     fault_type=consts.Failed_To_Inject_Private_Key_Fault_Type,
     fault_type_aliases=(consts.Inject_PrivateKey_Secret_Fault_Type,),
     az_error_cls=CLIInternalError,
@@ -679,8 +673,7 @@ ALL_ERRORS: tuple[ArcError, ...] = (
     KUBERNETES_NAMESPACE_GET_FAILED,
     LINUX_NODE_NOT_FOUND,
     CLUSTER_ROLE_BINDING_CREATE_FORBIDDEN,
-    KUBERNETES_PRIVATE_KEY_INJECTION_FAILED,
-    KUBERNETES_CONFIGURATION_LOAD_FAILED,
+    AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED,
     CONFIGMAP_WRITE_FAILED,
     CONTAINER_INSIGHTS_CONFIGMAP_READ_FAILED,
     LINUX_NODE_NOT_READY,
