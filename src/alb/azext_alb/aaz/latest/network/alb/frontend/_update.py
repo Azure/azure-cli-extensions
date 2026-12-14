@@ -19,9 +19,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-01-01",
+        "version": "2026-03-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.servicenetworking/trafficcontrollers/{}/frontends/{}", "2025-01-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.servicenetworking/trafficcontrollers/{}/frontends/{}", "2026-03-01"],
         ]
     }
 
@@ -64,6 +64,48 @@ class Update(AAZCommand):
             fmt=AAZStrArgFormat(
                 pattern="^[A-Za-z0-9]([A-Za-z0-9-_.]{0,62}[A-Za-z0-9])?$",
             ),
+        )
+
+        # define Arg Group "Properties"
+
+        _args_schema = cls._args_schema
+        _args_schema.association = AAZObjectArg(
+            options=["--association"],
+            arg_group="Properties",
+            help="Reference to an Association resource that contains the subnet where the private frontend should be deployed.",
+            nullable=True,
+        )
+        _args_schema.public_network_access = AAZStrArg(
+            options=["--public-network-access"],
+            arg_group="Properties",
+            help="Whether public network access is allowed for the frontend. Enabled indicates a public frontend; Disabled indicates a private frontend.",
+            nullable=True,
+            enum={"Disabled": "Disabled", "Enabled": "Enabled"},
+        )
+        _args_schema.security_policy_configurations = AAZObjectArg(
+            options=["--security-policy-configurations"],
+            arg_group="Properties",
+            help="Frontend Security Policy Configuration",
+            nullable=True,
+        )
+
+        association = cls._args_schema.association
+        association.id = AAZStrArg(
+            options=["id"],
+            help="Resource ID of the Association.",
+        )
+
+        security_policy_configurations = cls._args_schema.security_policy_configurations
+        security_policy_configurations.waf_security_policy = AAZObjectArg(
+            options=["waf-security-policy"],
+            help="Contains reference to a WAF-type security policy.",
+            nullable=True,
+        )
+
+        waf_security_policy = cls._args_schema.security_policy_configurations.waf_security_policy
+        waf_security_policy.id = AAZStrArg(
+            options=["id"],
+            help="Resource ID of the Waf Security Policy",
         )
 
         # define Arg Group "Resource"
@@ -164,7 +206,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-01-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -267,7 +309,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-01-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -325,7 +367,26 @@ class Update(AAZCommand):
                 value=instance,
                 typ=AAZObjectType
             )
+            _builder.set_prop("properties", AAZObjectType, typ_kwargs={"flags": {"client_flatten": True}})
             _builder.set_prop("tags", AAZDictType, ".tags")
+
+            properties = _builder.get(".properties")
+            if properties is not None:
+                properties.set_prop("association", AAZObjectType, ".association")
+                properties.set_prop("publicNetworkAccess", AAZStrType, ".public_network_access")
+                properties.set_prop("securityPolicyConfigurations", AAZObjectType, ".security_policy_configurations")
+
+            association = _builder.get(".properties.association")
+            if association is not None:
+                association.set_prop("id", AAZStrType, ".id", typ_kwargs={"flags": {"required": True}})
+
+            security_policy_configurations = _builder.get(".properties.securityPolicyConfigurations")
+            if security_policy_configurations is not None:
+                security_policy_configurations.set_prop("wafSecurityPolicy", AAZObjectType, ".waf_security_policy")
+
+            waf_security_policy = _builder.get(".properties.securityPolicyConfigurations.wafSecurityPolicy")
+            if waf_security_policy is not None:
+                waf_security_policy.set_prop("id", AAZStrType, ".id", typ_kwargs={"flags": {"required": True}})
 
             tags = _builder.get(".tags")
             if tags is not None:
@@ -384,12 +445,42 @@ class _UpdateHelper:
         )
 
         properties = _schema_frontend_read.properties
+        properties.association = AAZObjectType()
         properties.fqdn = AAZStrType(
             flags={"read_only": True},
         )
         properties.provisioning_state = AAZStrType(
             serialized_name="provisioningState",
             flags={"read_only": True},
+        )
+        properties.public_network_access = AAZStrType(
+            serialized_name="publicNetworkAccess",
+        )
+        properties.security_policy_configurations = AAZObjectType(
+            serialized_name="securityPolicyConfigurations",
+        )
+
+        association = _schema_frontend_read.properties.association
+        association.id = AAZStrType(
+            flags={"required": True},
+        )
+
+        security_policy_configurations = _schema_frontend_read.properties.security_policy_configurations
+        security_policy_configurations.ip_access_rules_security_policy = AAZObjectType(
+            serialized_name="ipAccessRulesSecurityPolicy",
+        )
+        security_policy_configurations.waf_security_policy = AAZObjectType(
+            serialized_name="wafSecurityPolicy",
+        )
+
+        ip_access_rules_security_policy = _schema_frontend_read.properties.security_policy_configurations.ip_access_rules_security_policy
+        ip_access_rules_security_policy.id = AAZStrType(
+            flags={"required": True},
+        )
+
+        waf_security_policy = _schema_frontend_read.properties.security_policy_configurations.waf_security_policy
+        waf_security_policy.id = AAZStrType(
+            flags={"required": True},
         )
 
         system_data = _schema_frontend_read.system_data

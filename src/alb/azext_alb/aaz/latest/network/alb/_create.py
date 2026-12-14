@@ -22,9 +22,9 @@ class Create(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-01-01",
+        "version": "2026-03-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.servicenetworking/trafficcontrollers/{}", "2025-01-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.servicenetworking/trafficcontrollers/{}", "2026-03-01"],
         ]
     }
 
@@ -80,10 +80,22 @@ class Create(AAZCommand):
         # define Arg Group "SecurityPolicyConfigurations"
 
         _args_schema = cls._args_schema
+        _args_schema.ip_access_rules_security_policy = AAZObjectArg(
+            options=["--ip-access-rules-security-policy"],
+            arg_group="SecurityPolicyConfigurations",
+            help="Contains reference to a IpAccessRules-type security policy.",
+        )
         _args_schema.waf_policy_id = AAZStrArg(
             options=["--waf-policy-id"],
             arg_group="SecurityPolicyConfigurations",
             help="Resource ID of the Waf Security Policy",
+        )
+
+        ip_access_rules_security_policy = cls._args_schema.ip_access_rules_security_policy
+        ip_access_rules_security_policy.id = AAZStrArg(
+            options=["id"],
+            help="Resource ID of the Ip Access Rules Security Policy",
+            required=True,
         )
         return cls._args_schema
 
@@ -168,7 +180,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-01-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -203,7 +215,12 @@ class Create(AAZCommand):
 
             security_policy_configurations = _builder.get(".properties.securityPolicyConfigurations")
             if security_policy_configurations is not None:
+                security_policy_configurations.set_prop("ipAccessRulesSecurityPolicy", AAZObjectType, ".ip_access_rules_security_policy")
                 security_policy_configurations.set_prop("wafSecurityPolicy", AAZObjectType)
+
+            ip_access_rules_security_policy = _builder.get(".properties.securityPolicyConfigurations.ipAccessRulesSecurityPolicy")
+            if ip_access_rules_security_policy is not None:
+                ip_access_rules_security_policy.set_prop("id", AAZStrType, ".id", typ_kwargs={"flags": {"required": True}})
 
             waf_security_policy = _builder.get(".properties.securityPolicyConfigurations.wafSecurityPolicy")
             if waf_security_policy is not None:
@@ -265,6 +282,10 @@ class Create(AAZCommand):
             properties.frontends = AAZListType(
                 flags={"read_only": True},
             )
+            properties.private_endpoint_connections = AAZListType(
+                serialized_name="privateEndpointConnections",
+                flags={"read_only": True},
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
@@ -288,13 +309,25 @@ class Create(AAZCommand):
             frontends.Element = AAZObjectType()
             _CreateHelper._build_schema_resource_id_read(frontends.Element)
 
+            private_endpoint_connections = cls._schema_on_200_201.properties.private_endpoint_connections
+            private_endpoint_connections.Element = AAZObjectType()
+            _CreateHelper._build_schema_resource_id_read(private_endpoint_connections.Element)
+
             security_policies = cls._schema_on_200_201.properties.security_policies
             security_policies.Element = AAZObjectType()
             _CreateHelper._build_schema_resource_id_read(security_policies.Element)
 
             security_policy_configurations = cls._schema_on_200_201.properties.security_policy_configurations
+            security_policy_configurations.ip_access_rules_security_policy = AAZObjectType(
+                serialized_name="ipAccessRulesSecurityPolicy",
+            )
             security_policy_configurations.waf_security_policy = AAZObjectType(
                 serialized_name="wafSecurityPolicy",
+            )
+
+            ip_access_rules_security_policy = cls._schema_on_200_201.properties.security_policy_configurations.ip_access_rules_security_policy
+            ip_access_rules_security_policy.id = AAZStrType(
+                flags={"required": True},
             )
 
             waf_security_policy = cls._schema_on_200_201.properties.security_policy_configurations.waf_security_policy
