@@ -11,12 +11,33 @@ Commands
 * ``az workload-manager workload-space runtime-link``
 * ``az workload-manager workload-space capability``
 
+Standalone child resources
+--------------------------
+
+Runtime bindings, runtime links and capabilities are proxy resources in API version
+``2026-11-01-preview``. Specify location and tags on the workload space, not its
+children. On child commands that previously accepted ``--location`` or ``--tags``,
+those options are deprecated and ignored.
+
+For example, enable pod snapshot restore without a child location::
+
+    az workload-manager workload-space capability create -g MyResourceGroup --space-name MySpace -n snapshot --kind PodSnapshotRestore
+
+The service defaults the capability version policy to ``ServiceManaged``. Capability
+create and update accept ``--settings`` as a list of name/value objects. Omit it on
+update to leave settings unchanged; use ``--settings "[]"`` for an empty list.
+For AKS core capabilities, omit settings or supply an empty list.
+
 Provision a complete workload space
 ----------------------------------
 
 Use ``az workload-manager workload-space up`` to provision a workload space
 with AKS and ACI runtime bindings, a runtime link, and the AgentSandbox and
 PodSnapshotRestore capabilities.
+
+The deployment uses the same ``2026-11-01-preview`` API as the standalone
+commands. Only the workload space has location and tags. Both capabilities
+use the service's default version policy.
 
 Use an existing resource group in the selected subscription. Configure the required
 provider and feature registrations and Workload Manager service permissions before

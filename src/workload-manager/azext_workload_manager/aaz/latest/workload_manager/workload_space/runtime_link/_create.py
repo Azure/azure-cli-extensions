@@ -18,10 +18,10 @@ class Create(AAZCommand):
     """Create a runtime link.
 
     :example: Create a Kubernetes-only runtime link
-        az workload-manager workload-space runtime-link create --resource-group rg-workload --space-name managed-agents-prod --link-name kubernetes-only --location eastus2 --orchestrator-binding /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-workload/providers/Microsoft.Compute/workloadSpaces/managed-agents-prod/runtimeBindings/customer-aks
+        az workload-manager workload-space runtime-link create --resource-group rg-workload --space-name managed-agents-prod --link-name kubernetes-only --orchestrator-binding /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-workload/providers/Microsoft.Compute/workloadSpaces/managed-agents-prod/runtimeBindings/customer-aks
 
     :example: Create a runtime link between Kubernetes and serverless containers
-        az workload-manager workload-space runtime-link create --resource-group rg-workload --space-name managed-agents-prod --link-name default --location eastus2 --orchestrator-binding /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-workload/providers/Microsoft.Compute/workloadSpaces/managed-agents-prod/runtimeBindings/kubernetes-default --execution-binding /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-workload/providers/Microsoft.Compute/workloadSpaces/managed-agents-prod/runtimeBindings/serverless-default --capacity-profile "{minimum-nodes:1,maximum-nodes:100}"
+        az workload-manager workload-space runtime-link create --resource-group rg-workload --space-name managed-agents-prod --link-name default --orchestrator-binding /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-workload/providers/Microsoft.Compute/workloadSpaces/managed-agents-prod/runtimeBindings/kubernetes-default --execution-binding /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-workload/providers/Microsoft.Compute/workloadSpaces/managed-agents-prod/runtimeBindings/serverless-default --capacity-profile "{minimum-nodes:1,maximum-nodes:100}"
     """
 
     _aaz_info = {
@@ -90,6 +90,12 @@ class Create(AAZCommand):
             options=["--orchestrator-binding", "--orchestrator-binding-resource-id"],
             arg_group="Properties",
             help="The sibling runtime binding that provides orchestration.",
+            required=True,
+        )
+        _args_schema.subnet_resource_id = AAZResourceIdArg(
+            options=["--subnet-resource-id"],
+            arg_group="Properties",
+            help="The dedicated managed virtual node pool subnet in the bindings' shared virtual network. Required for customer networks; otherwise uses the space-owned subnet. Immutable after creation.",
         )
 
         capacity_profile = cls._args_schema.capacity_profile
@@ -115,26 +121,6 @@ class Create(AAZCommand):
             options=["managed-identity-resource-id"],
             help="The user-assigned identity used by the provider integration.",
         )
-
-        # define Arg Group "Resource"
-
-        _args_schema = cls._args_schema
-        _args_schema.location = AAZResourceLocationArg(
-            arg_group="Resource",
-            help="The geo-location where the resource lives",
-            required=True,
-            fmt=AAZResourceLocationArgFormat(
-                resource_group_arg="resource_group",
-            ),
-        )
-        _args_schema.tags = AAZDictArg(
-            options=["--tags"],
-            arg_group="Resource",
-            help="Resource tags.",
-        )
-
-        tags = cls._args_schema.tags
-        tags.Element = AAZStrArg()
         return cls._args_schema
 
     def _execute_operations(self):
@@ -247,9 +233,7 @@ class Create(AAZCommand):
                 typ=AAZObjectType,
                 typ_kwargs={"flags": {"required": True, "client_flatten": True}}
             )
-            _builder.set_prop("location", AAZStrType, ".location", typ_kwargs={"flags": {"required": True}})
-            _builder.set_prop("properties", AAZObjectType)
-            _builder.set_prop("tags", AAZDictType, ".tags")
+            _builder.set_prop("properties", AAZObjectType, ".", typ_kwargs={"flags": {"required": True}})
 
             properties = _builder.get(".properties")
             if properties is not None:
@@ -257,6 +241,7 @@ class Create(AAZCommand):
                 properties.set_prop("executionBindingResourceId", AAZStrType, ".execution_binding_resource_id")
                 properties.set_prop("integrationProfile", AAZObjectType, ".integration_profile")
                 properties.set_prop("orchestratorBindingResourceId", AAZStrType, ".orchestrator_binding_resource_id", typ_kwargs={"flags": {"required": True}})
+                properties.set_prop("subnetResourceId", AAZStrType, ".subnet_resource_id")
 
             capacity_profile = _builder.get(".properties.capacityProfile")
             if capacity_profile is not None:
@@ -266,10 +251,6 @@ class Create(AAZCommand):
             integration_profile = _builder.get(".properties.integrationProfile")
             if integration_profile is not None:
                 integration_profile.set_prop("managedIdentityResourceId", AAZStrType, ".managed_identity_resource_id")
-
-            tags = _builder.get(".tags")
-            if tags is not None:
-                tags.set_elements(AAZStrType, ".")
 
             return self.serialize_content(_content_value)
 
@@ -294,18 +275,16 @@ class Create(AAZCommand):
             _schema_on_200_201.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200_201.location = AAZStrType(
-                flags={"required": True},
-            )
             _schema_on_200_201.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200_201.properties = AAZObjectType()
+            _schema_on_200_201.properties = AAZObjectType(
+                flags={"required": True},
+            )
             _schema_on_200_201.system_data = AAZObjectType(
                 serialized_name="systemData",
                 flags={"read_only": True},
             )
-            _schema_on_200_201.tags = AAZDictType()
             _schema_on_200_201.type = AAZStrType(
                 flags={"read_only": True},
             )
@@ -320,6 +299,9 @@ class Create(AAZCommand):
             properties.integration_profile = AAZObjectType(
                 serialized_name="integrationProfile",
             )
+            properties.message = AAZStrType(
+                flags={"read_only": True},
+            )
             properties.orchestrator_binding_resource_id = AAZStrType(
                 serialized_name="orchestratorBindingResourceId",
                 flags={"required": True},
@@ -331,6 +313,12 @@ class Create(AAZCommand):
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
+            )
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
+            properties.subnet_resource_id = AAZStrType(
+                serialized_name="subnetResourceId",
             )
 
             capacity_profile = cls._schema_on_200_201.properties.capacity_profile
@@ -367,9 +355,6 @@ class Create(AAZCommand):
             system_data.last_modified_by_type = AAZStrType(
                 serialized_name="lastModifiedByType",
             )
-
-            tags = cls._schema_on_200_201.tags
-            tags.Element = AAZStrType()
 
             return cls._schema_on_200_201
 
