@@ -4,12 +4,14 @@
 # --------------------------------------------------------------------------------------------
 
 import json
+from pathlib import Path
 from unittest import SkipTest
 from unittest.mock import Mock
 from types import SimpleNamespace
 
 import pytest
 from vcr.request import Request
+import yaml
 
 from azure.cli.testsdk import ScenarioTest
 from azure.cli.testsdk.scenario_tests.const import MOCKED_SUBSCRIPTION_ID
@@ -23,6 +25,7 @@ TENANT = '22222222-2222-4222-8222-222222222222'
 
 @pytest.fixture(autouse=True)
 def forbid_network(monkeypatch):
+    monkeypatch.setattr('azure.cli.core.util.handle_version_update', lambda: None)
     transport = Mock(side_effect=AssertionError('Recording-preparation tests must not call Azure.'))
     monkeypatch.setattr('requests.sessions.Session.send', transport)
     return transport
@@ -168,3 +171,66 @@ def test_readonly_names_scrubber_preserves_types_and_maps_request_response_ids()
 def test_readonly_fixture_must_be_designated_and_in_the_approved_subscription(fixture):
     with pytest.raises(ValueError):
         recordings._readonly_fixture(fixture, SUBSCRIPTION)
+
+
+@pytest.mark.parametrize('placeholder,replacement', [
+    (SUBSCRIPTION, '33333333-3333-4333-8333-333333333333'),
+    ('rg-sovrec-sql-', 'shared-rg-'),
+    ('Microsoft.Sql', 'MicrosoftXSql'),
+    ('db-sovrec-abcdef012345', 'db-sovrec-012345abcdef'),
+])
+def test_remediation_fixture_rejects_ids_outside_approved_scope(placeholder, replacement):
+    resource_id = (f'/subscriptions/{SUBSCRIPTION}/resourceGroups/rg-sovrec-sql-abcdef012345'
+                   '/providers/Microsoft.Sql/servers/sql-sovrec-abcdef012345/databases/db-sovrec-abcdef012345')
+    assert recordings._remediation_fixture_suffix(resource_id, SUBSCRIPTION) == 'abcdef012345'
+    with pytest.raises(ValueError, match='dedicated SQL recording fixture'):
+        recordings._remediation_fixture_suffix(resource_id.replace(placeholder, replacement), SUBSCRIPTION)
+
+
+@pytest.mark.parametrize('route,token', [
+    ('operationStatuses', '44444444-4444-4444-8444-444444444444*private-signature'),
+    ('operationStatuses', '44444444-4444-4444-8444-444444444444%2Aprivate-signature'),
+    ('operationResults', 'opaque-private-result'),
+])
+def test_operation_scrubber_preserves_poll_result_link_without_signed_values(route, token):
+    scrubber = recordings.SovereignOperationScrubber()
+    remediation_id = '33333333-3333-4333-8333-333333333333'
+    query = 'api-version=2026-10-31-preview&t=private-time&C=private-cert&s=private-signing&h=private-hash&sig=private-sig'
+    uri = f'https://management.azure.com/locations/koreacentral/{route}/{token}?{query}'
+    headers = ('location', 'Azure-AsyncOperation', 'Operation-Location')
+    recorded = scrubber.process_response({
+        'headers': {header: [uri] for header in headers},
+        'body': {'string': json.dumps({'remediationId': remediation_id, 'name': token, 'poll': uri})},
+    })
+    poll = scrubber.process_request(Request('GET', uri, None, {}))
+    result = scrubber.process_request(Request(
+        'POST', 'https://management.azure.com/remediationResult', json.dumps({'remediationId': remediation_id}), {}))
+    payload = json.loads(recorded['body']['string'])
+    assert all(recorded['headers'][header] == [poll.uri] for header in headers)
+    assert payload['poll'] == poll.uri
+    assert payload['name'] == poll.uri.split('?', 1)[0].rsplit('/', 1)[1]
+    assert json.loads(result.body)['remediationId'] == payload['remediationId']
+    assert poll.uri.endswith(
+        '?api-version=2026-10-31-preview&t=REDACTED&C=REDACTED&s=REDACTED&h=REDACTED&sig=REDACTED')
+    replay_scrubber = recordings.SovereignOperationScrubber()
+    assert replay_scrubber.process_request(poll).uri == poll.uri
+    assert replay_scrubber.process_response(recorded) == recorded
+    assert scrubber.process_request(Request('GET', uri.replace(token, 'distinct-poll'), None, {})).uri != poll.uri
+    assert 'private-' not in json.dumps(recorded)
+    assert remediation_id.encode() not in result.body
+
+
+@pytest.mark.parametrize('scenario', ['lifecycle', 'no_wait', 'readonly_data', 'remediation'])
+def test_recordings_do_not_retain_arm_polling_credentials(scenario):
+    path = Path(__file__).with_name('recordings') / f'test_sovereign_recorded_{scenario}.yaml'
+    scrubber = recordings.SovereignOperationScrubber()
+    for interaction in yaml.safe_load(path.read_text(encoding='utf-8'))['interactions']:
+        request, response = interaction['request'], interaction['response']
+        cells = [request['uri'], request.get('body'), response['body']['string']]
+        cells.extend(value for message in (request, response)
+                     for values in message['headers'].values() for value in values)
+        for cell in cells:
+            if cell:
+                sanitized = scrubber._replace(cell)
+                if sanitized != cell:
+                    pytest.fail(f'{path.name} contains an unsanitized operation value.', pytrace=False)

@@ -24,8 +24,12 @@ POLICY_ID = '/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e7
 POLICY_VERSION = '1.1.0-preview'
 POLICY_API = '2024-04-01'
 GROUP_API = '2022-09-01'
+SQL_API = '2023-08-01'
 SCOPE_LABEL = 'CLI recording subscription'
 LOCATION = 'koreacentral'
+SQL_SOURCE_LOCATION = 'koreasouth'
+SQL_SOURCE_PURPOSE = 'SovereignCliRemediationSource'
+SQL_RECORDING_SUFFIX = '000000000001'
 POLICY_PARAMETERS = {'effect': {'value': 'Audit'}, 'listOfAllowedLocations': {'value': [LOCATION]}}
 CREATE_COMMAND = (
     'az sovereign sovereign-view create --subscription {subscription} -g {rg} -n {name} '
@@ -86,6 +90,49 @@ class SovereignIdentityScrubber(RecordingProcessor):
         return response
 
 
+class SovereignOperationScrubber(RecordingProcessor):
+    _sensitive_values = (
+        re.compile(r"""/(?:operationStatuses|operationResults)/([^/?#\s"'<>\\]+)""", re.IGNORECASE),
+        re.compile(r'\b([0-9a-f-]{36}(?:\*|%2a)[0-9a-f]{64})\b', re.IGNORECASE),
+        re.compile(r'"(?:remediationId|databaseId)"\s*:\s*"([0-9a-f-]{36})"', re.IGNORECASE),
+    )
+    _placeholder = re.compile(r'00000000-0000-4000-8000-\d{12}')
+    _signed_query = re.compile(
+        r"""([?&](?:t|c|s|h|sig|signature|token|access_token)=)[^&#\s"'<>\\]+""", re.IGNORECASE)
+    _poll_headers = ('location', 'azure-asyncoperation', 'operation-location')
+
+    def __init__(self):
+        self._aliases = {}
+
+    def _replace(self, text):
+        for pattern in self._sensitive_values:
+            for value in pattern.findall(text):
+                if value not in self._aliases and not self._placeholder.fullmatch(value):
+                    self._aliases[value] = f'00000000-0000-4000-8000-{len(self._aliases) + 1:012d}'
+        # A signed poll token can contain the same GUID that appears on its own.
+        for value in sorted(self._aliases, key=len, reverse=True):
+            text = text.replace(value, self._aliases[value])
+        return self._signed_query.sub(r'\1REDACTED', text)
+
+    def _scrub_body(self, body):
+        if not body:
+            return body
+        if isinstance(body, bytes):
+            return self._replace(body.decode('utf-8')).encode('utf-8')
+        return self._replace(body)
+
+    def process_request(self, request):
+        request.uri = self._replace(request.uri)
+        request.body = self._scrub_body(request.body)
+        return request
+
+    def process_response(self, response):
+        for header in self._poll_headers:
+            self.replace_header_fn(response, header, self._replace)
+        response['body']['string'] = self._scrub_body(response['body']['string'])
+        return response
+
+
 class SovereignReadOnlyNamesScrubber(RecordingProcessor):
     def __init__(self):
         self.names = {}
@@ -142,11 +189,21 @@ def _readonly_fixture(value, subscription):
     return match[2], match[3]
 
 
+def _remediation_fixture_suffix(value, subscription):
+    match = re.fullmatch(
+        r'/subscriptions/([^/]+)/resourceGroups/rg-sovrec-sql-([0-9a-f]{12})'
+        r'/providers/Microsoft\.Sql/servers/sql-sovrec-\2/databases/db-sovrec-\2',
+        value, re.IGNORECASE)
+    if not match or match[1].lower() != subscription.lower():
+        raise ValueError('Set SOVEREIGN_CLI_REMEDIATION_DB_ID to a dedicated SQL recording fixture in this subscription.')
+    return match[2].lower()
+
+
 class SovereignScenario(ScenarioTest):
     def __init__(self, method_name):
         super().__init__(method_name)
         # Preserve SDK processor order: name replacement can convert request bytes to text.
-        self.recording_processors.append(SovereignIdentityScrubber())
+        self.recording_processors.extend([SovereignIdentityScrubber(), SovereignOperationScrubber()])
         self.vcr.filter_headers = [*self.vcr.filter_headers, 'cookie', 'x-ms-operation-identifier']
         self.vcr.match_on = ('method', 'scheme', 'host', 'port', 'path', 'query', 'body')
         self._subscription = None
@@ -323,6 +380,60 @@ class SovereignScenario(ScenarioTest):
             '--created --interval 5 --timeout 300')
         self._verify_view(assignment_id)
 
+    @AllowLargeResponse(size_kb=2048)
+    def test_sovereign_recorded_remediation(self):
+        suffix = SQL_RECORDING_SUFFIX
+        if self.in_recording:
+            suffix = _remediation_fixture_suffix(os.environ.get('SOVEREIGN_CLI_REMEDIATION_DB_ID', ''),
+                                                 self._subscription)
+            self.name_replacer.register_name_pair(suffix, SQL_RECORDING_SUFFIX)
+        database_id = (f'/subscriptions/{self._subscription}/resourceGroups/rg-sovrec-sql-{suffix}'
+                       f'/providers/Microsoft.Sql/servers/sql-sovrec-{suffix}/databases/db-sovrec-{suffix}')
+        database = self._arm_get(database_id, SQL_API)
+        self.assertEqual(database['location'], SQL_SOURCE_LOCATION)
+        self.assertEqual(database['properties']['status'], 'Online')
+        self.assertEqual(database['tags']['purpose'], SQL_SOURCE_PURPOSE)
+        self.assertEqual(database['tags']['recordingRun'], suffix)
+
+        self._create_group()
+        _, assignment_id = self._prepare_view()
+        self.cmd(
+            CREATE_COMMAND + '--policy-initiatives "@{initiatives}" --create-policy-assignments '
+            '--manifest-file "{manifest}" --yes')
+        self._verify_view(assignment_id)
+        self._write_json('residency', {
+            'configuration': {'target-region': LOCATION, 'target-resource-group-name': self._group},
+            'resources': [{'id': database_id, 'configuration': {'source-region': SQL_SOURCE_LOCATION}}],
+        })
+        remediation = self.cmd(
+            'az sovereign sovereign-view remediate --subscription {subscription} -g {rg} '
+            '--sovereign-view-name {name} --dimension-type DataResidency --residency-request "@{residency}"'
+        ).get_output_in_json()
+        remediation_id = remediation['remediationId']
+        self.assertTrue(uuid.UUID(remediation_id).int)
+        self.kwargs['remediation_id'] = remediation_id
+        result = self.cmd(
+            'az sovereign sovereign-view remediation-result --subscription {subscription} -g {rg} '
+            '--sovereign-view-name {name} --remediation-id {remediation_id}'
+        ).get_output_in_json()
+        self.assertEqual(result['remediationId'], remediation_id)
+        self.assertEqual(result['dimensionType'], 'DataResidency')
+        self.assertEqual(result['status'], 'Succeeded')
+        self.assertEqual(len(result['results']), 1)
+        bundle = result['results'][0]
+        self.assertEqual(bundle['type'], 'ArmTemplateBundle')
+        self.assertEqual([resource_id.lower() for resource_id in bundle['resourceIds']], [database_id.lower()])
+        template = json.loads(bundle['result']['template'])
+        nested_resources = template['resources'][0]['properties']['template']['resources']
+        self.assertIn('Microsoft.Migrate/moveCollections', [resource['type'] for resource in nested_resources])
+        collections = json.loads(bundle['result']['parameters'])['parameters']['collections']['value']
+        self.assertEqual(len(collections), 1)
+        collection = collections[0]
+        self.assertEqual(collection['sourceRegion'], SQL_SOURCE_LOCATION)
+        self.assertEqual(collection['targetRegion'], LOCATION)
+        self.assertEqual(collection['moveCollectionLocation'], LOCATION)
+        self.assertEqual(collection['resources'], [{'sourceId': database_id, 'targetResourceGroup': self._group}])
+
     def _cleanup_owned_resources(self):
         try:
             if self._group:
@@ -367,7 +478,9 @@ class SovereignReadOnlyScenario(ScenarioTest):
 
     def __init__(self, method_name):
         super().__init__(method_name)
-        self.recording_processors.extend([SovereignIdentityScrubber(), SovereignReadOnlyNamesScrubber()])
+        self.recording_processors.extend([
+            SovereignIdentityScrubber(), SovereignReadOnlyNamesScrubber(), SovereignOperationScrubber(),
+        ])
         self.vcr.filter_headers = [*self.vcr.filter_headers, 'cookie', 'x-ms-operation-identifier']
         self.vcr.match_on = ('method', 'scheme', 'host', 'port', 'path', 'query', 'body')
 

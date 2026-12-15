@@ -177,12 +177,14 @@ def cli(monkeypatch, tmp_path):
         parser_cls=base.parser_cls, help_cls=base.help_cls, output_cls=base.output_cls, logging_cls=base.logging_cls)
 
 
-def test_create_is_registered_without_changing_other_commands():
+def test_preview_commands_keep_view_wait_and_disable_remediation_no_wait():
     loader = SovereignCommandsLoader(get_default_cli())
     table = loader.load_command_table(['sovereign', 'sovereign-view', 'create'])
     assert isinstance(table['sovereign sovereign-view create'], custom.SovereignViewCreate)
-    assert 'sovereign sovereign-view remediate' in table
-    assert 'sovereign sovereign-view wait' in table
+    remediate = table['sovereign sovereign-view remediate']
+    assert isinstance(remediate, custom.SovereignViewRemediate)
+    assert not remediate.supports_no_wait
+    assert table['sovereign sovereign-view create'].supports_no_wait
     assert table['sovereign sovereign-view create'].preview_info
     assert table['sovereign sovereign-view wait'].preview_info
 
@@ -281,7 +283,8 @@ def test_cli_short_create_aliases_preserve_payload(arm, cli, generated_put, tmp_
     assert not any(path.endswith('/providers/Microsoft.Sovereign') for _, path, _ in arm[0])
 
 
-def test_cli_short_remediation_alias_parses_without_execution(cli, monkeypatch, tmp_path):
+@pytest.mark.parametrize('no_wait', [False, True])
+def test_cli_short_remediation_alias_parses_without_execution(cli, monkeypatch, tmp_path, caplog, no_wait):
     from azext_sovereign.aaz.latest.sovereign.sovereign_view._remediate import Remediate
 
     def parse_only(command, arguments):
@@ -295,14 +298,37 @@ def test_cli_short_remediation_alias_parses_without_execution(cli, monkeypatch, 
         'resources': [{'id': ASSIGNMENT, 'configuration': {'source-region': 'uksouth'}}],
     }), encoding='utf-8')
     output = io.StringIO()
-    code = cli.invoke([
+    arguments = [
         'sovereign', 'sovereign-view', 'remediate', '--subscription', SUBSCRIPTION,
         '-g', 'test-rg', '--sovereign-view-name', 'test-view', '--dimension-type', 'DataResidency',
         '--residency-request', f'@{request}', '-o', 'json',
-    ], out_file=output)
+    ]
+    if no_wait:
+        with pytest.raises(SystemExit) as error:
+            cli.invoke([*arguments, '--no-wait'], out_file=output)
+        assert error.value.code == 2
+        assert 'unrecognized arguments: --no-wait' in caplog.text
+        return
+    code = cli.invoke(arguments, out_file=output)
 
     assert code == 0
     assert json.loads(output.getvalue())['residency_remediation_request']['configuration']['target_region'] == 'uksouth'
+
+
+@pytest.mark.parametrize('overrides,expected', [
+    ({}, ['eastus2']),
+    ({'listOfAllowedLocations': {'value': ['westus2']}}, ['westus2']),
+    ({'listOfAllowedLocations': {'value': ['eastus2', 'uksouth']}}, None),
+])
+def test_policy_array_allowed_values_apply_to_elements(overrides, expected):
+    definitions = {'listOfAllowedLocations': {
+        'type': 'Array', 'defaultValue': ['eastus2'], 'allowedValues': ['eastus2', 'westus2'],
+    }}
+    if expected is None:
+        with pytest.raises(InvalidArgumentValueError, match='listOfAllowedLocations.*allowed values'):
+            custom._resolve_parameters(definitions, overrides)
+    else:
+        assert custom._resolve_parameters(definitions, overrides) == {'listOfAllowedLocations': {'value': expected}}
 
 
 @pytest.mark.parametrize('command_name', [

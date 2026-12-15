@@ -25,6 +25,7 @@ from azure.cli.core.azclierror import ArgumentUsageError, HTTPError, InvalidArgu
 from azure.cli.core.util import send_raw_request, user_confirmation
 
 from .aaz.latest.sovereign.sovereign_view._create import Create as _Create
+from .aaz.latest.sovereign.sovereign_view._remediate import Remediate as _Remediate
 
 
 logger = get_logger(__name__)
@@ -155,6 +156,28 @@ class SovereignViewCreate(_Create):
         self._prerequisites.record('Succeeded')
         self.post_operations()
         logger.warning('Sovereign View provisioning succeeded: %s', self._prerequisites.view_id)
+
+
+class SovereignViewRemediate(_Remediate):
+    AZ_SUPPORT_NO_WAIT = False
+    _args_schema = None
+
+    @classmethod
+    def _build_arguments_schema(cls, *args, **kwargs):
+        schema = super()._build_arguments_schema(*args, **kwargs)
+        # AAZ generates an internal no_wait input for every single-operation LRO.
+        schema.no_wait = AAZBoolArg(default=False, registered=False)
+        return schema
+
+    class SovereignViewOperationsRemediate(_Remediate.SovereignViewOperationsRemediate):
+        def on_200(self, session):
+            data = self.deserialize_http_content(session)
+            # ARM's terminal status nests the ID; direct responses use the generated top-level shape.
+            if isinstance(data, dict) and 'remediationId' not in data:
+                properties = data.get('properties')
+                if isinstance(properties, dict) and 'remediationId' in properties:
+                    data = {**data, 'remediationId': properties['remediationId']}
+            self.ctx.set_var('instance', data, schema_builder=self._build_schema_on_200)
 
 
 class _CreatePrerequisites:
@@ -476,7 +499,9 @@ def _resolve_parameters(definitions, overrides):
         if name == 'listOfAllowedLocations' and (not isinstance(value, list) or not value or
                                                  any(not isinstance(item, str) or not item.strip() for item in value)):
             raise InvalidArgumentValueError('listOfAllowedLocations must contain nonempty approved Azure region codes.')
-        if 'allowedValues' in definition and value not in definition['allowedValues']:
+        allowed = definition.get('allowedValues')
+        candidates = value if expected == 'array' else [value]
+        if 'allowedValues' in definition and any(item not in allowed for item in candidates):
             raise InvalidArgumentValueError(f'Policy parameter {name} is not one of its allowed values.')
         if name.lower().startswith('effect') and isinstance(value, str) and value.lower() in ('deployifnotexists', 'modify'):
             raise InvalidArgumentValueError(

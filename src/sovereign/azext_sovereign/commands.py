@@ -13,9 +13,11 @@
 
 def load_command_table(self, _):
     from knack.preview import PreviewItem
-    from .custom import SovereignViewCreate
+    from .custom import SovereignViewCreate, SovereignViewRemediate
 
     self.command_table['sovereign sovereign-view create'] = SovereignViewCreate(loader=self)
+    if 'sovereign sovereign-view remediate' in self.command_table:
+        self.command_table['sovereign sovereign-view remediate'] = SovereignViewRemediate(loader=self)
     delete = self.command_table.get('sovereign sovereign-view delete')
     if delete:
         delete.confirmation = (

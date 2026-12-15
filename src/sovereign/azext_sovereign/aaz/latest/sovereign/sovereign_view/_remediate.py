@@ -16,7 +16,9 @@ from azure.cli.core.aaz import *
     is_preview=True,
 )
 class Remediate(AAZCommand):
-    """Remediates the Sovereign View resource for the given Azure Resource Manager resource IDs.
+    """Generate a Data Residency remediation bundle for the specified Azure resources.
+
+    After the operation completes, use the returned remediation ID with `remediation-result` to fetch the bundle. This action does not deploy the bundle or move resources.
 
     :example: Remediate only explicitly approved disposable resources using a reviewed request file.
         az sovereign sovereign-view remediate --subscription 00000000-0000-0000-0000-000000000000 --resource-group myResourceGroup --sovereign-view-name myView --dimension-type DataResidency --residency-request "@residency-request.json"

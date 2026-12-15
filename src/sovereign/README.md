@@ -54,7 +54,9 @@ actual attempt; preserve previous manifests for recovery.
 
 `custom.SovereignViewCreate` subclasses the unregistered generated Create command.
 It preserves the generated request serialization, result and LRO polling.
-All other commands, including delete and remediate, remain generated.
+DELETE uses the generated operation with a custom confirmation.
+`remediate` preserves the generated request and poller, and also reads the
+remediation ID from the terminal ARM response's `properties` object.
 
 Before the view PUT, the wrapper:
 
@@ -292,8 +294,8 @@ companion JSON templates.
 
 Generated non-trivial commands also contain AAZ-model help examples for tag
 updates, operational status, compliance summary/detail/reasoning, filters,
-remediation and result lookup. Remediation examples describe syntax only;
-live remediation remains deferred and requires separate explicit approval.
+remediation and result lookup. Use only approved disposable resources in the
+remediation request, and supply their actual source region and a target resource group.
 
 ## AAZ warning about remediate wait
 
@@ -306,12 +308,11 @@ This warning is about generating a **standalone wait command**. `/remediate` is 
 POST action, not a resource with a GET returning `properties.provisioningState`
 at the same URL. It does not prevent generation of `remediate`.
 
-The generated remediate command still has inline LRO polling using the
-`Location` response header and supports `--no-wait`. The existing
-`sovereign sovereign-view wait` polls the parent view, **not the remediation
-job**. Use `remediation-result --remediation-id <id>` for the service's
-remediation status. Do not invent a GET endpoint in the spec to silence this
-warning or remove the action's LRO metadata.
+`remediate` waits for ARM to finish and returns the `remediationId`.
+It does not expose `--no-wait`: the generated AAZ no-wait path discards the ID.
+The separate `sovereign sovereign-view wait` still polls View provisioning,
+**not remediation**. Use `remediation-result --remediation-id <id>` to fetch the
+generated bundle. Neither command deploys the bundle or moves a resource.
 
 ## Offline validation
 
@@ -332,7 +333,7 @@ group; local tests do not establish service readiness or authorization.
 
 ## Live SDK recordings
 
-Three maintained SDK tests have live Korea Central recordings. The Views,
+Four maintained SDK tests have live Korea Central recordings. The Views,
 View Data Residency settings, and policy allowed locations all use
 `koreacentral`:
 
@@ -345,6 +346,9 @@ View Data Residency settings, and policy allowed locations all use
   operational status, compliance summary/detail, region filters and a specific
   missing-reasoning error. The current capture records first-report readiness
   (`Generating` / `Processing`), not a populated snapshot.
+- `test_sovereign_recorded_remediation`: submit a Korea South SQL database for
+  Korea Central remediation, poll ARM, and retrieve and validate the generated
+  Resource Mover template and parameters. The test does not deploy the template.
 
 These use standard test SDK cassettes under
 `azext_sovereign\tests\latest\recordings`. Playback includes the recorded
@@ -359,8 +363,9 @@ All Azure calls use the selected subscription without changing the active
 account. Core scenarios create random, owned resource groups/views with one dedicated
 assignment per view; cleanup verifies ownership and removes orphan assignments.
 Failure cleanup retains temporary inputs/manifests and reports their path.
-Recording processors scrub bare subscription/tenant fields and identity data,
-and map deterministic assignment names onto SDK playback names. Replay uses
+Recording processors scrub subscription/tenant and identity data, map assignment
+names onto SDK playback names, and redact signed ARM polling paths and query
+values consistently in requests, response headers, and bodies. Replay uses
 network-forbidding cassette mode and request-body matching.
 
 Run all offline/support tests from this extension directory:
@@ -377,8 +382,13 @@ deletes that fixture. For a populated report capture, wait for `UpToDate`
 before recording. Populated Korea Central reports and positive resource
 reasoning remain pending.
 
-Remediation/result recordings remain deferred. Before release, complete
-formal command/argument/example coverage, compatibility and service lifecycle
-review; the first set does not establish all those gates. Interactive
-confirmation remains covered by offline prompt tests; automated recordings
-explicitly use `--yes` for newly created assignments.
+To re-record remediation, set `SOVEREIGN_CLI_REMEDIATION_DB_ID` to an approved,
+empty primary SQL database in `koreasouth` in the same subscription. Use
+`rg-sovrec-sql-<suffix>`, `sql-sovrec-<suffix>`, and `db-sovrec-<suffix>` with
+the same 12-hex-digit suffix. Tag the database with
+`purpose=SovereignCliRemediationSource` and `recordingRun=<suffix>`.
+The scenario reads the SQL fixture and cleans up its own Korea Central View
+and assignment; the fixture owner removes the source SQL group separately.
+
+Interactive confirmation remains covered by offline prompt tests; automated
+recordings explicitly use `--yes` for newly created assignments.
