@@ -52,8 +52,8 @@ class Wait(AAZWaitCommand):
         _args_schema.resource_group = AAZResourceGroupNameArg(
             required=True,
         )
-        _args_schema.traffic_controller_name = AAZStrArg(
-            options=["--traffic-controller-name"],
+        _args_schema.alb_name = AAZStrArg(
+            options=["--alb-name"],
             help="traffic controller name for path",
             required=True,
             id_part="name",
@@ -122,7 +122,7 @@ class Wait(AAZWaitCommand):
                     required=True,
                 ),
                 **self.serialize_url_param(
-                    "trafficControllerName", self.ctx.args.traffic_controller_name,
+                    "trafficControllerName", self.ctx.args.alb_name,
                     required=True,
                 ),
             }

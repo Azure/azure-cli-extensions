@@ -56,8 +56,8 @@ class Update(AAZCommand):
         _args_schema.resource_group = AAZResourceGroupNameArg(
             required=True,
         )
-        _args_schema.traffic_controller_name = AAZStrArg(
-            options=["--traffic-controller-name"],
+        _args_schema.alb_name = AAZStrArg(
+            options=["--alb-name"],
             help="traffic controller name for path",
             required=True,
             id_part="name",
@@ -69,24 +69,24 @@ class Update(AAZCommand):
         # define Arg Group "Properties"
 
         _args_schema = cls._args_schema
-        _args_schema.private_link_service_connection_state = AAZObjectArg(
-            options=["--private-link-service-connection-state"],
+        _args_schema.connection_state = AAZObjectArg(
+            options=["--connection-state"],
             arg_group="Properties",
             help="The connection state of the private endpoint connection.",
         )
 
-        private_link_service_connection_state = cls._args_schema.private_link_service_connection_state
-        private_link_service_connection_state.actions_required = AAZStrArg(
+        connection_state = cls._args_schema.connection_state
+        connection_state.actions_required = AAZStrArg(
             options=["actions-required"],
             help="A message indicating if changes on the service provider require any updates on the consumer.",
             nullable=True,
         )
-        private_link_service_connection_state.description = AAZStrArg(
+        connection_state.description = AAZStrArg(
             options=["description"],
             help="The reason for approval/rejection of the connection.",
             nullable=True,
         )
-        private_link_service_connection_state.status = AAZStrArg(
+        connection_state.status = AAZStrArg(
             options=["status"],
             help="Indicates whether the connection has been Approved/Rejected/Removed by the owner of the service.",
             nullable=True,
@@ -166,7 +166,7 @@ class Update(AAZCommand):
                     required=True,
                 ),
                 **self.serialize_url_param(
-                    "trafficControllerName", self.ctx.args.traffic_controller_name,
+                    "trafficControllerName", self.ctx.args.alb_name,
                     required=True,
                 ),
             }
@@ -269,7 +269,7 @@ class Update(AAZCommand):
                     required=True,
                 ),
                 **self.serialize_url_param(
-                    "trafficControllerName", self.ctx.args.traffic_controller_name,
+                    "trafficControllerName", self.ctx.args.alb_name,
                     required=True,
                 ),
             }
@@ -341,7 +341,7 @@ class Update(AAZCommand):
 
             properties = _builder.get(".properties")
             if properties is not None:
-                properties.set_prop("privateLinkServiceConnectionState", AAZObjectType, ".private_link_service_connection_state", typ_kwargs={"flags": {"required": True}})
+                properties.set_prop("privateLinkServiceConnectionState", AAZObjectType, ".connection_state", typ_kwargs={"flags": {"required": True}})
 
             private_link_service_connection_state = _builder.get(".properties.privateLinkServiceConnectionState")
             if private_link_service_connection_state is not None:

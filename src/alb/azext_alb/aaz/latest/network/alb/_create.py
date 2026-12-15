@@ -80,22 +80,10 @@ class Create(AAZCommand):
         # define Arg Group "SecurityPolicyConfigurations"
 
         _args_schema = cls._args_schema
-        _args_schema.ip_access_rules_security_policy = AAZObjectArg(
-            options=["--ip-access-rules-security-policy"],
-            arg_group="SecurityPolicyConfigurations",
-            help="Contains reference to a IpAccessRules-type security policy.",
-        )
         _args_schema.waf_policy_id = AAZStrArg(
             options=["--waf-policy-id"],
             arg_group="SecurityPolicyConfigurations",
             help="Resource ID of the Waf Security Policy",
-        )
-
-        ip_access_rules_security_policy = cls._args_schema.ip_access_rules_security_policy
-        ip_access_rules_security_policy.id = AAZStrArg(
-            options=["id"],
-            help="Resource ID of the Ip Access Rules Security Policy",
-            required=True,
         )
         return cls._args_schema
 
@@ -215,12 +203,7 @@ class Create(AAZCommand):
 
             security_policy_configurations = _builder.get(".properties.securityPolicyConfigurations")
             if security_policy_configurations is not None:
-                security_policy_configurations.set_prop("ipAccessRulesSecurityPolicy", AAZObjectType, ".ip_access_rules_security_policy")
                 security_policy_configurations.set_prop("wafSecurityPolicy", AAZObjectType)
-
-            ip_access_rules_security_policy = _builder.get(".properties.securityPolicyConfigurations.ipAccessRulesSecurityPolicy")
-            if ip_access_rules_security_policy is not None:
-                ip_access_rules_security_policy.set_prop("id", AAZStrType, ".id", typ_kwargs={"flags": {"required": True}})
 
             waf_security_policy = _builder.get(".properties.securityPolicyConfigurations.wafSecurityPolicy")
             if waf_security_policy is not None:

@@ -82,8 +82,8 @@ class Update(AAZCommand):
             nullable=True,
             enum={"Disabled": "Disabled", "Enabled": "Enabled"},
         )
-        _args_schema.security_policy_configurations = AAZObjectArg(
-            options=["--security-policy-configurations"],
+        _args_schema.security_policy_configs = AAZObjectArg(
+            options=["--sp-config", "--security-policy-configs"],
             arg_group="Properties",
             help="Frontend Security Policy Configuration",
             nullable=True,
@@ -95,14 +95,14 @@ class Update(AAZCommand):
             help="Resource ID of the Association.",
         )
 
-        security_policy_configurations = cls._args_schema.security_policy_configurations
-        security_policy_configurations.waf_security_policy = AAZObjectArg(
+        security_policy_configs = cls._args_schema.security_policy_configs
+        security_policy_configs.waf_security_policy = AAZObjectArg(
             options=["waf-security-policy"],
             help="Contains reference to a WAF-type security policy.",
             nullable=True,
         )
 
-        waf_security_policy = cls._args_schema.security_policy_configurations.waf_security_policy
+        waf_security_policy = cls._args_schema.security_policy_configs.waf_security_policy
         waf_security_policy.id = AAZStrArg(
             options=["id"],
             help="Resource ID of the Waf Security Policy",
@@ -374,7 +374,7 @@ class Update(AAZCommand):
             if properties is not None:
                 properties.set_prop("association", AAZObjectType, ".association")
                 properties.set_prop("publicNetworkAccess", AAZStrType, ".public_network_access")
-                properties.set_prop("securityPolicyConfigurations", AAZObjectType, ".security_policy_configurations")
+                properties.set_prop("securityPolicyConfigurations", AAZObjectType, ".security_policy_configs")
 
             association = _builder.get(".properties.association")
             if association is not None:
