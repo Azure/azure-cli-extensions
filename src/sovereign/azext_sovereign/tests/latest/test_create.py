@@ -101,7 +101,7 @@ def make_prerequisites(arguments):
     return command, custom._CreatePrerequisites(command)
 
 
-def guided(arguments, manifest=None):
+def with_new_assignments(arguments, manifest=None):
     result = copy.deepcopy(arguments)
     result['create_policy_assignments'] = True
     result['yes'] = True
@@ -462,11 +462,11 @@ def test_name_check_uses_selected_deployment_subscription_and_location(arguments
     profile.assert_not_called()
 
 
-@pytest.mark.parametrize('mode', ['guided', 'existing-ids', 'preview', 'no-wait', 'skip-registration'])
+@pytest.mark.parametrize('mode', ['new-assignments', 'existing-ids', 'preview', 'no-wait', 'skip-registration'])
 def test_unavailable_name_blocks_create_before_prerequisites_or_manifest(
         arguments, generated_put, monkeypatch, tmp_path, mode):
     manifest = tmp_path / 'unavailable.json'
-    args = guided(arguments, manifest) if mode != 'existing-ids' else {
+    args = with_new_assignments(arguments, manifest) if mode != 'existing-ids' else {
         **arguments, 'manifest_file': str(manifest)}
     args['what_if'] = mode == 'preview'
     args['no_wait'] = mode == 'no-wait'
@@ -495,7 +495,7 @@ def test_invalid_name_check_response_stops_create(arguments, generated_put, monk
     monkeypatch.setattr(custom._CreatePrerequisites, '_request', request)
 
     with pytest.raises(ValidationError, match='valid nameAvailable result'):
-        custom.SovereignViewCreate(cli_ctx=get_default_cli())(guided(arguments, manifest))
+        custom.SovereignViewCreate(cli_ctx=get_default_cli())(with_new_assignments(arguments, manifest))
 
     request.assert_called_once()
     assert not generated_put[0]
@@ -509,7 +509,7 @@ def test_name_check_http_failure_is_not_ignored(arguments, generated_put, monkey
     monkeypatch.setattr(custom._CreatePrerequisites, '_request', request)
 
     with pytest.raises(HTTPError, match='Name check failed'):
-        custom.SovereignViewCreate(cli_ctx=get_default_cli())(guided(arguments, manifest))
+        custom.SovereignViewCreate(cli_ctx=get_default_cli())(with_new_assignments(arguments, manifest))
 
     request.assert_called_once()
     assert not generated_put[0]
@@ -518,7 +518,7 @@ def test_name_check_http_failure_is_not_ignored(arguments, generated_put, monkey
 
 def test_what_if_resolves_parameters_but_writes_nothing(arguments, arm, tmp_path):
     manifest = tmp_path / 'plan.json'
-    args = guided(arguments, manifest)
+    args = with_new_assignments(arguments, manifest)
     args['scope']['management_groups'] = [{'id': GROUP}]
     args['what_if'] = True
     output = custom.SovereignViewCreate(cli_ctx=get_default_cli())(args)
@@ -531,8 +531,8 @@ def test_what_if_resolves_parameters_but_writes_nothing(arguments, arm, tmp_path
     assert not manifest.exists()
 
 
-def test_guided_create_prepares_both_scope_types_before_put(arguments, arm, generated_put, tmp_path):
-    args = guided(arguments, tmp_path / 'create.json')
+def test_create_with_new_assignments_prepares_both_scope_types_before_put(arguments, arm, generated_put, tmp_path):
+    args = with_new_assignments(arguments, tmp_path / 'create.json')
     args['scope']['subscriptions'].append({'id': OTHER_SUBSCRIPTION})
     args['scope']['management_groups'] = [{'id': GROUP}]
     command = custom.SovereignViewCreate(cli_ctx=get_default_cli())
@@ -557,11 +557,11 @@ def test_invalid_input_never_writes_or_submits(arguments, bad_mode, arm, generat
     if bad_mode == 'missing-ids':
         args['policy_initiatives'][0]['policy_assignment_ids'] = []
     elif bad_mode == 'missing-manifest':
-        args = guided(arguments)
+        args = with_new_assignments(arguments)
     elif bad_mode == 'existing-manifest':
         file = tmp_path / 'existing.json'
         file.write_text('do not change', encoding='utf-8')
-        args = guided(arguments, file)
+        args = with_new_assignments(arguments, file)
     else:
         args['policy_initiatives'][0]['assignment_parameters'] = {'effect': {'value': 'Audit'}}
     with pytest.raises((ArgumentUsageError, InvalidArgumentValueError)):
@@ -582,7 +582,7 @@ def test_invalid_input_never_writes_or_submits(arguments, bad_mode, arm, generat
      'requires an assignment identity'),
 ])
 def test_invalid_policy_parameters_fail_before_azure_writes(arguments, parameter, error, arm):
-    args = guided(arguments)
+    args = with_new_assignments(arguments)
     args['what_if'] = True
     args['policy_initiatives'][0]['assignment_parameters'] = parameter
     with pytest.raises(InvalidArgumentValueError, match=error):
@@ -591,7 +591,7 @@ def test_invalid_policy_parameters_fail_before_azure_writes(arguments, parameter
 
 
 def test_declined_confirmation_makes_no_writes(arguments, arm, monkeypatch, tmp_path):
-    args = guided(arguments, tmp_path / 'cancelled.json')
+    args = with_new_assignments(arguments, tmp_path / 'cancelled.json')
     args['yes'] = False
     _, preparation = make_prerequisites(args)
     preparation.prepare()
@@ -605,7 +605,7 @@ def test_declined_confirmation_makes_no_writes(arguments, arm, monkeypatch, tmp_
 
 
 def test_hidden_confirmation_fails_before_writes(arguments, arm, generated_put, monkeypatch, tmp_path):
-    args = guided(arguments, tmp_path / 'hidden.json')
+    args = with_new_assignments(arguments, tmp_path / 'hidden.json')
     args['yes'] = False
     monkeypatch.setattr(custom.sys, 'stdout', io.StringIO())
     monkeypatch.setattr(custom.sys, 'stderr', io.StringIO())
@@ -620,7 +620,7 @@ def test_hidden_confirmation_fails_before_writes(arguments, arm, generated_put, 
 
 @pytest.mark.parametrize('stderr_visible', [True, False])
 def test_confirmation_uses_visible_output_stream(arguments, arm, monkeypatch, tmp_path, stderr_visible):
-    args = guided(arguments, tmp_path / 'visible.json')
+    args = with_new_assignments(arguments, tmp_path / 'visible.json')
     args['yes'] = False
     _, preparation = make_prerequisites(args)
     preparation.prepare()
@@ -647,7 +647,7 @@ def test_confirmation_uses_visible_output_stream(arguments, arm, monkeypatch, tm
 
 
 def test_explicit_yes_allows_redirected_output(arguments, arm, generated_put, monkeypatch, tmp_path):
-    args = guided(arguments, tmp_path / 'confirmed.json')
+    args = with_new_assignments(arguments, tmp_path / 'confirmed.json')
     monkeypatch.setattr(custom.sys, 'stdout', io.StringIO())
     monkeypatch.setattr(custom.sys, 'stderr', io.StringIO())
     prompt = Mock(side_effect=AssertionError('An explicitly confirmed command must not read input.'))
@@ -661,7 +661,7 @@ def test_explicit_yes_allows_redirected_output(arguments, arm, generated_put, mo
 
 
 def test_registration_timeout_prevents_assignments_and_view(arguments, arm, monkeypatch, generated_put, tmp_path):
-    args = guided(arguments, tmp_path / 'timeout.json')
+    args = with_new_assignments(arguments, tmp_path / 'timeout.json')
     args['registration_timeout'] = 1
     original = custom._CreatePrerequisites._request
 
@@ -683,7 +683,7 @@ def test_registration_timeout_prevents_assignments_and_view(arguments, arm, monk
 
 
 def test_registration_wait_finishes_before_assignments(arguments, arm, generated_put, monkeypatch, tmp_path):
-    args = guided(arguments, tmp_path / 'registered.json')
+    args = with_new_assignments(arguments, tmp_path / 'registered.json')
     original = custom._CreatePrerequisites._request
     states = iter(['NotRegistered', 'Registering', 'Registered'])
 
@@ -705,7 +705,7 @@ def test_registration_wait_finishes_before_assignments(arguments, arm, generated
 
 
 def test_partial_assignment_failure_retains_created_ids(arguments, arm, generated_put, monkeypatch, tmp_path):
-    args = guided(arguments, tmp_path / 'partial.json')
+    args = with_new_assignments(arguments, tmp_path / 'partial.json')
     args['scope']['management_groups'] = [{'id': GROUP}]
     original = custom._CreatePrerequisites._request
 
@@ -725,7 +725,7 @@ def test_partial_assignment_failure_retains_created_ids(arguments, arm, generate
 
 
 def test_retry_reuses_only_identically_owned_assignments(arguments, arm, tmp_path):
-    args = guided(arguments, tmp_path / 'first.json')
+    args = with_new_assignments(arguments, tmp_path / 'first.json')
     _, preparation = make_prerequisites(args)
     preparation.prepare()
     preparation.apply()
@@ -745,7 +745,7 @@ def test_retry_reuses_only_identically_owned_assignments(arguments, arm, tmp_pat
 
 
 def test_assignment_created_by_someone_else_after_planning_is_not_overwritten(arguments, arm, tmp_path):
-    args = guided(arguments, tmp_path / 'changed.json')
+    args = with_new_assignments(arguments, tmp_path / 'changed.json')
     _, preparation = make_prerequisites(args)
     preparation.prepare()
     assignment_id = preparation.assignments[0]['id']
@@ -766,7 +766,7 @@ def test_scope_registration_is_case_insensitive(arguments, arm):
 
 
 def test_no_wait_still_creates_prerequisites_and_records_submission(arguments, arm, generated_put, tmp_path, caplog):
-    args = guided(arguments, tmp_path / 'submitted.json')
+    args = with_new_assignments(arguments, tmp_path / 'submitted.json')
     args['no_wait'] = True
     assert custom.SovereignViewCreate(cli_ctx=get_default_cli())(args) is None
     assert len(generated_put[0]) == 1
@@ -848,7 +848,7 @@ def test_assignment_version_reference_preserves_requested_view_version(
 
     monkeypatch.setattr(custom._CreatePrerequisites, '_request', versioned_request)
     manifest = tmp_path / 'version.json'
-    args = guided(arguments, manifest)
+    args = with_new_assignments(arguments, manifest)
     args['policy_initiatives'][0]['policy_version'] = version
 
     custom.SovereignViewCreate(cli_ctx=get_default_cli())(args).result()
@@ -862,7 +862,7 @@ def test_assignment_version_reference_preserves_requested_view_version(
 
 @pytest.mark.parametrize('version', ['0.1.0', '01.0.0', '1.0.0-beta'])
 def test_unsupported_assignment_versions_fail_before_arm_reads(arguments, arm, version):
-    args = guided(arguments)
+    args = with_new_assignments(arguments)
     args['what_if'] = True
     args['policy_initiatives'][0]['policy_version'] = version
     _, preparation = make_prerequisites(args)
@@ -896,7 +896,7 @@ def test_unresolved_scope_labels_fail_before_assignment_writes(arguments, arm, m
 
     monkeypatch.setattr(custom._CreatePrerequisites, '_request', nameless_scope)
     manifest = tmp_path / 'unresolved.json'
-    args = guided(arguments, manifest)
+    args = with_new_assignments(arguments, manifest)
     args['scope'] = {collection: [{'id': SUBSCRIPTION if collection == 'subscriptions' else GROUP}]}
     _, preparation = make_prerequisites(args)
 

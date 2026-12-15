@@ -31,9 +31,13 @@ aliases are maintained in AAZ models; custom orchestration aliases stay in
 
 ## Included examples
 
-Run `az sovereign sovereign-view create --help` for four examples: read-only
-preview, guided creation, existing dedicated assignments, and guided
-`--no-wait`. All deployment examples use **UK South** (`uksouth`).
+There are two ways to create a View with `az sovereign sovereign-view create`:
+
+- **Use existing policy assignments.** Pass their dedicated IDs in `policy-assignment-ids`.
+- **Create new policy assignments.** Pass `--create-policy-assignments` to create the missing assignments before creating the View.
+
+Run `az sovereign sovereign-view create --help` for both options, a read-only
+preview, and an example with `--no-wait`. All deployment examples use **UK South** (`uksouth`).
 
 Copy the JSON templates from `examples` into your working directory:
 
@@ -89,7 +93,7 @@ Use `--skip-provider-registration` only when these scopes are already prepared.
 Use `--registration-timeout <seconds>` to adjust the subscription registration
 deadline. A timeout prevents policy-assignment writes and the view PUT.
 
-### Direct mode: use existing policy assignments
+### Use existing policy assignment IDs
 
 Save `scope.json`:
 
@@ -132,10 +136,10 @@ az sovereign sovereign-view create `
   --what-if
 ```
 
-Remove `--what-if` to create the view. Direct mode does not create policy
+Remove `--what-if` to create the view. This option does not create policy
 assignments. Confirm the deployment location is supported for your subscription.
 
-### Guided mode: prepare policy assignments before CREATE
+### Create new policy assignments
 
 Save `initiatives-create.json` using explicit initiative versions and approved
 parameter values. Omit `policy-assignment-ids` for initiatives that need new
@@ -233,7 +237,7 @@ the assignment impact.
 
 ## Follow-up command examples
 
-After guided creation, use `show`/`wait` to inspect that View and `update` for
+After submitting a View, use `show`/`wait` to inspect it and `update` for
 supported changes. Do not retry CREATE against an unavailable name. A new View
 gets its own dedicated assignments, not another View's IDs.
 
@@ -337,9 +341,9 @@ Four maintained SDK tests have live Korea Central recordings. The Views,
 View Data Residency settings, and policy allowed locations all use
 `koreacentral`:
 
-- `test_sovereign_recorded_lifecycle`: guided preview/create, show, assignment
-  verification, rejection of an unavailable name, CREATE with a separately
-  prepared assignment, tag update, list and owned cleanup.
+- `test_sovereign_recorded_lifecycle`: preview and create with new assignments,
+  show, assignment verification, rejection of an unavailable name, create with
+  existing assignment IDs, tag update, list, and owned cleanup.
 - `test_sovereign_recorded_no_wait`: new dedicated assignment, no-wait submit,
   manifest assertions, wait/show and owned cleanup.
 - `test_sovereign_recorded_readonly_data` (`SovereignReadOnlyScenario`):

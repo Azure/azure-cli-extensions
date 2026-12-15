@@ -51,11 +51,13 @@ VERSION = re.compile(r'^([1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-preview)?$')
 class SovereignViewCreate(_Create):
     """Create a Sovereign View after preparing its explicitly requested prerequisites.
 
+    There are two ways to create a View: supply existing dedicated policy assignment IDs,
+    or use --create-policy-assignments to create missing assignments before creating the View.
     Prepare scope.json and initiative inputs using the extension README and examples directory.
     Examples use UK South. --what-if reads Azure but makes no Azure or manifest writes.
     CREATE first checks regional name availability, including previews and existing-assignment mode.
     An unavailable name blocks CREATE; use update for an existing View.
-    Guided creation prompts before policy-assignment writes; --yes explicitly confirms them.
+    The CLI prompts before creating policy assignments; --yes explicitly confirms those writes.
     Keep at least one output stream attached to the terminal for interactive confirmation.
     RP deletion can remove referenced assignments, including assignments shared with another view.
 
@@ -65,7 +67,7 @@ class SovereignViewCreate(_Create):
             --scope '@scope.json' --policy-initiatives '@initiatives-create.json'
             --create-policy-assignments --what-if
 
-    :example: Create in UK South with dedicated DoNotEnforce assignments and a new recovery manifest.
+    :example: Create in UK South with new dedicated DoNotEnforce assignments and a recovery manifest.
         az sovereign sovereign-view create --subscription <subscription-id>
             --resource-group <resource-group> --name <view-name> --location uksouth --identity type=SystemAssigned
             --scope '@scope.json' --policy-initiatives '@initiatives-create.json'
