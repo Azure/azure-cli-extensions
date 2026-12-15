@@ -197,6 +197,7 @@ class _CreatePrerequisites:
         self.initiatives = copy.deepcopy(self.args['policy_initiatives'])
         self.registrations = []
         self.assignments = []
+        self.supplied_assignments = []
         self.status = 'Preview'
         self.manifest_started = False
         self.manifest_file = os.path.abspath(os.path.expanduser(self.args['manifest_file'])) \
@@ -242,10 +243,13 @@ class _CreatePrerequisites:
             ids = initiative.get('policy_assignment_ids') or []
             if ids:
                 for assignment_id in ids:
-                    assignment = self._request('GET', assignment_id, POLICY_API_VERSION)
-                    if assignment.get('properties', {}).get('policyDefinitionId', '').lower() != \
-                            initiative['policy_initiative_id'].lower():
+                    properties = self._request('GET', assignment_id, POLICY_API_VERSION).get('properties') or {}
+                    if properties.get('policyDefinitionId', '').lower() != initiative['policy_initiative_id'].lower():
                         raise ValidationError(f'Policy assignment uses a different initiative: {assignment_id}')
+                    self.supplied_assignments.append({
+                        'id': assignment_id, 'scope': assignment_id.rsplit('/', 4)[0], 'properties': properties,
+                        'policy_version': initiative['policy_version'], 'status': 'Supplied',
+                    })
                 continue
             self._plan_assignments(initiative, scopes)
 
@@ -370,10 +374,10 @@ class _CreatePrerequisites:
                 {'id': item['id'], 'scope': item['scope'], 'status': item['status'],
                  'policyInitiativeId': item['properties']['policyDefinitionId'],
                  'policyVersion': item['policy_version'],
-                 'definitionVersion': item['properties']['definitionVersion'],
-                 'enforcementMode': item['properties']['enforcementMode'],
-                 'parameterNames': list(item['properties']['parameters'])}
-                for item in self.assignments
+                 'definitionVersion': item['properties'].get('definitionVersion'),
+                 'enforcementMode': item['properties'].get('enforcementMode'),
+                 'parameterNames': list(item['properties'].get('parameters') or {})}
+                for item in [*self.supplied_assignments, *self.assignments]
             ],
         }
 
@@ -414,15 +418,16 @@ class _CreatePrerequisites:
                 self._register_scope(item)
                 self.record('RegisteringScopes')
             for index, item in enumerate(self.assignments, 1):
-                if item['status'] != 'Reused':
-                    existing = self._request('GET', item['id'], POLICY_API_VERSION, allow_missing=True)
-                    if existing is not None:
-                        if not _assignment_matches(existing, item['properties']):
-                            raise ValidationError(f"Assignment changed after planning; refusing to overwrite: {item['id']}")
-                        item['status'] = 'Reused'
-                if item['status'] == 'Reused':
+                existing = self._request('GET', item['id'], POLICY_API_VERSION, allow_missing=True)
+                if existing is not None:
+                    if not _assignment_matches(existing, item['properties']):
+                        raise ValidationError(f"Assignment changed after planning; refusing to overwrite or reuse: {item['id']}")
+                    item['status'] = 'Reused'
                     logger.warning('Reusing policy assignment %s/%s: %s', index, len(self.assignments), item['id'])
                     continue
+                if item['status'] == 'Reused':
+                    raise ValidationError(
+                        f"Reused policy assignment no longer exists: {item['id']}. Review a fresh --what-if before retrying.")
                 logger.warning('Creating policy assignment %s/%s: %s', index, len(self.assignments), item['id'])
                 item['status'] = 'Creating'
                 self.record('CreatingAssignments')

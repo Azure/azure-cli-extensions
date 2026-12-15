@@ -136,8 +136,9 @@ az sovereign sovereign-view create `
   --what-if
 ```
 
-Remove `--what-if` to create the view. This option does not create policy
-assignments. Confirm the deployment location is supported for your subscription.
+The preview and any recovery manifest list caller-supplied IDs as `Supplied`.
+The CLI does not create or overwrite those assignments. Remove `--what-if` to
+create the view. Confirm the deployment location is supported for your subscription.
 
 ### Create new policy assignments
 
@@ -223,9 +224,10 @@ the assignment impact.
 - Assignment names are deterministic for the view/initiative/scope. To retry,
   first inspect the previous attempt. CREATE proceeds only while the regional
   name check reports available; use the same inputs and a **new manifest filename**
-  in that case. A matching existing
-  assignment is reused only when its view marker, definition, version, parameters
-  and enforcement mode agree; conflicting assignments are not overwritten.
+  in that case. After provider registration, the CLI checks reused assignments
+  again. If one is missing or its view marker, definition, version, parameters,
+  or enforcement mode no longer matches the plan, the CLI stops without
+  submitting the View or recreating or overwriting that assignment.
 - `--no-wait` still finishes registration and assignment preparation. It returns
   after submitting the view PUT, with manifest state `ViewSubmitted`, not
   `Succeeded`. Use

@@ -531,6 +531,45 @@ def test_what_if_resolves_parameters_but_writes_nothing(arguments, arm, tmp_path
     assert not manifest.exists()
 
 
+@pytest.mark.parametrize('include_new_assignment', [False, True])
+def test_preview_and_manifest_include_supplied_ids_without_writing_them(
+        arguments, arm, generated_put, monkeypatch, tmp_path, include_new_assignment):
+    manifest = tmp_path / 'supplied.json'
+    args = {**arguments, 'manifest_file': str(manifest)}
+    if include_new_assignment:
+        args = with_new_assignments(arguments, manifest)
+        args['policy_initiatives'][0].update(
+            dimension='EncryptionAtRest',
+            policy_initiative_id='/providers/Microsoft.Authorization/policySetDefinitions/other-initiative')
+        args['policy_initiatives'].insert(0, arguments['policy_initiatives'][0])
+    arm[1][ASSIGNMENT]['properties'].update(
+        definitionVersion='1.0.*-preview', enforcementMode='DoNotEnforce',
+        parameters={'effect': {'value': 'Audit'}})
+    confirm = Mock()
+    monkeypatch.setattr(custom, 'user_confirmation', confirm)
+
+    plan = custom.SovereignViewCreate(cli_ctx=get_default_cli())({**args, 'what_if': True})
+    supplied = {
+        'id': ASSIGNMENT, 'scope': f'/subscriptions/{SUBSCRIPTION}', 'status': 'Supplied',
+        'policyInitiativeId': POLICY, 'policyVersion': '1.0.0-preview', 'definitionVersion': '1.0.*-preview',
+        'enforcementMode': 'DoNotEnforce', 'parameterNames': ['effect'],
+    }
+    assert plan['assignments'][0] == supplied
+    new_ids = [item['id'] for item in plan['assignments'] if item['status'] == 'Planned']
+    assert len(new_ids) == int(include_new_assignment)
+    assert_read_only(arm[0])
+    assert not manifest.exists()
+
+    custom.SovereignViewCreate(cli_ctx=get_default_cli())(args).result()
+    saved = json.loads(manifest.read_text(encoding='utf-8'))
+    assert saved['status'] == 'Succeeded'
+    assert saved['assignments'][0] == supplied
+    assert [path for method, path, _ in arm[0] if method == 'PUT'] == new_ids
+    assert confirm.call_count == int(include_new_assignment)
+    initiatives = generated_put[0][0]['properties']['policyInitiatives']
+    assert initiatives[0]['policyAssignmentIds'] == [ASSIGNMENT]
+
+
 def test_create_with_new_assignments_prepares_both_scope_types_before_put(arguments, arm, generated_put, tmp_path):
     args = with_new_assignments(arguments, tmp_path / 'create.json')
     args['scope']['subscriptions'].append({'id': OTHER_SUBSCRIPTION})
@@ -742,6 +781,34 @@ def test_retry_reuses_only_identically_owned_assignments(arguments, arm, tmp_pat
     _, conflict = make_prerequisites(args)
     with pytest.raises(ValidationError, match='different ownership'):
         conflict.prepare()
+
+
+@pytest.mark.parametrize('change,error', [
+    ('deleted', 'no longer exists'),
+    ('modified', 'changed after planning'),
+])
+def test_reused_assignment_is_revalidated_after_registration(
+        arguments, arm, generated_put, monkeypatch, tmp_path, change, error):
+    manifest = tmp_path / 'reuse.json'
+    args = with_new_assignments(arguments, manifest)
+    _, preparation = make_prerequisites(args)
+    preparation.prepare()
+    assignment = preparation.assignments[0]
+    assignment_id = assignment['id']
+    arm[1][assignment_id] = {'properties': copy.deepcopy(assignment['properties'])}
+
+    def change_assignment(_self, _item):
+        if change == 'deleted':
+            del arm[1][assignment_id]
+        else:
+            arm[1][assignment_id]['properties']['metadata']['sovereignViewResourceId'] = '/another-view'
+
+    monkeypatch.setattr(custom._CreatePrerequisites, '_register_scope', change_assignment)
+    with pytest.raises(ValidationError, match=error):
+        custom.SovereignViewCreate(cli_ctx=get_default_cli())(args).result()
+    assert not generated_put[0]
+    assert not any(method == 'PUT' for method, _, _ in arm[0])
+    assert json.loads(manifest.read_text(encoding='utf-8'))['status'] == 'PrerequisitesFailed'
 
 
 def test_assignment_created_by_someone_else_after_planning_is_not_overwritten(arguments, arm, tmp_path):
