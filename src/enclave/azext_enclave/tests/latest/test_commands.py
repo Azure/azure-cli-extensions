@@ -38,7 +38,7 @@ class EnclaveCommandTest(unittest.TestCase):
         """Keep setup approval and lifecycle options scoped to the appropriate commands."""
         expected = {
             'enclave setup': {'yes'},
-            'enclave create': {'cmd', 'dependency_bundle', 'application', 'init_script', 'workspace',
+            'enclave create': {'cmd', 'dependency_bundle', 'application', 'init_script', 'app_cmd_line', 'workspace',
                                'output_file', 'signing_key', 'keep_intermediates', 'force', 'yes'},
             'enclave launch': {'name_prefix', 'igvm', 'openvmm', 'timeout', 'allow_untested_runtime', 'force', 'yes'},
             'enclave destroy': {'name', 'timeout', 'discard_logs'},
@@ -101,12 +101,12 @@ class EnclaveCommandTest(unittest.TestCase):
         public = {
             'schema': 1, 'name': 'demo', 'status': 'running', 'igvm': 'demo.igvm',
             'igvm_sha256': 'image-hash',
-            'vsock': {'port': 4050, 'socket': 'vsock.sock'},
+            'vsock': {'socket': 'vsock.sock'},
             'rpc_socket': 'rpc.sock',
             'logs': {'openvmm': 'openvmm.log', 'supervisor': 'supervisor.log', 'com1': 'com1.log'},
-            'instance_file': 'instance.json', 'response_file': 'response.json',
+            'instance_file': 'instance.json',
         }
-        state = dict(public, attestation_verified=False, directory='instance-directory',
+        state = dict(public, directory='instance-directory',
                      openvmm='openvmm', openvmm_sha256='runtime-hash', supervisor=supervisor,
                      expected_logs=['com1.log'])
         original = state.copy()
@@ -151,7 +151,8 @@ class EnclaveCommandTest(unittest.TestCase):
     def test_force_approval_through_cli(self):
         for command, args, target in (
                 ('launch', ['--igvm', 'image.igvm'], 'azext_enclave._lifecycle.launch'),
-                ('create', ['--output-file', 'image.igvm'], 'azext_enclave._image_builder.build_igvm')):
+                ('create', ['--application', 'my-app', '--output-file', 'image.igvm'],
+                 'azext_enclave._image_builder.build_igvm')):
             with self.subTest(command=command), tempfile.TemporaryDirectory() as directory:
                 cli = create_cli(directory)
                 result = ({'name': 'new'} if command == 'launch'

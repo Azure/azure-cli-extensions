@@ -28,10 +28,12 @@ import tarfile
 import tempfile
 from typing import BinaryIO, Dict, List, NamedTuple, Optional, Sequence, Tuple
 from azure.cli.core.util import user_confirmation
-from ._isolation import IsolationConfiguration, IsolationType, load_isolation, validate_configuration
+from ._isolation import IsolationConfiguration, IsolationType, load_isolation
 
 
 __all__ = ["IgvmBuildError", "IgvmBuildResult", "SnpBuildOptions", "build_igvm", "validate_build_configuration"]
+
+DEFAULT_INIT_SCRIPT = Path(__file__).parent / "dependencies" / "initramfs" / "enclave-init"
 
 
 @dataclass(frozen=True)
@@ -233,11 +235,10 @@ def validate_build_configuration(
     configuration: IsolationConfiguration, *, isolation_options: Optional[SnpBuildOptions] = None,
     enable_guest_debug: bool = False,
 ) -> SnpBuildOptions:
-    """Validate support and resolve type-specific defaults before reading inputs."""
+    """Check build support for validated configuration and resolve type-specific defaults."""
     if isolation_options is not None and not isinstance(isolation_options, SnpBuildOptions):
         raise ValueError("Unsupported isolation build options: " + type(isolation_options).__name__)
     if configuration.isolation_type == IsolationType.SNP:
-        validate_configuration(configuration)
         return isolation_options if isolation_options is not None else SnpBuildOptions()
     if isolation_options is not None and isolation_options.signing_key is not None:
         raise ValueError("SNP ID-block signing is not supported for isolation type: " + configuration.isolation_type)
@@ -454,6 +455,8 @@ def _validate_output_paths(
     bundle: Path, app: Path, init: Path, key: Optional[Path],
     parent: Path, requested_output: Path, force: bool = False,
 ) -> Path:
+    if force and any(path.is_symlink() for path in requested_output.parents):
+        raise ValueError("Output path must not contain symlinks: {}".format(requested_output))
     if not force and (requested_output.exists() or requested_output.is_symlink()):
         raise ValueError("Output already exists: {}".format(requested_output))
     result = requested_output.parent.resolve() / requested_output.name
@@ -490,6 +493,17 @@ def _validate_init_and_tools(init: Path) -> int:
         if shutil.which(command) is None:
             raise ValueError("Required command not found: " + command)
     return epoch
+
+
+def _init_contents(init: Path, app_cmd_line: str) -> bytes:
+    if (not isinstance(app_cmd_line, str) or not app_cmd_line.strip()
+            or any(character in app_cmd_line for character in "\0\r\n")):
+        raise ValueError("--app-cmd-line must be a nonempty string without NUL, CR or newline characters")
+    contents = init.read_bytes()
+    prefix, separator, command = contents.rpartition(b"\nexec ")
+    if not separator or not command.endswith(b"\n") or b"\n" in command[:-1]:
+        raise ValueError("Cannot replace the final exec command in the default init script")
+    return prefix + separator + app_cmd_line.encode("utf-8") + b"\n"
 
 
 def _validate_generated_image(image: Path, stage: str, *, signed: bool = False) -> None:
@@ -551,7 +565,8 @@ def build_igvm(
     *,
     dependency_bundle: Path,
     application: Path,
-    init_script: Path,
+    init_script: Optional[Path] = None,
+    app_cmd_line: Optional[str] = None,
     output: Path,
     workspace: Optional[Path] = None,
     keep_intermediates: bool = False,
@@ -565,7 +580,7 @@ def build_igvm(
     """Build and publish one IGVM without compiling dependencies or changing inputs.
 
     Requires Linux, cpio/gzip, an ELF64 x86-64 application without PT_INTERP,
-    and an LF shebang init script that ultimately executes /bin/enclave_app.
+    and an LF shebang init script that can be overwritten using --init_script or --app_cmd_line.
     The trusted dependency bundle may be a directory or tar/tar.gz archive;
     artifact paths and hashes are checked before bundled tools run.
 
@@ -589,6 +604,8 @@ def build_igvm(
     staged_output = None
     failure = None
     try:
+        if app_cmd_line is not None and init_script is not None:
+            raise ValueError("--app-cmd-line cannot be combined with --init-script")
         configuration = configuration if configuration is not None else load_isolation()
         isolation_options = validate_build_configuration(
             configuration, isolation_options=isolation_options, enable_guest_debug=enable_guest_debug)
@@ -598,7 +615,8 @@ def build_igvm(
             raise ValueError("IGVM packaging requires Linux")
         bundle = Path(dependency_bundle).resolve(strict=True)
         app = _input_file(Path(application))
-        init = _input_file(Path(init_script))
+        init = _input_file(Path(init_script) if init_script is not None else DEFAULT_INIT_SCRIPT)
+        init_contents = _init_contents(init, app_cmd_line) if app_cmd_line is not None else None
         key = None
         if configuration.isolation_type == IsolationType.SNP and isolation_options.signing_key is not None:
             key = _input_file(Path(isolation_options.signing_key))
@@ -606,8 +624,6 @@ def build_igvm(
                 raise ValueError("Required command not found: openssl")
         parent = Path(workspace if workspace is not None else tempfile.gettempdir()).resolve()
         requested_output = Path(output)
-        if force and any(path.is_symlink() for path in requested_output.parents):
-            raise ValueError("Output path must not contain symlinks: {}".format(requested_output))
         result = _validate_output_paths(bundle, app, init, key, parent, requested_output, force)
         replace_output = force and _existing_output(result)
         if replace_output:
@@ -628,6 +644,9 @@ def build_igvm(
             stage = "validate-dependencies"
             dependencies = _dependencies(extracted, configuration)
         stage = "compose-initrd"
+        if init_contents is not None:
+            init = work / "enclave-init"
+            init.write_bytes(init_contents)
         initrd = _compose_initrd(
             dependencies["base_initrd"], app, init, work, epoch, logger)
 

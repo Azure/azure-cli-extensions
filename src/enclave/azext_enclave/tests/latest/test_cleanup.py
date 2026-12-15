@@ -38,12 +38,13 @@ class CleanupTest(LinuxFilesystemTest):
         self.archive_root = self.base / 'archives'
         self.archive = self.archive_root / self.name
         supervisor = {'pid': 123, 'boot': '00000000-0000-0000-0000-000000000001', 'start': '1', 'command': 'a' * 64}
+        logs = ['com1.log', 'openvmm.log', 'supervisor.log']
         self.state = {'schema': 1, 'name': self.name, 'status': 'failed', 'supervisor': supervisor,
-                      'expected_logs': list(_cleanup.LOG_NAMES), 'log_policy': 'retain'}
+                      'expected_logs': logs, 'log_policy': 'retain'}
         runtime = {'supervisor': supervisor, 'openvmm': dict(supervisor, pid=456)}
-        for name in _cleanup.LOG_NAMES:
+        for name in logs:
             self.write(name, (name + '\n').encode())
-        for name in _cleanup.RECORD_NAMES:
+        for name in ('instance.json', 'runtime.json', 'exit.json', 'worker-error.json'):
             value = self.state if name == 'instance.json' else runtime if name == 'runtime.json' else {}
             _instance.write_record(self.directory / name, value)
         self.external = self.base / 'external.igvm'
@@ -94,7 +95,7 @@ class CleanupTest(LinuxFilesystemTest):
                 patch.object(_lifecycle, 'VmClient') as client:
             yield client
 
-    def test_archive_only_logs_and_remove_state_and_evidence(self):
+    def test_archive_only_logs_and_remove_state(self):
         self.archive_root.mkdir(mode=0o700)
         previous = self.archive_root / _instance.new_name('demo')
         previous.mkdir(mode=0o700)
@@ -119,7 +120,7 @@ class CleanupTest(LinuxFilesystemTest):
                 self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o600)
                 self.assertEqual(path.stat().st_uid, os.geteuid())
 
-    def test_discard_needs_no_archive_access_and_removes_evidence(self):
+    def test_discard_needs_no_archive_access_and_removes_state(self):
         with patch.object(_cleanup, 'archive_path', side_effect=AssertionError('Archive storage must not be accessed')):
             result = self.finalize(discard_logs=True)
         self.assertEqual(result['log_disposition'], 'discarded')
@@ -318,13 +319,13 @@ class CleanupTest(LinuxFilesystemTest):
         with self.assertRaisesRegex(CLIError, 'collision'):
             self.finalize()
         self.assertEqual(list(self.archive.iterdir()), [])
-        self.assertTrue((self.directory / 'response.json').exists())
+        self.assertTrue((self.directory / 'runtime.json').exists())
 
     def test_unexpected_files_block_removal_without_deleting_them(self):
         self.write('unexpected.txt', b'preserve')
         with self.assertRaisesRegex(CLIError, 'Unexpected instance entry'):
             self.finalize(discard_logs=True)
-        self.assertTrue((self.directory / 'response.json').exists())
+        self.assertTrue((self.directory / 'runtime.json').exists())
         self.assertTrue((self.directory / 'unexpected.txt').exists())
 
     def test_destroy_archives_removes_and_then_reports_not_found_without_rpc(self):

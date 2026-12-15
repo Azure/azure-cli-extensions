@@ -148,11 +148,13 @@ Validate Azure Linux 3.0 and ``/dev/mshv``, install
 Create
 ~~~~~~
 
-Build an IGVM using the dependency archive, enclave application, and init
-script packaged with the extension. Run as your normal user on Linux L1
+Build an IGVM using the packaged dependency archive and init script, and a
+required caller-supplied application. No application is packaged with the
+extension. Run as your normal user on Linux L1
 with GNU cpio and gzip installed::
 
     az enclave create \
+        --application "$HOME/path/to/my-app" \
         --output-file "$HOME/images/enclave.igvm"
 
 .. list-table::
@@ -165,15 +167,20 @@ with GNU cpio and gzip installed::
    * - ``--output-file``
      - Yes
      - Destination IGVM filename. Existing files are rejected unless ``--force`` is used.
+   * - ``--application``
+     - Yes
+     - Prebuilt static x86-64 ELF binary installed as ``/bin/enclave_app``. Must be supplied by the caller.
    * - ``--dependency-bundle``
      - No
      - Trusted tar/tar.gz archive or bundle directory. Defaults to the packaged dependency archive.
-   * - ``--application``
+   * - ``--app-cmd-line``
      - No
-     - Prebuilt static x86-64 ELF binary installed as ``/bin/enclave_app``. Defaults to the packaged application.
+     - Application executable and arguments, without a leading ``exec``. Preserves default guest initialization.
+       Defaults to ``/bin/enclave_app serve-vsock 4050``. Cannot be combined with ``--init-script``.
    * - ``--init-script``
      - No
      - Complete guest startup script with a shebang and LF line endings. Defaults to the packaged init.
+       Cannot be combined with ``--app-cmd-line``.
    * - ``--workspace``
      - No
      - Parent directory for private build files, with enough space and execution support.
@@ -208,8 +215,6 @@ The packaged inputs are under ``azext_enclave/dependencies/``:
 * ``dependencies.tar.gz``: the trusted ``measured-pcie-v1`` bundle containing
   the kernel, base initrd, SNP boot shim, ``igvmfilegen``, guest manifest,
   and artifact hashes.
-* ``enclave_app``: the static x86-64 application installed as
-  ``/bin/enclave_app``.
 * ``initramfs/enclave-init``: the default guest startup script, which starts
   the application on guest vsock port 4050.
 
@@ -219,8 +224,7 @@ Guest debugging is disabled by default, regardless of the bundle's setting.
 Launch
 ~~~~~~
 
-Create and resume a VM from the IGVM supplied with ``--igvm``, then wait for
-a guest response containing an SNP-shaped report. This can be create's
+Create and resume a VM from the IGVM supplied with ``--igvm``. This can be create's
 output or your own compatible IGVM. Run as root on L1,
 using an optional name prefix. Set ``IGVM`` to your image::
 
@@ -246,7 +250,7 @@ using an optional name prefix. Set ``IGVM`` to your image::
      - OpenVMM executable path or command name. Defaults to ``openvmm`` on ``PATH``.
    * - ``--timeout``
      - No
-     - Startup and guest-readiness timeout in seconds. Defaults to 120.
+     - Startup timeout in seconds. Defaults to 120.
    * - ``--force``
      - No
      - Destroy the managed instance blocking launch, archive its logs, and retry once, with confirmation.
@@ -313,7 +317,7 @@ The launching CLI starts a detached Python supervisor, which starts OpenVMM
 as its child. Both outlive the CLI command::
 
     az enclave launch / destroy -- gRPC via rpc.sock --> OpenVMM
-    az enclave launch ---------- CONNECT via vsock.sock --> guest app, port 4050
+    separate guest client ----- CONNECT via vsock.sock --> guest app, port 4050
     supervisor <------------ COM1 via serial.sock ---- OpenVMM
         |
         +-- owns and reaps the OpenVMM child
@@ -322,9 +326,8 @@ These are three separate local Unix-socket connections:
 
 * ``rpc.sock`` carries management RPCs, not application requests. Closing
   the CLI's gRPC channel does not stop OpenVMM.
-* ``vsock.sock`` is OpenVMM's guest relay. Launch sends ``CONNECT 4050``,
-  waits for ``OK``, then exchanges a newline-delimited JSON request and
-  response with the enclave application.
+* ``vsock.sock`` is OpenVMM's guest relay for a separate client to communicate
+  with the guest application.
 * ``serial.sock`` is the supervisor's listener for OpenVMM's COM1 connection.
   The supervisor writes guest serial output to ``com1.log`` and directs
   OpenVMM stdout/stderr to ``openvmm.log``. Its own output goes to
@@ -335,19 +338,17 @@ inherited by the supervisor and OpenVMM, so the lock remains held while
 either process survives the CLI. A separate per-instance lock prevents
 concurrent commands from managing the same instance.
 
-View launch evidence
+View launch records
 --------------------
 
-After successful guest readiness, launch saves the JSON response under the
-instance directory. Enclave requires root-owned state directories with mode
+Launch saves instance records and logs. Enclave requires root-owned state directories with mode
 ``0700`` under the fixed root. Your normal user cannot
-enter these directories; use sudo to read the evidence directly without
+enter these directories; use sudo to read the records directly without
 changing directories::
 
     sudo python3 -m json.tool \
-        "/var/lib/enclave/instances/$ENCLAVE_NAME/response.json"
+        "/var/lib/enclave/instances/$ENCLAVE_NAME/instance.json"
 
-``evidence.report`` is the hex-encoded 1184-byte SNP report. Enclave checks the
-report's shape, **not** its signature, measurement, challenge binding, or
-certificate chain. Successful launch is not verified attestation and
-performs no key release.
+Inspect instance records before destruction. Successful destroy removes the
+instance directory and archives only the three runtime logs under
+``/var/log/enclave/<full-name>/``, unless ``--discard-logs`` was selected.

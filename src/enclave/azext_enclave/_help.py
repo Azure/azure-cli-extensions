@@ -31,9 +31,13 @@ helps['enclave setup'] = """
 
 helps['enclave create'] = """
     type: command
-    short-summary: Build an enclave image using packaged defaults or your own application.
+    short-summary: Build an enclave image from a supplied application.
     long-summary: >
         Run in a Linux environment (including WSL) with GNU cpio and gzip. Root and Azure login are not required.
+        Supply a prebuilt static x86-64 ELF binary with --application; no application is packaged with the extension.
+        Use --app-cmd-line for the application executable and arguments, without a leading exec;
+        the default script supplies exec so the executable replaces the init shell as PID 1.
+        This preserves default guest initialization; --init-script replaces the entire startup script.
         Saves an IGVM image and returns expected SNP launch measurements; does not launch an enclave.
         Existing outputs files are rejected unless --force is used.
         Failed or interrupted builds retain temporary files and logs automatically and report their location.
@@ -41,14 +45,19 @@ helps['enclave create'] = """
         Use --verbose for progress. --debug also enables guest debugging; do not use it for production images.
         Currently, SNP is the implicit and only enabled isolation type.
     examples:
-      - name: Create an image with the packaged application and startup script.
-        text: az enclave create --output-file ./enclave.igvm
+      - name: Create an image with a supplied application and the packaged startup script.
+        text: az enclave create --application ./my-app --output-file ./enclave.igvm
       - name: Use a different directory for temporary build files.
         text: >
-            az enclave create --output-file ./enclave.igvm --workspace /mnt/build
+            az enclave create --application ./my-app --output-file ./enclave.igvm --workspace /mnt/build
       - name: Package your own enclave application with a matching startup script.
         text: >
             az enclave create --application ./my-app --init-script ./my-init
+            --output-file ./custom.igvm
+      - name: Customize the application command while preserving default guest initialization.
+        text: >
+            az enclave create --application ./my-app
+            --app-cmd-line '/bin/enclave_app serve-vsock 4050 2>&1'
             --output-file ./custom.igvm
 """
 
@@ -60,7 +69,9 @@ helps['enclave launch'] = """
         The enclave keeps running after this command exits; destroy it before launching another.
         New launch requests will fail unless --force is used.
         Returns the full name, status and log paths under /var/lib/enclave/instances.
-        Checks that the guest responds, but does not verify attestation or release keys.
+        Returns after OpenVMM resumes the VM.
+        A "running" status does not confirm that the application started; launch does not check application readiness.
+        If the application does not respond, check com1.log in the reported log paths.
         Currently, SNP is the implicit and only enabled isolation type.
     examples:
       - name: Launch an image created with enclave create.
@@ -73,7 +84,7 @@ helps['enclave destroy'] = """
     long-summary: >
         Run as root on the same Linux L1 used for launch.
         Confirms runtime and log writers have exited, archives only com1.log, openvmm.log and supervisor.log
-        under `/var/log/enclave/<full-name>`, then removes operational state and saved guest evidence.
+        under `/var/log/enclave/<full-name>`, then removes operational state.
         Failure does not confirm the enclave stopped. Inspect the reported status, error and paths.
     examples:
       - name: Destroy a local instance.

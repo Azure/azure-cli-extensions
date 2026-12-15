@@ -21,7 +21,7 @@ from ._instance import _private_root, check_private, sync_directory, write_recor
 logger = get_logger(__name__)
 ARCHIVE_ROOT = '/var/log/enclave'
 LOG_NAMES = ('com1.log', 'openvmm.log', 'supervisor.log')
-RECORD_NAMES = ('instance.json', 'runtime.json', 'exit.json', 'worker-error.json', 'response.json')
+RECORD_NAMES = ('instance.json', 'runtime.json', 'exit.json', 'worker-error.json')
 INSTANCE_FILES = frozenset(LOG_NAMES + RECORD_NAMES + tuple(
     str(Path(name).with_suffix('.tmp')) for name in RECORD_NAMES))
 
