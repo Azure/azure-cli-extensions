@@ -16,6 +16,9 @@ from azure.cli.core.aaz import *
 )
 class Update(AAZCommand):
     """Update a SecurityPolicy
+
+    :example: Update an Application Gateway for Containers security policy resource
+        az network alb security-policy update -g test-rg --alb-name test-tc -n test-sp --waf-policy-id "/subscriptions/subid/resourcegroups/rg1/providers/Microsoft.Network/applicationGatewayWebApplicationFirewallPolicies/test-wp"
     """
 
     _aaz_info = {

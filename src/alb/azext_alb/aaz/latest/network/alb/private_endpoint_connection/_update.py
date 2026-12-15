@@ -16,6 +16,9 @@ from azure.cli.core.aaz import *
 )
 class Update(AAZCommand):
     """Update a PrivateEndpointConnection
+
+    :example: Approve a private endpoint connection to an Application Gateway for Containers resource
+        az network alb private-endpoint-connection update -g test-rg --alb-name test-tc -n test-pec --connection-state "{status:Approved,description:'Approved by admin'}"
     """
 
     _aaz_info = {
