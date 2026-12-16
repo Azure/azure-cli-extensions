@@ -277,7 +277,7 @@ class Terminal:
 class SerialConsole:
     def __init__(self, cmd, resource_group_name, vm_vmss_name, vmss_instanceid):
         self.cli_ctx = cmd.cli_ctx
-        client = cf_serial_port(cmd.cli_ctx, *_)
+        client = cf_serial_port(cmd.cli_ctx)
         if vmss_instanceid is None:
             self.connect_func = lambda: client.connect(
                 resource_group_name=resource_group_name,
@@ -578,12 +578,8 @@ class SerialConsole:
                 error_message, recommendation=recommendation)
 
 
-def check_serial_console_enabled(cli_ctx, storage_account_region=None):
-    if storage_account_region is not None:
-        kwargs = {'storage_account_region': storage_account_region}
-    else:
-        kwargs = {}
-    client = cf_serialconsole(cli_ctx, **kwargs)
+def check_serial_console_enabled(cli_ctx):
+    client = cf_serialconsole(cli_ctx)
     result = client.get_console_status().additional_properties
     if ("properties" in result and "disabled" in result["properties"] and
             not result["properties"]["disabled"]):
@@ -594,9 +590,8 @@ def check_serial_console_enabled(cli_ctx, storage_account_region=None):
 
 
 def check_resource(cli_ctx, resource_group_name, vm_vmss_name, vmss_instanceid):
-    result, storage_account_region = get_region_from_storage_account(cli_ctx, resource_group_name, vm_vmss_name,
-                                                                     vmss_instanceid)
-    check_serial_console_enabled(cli_ctx, storage_account_region)
+    result = get_resource_view(cli_ctx, resource_group_name, vm_vmss_name, vmss_instanceid)
+    check_serial_console_enabled(cli_ctx)
 
     if vmss_instanceid:
         if "windows" in result.get('osName', '').lower():
@@ -667,17 +662,13 @@ def disable_serialconsole(cmd):
     client = cf_serialconsole(cmd.cli_ctx)
     return client.disable_console()
 
-
-def get_region_from_storage_account(cli_ctx, resource_group_name, vm_vmss_name, vmss_instanceid):
+def get_resource_view(cli_ctx, resource_group_name, vm_vmss_name, vmss_instanceid):
     from azure.cli.command_modules.vm.aaz.latest.vmss.vms.instance_view import Show as VMSSVMSInstanceView
     from azure.cli.command_modules.vm.operations.vm import VMShow
     from azure.cli.command_modules.vm.operations.vmss import VMSSShow
-    from azext_serialconsole._client_factory import storage_client_factory
     from knack.log import get_logger
 
     logger = get_logger(__name__)
-    storage_account_region = None
-    scf = storage_client_factory(cli_ctx)
 
     if vmss_instanceid:
         command_args = {
@@ -687,22 +678,6 @@ def get_region_from_storage_account(cli_ctx, resource_group_name, vm_vmss_name, 
         }
         result_data = VMSSVMSInstanceView(cli_ctx=cli_ctx)(command_args=command_args)
         result = result_data
-
-        if result_data.get('bootDiagnostics') is None:
-            error_message = "Azure Serial Console requires boot diagnostics to be enabled."
-            recommendation = ('Use "az vmss update --name MyScaleSet --resource-group MyResourceGroup --set '
-                              'virtualMachineProfile.diagnosticsProfile="{\\"bootDiagnostics\\": {\\"Enabled\\" : '
-                              '\\"True\\",\\"StorageUri\\" : null}}"" to enable boot diagnostics. '
-                              'You can replace "null" with a custom storage account '
-                              '\\"https://mystor.blob.windows.net/"\\. Then run "az vmss update-instances -n '
-                              'MyScaleSet -g MyResourceGroup --instance-ids *".')
-            raise AzureConnectionError(
-                error_message, recommendation=recommendation)
-        if result.get('bootDiagnostics') is not None:
-            logger.debug(result.get('bootDiagnostics'))
-            if result.get('bootDiagnostics', {}).get('consoleScreenshotBlobUri') is not None:
-                storage_account_url = result['bootDiagnostics']['consoleScreenshotBlobUri']
-                storage_account_region = get_storage_account_info(storage_account_url, scf)
     else:
         try:
             command_args = {
@@ -725,52 +700,4 @@ def get_region_from_storage_account(cli_ctx, resource_group_name, vm_vmss_name, 
             recommendation = ("We found that you specified a Virtual Machine Scale Set and not a VM. "
                               "Use the --instance-id parameter to select the VMSS instance you want to connect to.")
             raise ResourceNotFoundError(error_message, recommendation=recommendation) from e
-
-        if (result.get('diagnosticsProfile', {}).get('bootDiagnostics') is None or
-                not result['diagnosticsProfile']['bootDiagnostics'].get('enabled')):
-            error_message = "Azure Serial Console requires boot diagnostics to be enabled."
-            recommendation = ('Use "az vm boot-diagnostics enable --name MyVM --resource-group MyResourceGroup" '
-                              'to enable boot diagnostics. You can specify a custom storage account with the '
-                              'parameter "--storage https://mystor.blob.windows.net/".')
-            raise AzureConnectionError(error_message, recommendation=recommendation)
-        if result.get('diagnosticsProfile', {}).get('bootDiagnostics') is not None:
-            storage_account_url = result['diagnosticsProfile']['bootDiagnostics'].get('storageUri')
-            storage_account_region = get_storage_account_info(storage_account_url, scf)
-
-    return result, storage_account_region
-
-
-def get_storage_account_info(storage_account_url, scf):
-    from azext_serialconsole._arm_endpoints import ArmEndpoints
-
-    if storage_account_url is not None:
-        storage_account, storage_account_resource_group = parse_storage_account_url(storage_account_url, scf)
-        if storage_account is not None:
-            sa_result = scf.storage_accounts.get_properties(storage_account_resource_group, storage_account)
-            if (sa_result is not None and
-                    sa_result.network_rule_set is not None and
-                    len(sa_result.network_rule_set.ip_rules) > 0):
-                return ArmEndpoints.region_prefix_pairings[sa_result.location]
-    return None
-
-
-def parse_storage_account_url(url, scf):
-    if url is not None:
-        sa_list = url.split('.')
-        if len(sa_list) > 0:
-            sa_url = sa_list[0]
-            sa_name = sa_url.replace("https://", "")
-            sa_resource_group = resource_group_from_storage_account_name(sa_name, scf)
-            return sa_name, sa_resource_group
-    return None, None
-
-
-def resource_group_from_storage_account_name(storage_account_name, scf):
-    storage_accounts = scf.storage_accounts.list()
-    for storage_account in storage_accounts:
-        storage_account_id = storage_account.id
-        if storage_account_id.endswith("Microsoft.Storage/storageAccounts/" + storage_account_name):
-            rg = re.search(r"resourceGroups/(.+)/providers/Microsoft.Storage/storageAccounts",
-                           storage_account_id).group(1)
-            return rg
-    return None
+    return result
