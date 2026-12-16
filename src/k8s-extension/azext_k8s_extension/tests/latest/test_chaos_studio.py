@@ -1032,6 +1032,29 @@ class ChaosStudioTests(unittest.TestCase):
             self.run_install(install_options=dict(options, resume_install=True))
         self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
 
+    def test_failed_explicit_resume_reports_the_cause_without_add_flag_advice(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        self.arm.lost_response = True
+        with self.assertRaises(AzureResponseError) as first:
+            self.run_install(install_options=options)
+        self.assertIn("add --chaos-resume-install", str(first.exception))
+        conflict = AzureResponseError("Failed to PUT Chaos Studio workspace connection: (Conflict) connection conflict")
+        conflict.status_code = 409
+        self.events.clear()
+        with patch.object(self.arm, "put", side_effect=conflict) as put, \
+                self.assertRaises(AzureResponseError) as raised:
+            self.run_install(install_options=dict(options, resume_install=True))
+        put.assert_called_once()
+        self.assertEqual(put.call_args.args[0], CONNECTION)
+        self.assertIs(raised.exception.__cause__, conflict)
+        message = str(raised.exception)
+        for expected in ("Chaos connection failed", "(Conflict) connection conflict", "az k8s-extension show",
+                         "before any further retry"):
+            self.assertIn(expected, message)
+        self.assertNotIn("add --chaos-resume-install", message)
+        self.assertFalse(any(e[0] in ("create", "update", "arm-delete") for e in self.events))
+        self.assertEqual(self.client.extension.configuration_settings["subscriber.enabled"], "false")
+
     def test_guarded_activation_rechecks_install_ownership_after_connection_write(self):
         put = self.arm.put
 

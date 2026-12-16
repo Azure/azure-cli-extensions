@@ -388,6 +388,12 @@ class ChaosStudio(DefaultExtension):
         except _GuardedRecoveryError as error:
             raise AzureResponseError(str(error)) from error
         except (CLIError, AzureError, ValueError) as error:
+            if resume_install:
+                raise AzureResponseError(
+                    "Chaos {} failed: {}. This explicit guarded resume stopped. Inspect the extension with "
+                    "'az k8s-extension show' and the resource named in the error, and correct the cause before "
+                    "any further retry.".format(phase, str(error).rstrip("."))
+                ) from error
             if install_id is not None:
                 raise AzureResponseError(
                     "Chaos {} failed: {}. Check the extension with 'az k8s-extension show'. If it's absent, "
