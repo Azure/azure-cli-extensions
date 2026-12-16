@@ -11503,6 +11503,45 @@ class AKSPreviewManagedClusterUpdateDecoratorTestCase(unittest.TestCase):
 
         self.assertEqual(dec_mc_9, ground_truth_mc_9)
 
+    def test_update_network_plugin_settings_cilium_downgrade(self):
+        for current, params, confirm, expected_policy in (
+            ("cilium", {"network_dataplane": "azure"}, True, "none"),
+            ("cilium", {"network_dataplane": "azure", "network_policy": "none"}, False, "cilium"),
+            ("cilium", {"network_dataplane": "azure", "yes": True}, None, "none"),
+            ("Cilium", {"network_dataplane": "Azure", "network_policy": "calico"}, True, "calico"),
+            ("azure", {"network_dataplane": "azure"}, None, "azure"),
+            ("cilium", {}, None, "cilium"),
+        ):
+            with self.subTest(current=current, params=params):
+                dec = AKSPreviewManagedClusterUpdateDecorator(
+                    self.cmd, self.client, params, CUSTOM_MGMT_AKS_PREVIEW
+                )
+                mc = self.models.ManagedCluster(
+                    location="test_location",
+                    network_profile=self.models.ContainerServiceNetworkProfile(
+                        network_plugin="azure", network_plugin_mode="overlay",
+                        network_dataplane=current, network_policy=current,
+                    ),
+                )
+                dec.context.attach_mc(mc)
+                with patch("azext_aks_preview.managed_cluster_decorator.prompt_y_n", return_value=confirm) as prompt:
+                    if confirm is False:
+                        with self.assertRaises(DecoratorEarlyExitException):
+                            dec.update_network_plugin_settings(mc)
+                        self.assertEqual(mc.network_profile.network_dataplane, current)
+                    else:
+                        dec.update_network_plugin_settings(mc)
+                        self.assertEqual(mc.network_profile.network_dataplane, params.get("network_dataplane", current))
+                if confirm is None:
+                    prompt.assert_not_called()
+                else:
+                    prompt.assert_called_once()
+                    self.assertEqual(prompt.call_args.kwargs["default"], "n")
+                    message = prompt.call_args[0][0]
+                    self.assertIn("NetworkPolicy objects remain in the cluster without enforcement", message)
+                    self.assertIn("CiliumNetworkPolicy", message)
+                self.assertEqual(mc.network_profile.network_policy, expected_policy)
+
     def test_update_api_server_access_profile(self):
         dec_1 = AKSPreviewManagedClusterUpdateDecorator(
             self.cmd,
