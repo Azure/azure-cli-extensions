@@ -276,13 +276,8 @@ class Terminal:
 
 class SerialConsole:
     def __init__(self, cmd, resource_group_name, vm_vmss_name, vmss_instanceid):
-        _, storage_account_region = get_region_from_storage_account(cmd.cli_ctx, resource_group_name,
-                                                                    vm_vmss_name, vmss_instanceid)
-        if storage_account_region is not None:
-            kwargs = {'storage_account_region': storage_account_region}
-        else:
-            kwargs = {}
-        client = cf_serial_port(cmd.cli_ctx, **kwargs)
+        self.cli_ctx = cmd.cli_ctx
+        client = cf_serial_port(cmd.cli_ctx, *_)
         if vmss_instanceid is None:
             self.connect_func = lambda: client.connect(
                 resource_group_name=resource_group_name,
@@ -417,7 +412,7 @@ class SerialConsole:
 
     # Returns True if successful, False otherwise
     def load_websocket_url(self):
-        token_info, _, _ = Profile().get_raw_token()
+        token_info, _, _ = Profile(cli_ctx=self.cli_ctx).get_raw_token()
         self.access_token = token_info[1]
         try:
             self.websocket_url = self.connect_func()

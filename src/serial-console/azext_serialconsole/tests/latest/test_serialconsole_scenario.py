@@ -199,18 +199,18 @@ class SerialconsoleAdminCommandsTest(LiveScenarioTest):
 
     def check_result(self, resource_group_name, vm_vmss_name, vmss_instanceid=None, message="", hasManagedStorageAccount=False):
         print("Checking serial console output for message: ", message)
-        ARM_ENDPOINT = "https://management.azure.com"
+        arm_endpoint = self.cli_ctx.cloud.endpoints.resource_manager.rstrip("/")
         RP_PROVIDER = "Microsoft.SerialConsole"
         subscription_id = self.get_subscription_id()
         vm_path = f"virtualMachineScaleSets/{vm_vmss_name}/virtualMachines/{vmss_instanceid}" \
             if vmss_instanceid else f"virtualMachines/{vm_vmss_name}"
-        connection_url = (f"{ARM_ENDPOINT}/subscriptions/{subscription_id}/resourcegroups/{resource_group_name}"
+        connection_url = (f"{arm_endpoint}/subscriptions/{subscription_id}/resourcegroups/{resource_group_name}"
                           f"/providers/Microsoft.Compute/{vm_path}"
                           f"/providers/{RP_PROVIDER}/serialPorts/0"
                           f"/connect?api-version=2024-07-01")
 
         from azure.cli.core._profile import Profile
-        token_info, _, _ = Profile().get_raw_token()
+        token_info, _, _ = Profile(cli_ctx=self.cli_ctx).get_raw_token()
         access_token = token_info[1]
         application_json_format = "application/json"
         headers = {'authorization': "Bearer " + access_token,
