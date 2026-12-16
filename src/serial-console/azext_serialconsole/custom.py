@@ -662,13 +662,11 @@ def disable_serialconsole(cmd):
     client = cf_serialconsole(cmd.cli_ctx)
     return client.disable_console()
 
+
 def get_resource_view(cli_ctx, resource_group_name, vm_vmss_name, vmss_instanceid):
     from azure.cli.command_modules.vm.aaz.latest.vmss.vms.instance_view import Show as VMSSVMSInstanceView
     from azure.cli.command_modules.vm.operations.vm import VMShow
     from azure.cli.command_modules.vm.operations.vmss import VMSSShow
-    from knack.log import get_logger
-
-    logger = get_logger(__name__)
 
     if vmss_instanceid:
         command_args = {
