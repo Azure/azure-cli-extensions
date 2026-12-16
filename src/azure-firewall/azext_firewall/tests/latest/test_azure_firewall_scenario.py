@@ -68,6 +68,26 @@ class AzureFirewallScenario(ScenarioTest):
             self.check('autoscaleConfiguration.maxCapacity', 6),
         ])
 
+    @ResourceGroupPreparer(name_prefix='cli_test_az_firewall_tcp_idle_timeout')
+    def test_azure_firewall_tcp_idle_timeout(self, resource_group):
+        self.kwargs.update({
+            'pubip': 'pubip',
+            'vnet': 'vnet',
+            'firewall': 'firewall'
+        })
+
+        self.cmd('network public-ip create -g {rg} -n {pubip} --allocation-method Static --sku Standard')
+        self.cmd('network vnet create -g {rg} -n {vnet} --address-prefix 10.0.0.0/16 --subnet-name AzureFirewallSubnet --subnet-prefix 10.0.1.0/26')
+        self.cmd('network firewall create -g {rg} -n {firewall} --vnet-name {vnet} --public-ip {pubip} --tcp-idle-timeout 15', checks=[
+            self.check('tcpIdleTimeoutInMinutes', 15)
+        ])
+        self.cmd('network firewall update -g {rg} -n {firewall} --tcp-idle-timeout 30', checks=[
+            self.check('tcpIdleTimeoutInMinutes', 30)
+        ])
+        self.cmd('network firewall show -g {rg} -n {firewall}', checks=[
+            self.check('tcpIdleTimeoutInMinutes', 30)
+        ])
+
     @ResourceGroupPreparer(name_prefix='cli_test_az_firewall_extended_location')
     def test_azure_firewall_extended_location(self, resource_group):
         self.kwargs.update({
