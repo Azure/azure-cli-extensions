@@ -5,18 +5,12 @@
 
 # pylint: disable=unused-argument
 
-import base64
 import hashlib
 import json
 import re
 import time
 import uuid
-from urllib.parse import quote, urlencode, urlsplit
-
-import yaml
-from kubernetes import config
-from kubernetes.client.exceptions import ApiException
-from urllib3.exceptions import HTTPError
+from urllib.parse import urlencode, urlsplit
 
 from azure.core.exceptions import AzureError, ResourceNotFoundError
 from azure.core.pipeline.policies import RetryPolicy
@@ -31,6 +25,10 @@ from .._client_factory import cf_k8s_extension_types
 from .DefaultExtension import DefaultExtension
 
 logger = get_logger(__name__)
+
+
+class _GuardedRecoveryError(InvalidArgumentValueError):
+    """A guarded install state that resume deliberately refuses."""
 
 
 class _ArmClient:
@@ -58,9 +56,6 @@ class _ArmClient:
     def delete(self, resource_id, api_version, description):
         return self._request("DELETE", resource_id, api_version, description)
 
-    def post(self, resource_id, api_version, description, query=None):
-        return self._request("POST", resource_id, api_version, description, query=query)
-
     def _request(
         self,
         method,
@@ -69,10 +64,9 @@ class _ArmClient:
         description,
         body=None,
         allow_not_found=False,
-        query=None,
     ):
         url = "{}{}?{}".format(
-            self.endpoint, resource_id, urlencode({"api-version": api_version, **(query or {})})
+            self.endpoint, resource_id, urlencode({"api-version": api_version})
         )
         headers = [
             "User-Agent=chaos-studio-aks-extension",
@@ -111,60 +105,6 @@ class _ArmClient:
             ) from error
 
 
-class _ClusterClient:
-    """Target-cluster user credentials only; never reads the current kube context."""
-
-    def __init__(self, cmd, arm, resource_group, cluster):
-        cluster_id = ChaosStudio._cluster_resource_id(arm.subscription_id, resource_group, cluster)
-        credentials = arm.post(
-            cluster_id + "/listClusterUserCredential", ChaosStudio.AKS_API_VERSION,
-            "AKS user credentials", query={"format": "exec"},
-        )
-        configs = credentials.get("kubeconfigs", [])
-        if len(configs) != 1 or not configs[0].get("value"):
-            raise AzureResponseError("AKS did not return exactly one user kubeconfig.")
-        kubeconfig = yaml.safe_load(base64.b64decode(configs[0]["value"]).decode("utf-8"))
-        for user in kubeconfig.get("users", []):
-            exec_config = user.get("user", {}).get("exec") or {}
-            if exec_config.get("command") not in ("kubelogin", "kubelogin.exe"):
-                continue
-            arguments = []
-            existing = iter(exec_config.get("args", []))
-            for argument in existing:
-                if argument in ("--login", "-l"):
-                    if next(existing, None) is None:
-                        raise AzureResponseError("AKS user kubeconfig is missing a kubelogin login value.")
-                elif not argument.startswith(("--login=", "-l")):
-                    arguments.append(argument)
-            exec_config["args"] = arguments + ["--login", "azurecli"]
-        self.client = config.new_client_from_config_dict(kubeconfig)
-        # Keep the installation namespace check bounded.
-        self.deadline = time.monotonic() + 210
-
-    def close(self):
-        self.client.close()
-
-    def request(self, method, path, body=None, allow_not_found=False):
-        remaining = self.deadline - time.monotonic()
-        if remaining <= 0:
-            raise AzureResponseError("Namespace inspection exceeded its 210-second API budget.")
-        try:
-            return self.client.call_api(
-                path, method, body=body, response_type="object",
-                auth_settings=["BearerToken"], _return_http_data_only=True,
-                _request_timeout=min(30, remaining),
-            )
-        except (ApiException, HTTPError) as error:
-            if allow_not_found and isinstance(error, ApiException) and error.status == 404:
-                return None
-            raise AzureResponseError(
-                "Target-cluster {} {} failed; namespace inspection was not confirmed: {}".format(method, path, error)
-            ) from error
-
-    def namespace(self, name):
-        return self.request("GET", "/api/v1/namespaces/" + quote(name, safe=""), allow_not_found=True)
-
-
 class ChaosStudio(DefaultExtension):
     """Microsoft.ChaosStudio validations, defaults, and prerequisites."""
 
@@ -173,7 +113,8 @@ class ChaosStudio(DefaultExtension):
     WORKSPACE_ID_KEY = "chaos-workspace-id"
     EXISTING_ROLE_KEY = "chaos-existing-role-definition-id"
     NAMESPACE_CREATED_KEY = "namespaceLifecycle.createdByInstall"
-    NAMESPACE_OWNER = "chaosstudio.microsoft.com/namespace-created-by"
+    # Helm list entries such as experiments.targetNamespaces[0] select workload namespaces.
+    WORKLOAD_NAMESPACES_PREFIX = "experiments.targetnamespaces"
 
     AKS_API_VERSION = "2024-10-01"
     WORKSPACE_API_VERSION = "2026-08-01-preview"
@@ -214,7 +155,6 @@ class ChaosStudio(DefaultExtension):
 
     def __init__(self):
         self._arm_client_factory = _ArmClient
-        self._cluster_client_factory = _ClusterClient
 
     def Create(
         self,
@@ -303,9 +243,10 @@ class ChaosStudio(DefaultExtension):
 
     @classmethod
     def _reject_managed_overrides(cls, *settings):
+        claims = (cls.INSTALL_ID_KEY.lower(), cls.NAMESPACE_CREATED_KEY.lower())
         for values in settings:
             conflicts = set(values).intersection(cls.MANAGED_KEYS)
-            conflicts.update(key for key in values if key.lower() == cls.INSTALL_ID_KEY.lower())
+            conflicts.update(key for key in values if key.lower() in claims)
             if conflicts:
                 raise InvalidArgumentValueError(
                     "These settings are managed by Microsoft.ChaosStudio: {}.".format(
@@ -383,15 +324,8 @@ class ChaosStudio(DefaultExtension):
                 # Creation on rerun is not a settings-update interface.
                 extension = existing
             else:
-                phase = "namespace inspection"
-                cluster = self._cluster_client_factory(cmd, arm, resource_group_name, cluster_name)
-                try:
-                    namespace = self._existing_release_namespace(extension, extension.configuration_settings)
-                    extension.configuration_settings[self.NAMESPACE_CREATED_KEY] = (
-                        "true" if cluster.namespace(namespace) is None else "false"
-                    )
-                finally:
-                    cluster.close()
+                # The installer only needs ARM. Without Kubernetes evidence it never claims the namespace.
+                extension.configuration_settings[self.NAMESPACE_CREATED_KEY] = "false"
 
             phase = "workspace permissions"
             settings = dict(extension.configuration_settings or {})
@@ -413,7 +347,7 @@ class ChaosStudio(DefaultExtension):
                 self._require_success(existing)
 
             if install_id is not None:
-                self._validate_existing(existing, requested, cluster_id)
+                self._validate_existing(existing, requested, cluster_id, guarded=True)
                 self._require_owned_bootstrap(existing, extension_id, install_id)
             phase = "connection"
             principal, tenant = self._platform_identity(existing)
@@ -428,7 +362,7 @@ class ChaosStudio(DefaultExtension):
             phase = "activation"
             if install_id is not None:
                 current = client.get(*args)
-                self._validate_existing(current, requested, cluster_id)
+                self._validate_existing(current, requested, cluster_id, guarded=True)
                 self._require_owned_bootstrap(current, extension_id, install_id)
                 if self._platform_identity(current) != (principal, tenant):
                     raise AzureResponseError("Platform identity changed; no activation was submitted.")
@@ -444,14 +378,23 @@ class ChaosStudio(DefaultExtension):
             final = client.get(*args)
             self._require_success(final)
             if install_id is not None:
-                self._validate_existing(final, requested, cluster_id)
+                self._validate_existing(final, requested, cluster_id, guarded=True)
                 self._require_install_owner(final, extension_id, install_id)
             if self._platform_identity(final) != (principal, tenant):
                 raise AzureResponseError("Platform identity changed during activation; connection was retained.")
             if self._stage(final) != "true" or final.configuration_settings.get(self.SERVER_ENDPOINT_KEY) != endpoint:
                 raise AzureResponseError("Completed activation does not match the requested subscriber settings.")
             return final
+        except _GuardedRecoveryError as error:
+            raise AzureResponseError(str(error)) from error
         except (CLIError, AzureError, ValueError) as error:
+            if install_id is not None:
+                raise AzureResponseError(
+                    "Chaos {} failed: {}. Check the extension with 'az k8s-extension show'. If it's absent, "
+                    "rerun the original command; if it's a completed, disabled bootstrap, add "
+                    "--chaos-resume-install. Guarded resume doesn't apply to other states.".format(
+                        phase, str(error).rstrip("."))
+                ) from error
             raise AzureResponseError(
                 "Chaos {} failed. Extension '{}', connection '{}' and workspace permissions "
                 "were retained; rerun after correcting the error. {}".format(
@@ -471,19 +414,27 @@ class ChaosStudio(DefaultExtension):
                              "Chaos Studio workspace connection", allow_not_found=True)
         if existing is None:
             if resume_install:
-                raise InvalidArgumentValueError("No matching disabled extension exists to resume.")
+                raise _GuardedRecoveryError(
+                    "No matching disabled extension exists to resume; run the guarded create without "
+                    "--chaos-resume-install.")
             if connection is not None:
-                raise InvalidArgumentValueError(
-                    "A connection already exists without its extension; refusing to adopt its identity."
-                )
+                raise _GuardedRecoveryError(
+                    "Workspace connection '{}' exists without its extension; the CLI won't adopt its "
+                    "identity.".format(connection_id))
             return None, False
 
-        self._validate_existing(existing, requested, cluster_id)
-        settings = existing.configuration_settings
-        if install_id is not None or self.INSTALL_ID_KEY in settings:
-            if not resume_install:
-                raise InvalidArgumentValueError("An existing guarded install requires --chaos-resume-install.")
+        settings = existing.configuration_settings or {}
+        if install_id is not None and self.INSTALL_ID_KEY not in settings:
+            raise _GuardedRecoveryError(
+                "Extension '{}' exists without a guarded install ID; guarded mode won't adopt it. Inspect it "
+                "with 'az k8s-extension show'.".format(extension_id))
+        if self.INSTALL_ID_KEY in settings:
+            if install_id is None or not resume_install:
+                raise _GuardedRecoveryError(self._guarded_resume_refusal(existing) or (
+                    "This guarded bootstrap requires --chaos-resume-install and its original "
+                    "--chaos-install-id."))
             self._require_owned_bootstrap(existing, extension_id, install_id)
+        self._validate_existing(existing, requested, cluster_id, guarded=install_id is not None)
         if self.EXISTING_ROLE_KEY in settings:
             self._legacy_role_id(settings[self.EXISTING_ROLE_KEY], arm.subscription_id)
 
@@ -499,7 +450,7 @@ class ChaosStudio(DefaultExtension):
                     if expected_endpoint is not None:
                         connection = arm.get(connection_id, self.CONNECTION_API_VERSION,
                                              "Chaos Studio workspace connection")
-                        self._validate_existing(existing, requested, cluster_id)
+                        self._validate_existing(existing, requested, cluster_id, guarded=install_id is not None)
                         if self._stage(existing) != "true":
                             raise AzureResponseError("Completed activation is not enabled.")
                     self._check_active_connection(existing, connection, cluster_id, expected_endpoint)
@@ -545,15 +496,37 @@ class ChaosStudio(DefaultExtension):
     def _require_install_owner(self, extension, extension_id, install_id):
         if (not self._same_resource_id(extension.id, extension_id)
                 or extension.configuration_settings.get(self.INSTALL_ID_KEY) != install_id):
-            raise InvalidArgumentValueError("Extension ID or guarded install ownership does not match.")
+            raise _GuardedRecoveryError(
+                "Extension ID or guarded install ownership does not match; guarded mode won't adopt it.")
 
     def _require_owned_bootstrap(self, extension, extension_id, install_id):
         self._require_install_owner(extension, extension_id, install_id)
-        if (self._state(extension) != "succeeded" or self._stage(extension) != "false"
-                or extension.auto_upgrade_minor_version is not False
+        refusal = self._guarded_resume_refusal(extension)
+        if refusal:
+            raise _GuardedRecoveryError(refusal)
+
+    def _guarded_resume_refusal(self, extension):
+        """Return why guarded resume can't continue this extension, or None when it can."""
+        state = self._state(extension)
+        operation = "activation" if self._stage(extension) == "true" else "bootstrap"
+        show = "Inspect it with 'az k8s-extension show'."
+        if state in self.PENDING_STATES:
+            return "The guarded {} is pending ('{}'); monitor it with 'az k8s-extension show'. {}".format(
+                operation, state,
+                "Resume only if it succeeds." if operation == "bootstrap" else "It needs no resume.")
+        if state in ("failed", "canceled", "cancelled"):
+            return "The guarded {} ended in state '{}', and guarded resume doesn't retry it. {}".format(
+                operation, state, show)
+        if state != "succeeded":
+            return "Guarded install state '{}' can't be resumed. {}".format(state, show)
+        if operation == "activation":
+            return ("The guarded install is already active with the subscriber enabled. Inspect it with "
+                    "'az k8s-extension show' and use 'az k8s-extension update' to change settings.")
+        if (extension.auto_upgrade_minor_version is not False
                 or self.SERVER_ENDPOINT_KEY in extension.configuration_settings):
-            raise InvalidArgumentValueError(
-                "Guarded recovery requires a completed, disabled bootstrap without an endpoint.")
+            return ("The disabled guarded bootstrap has subscriber.serverEndpoint or auto-upgrade set, so "
+                    "guarded resume won't continue it. {}".format(show))
+        return None
 
     @staticmethod
     def _state(extension):
@@ -588,8 +561,9 @@ class ChaosStudio(DefaultExtension):
             delay = retry_after if retry_after is not None else client._config.polling_interval  # pylint: disable=protected-access
             time.sleep(delay)
 
-    def _validate_existing(self, existing, requested, cluster_id):
+    def _validate_existing(self, existing, requested, cluster_id, guarded=False):
         settings = dict(existing.configuration_settings or {})
+        error = _GuardedRecoveryError if guarded else InvalidArgumentValueError
         if (str(existing.extension_type).lower() != "microsoft.chaosstudio"
                 or self._state(existing) not in self.PENDING_STATES + ("succeeded", "failed", "canceled", "cancelled")
                 or not self._same_resource_id(settings.get("subscriber.workspaceId"),
@@ -599,12 +573,21 @@ class ChaosStudio(DefaultExtension):
                 != self._existing_release_namespace(requested, requested.configuration_settings)
                 or existing.version != requested.version
                 or existing.release_train != requested.release_train):
-            raise InvalidArgumentValueError("Existing extension ownership, namespace, version or state conflicts.")
-        for key, value in requested.configuration_settings.items():
-            if key not in self.MANAGED_KEYS and settings.get(key) != value:
-                raise InvalidArgumentValueError("Resume cannot change setting '{}'; use update after completion.".format(key))
+            raise error("Existing extension ownership, namespace, version or state conflicts.")
+        changed = [key for key, value in requested.configuration_settings.items()
+                   if key not in self.MANAGED_KEYS and settings.get(key) != value]
+        if guarded:
+            changed.extend(key for key in settings
+                           if key.lower().startswith(self.WORKLOAD_NAMESPACES_PREFIX)
+                           and key not in requested.configuration_settings)
+            if changed:
+                raise error(
+                    "Persisted setting(s) {} don't match the guarded request. Guarded resume needs the original "
+                    "inputs and doesn't change persisted settings.".format(", ".join(sorted(changed))))
+        elif changed:
+            raise error("Resume cannot change setting '{}'; use update after completion.".format(changed[0]))
         if requested.configuration_protected_settings:
-            raise InvalidArgumentValueError("Resume cannot replace protected settings; use update after completion.")
+            raise error("Resume cannot replace protected settings; use update after completion.")
 
     def _check_active_connection(self, extension, connection, cluster_id, expected_endpoint=None):
         principal, tenant = self._platform_identity(extension)
@@ -636,6 +619,11 @@ class ChaosStudio(DefaultExtension):
             configuration_protected_settings or {}
         )
         self._reject_managed_overrides(supplied_settings, configuration_protected_settings)
+        if self.INSTALL_ID_KEY in (original_extension.configuration_settings or {}) and (
+                self._stage(original_extension) != "true" or self._state(original_extension) != "succeeded"):
+            raise InvalidArgumentValueError(self._guarded_resume_refusal(original_extension) or (
+                "This guarded bootstrap requires 'az k8s-extension create --chaos-resume-install' with its "
+                "original --chaos-install-id before update."))
         if self._stage(original_extension) != "true":
             raise InvalidArgumentValueError("Resume bootstrap with create before updating settings.")
         self._require_success(original_extension)
@@ -803,15 +791,27 @@ class ChaosStudio(DefaultExtension):
                 workspace_principal_id,
             )
         if role_assignment is None:
-            arm.put(
-                resource_ids["role_assignment"],
-                self.AUTHORIZATION_API_VERSION,
-                "workspace managed identity role assignment",
-                self._role_assignment_body(
-                    resource_ids["role_definition"],
-                    workspace_principal_id,
-                ),
-            )
+            try:
+                arm.put(
+                    resource_ids["role_assignment"],
+                    self.AUTHORIZATION_API_VERSION,
+                    "workspace managed identity role assignment",
+                    self._role_assignment_body(
+                        resource_ids["role_definition"],
+                        workspace_principal_id,
+                    ),
+                )
+            except AzureResponseError as error:
+                if getattr(error, "status_code", None) != 403:
+                    raise
+                denied = AzureResponseError(
+                    "ARM denied creating built-in role assignment '{}' (HTTP 403). This one-time migration needs "
+                    "'Microsoft.Authorization/roleAssignments/write' at cluster scope, and a deny assignment, "
+                    "role condition or policy can also block it. Have an operator who is allowed that write run "
+                    "the same command. The legacy assignment is kept and isn't used as a fallback. {}".format(
+                        resource_ids["role_assignment"], error))
+                denied.status_code = 403
+                raise denied from error
 
         return workspace_principal_id
 

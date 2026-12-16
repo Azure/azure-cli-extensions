@@ -4,20 +4,15 @@
 # --------------------------------------------------------------------------------------------
 # pylint: disable=protected-access
 
-import base64
 import copy
-import json
-import time
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 from azure.core.exceptions import HttpResponseError, ResourceNotFoundError, ServiceRequestError
-from kubernetes.client.exceptions import ApiException
-from urllib3.exceptions import HTTPError, MaxRetryError, ReadTimeoutError
 from azure.cli.core.azclierror import AzureResponseError, InvalidArgumentValueError
 from azext_k8s_extension import custom
-from azext_k8s_extension.partner_extensions.ChaosStudio import ChaosStudio, _ClusterClient
+from azext_k8s_extension.partner_extensions.ChaosStudio import ChaosStudio
 from azext_k8s_extension.vendored_sdks.models import Extension, PatchExtension
 
 SUB = "00000000-0000-0000-0000-000000000001"
@@ -169,9 +164,6 @@ class ChaosStudioTests(unittest.TestCase):
         self.client = Extensions(self.events)
         self.partner = ChaosStudio()
         self.partner._arm_client_factory = lambda _cmd: self.arm
-        self.cluster = MagicMock()
-        self.cluster.namespace.return_value = None
-        self.partner._cluster_client_factory = lambda *_args: self.cluster
         self.cmd = SimpleNamespace(cli_ctx=SimpleNamespace())
 
     def prepare(self, **overrides):
@@ -194,53 +186,41 @@ class ChaosStudioTests(unittest.TestCase):
             **(install_options or {}),
         )
 
-    def test_namespace_creation_input_new_and_preexisting(self):
-        for current, expected in ((None, "true"), ({"metadata": {}}, "false")):
-            with self.subTest(expected=expected):
+    def test_private_cluster_create_needs_only_arm_and_never_claims_the_namespace(self):
+        for guarded in (False, True):
+            with self.subTest(guarded=guarded):
                 self.reset_resources()
-                self.cluster.namespace.return_value = current
-                self.run_install()
+                self.arm.resources[CLUSTER]["properties"]["apiServerAccessProfile"] = {"enablePrivateCluster": True}
+                options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID} if guarded else {}
+                with patch.object(self.arm, "post", create=True, side_effect=AssertionError("No AKS credentials")), \
+                        patch("kubernetes.config.new_client_from_config_dict",
+                              side_effect=AssertionError("No route to Kubernetes")):
+                    result = self.run_install(install_options=options)
                 create = next(event[1] for event in self.events if event[0] == "create")
-                self.assertEqual(create.configuration_settings[ChaosStudio.NAMESPACE_CREATED_KEY], expected)
-                self.cluster.namespace.assert_called_once_with("chaos-infrastructure")
-
-    def test_namespace_access_failure_prevents_bootstrap_and_permission_writes(self):
-        self.cluster.namespace.side_effect = AzureResponseError("namespace access forbidden")
-        with self.assertRaisesRegex(AzureResponseError, "namespace access forbidden"):
-            self.run_install()
-        self.assertFalse(any(event[0] in ("create", "update", "arm-put") for event in self.events))
-        self.cluster.close.assert_called_once()
-
-    def test_namespace_transport_failure_keeps_install_phase_and_retry_guidance(self):
-        cluster = _ClusterClient.__new__(_ClusterClient)
-        cluster.client = MagicMock()
-        cluster.client.call_api.side_effect = MaxRetryError(None, "/api/v1/namespaces/chaos-infrastructure")
-        cluster.deadline = time.monotonic() + 210
-        self.partner._cluster_client_factory = lambda *_args: cluster
-        with self.assertRaisesRegex(
-                AzureResponseError, "Chaos namespace inspection failed.*rerun after correcting the error"):
-            self.run_install()
-        self.assertFalse(any(event[0] in ("create", "update", "arm-put") for event in self.events))
-        cluster.client.close.assert_called_once()
+                for model in (create, result):
+                    self.assertEqual(model.configuration_settings[ChaosStudio.NAMESPACE_CREATED_KEY], "false")
+                self.assertEqual(result.configuration_settings["subscriber.enabled"], "true")
+                self.assertEqual(result.configuration_settings["subscriber.serverEndpoint"], self.arm.endpoint)
 
     def test_resumed_creation_preserves_namespace_assertion(self):
         self.client.fail_after_create = True
         with self.assertRaises(AzureResponseError):
             self.run_install()
-        self.cluster.namespace.reset_mock()
-        self.cluster.namespace.return_value = {"metadata": {}}
+        self.client.extension.configuration_settings[ChaosStudio.NAMESPACE_CREATED_KEY] = "true"
         self.client.extension.provisioning_state = "Succeeded"
         final = self.run_install()
         self.assertEqual(final.configuration_settings[ChaosStudio.NAMESPACE_CREATED_KEY], "true")
-        self.cluster.namespace.assert_not_called()
+        update = self.partner.Update(self.cmd, "rg", "cluster", None, None, None, None, {}, {}, final)
+        self.assertEqual(update.configuration_settings[ChaosStudio.NAMESPACE_CREATED_KEY], "true")
 
     def test_namespace_input_is_managed_in_public_and_protected_settings(self):
         for field in ("configuration_settings", "configuration_protected_settings"):
-            values = {ChaosStudio.NAMESPACE_CREATED_KEY: "true"}
-            if field == "configuration_settings":
-                values["chaos-workspace-id"] = WORKSPACE
-            with self.subTest(field=field), self.assertRaisesRegex(InvalidArgumentValueError, "managed"):
-                self.prepare(**{field: values})
+            for key in (ChaosStudio.NAMESPACE_CREATED_KEY, ChaosStudio.NAMESPACE_CREATED_KEY.upper()):
+                values = {key: "true"}
+                if field == "configuration_settings":
+                    values["chaos-workspace-id"] = WORKSPACE
+                with self.subTest(field=field, key=key), self.assertRaisesRegex(InvalidArgumentValueError, "managed"):
+                    self.prepare(**{field: values})
         self.run_install()
         with self.assertRaisesRegex(InvalidArgumentValueError, "managed"):
             self.partner.Update(self.cmd, "rg", "cluster", None, None, None, None,
@@ -254,34 +234,16 @@ class ChaosStudioTests(unittest.TestCase):
         self.assertNotIn(ChaosStudio.NAMESPACE_CREATED_KEY, final.configuration_settings)
 
     def test_post_delete_retains_namespaces_without_arm_or_cluster_access(self):
-        for owner in ("chaos-infrastructure/chaos", "chaos-infrastructure/other", None):
-            with self.subTest(owner=owner):
-                self.cluster.reset_mock()
-                self.cluster.namespace.return_value = {"metadata": {
-                    "uid": "namespace-uid", "resourceVersion": "17",
-                    "annotations": {ChaosStudio.NAMESPACE_OWNER: owner},
-                }}
-                self.cluster.inventory.return_value = []
-                with patch.object(self.partner, "_arm_client_factory") as arm_factory, \
-                        patch.object(self.partner, "_cluster_client_factory", return_value=self.cluster) as cluster, \
-                        patch(PREFIX + "logger") as log:
-                    self.partner.PostDelete(self.cmd, "rg", "cluster", "chaos", self.owned_namespace_extension())
+        for marker in (None, "true", "false"):
+            extension = self.prepare()
+            if marker is not None:
+                extension.configuration_settings[ChaosStudio.NAMESPACE_CREATED_KEY] = marker
+            with self.subTest(marker=marker), patch.object(self.partner, "_arm_client_factory") as arm_factory, \
+                    patch("kubernetes.config.new_client_from_config_dict") as cluster, patch(PREFIX + "logger") as log:
+                self.partner.PostDelete(self.cmd, "rg", "cluster", "chaos", extension)
                 arm_factory.assert_not_called()
                 cluster.assert_not_called()
                 self.assertIn("retained", log.warning.call_args.args[0])
-
-    def test_post_delete_has_no_kubernetes_failure_or_mutation_to_resume(self):
-        extension = self.owned_namespace_extension()
-        with patch.object(self.partner, "_arm_client_factory",
-                          side_effect=AssertionError("ARM cleanup already completed")) as arm_factory, \
-                patch.object(self.partner, "_cluster_client_factory",
-                             side_effect=AzureResponseError("cluster inaccessible")) as cluster, \
-                patch(PREFIX + "logger") as log:
-            for _ in range(2):
-                self.partner.PostDelete(self.cmd, "rg", "cluster", "chaos", extension)
-        arm_factory.assert_not_called()
-        cluster.assert_not_called()
-        self.assertEqual(log.warning.call_count, 2)
 
     def test_confirmed_arm_delete_and_404_retry_preserve_concurrent_customer_resources(self):
         self.run_install()
@@ -303,8 +265,7 @@ class ChaosStudioTests(unittest.TestCase):
         poller.result.side_effect = finish
         with patch.object(self.client, "get", side_effect=get), \
                 patch.object(self.client, "begin_delete", create=True, return_value=poller) as begin, \
-                patch.object(self.partner, "_cluster_client_factory",
-                             side_effect=AzureResponseError("cluster inaccessible")) as cluster, \
+                patch("kubernetes.config.new_client_from_config_dict") as cluster, \
                 patch("azext_k8s_extension.partner_extensions.DefaultExtension.DefaultExtension.Delete"), \
                 patch("azext_k8s_extension.custom.ExtensionFactory", return_value=self.partner), \
                 patch("azext_k8s_extension.custom.LongRunningOperation",
@@ -324,24 +285,6 @@ class ChaosStudioTests(unittest.TestCase):
         self.assertEqual(poller.result.call_count, 2)
         cluster.assert_not_called()
         self.assertIn("retained", log.warning.call_args.args[0])
-
-    def owned_namespace_extension(self):
-        extension = self.prepare()
-        extension.configuration_settings[ChaosStudio.NAMESPACE_CREATED_KEY] = "true"
-        return extension
-
-    def test_namespace_marker_without_install_creation_assertion_is_not_adopted(self):
-        self.cluster.namespace.return_value = {"metadata": {"annotations": {
-            ChaosStudio.NAMESPACE_OWNER: "chaos-infrastructure/chaos",
-        }}}
-        for assertion in (None, "false"):
-            with self.subTest(assertion=assertion):
-                extension = self.prepare()
-                if assertion is not None:
-                    extension.configuration_settings[ChaosStudio.NAMESPACE_CREATED_KEY] = assertion
-                self.partner.PostDelete(self.cmd, "rg", "cluster", "chaos", extension)
-        self.cluster.namespace.assert_not_called()
-        self.cluster.request.assert_not_called()
 
     def test_delete_dispatch_waits_before_post_delete(self):
         self.run_install()
@@ -450,7 +393,6 @@ class ChaosStudioTests(unittest.TestCase):
             partner = actual_factory(name)
             if isinstance(partner, ChaosStudio):
                 partner._arm_client_factory = lambda _cmd: self.arm
-                partner._cluster_client_factory = lambda *_args: self.cluster
             return partner
 
         with patch.object(custom, "ExtensionFactory", side_effect=factory), \
@@ -623,6 +565,38 @@ class ChaosStudioTests(unittest.TestCase):
                                             "managedClusters", "Microsoft.ContainerService", True)
                 self.assertEqual(self.arm.resources, before)
                 self.assertFalse(any(event[0] == "arm-delete" for event in self.events))
+
+    def test_legacy_migration_requires_assignment_write_only_until_migrated(self):
+        for action in ("create", "update"):
+            with self.subTest(action=action):
+                self.reset_resources()
+                self.run_install()
+                builtin = next(key for key in self.arm.resources if "/roleAssignments/" in key)
+                legacy = self.arm.resources.pop(builtin)
+                legacy["properties"]["roleDefinitionId"] = self.role_id(SUB, ChaosStudio.ROLE_DEFINITION_GUID)
+                self.arm.resources[LEGACY_ASSIGNMENT] = legacy
+                before = copy.deepcopy(self.arm.resources)
+                self.events.clear()
+
+                def migrate():
+                    if action == "create":
+                        return self.run_install()
+                    return self.partner.Update(self.cmd, "rg", "cluster", None, None, None, None,
+                                               {"operator.logLevel": "debug"}, {}, self.client.extension)
+
+                denied = AzureResponseError("AuthorizationFailed")
+                denied.status_code = 403
+                with patch.object(self.arm, "put", side_effect=denied) as put, \
+                        self.assertRaisesRegex(AzureResponseError, "Microsoft.Authorization/roleAssignments/write"):
+                    migrate()
+                self.assertEqual(put.call_args.args[0], builtin)
+                self.assertEqual(self.arm.resources, before)
+                self.assertFalse(any(e[0] in ("create", "update", "arm-delete") for e in self.events))
+                migrate()
+                with patch.object(self.arm, "put", side_effect=denied) as put:
+                    migrate()
+                put.assert_not_called()
+                self.assertEqual(self.arm.resources[LEGACY_ASSIGNMENT], legacy)
 
     def test_pending_active_legacy_install_reconciles_role_after_success(self):
         self.run_install()
@@ -904,6 +878,160 @@ class ChaosStudioTests(unittest.TestCase):
                     self.run_install(install_options=options)
                 self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
 
+    def test_guarded_resume_requires_exact_workload_namespaces(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        settings = {"chaos-workspace-id": WORKSPACE, "experiments.targetNamespaces[0]": "checkout"}
+        self.arm.lost_response = True
+        with self.assertRaisesRegex(AzureResponseError, "connection response lost"):
+            self.run_install(install_options=options, configuration_settings=settings)
+        bootstrap = copy.deepcopy(self.client.extension)
+        resume = dict(options, resume_install=True)
+        for key, value in (("experiments.targetNamespaces[0]", None),
+                           ("experiments.targetNamespaces[0]", "other"),
+                           ("experiments.targetNamespaces[1]", "other")):
+            with self.subTest(key=key, value=value):
+                self.client.extension = copy.deepcopy(bootstrap)
+                stored = self.client.extension.configuration_settings
+                if value is None:
+                    del stored[key]
+                else:
+                    stored[key] = value
+                self.events.clear()
+                with self.assertRaisesRegex(AzureResponseError, "setting"):
+                    self.run_install(install_options=resume, configuration_settings=settings)
+                self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
+        self.client.extension = bootstrap
+        final = self.run_install(install_options=resume, configuration_settings=settings)
+        self.assertEqual(final.configuration_settings["subscriber.enabled"], "true")
+
+    def test_guarded_activation_rejects_extra_namespace_on_readback(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        for change_on_get in (2, 3):
+            with self.subTest(change_on_get=change_on_get):
+                self.reset_resources()
+                get = self.client.get
+
+                def read(*args, **kwargs):
+                    result = get(*args, **kwargs)
+                    if sum(e[0] == "extension-get" for e in self.events) == change_on_get:
+                        result.configuration_settings["experiments.targetNamespaces[1]"] = "other"
+                    return result
+
+                with patch.object(self.client, "get", side_effect=read), self.assertRaisesRegex(
+                        AzureResponseError, "setting"):
+                    self.run_install(install_options=options, configuration_settings={
+                        "chaos-workspace-id": WORKSPACE, "experiments.targetNamespaces[0]": "checkout",
+                    })
+                self.assertFalse(any(e[0] == "update" for e in self.events))
+                self.assertEqual(CONNECTION in self.arm.resources, change_on_get == 3)
+
+    def test_guarded_recovery_gives_state_specific_guidance_without_retrying(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        self.run_install(install_options=options)
+        for state, enabled, guidance in (("Failed", "false", "failed"), ("Canceled", "false", "canceled"),
+                                         ("Failed", "true", "failed"), ("Updating", "true", "pending"),
+                                         ("Succeeded", "true", "enabled")):
+            with self.subTest(state=state, enabled=enabled):
+                self.client.extension.provisioning_state = state
+                self.client.extension.configuration_settings["subscriber.enabled"] = enabled
+                self.events.clear()
+                with self.assertRaises(AzureResponseError) as raised:
+                    self.run_install(install_options=dict(options, resume_install=True))
+                message = str(raised.exception)
+                self.assertIn("az k8s-extension show", message)
+                self.assertIn(guidance, message.lower())
+                self.assertNotIn("rerun after correcting", message)
+                self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
+
+    def test_guarded_final_readback_rejects_extra_namespace(self):
+        get = self.client.get
+
+        def read(*args, **kwargs):
+            result = get(*args, **kwargs)
+            if sum(e[0] == "extension-get" for e in self.events) == 4:
+                result.configuration_settings["experiments.targetNamespaces[1]"] = "other"
+            return result
+
+        with patch.object(self.client, "get", side_effect=read), self.assertRaisesRegex(
+                AzureResponseError, r"experiments\.targetNamespaces\[1\]"):
+            self.run_install(install_options={"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID},
+                             configuration_settings={"chaos-workspace-id": WORKSPACE,
+                                                     "experiments.targetNamespaces[0]": "checkout"})
+
+    def test_ordinary_rerun_keeps_subset_settings_comparison(self):
+        settings = {"chaos-workspace-id": WORKSPACE, "experiments.targetNamespaces[0]": "checkout"}
+        self.arm.lost_response = True
+        with self.assertRaises(AzureResponseError):
+            self.run_install(configuration_settings=settings)
+        self.client.extension.configuration_settings["experiments.targetNamespaces[1]"] = "other"
+        final = self.run_install(configuration_settings=settings)
+        self.assertEqual(final.configuration_settings["subscriber.enabled"], "true")
+
+    def test_guarded_update_and_ordinary_rerun_point_to_the_allowed_path(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        self.arm.lost_response = True
+        with self.assertRaises(AzureResponseError):
+            self.run_install(install_options=options)
+        update = (self.cmd, "rg", "cluster", None, None, None, None, {}, {})
+        with self.assertRaisesRegex(InvalidArgumentValueError, "--chaos-resume-install"):
+            self.partner.Update(*update, self.client.extension)
+        self.client.extension.provisioning_state = "Failed"
+        with self.assertRaisesRegex(InvalidArgumentValueError, "ended in state 'failed'"):
+            self.partner.Update(*update, self.client.extension)
+        self.events.clear()
+        with self.assertRaises(AzureResponseError) as raised:
+            self.run_install()
+        self.assertIn("ended in state 'failed'", str(raised.exception))
+        self.assertIn("az k8s-extension show", str(raised.exception))
+        self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
+        self.client.extension.provisioning_state = "Succeeded"
+        final = self.run_install(install_options=dict(options, resume_install=True))
+        self.assertEqual(self.partner.Update(*update, final).configuration_settings["subscriber.enabled"], "true")
+
+    def test_guarded_ineligible_states_never_advise_resume(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        self.arm.lost_response = True
+        with self.assertRaises(AzureResponseError):
+            self.run_install(install_options=options)
+        bootstrap = copy.deepcopy(self.client.extension)
+        self.arm.lost_response = False
+        self.run_install(install_options=dict(options, resume_install=True))
+        active = copy.deepcopy(self.client.extension)
+        update = (self.cmd, "rg", "cluster", None, None, None, None, {}, {})
+        for case, expected in (("endpoint", "subscriber.serverEndpoint"), ("auto-upgrade", "auto-upgrade"),
+                               ("active", "already active"), ("failed", "ended in state 'failed'")):
+            with self.subTest(case=case):
+                self.client.extension = copy.deepcopy(active if case == "active" else bootstrap)
+                if case == "endpoint":
+                    self.client.extension.configuration_settings["subscriber.serverEndpoint"] = self.arm.endpoint
+                elif case == "auto-upgrade":
+                    self.client.extension.auto_upgrade_minor_version = True
+                elif case == "failed":
+                    self.client.extension.provisioning_state = "Failed"
+                self.events.clear()
+                for attempt in ({}, dict(options, resume_install=True)):
+                    with self.assertRaises(AzureResponseError) as raised:
+                        self.run_install(install_options=attempt)
+                    message = str(raised.exception)
+                    self.assertIn(expected, message)
+                    for misleading in ("requires --chaos-resume-install", "retained", "rerun"):
+                        self.assertNotIn(misleading, message)
+                if case != "active":
+                    with self.assertRaisesRegex(InvalidArgumentValueError, expected) as raised:
+                        self.partner.Update(*update, self.client.extension)
+                    self.assertNotIn("--chaos-resume-install", str(raised.exception))
+                self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
+
+    def test_guarded_no_wait_returns_after_activation_submission(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        self.assertIsInstance(self.run_install(no_wait=True, install_options=options), Poller)
+        self.assertEqual([e[0] for e in self.events if e[0] in ("update", "no-poll")], ["update", "no-poll"])
+        self.assertNotIn(("wait", "activation"), self.events)
+        self.events.clear()
+        with self.assertRaisesRegex(AzureResponseError, "pending"):
+            self.run_install(install_options=dict(options, resume_install=True))
+        self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
+
     def test_guarded_activation_rechecks_install_ownership_after_connection_write(self):
         put = self.arm.put
 
@@ -1122,113 +1250,6 @@ class ChaosStudioTests(unittest.TestCase):
     def test_connection_name_is_canonical(self):
         self.assertEqual(ChaosStudio._recommended_connection_name(WORKSPACE, CLUSTER),
                          ChaosStudio._recommended_connection_name(WORKSPACE.upper() + "/", CLUSTER.upper()))
-
-
-class ClusterNamespaceTests(unittest.TestCase):
-    def setUp(self):
-        self.cluster = _ClusterClient.__new__(_ClusterClient)
-        self.cluster.client = MagicMock()
-        self.cluster.deadline = time.monotonic() + 210
-
-    def test_target_user_credentials_not_current_context_or_admin(self):
-        arm = MagicMock(subscription_id=SUB)
-        arm.post.return_value = {"kubeconfigs": [{
-            "value": base64.b64encode(b"apiVersion: v1\ncurrent-context: target\n").decode("ascii"),
-        }]}
-        with patch(PREFIX + "config.new_client_from_config_dict") as load:
-            cluster = _ClusterClient(None, arm, "rg", "cluster")
-        arm.post.assert_called_once_with(
-            CLUSTER + "/listClusterUserCredential", ChaosStudio.AKS_API_VERSION,
-            "AKS user credentials", query={"format": "exec"},
-        )
-        load.assert_called_once_with({"apiVersion": "v1", "current-context": "target"})
-        cluster.close()
-        load.return_value.close.assert_called_once()
-
-    def test_fetched_kubelogin_exec_users_use_azure_cli_identity(self):
-        for command, login in (
-                ("kubelogin", ["--login", "devicecode"]),
-                ("kubelogin.exe", ["-l", "interactive"]),
-                ("kubelogin", ["--login=spn"]),
-                ("kubelogin", ["-ldevicecode"]),
-                ("kubelogin", []),
-                ("kubelogin", ["--login", "devicecode", "-l", "msi"])):
-            with self.subTest(command=command, login=login):
-                arguments = ["get-token", "--server-id", CLIENT, "--tenant-id", TENANT]
-                kubeconfig = {
-                    "apiVersion": "v1",
-                    "current-context": "target",
-                    "users": [
-                        {"name": "target", "user": {"exec": {
-                            "apiVersion": "client.authentication.k8s.io/v1beta1",
-                            "command": command,
-                            "args": arguments + login,
-                            "env": [{"name": "EXAMPLE", "value": "preserved"}],
-                        }}},
-                        {"name": "certificate-user", "user": {
-                            "client-certificate-data": "fixture",
-                            "client-key-data": "fixture",
-                            "exec": None,
-                        }},
-                        {"name": "other-exec-user", "user": {"exec": {
-                            "command": "other-credential-helper", "args": ["--login", "unchanged"],
-                        }}},
-                    ],
-                }
-                expected = copy.deepcopy(kubeconfig)
-                expected["users"][0]["user"]["exec"]["args"] = arguments + ["--login", "azurecli"]
-                arm = MagicMock(subscription_id=SUB)
-                arm.post.return_value = {"kubeconfigs": [{
-                    "value": base64.b64encode(json.dumps(kubeconfig).encode("utf-8")).decode("ascii"),
-                }]}
-                with patch(PREFIX + "config.new_client_from_config_dict") as load:
-                    cluster = _ClusterClient(None, arm, "rg", "cluster")
-                load.assert_called_once_with(expected)
-                cluster.close()
-                load.return_value.close.assert_called_once()
-
-    def test_fetched_kubelogin_login_requires_a_value(self):
-        arm = MagicMock(subscription_id=SUB)
-        arm.post.return_value = {"kubeconfigs": [{
-            "value": base64.b64encode(json.dumps({"users": [{"user": {"exec": {
-                "command": "kubelogin", "args": ["get-token", "--login"],
-            }}}]}).encode("utf-8")).decode("ascii"),
-        }]}
-        with patch(PREFIX + "config.new_client_from_config_dict") as load:
-            with self.assertRaisesRegex(AzureResponseError, "kubelogin login value"):
-                _ClusterClient(None, arm, "rg", "cluster")
-        load.assert_not_called()
-
-    def test_only_404_is_absence(self):
-        for status in (404, 403, 401, 500):
-            self.cluster.client.call_api.side_effect = ApiException(status=status)
-            if status == 404:
-                self.assertIsNone(self.cluster.namespace("chaos"))
-            else:
-                with self.subTest(status=status), self.assertRaises(AzureResponseError):
-                    self.cluster.namespace("chaos")
-        self.cluster.client.call_api.side_effect = None
-        self.cluster.client.call_api.return_value = {"metadata": {"name": "chaos"}}
-        self.assertEqual(self.cluster.namespace("chaos")["metadata"]["name"], "chaos")
-
-    def test_namespace_inspection_deadline_is_explicit_failure(self):
-        self.cluster.deadline = 0
-        with self.assertRaisesRegex(AzureResponseError, "budget"):
-            self.cluster.namespace("chaos")
-        self.cluster.client.call_api.assert_not_called()
-
-    def test_namespace_transport_failures_are_errors_not_absence(self):
-        transport = HTTPError("API server unreachable")
-        transport.status = 404
-        for error in (
-                transport,
-                MaxRetryError(None, "/api/v1/namespaces/chaos"),
-                ReadTimeoutError(None, "/api/v1/namespaces/chaos", "API server read timed out")):
-            with self.subTest(error=type(error).__name__):
-                self.cluster.client.call_api.side_effect = error
-                with self.assertRaisesRegex(AzureResponseError, "namespace inspection was not confirmed") as raised:
-                    self.cluster.namespace("chaos")
-                self.assertIs(raised.exception.__cause__, error)
 
 
 if __name__ == "__main__":
