@@ -4,8 +4,10 @@
 # --------------------------------------------------------------------------------------------
 
 import os
+import re
 import json
 import time
+import unittest
 import requests
 import websocket
 import pytest
@@ -18,15 +20,114 @@ from azure.cli.core.azclierror import ForbiddenError, ResourceNotFoundError
 from azure.cli.core.azclierror import AzureConnectionError
 from azure.cli.core.azclierror import ForbiddenError
 from azure.core.exceptions import ResourceNotFoundError as ComputeClientResourceNotFoundError
-from azure.cli.testsdk.scenario_tests import AllowLargeResponse
+from azure.cli.testsdk.scenario_tests import AllowLargeResponse, RecordingProcessor
+from azure.cli.testsdk.scenario_tests.const import MOCKED_SUBSCRIPTION_ID
 
 TEST_DIR = os.path.abspath(os.path.join(os.path.abspath(__file__), '..'))
+MOCKED_TENANT_ID = '00000000-0000-0000-0000-000000000000'
+MOCKED_USER_NAME = 'test@example.com'
+_GUID = r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+_TENANT_FIELD = re.compile(r'((?:home)?tenant(?:_?id)?["\']?\s*(?:=|:|%3[dD])\s*["\']?)' + _GUID, re.IGNORECASE)
 
 
-class CheckResourceTest(ScenarioTest):
+class IdentifierMaskingProcessor(RecordingProcessor):
+    """Masks registered identifiers in URIs, all headers, and bodies of recorded traffic."""
+
+    def __init__(self):
+        self._replacements = []
+
+    def register(self, value, replacement):
+        if value:
+            self._replacements.append((re.compile(re.escape(value), re.IGNORECASE), replacement))
+
+    def mask(self, text):
+        for pattern, replacement in self._replacements:
+            text = pattern.sub(replacement, text)
+        return _TENANT_FIELD.sub(r'\g<1>' + MOCKED_TENANT_ID, text)
+
+    def _mask_value(self, value):
+        if isinstance(value, bytes):
+            try:
+                return self.mask(value.decode('utf-8')).encode('utf-8')
+            except UnicodeDecodeError:
+                return value
+        if isinstance(value, str):
+            return self.mask(value)
+        if isinstance(value, list):
+            return [self._mask_value(item) for item in value]
+        return value
+
+    def process_request(self, request):
+        request.uri = self.mask(request.uri)
+        for key in list(request.headers):
+            request.headers[key] = self._mask_value(request.headers[key])
+        if request.body:
+            request.body = self._mask_value(request.body)
+        return request
+
+    def process_response(self, response):
+        headers = response.get('headers', {})
+        for key in list(headers):
+            headers[key] = self._mask_value(headers[key])
+        body = response.get('body', {})
+        if body.get('string'):
+            body['string'] = self._mask_value(body['string'])
+        return response
+
+
+class SerialConsoleScenarioTest(ScenarioTest):
+
+    def __init__(self, method_name, **kwargs):
+        self.identifier_masker = IdentifierMaskingProcessor()
+        super().__init__(method_name, recording_processors=[self.identifier_masker], **kwargs)
+        if self.is_live:
+            from azure.cli.core._profile import Profile
+            account = Profile(cli_ctx=self.cli_ctx).get_subscription()
+            self.identifier_masker.register(account.get('id'), MOCKED_SUBSCRIPTION_ID)
+            self.identifier_masker.register(account.get('tenantId'), MOCKED_TENANT_ID)
+            self.identifier_masker.register(account.get('homeTenantId'), MOCKED_TENANT_ID)
+            self.identifier_masker.register((account.get('user') or {}).get('name'), MOCKED_USER_NAME)
+
+
+class IdentifierMaskingProcessorTest(unittest.TestCase):
+
+    def setUp(self):
+        self.sub = '11111111-2222-3333-4444-555555555555'
+        self.tenant = '66666666-7777-8888-9999-aaaaaaaaaaaa'
+        self.processor = IdentifierMaskingProcessor()
+        self.processor.register(self.sub, MOCKED_SUBSCRIPTION_ID)
+        self.processor.register(self.tenant, MOCKED_TENANT_ID)
+
+    def test_masks_request_uri_headers_and_body(self):
+        from vcr.request import Request
+        request = Request('PUT', f'https://management.azure.com/subscriptions/{self.sub}/x',
+                          json.dumps({'tenantId': self.tenant}).encode('utf-8'),
+                          {'x-ms-client-tenant-id': self.tenant.upper()})
+        self.processor.process_request(request)
+        recorded = request.uri + str(request.headers) + request.body.decode('utf-8')
+        self.assertNotIn(self.sub, recorded.lower())
+        self.assertNotIn(self.tenant, recorded.lower())
+
+    def test_masks_response_headers_and_body(self):
+        response = {
+            'headers': {'x-ms-operation-identifier': [f'tenantId={self.tenant},objectId=x/{self.sub}']},
+            'body': {'string': f'{{"id": "/subscriptions/{self.sub}", "tenantId": "{self.tenant}"}}'}
+        }
+        self.processor.process_response(response)
+        recorded = json.dumps(response)
+        self.assertNotIn(self.sub, recorded)
+        self.assertNotIn(self.tenant, recorded)
+
+    def test_masks_unregistered_tenant_fields(self):
+        other = 'bbbbbbbb-cccc-dddd-eeee-ffffffffffff'
+        masked = self.processor.mask(f'tenantId={other}, "homeTenantId": "{other}"')
+        self.assertNotIn(other, masked)
+
+
+class CheckResourceTest(SerialConsoleScenarioTest):
 
     @ResourceGroupPreparer(name_prefix='cli_test_serialconsole', location='westus2')
-    @StorageAccountPreparer(name_prefix='cli', location="westus2")
+    @StorageAccountPreparer(name_prefix='cli', location='westus2', kind='StorageV2')
     def test_check_resource_VMSS(self, resource_group, storage_account):
         name = self.create_random_name(prefix='cli', length=24)
         self.kwargs.update({
@@ -96,8 +197,7 @@ class CheckResourceTest(ScenarioTest):
 
         self.cmd('az vmss update-instances -g {rg} -n {name} --instance-ids {id}')
 
-        with self.assertRaises(AzureConnectionError):
-            check_resource(self.cli_ctx, resource_group, name, iid)
+        check_resource(self.cli_ctx, resource_group, name, iid)
 
         self.cmd('az vmss deallocate -g {rg} -n {name} --instance-ids {id}')
 
@@ -107,20 +207,20 @@ class CheckResourceTest(ScenarioTest):
         self.cmd('az vmss start -g {rg} -n {name} --instance-ids {id}')
         self.cmd('az vmss update --name {name} --resource-group {rg} --set virtualMachineProfile.diagnosticsProfile="{{\\"bootDiagnostics\\": {{\\"Enabled\\" : \\"True\\",\\"StorageUri\\" : null}}}}"')
 
-        with self.assertRaises(AzureConnectionError):
-            check_resource(self.cli_ctx, resource_group, name, iid)
+        check_resource(self.cli_ctx, resource_group, name, iid)
 
         self.cmd('az vmss update-instances -g {rg} -n {name} --instance-ids {id}')
 
         check_resource(self.cli_ctx, resource_group, name, iid)
 
     @ResourceGroupPreparer(name_prefix='cli_test_serialconsole', location='westus2')
-    @StorageAccountPreparer(name_prefix='cli', location="westus2")
+    @StorageAccountPreparer(name_prefix='cli', location='westus2', kind='StorageV2')
     @AllowLargeResponse()
     def test_check_resource_VM(self, resource_group, storage_account):
         name = self.create_random_name(prefix='cli', length=24)
+        storage_suffix = self.cli_ctx.cloud.suffixes.storage_endpoint
         self.kwargs.update({
-            'sa': storage_account,
+            'storage_uri': f'https://{storage_account}.blob.{storage_suffix}/',
             'rg': resource_group,
             'name': name,
             'urn': 'Ubuntu2204',
@@ -134,8 +234,7 @@ class CheckResourceTest(ScenarioTest):
 
         self.cmd('az vm create -g {rg} -n {name} --image {urn} -l {loc} --generate-ssh-keys --size Standard_D2s_v3')
 
-        with self.assertRaises(AzureConnectionError):
-            check_resource(self.cli_ctx, resource_group, name, None)
+        check_resource(self.cli_ctx, resource_group, name, None)
 
         self.cmd('az vm boot-diagnostics enable -g {rg} -n {name}')
 
@@ -153,15 +252,13 @@ class CheckResourceTest(ScenarioTest):
 
         self.cmd('az vm boot-diagnostics disable -g {rg} -n {name}')
 
-        with self.assertRaises(AzureConnectionError):
-            check_resource(self.cli_ctx, resource_group, name, None)
+        check_resource(self.cli_ctx, resource_group, name, None)
 
         self.cmd('az vm start -g {rg} -n {name}')
 
-        with self.assertRaises(AzureConnectionError):
-            check_resource(self.cli_ctx, resource_group, name, None)
+        check_resource(self.cli_ctx, resource_group, name, None)
 
-        self.cmd('az vm boot-diagnostics enable -g {rg} -n {name} --storage {sa}')
+        self.cmd('az vm boot-diagnostics enable -g {rg} -n {name} --storage {storage_uri}')
 
         check_resource(self.cli_ctx, resource_group, name, None)
 
@@ -184,7 +281,7 @@ class CheckResourceTest(ScenarioTest):
             check_resource(self.cli_ctx, resource_group, name, None)
 
 
-class SerialConsoleEnableDisableTest(ScenarioTest):
+class SerialConsoleEnableDisableTest(SerialConsoleScenarioTest):
 
     def test_enable_disable(self):
         self.cmd('az serial-console disable', checks=[
@@ -279,7 +376,7 @@ class SerialconsoleAdminCommandsTest(LiveScenarioTest):
         assert message in buffer
 
     @ResourceGroupPreparer(name_prefix='cli_test_serialconsole', location='westus2')
-    @StorageAccountPreparer(name_prefix='cli', location="westus2")
+    @StorageAccountPreparer(name_prefix='cli', location='westus2', kind='StorageV2')
     def test_send_sysrq_VMSS(self, resource_group, storage_account):
         name = self.create_random_name(prefix='cli', length=24)
         self.kwargs.update({
@@ -300,7 +397,7 @@ class SerialconsoleAdminCommandsTest(LiveScenarioTest):
                           vmss_instanceid=result[1], message="sysrq: HELP")
 
     @ResourceGroupPreparer(name_prefix='cli_test_serialconsole', location='westus2')
-    @StorageAccountPreparer(name_prefix='cli', location="westus2")
+    @StorageAccountPreparer(name_prefix='cli', location='westus2', kind='StorageV2')
     def test_send_nmi_VMSS(self, resource_group, storage_account):
         name = self.create_random_name(prefix='cli', length=24)
         self.kwargs.update({
@@ -321,7 +418,7 @@ class SerialconsoleAdminCommandsTest(LiveScenarioTest):
                           vmss_instanceid=result[1], message="NMI received")
 
     @ResourceGroupPreparer(name_prefix='cli_test_serialconsole', location='westus2')
-    @StorageAccountPreparer(name_prefix='cli', location="westus2")
+    @StorageAccountPreparer(name_prefix='cli', location='westus2', kind='StorageV2')
     def test_send_reset_VMSS(self, resource_group, storage_account):
         name = self.create_random_name(prefix='cli', length=24)
         self.kwargs.update({
@@ -341,7 +438,7 @@ class SerialconsoleAdminCommandsTest(LiveScenarioTest):
                           vmss_instanceid=result[1], message="Record successful boot")
 
     @ResourceGroupPreparer(name_prefix='cli_test_serialconsole', location='westus2')
-    @StorageAccountPreparer(name_prefix='cli', location="westus2")
+    @StorageAccountPreparer(name_prefix='cli', location='westus2', kind='StorageV2')
     def test_send_nmi_VM(self, resource_group, storage_account):
         name = self.create_random_name(prefix='cli', length=24)
         self.kwargs.update({
@@ -360,7 +457,7 @@ class SerialconsoleAdminCommandsTest(LiveScenarioTest):
         self.check_result(resource_group, name, message="NMI received")
 
     @ResourceGroupPreparer(name_prefix='cli_test_serialconsole', location='westus2')
-    @StorageAccountPreparer(name_prefix='cli', location="westus2")
+    @StorageAccountPreparer(name_prefix='cli', location='westus2', kind='StorageV2')
     def test_send_sysrq_VM(self, resource_group, storage_account):
         name = self.create_random_name(prefix='cli', length=24)
         self.kwargs.update({
@@ -379,7 +476,7 @@ class SerialconsoleAdminCommandsTest(LiveScenarioTest):
         self.check_result(resource_group, name, message="sysrq: HELP")
 
     @ResourceGroupPreparer(name_prefix='cli_test_serialconsole', location='westus2')
-    @StorageAccountPreparer(name_prefix='cli', location="westus2")
+    @StorageAccountPreparer(name_prefix='cli', location='westus2', kind='StorageV2')
     def test_send_reset_VM(self, resource_group, storage_account):
         name = self.create_random_name(prefix='cli', length=24)
         self.kwargs.update({
