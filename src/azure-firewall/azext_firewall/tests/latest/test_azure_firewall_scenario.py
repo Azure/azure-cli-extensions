@@ -77,7 +77,8 @@ class AzureFirewallScenario(ScenarioTest):
         })
 
         self.cmd('network public-ip create -g {rg} -n {pubip} --allocation-method Static --sku Standard')
-        self.cmd('network vnet create -g {rg} -n {vnet} --address-prefix 10.0.0.0/16 --subnet-name AzureFirewallSubnet --subnet-prefix 10.0.1.0/26')
+        self.cmd('network vnet create -g {rg} -n {vnet} --address-prefix 10.0.0.0/16')
+        self.cmd('network vnet subnet create -g {rg} --vnet-name {vnet} -n AzureFirewallSubnet --address-prefixes 10.0.1.0/26 --default-outbound false')
         self.cmd('network firewall create -g {rg} -n {firewall} --vnet-name {vnet} --public-ip {pubip} --tcp-idle-timeout 15', checks=[
             self.check('tcpIdleTimeoutInMinutes', 15)
         ])
