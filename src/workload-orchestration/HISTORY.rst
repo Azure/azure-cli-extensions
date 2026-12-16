@@ -2,6 +2,10 @@
 
 Release History
 ===============
+5.4.1
++++++
+* ``target create`` with an ``ArcMachine`` location grants the machine's managed identity Contributor on the subscription and on the Target with the signed-in user's credentials; ``target delete`` removes the Target-scoped grant.
+
 5.4.0
 +++++
 * ``az workload-orchestration target create``: added ``--target-location`` to bind a Target to an Arc-connected server (``ArcMachine``) or Edge machine (``EdgeMachine``) instead of ``--extended-location``.
