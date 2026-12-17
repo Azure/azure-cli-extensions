@@ -130,13 +130,13 @@ class OnboardingCoreVNFInputConfig(OnboardingNFDBaseInputConfig):
         arm_list = []
         for arm_template in self.arm_templates:
             if arm_template and isinstance(arm_template, dict):
-                arm_list.append(ArmTemplatePropertiesConfig(**arm_template))
+                arm_list.append(ArmTemplatePropertiesConfig(**dict(arm_template)))
             else:
                 arm_list.append(arm_template)
         self.arm_templates = arm_list
 
         if self.vhd and isinstance(self.vhd, dict):
-            self.vhd = VhdImageConfig(**self.vhd)
+            self.vhd = VhdImageConfig(**dict(self.vhd))
 
         sanitized_nf_name = self.nf_name.lower().replace("_", "-")
         if not self.blob_artifact_store_name:
@@ -191,7 +191,7 @@ class OnboardingNexusVNFInputConfig(OnboardingNFDBaseInputConfig):
         arm_list = []
         for arm_template in self.arm_templates:
             if arm_template and isinstance(arm_template, dict):
-                arm_list.append(ArmTemplatePropertiesConfig(**arm_template))
+                arm_list.append(ArmTemplatePropertiesConfig(**dict(arm_template)))
             else:
                 arm_list.append(arm_template)
         self.arm_templates = arm_list

@@ -43,6 +43,7 @@ NSD_INPUT_FILE_NAME = "cnf_nsd_input.jsonc"
 SNS_INPUT_TEMPLATE_NAME = "cnf_sns_input_template.jsonc"
 SNS_INPUT_FILE_NAME = "cnf_sns_input.jsonc"
 
+
 def patch_call_subprocess_raise_output(unit_test):
     """Patch the call_subprocess_raise_output function to return a valid mocked output."""
 
@@ -153,8 +154,8 @@ class CnfNfdTest(ScenarioTest):
 
                 self.cmd(f'az aosm nsd build -f "{nsd_input_file_path}"')
 
-                self.cmd("az aosm nsd publish --build-output-folder nsd-cli-output")                
-                
+                self.cmd("az aosm nsd publish --build-output-folder nsd-cli-output")
+
                 sns_input_file_path = os.path.join(test_dir, SNS_INPUT_FILE_NAME)
                 update_input_file(
                     SNS_INPUT_TEMPLATE_NAME,
@@ -163,8 +164,8 @@ class CnfNfdTest(ScenarioTest):
                 )
 
                 self.cmd(f'az aosm sns build -f "{sns_input_file_path}"')
-                cgv_file = get_cgv_path()               
+                cgv_file = get_cgv_path()
                 shutil.copy(cgv_file, "sns-cli-output")
-                self.cmd("az aosm sns deploy --build-output-folder sns-cli-output")                                
+                self.cmd("az aosm sns deploy --build-output-folder sns-cli-output")
             finally:
                 os.chdir(starting_directory)

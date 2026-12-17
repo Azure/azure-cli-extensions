@@ -6,6 +6,7 @@
 import copy
 import json
 import os
+import subprocess
 from typing import Any, List, Dict
 from azext_confcom.template_util import (
     case_insensitive_dict_get,
@@ -70,7 +71,23 @@ def extract_container_image(container_json: Any) -> str:
     return containerImage
 
 
-def extract_env_rules(container_json: Any) -> List[Dict]:
+def create_environment_rule(name, value, strategy, required=False, env_rule_format="pattern") -> Dict:
+    if env_rule_format == "name-value":
+        return {
+            "name": name,
+            "name_strategy": strategy,
+            "value": value,
+            "value_strategy": strategy,
+            "required": required,
+        }
+    return {
+        config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_RULE: f"{name}={value}",
+        config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_STRATEGY: strategy,
+        config.POLICY_FIELD_CONTAINERS_ELEMENTS_REQUIRED: required,
+    }
+
+
+def extract_env_rules(container_json: Any, env_rule_format: str = "pattern") -> List[Dict]:
     environmentRules = []
     env_rules = case_insensitive_dict_get(
         container_json, config.ACI_FIELD_CONTAINERS_ENVS
@@ -108,16 +125,11 @@ def extract_env_rules(container_json: Any) -> List[Dict]:
                 + f'["{config.ACI_FIELD_CONTAINERS_ENVS_STRATEGY}"] is incorrect for env var {name}.'
             )
 
-        environmentRules.append(
-            {
-                config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_RULE: f"{name}={value}",
-                config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_STRATEGY: strategy,
-                # default value for "required" is False
-                config.POLICY_FIELD_CONTAINERS_ELEMENTS_REQUIRED: required
-                if required is not None
-                else False,
-            }
-        )
+        environmentRules.append(create_environment_rule(
+            name, value, strategy,
+            required=required if required is not None else False,
+            env_rule_format=env_rule_format,
+        ))
     return environmentRules
 
 
@@ -299,7 +311,7 @@ def extract_allow_stdio_access(container_json: Any) -> bool:
     return allow_stdio_access
 
 
-def extract_user(container_json: Any) -> Dict:
+def extract_user(container_json: Any, from_input: bool = False) -> Dict:
     security_context = case_insensitive_dict_get(
         container_json, config.ACI_FIELD_CONTAINERS_SECURITY_CONTEXT
     )
@@ -313,10 +325,28 @@ def extract_user(container_json: Any) -> Dict:
             security_context, config.ACI_FIELD_CONTAINERS_RUN_AS_USER
         )
 
+        # For windows containers, specifying the user is not supported in a normal ACI
+        # ARM template or VN2 YAML. We honor it only for --input, so that we can generate
+        # a fragment for infra sidecars that are started through their own special path
+        # which specifies runAsUserName.
+        run_as_username_value = None
+        if from_input and container_json.get("platform", "linux/amd64").startswith("windows"):
+            windows_options = case_insensitive_dict_get(
+                security_context, config.ACI_FIELD_CONTAINERS_WINDOWS_OPTIONS
+            ) or {}
+            run_as_username_value = case_insensitive_dict_get(
+                windows_options, config.ACI_FIELD_CONTAINERS_RUN_AS_USERNAME
+            )
+
         if isinstance(run_as_user_value, int) and run_as_user_value >= 0:
             user[config.POLICY_FIELD_CONTAINERS_ELEMENTS_USER_USER_IDNAME] = {
                 config.POLICY_FIELD_CONTAINERS_ELEMENTS_USER_PATTERN: str(run_as_user_value),
                 config.POLICY_FIELD_CONTAINERS_ELEMENTS_USER_STRATEGY: "id"
+            }
+        elif run_as_username_value:
+            user[config.POLICY_FIELD_CONTAINERS_ELEMENTS_USER_USER_IDNAME] = {
+                config.POLICY_FIELD_CONTAINERS_ELEMENTS_USER_PATTERN: run_as_username_value,
+                config.POLICY_FIELD_CONTAINERS_ELEMENTS_USER_STRATEGY: "name"
             }
         elif run_as_user_value is not None:
             eprint(
@@ -555,13 +585,13 @@ class ContainerImage:
 
     @classmethod
     def from_json(
-        cls, container_json: Any
+        cls, container_json: Any, from_input: bool = False, env_rule_format: str = "pattern"
     ) -> "ContainerImage":
 
         container_image = extract_container_image(container_json)
         id_val = extract_id(container_json)
         container_name = extract_container_name(container_json)
-        environment_rules = extract_env_rules(container_json=container_json)
+        environment_rules = extract_env_rules(container_json, env_rule_format=env_rule_format)
         entrypoint = extract_entrypoint(container_json)
         command = extract_command(container_json)
         working_dir = extract_working_dir(container_json)
@@ -574,7 +604,7 @@ class ContainerImage:
             container_json
         )
         signals = extract_get_signals(container_json)
-        user = extract_user(container_json)
+        user = extract_user(container_json, from_input=from_input)
         capabilities = extract_capabilities(container_json, allow_elevated)
         seccomp_profile_sha256 = extract_seccomp_profile_sha256(container_json)
         allow_stdio_access = extract_allow_stdio_access(container_json)
@@ -600,6 +630,7 @@ class ContainerImage:
             allowPrivilegeEscalation=allow_privilege_escalation,
             id_val=id_val,
             registryChanges=registry_changes,
+            env_rule_format=env_rule_format,
         )
 
     def __init__(
@@ -623,6 +654,7 @@ class ContainerImage:
         signals: List = None,
         containerName: str = "",
         registryChanges: Any = None,
+        env_rule_format: str = "pattern",
     ) -> None:
         self.containerImage = containerImage
         self.containerName = containerName
@@ -631,6 +663,7 @@ class ContainerImage:
         else:
             self.base, self.tag = containerImage, "latest"
         self._environmentRules = environmentRules
+        self._env_rule_format = env_rule_format
         self._entrypoint = entrypoint
         self._command = command
         self._workingDir = workingDir
@@ -688,6 +721,12 @@ class ContainerImage:
     def get_environment_rules(self) -> Dict:
         return self._environmentRules
 
+    def get_environment_rule_names(self) -> List[str]:
+        return [
+            rule["name"] if "name" in rule else rule["pattern"].split("=", 1)[0]
+            for rule in self._environmentRules
+        ]
+
     def get_layers(self) -> List[str]:
         return self._layers
 
@@ -743,24 +782,17 @@ class ContainerImage:
 
     def _get_environment_rules(self) -> List[Dict[str, Any]]:
         out_rules = copy.deepcopy(self._environmentRules)
-        env_var_names = [
-            var[config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_RULE].split("=")[0]
-            for var in out_rules
-        ]
+        env_var_names = self.get_environment_rule_names()
         for rule in self._extraEnvironmentRules:
             if rule[config.ACI_FIELD_CONTAINERS_ENVS_NAME] not in env_var_names:
                 out_rules.append(
-                    {
-                        config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_RULE:
-                        f"{rule[config.ACI_FIELD_CONTAINERS_ENVS_NAME]}="
-                        + f"{rule[config.ACI_FIELD_CONTAINERS_ENVS_VALUE]}",
-                        config.POLICY_FIELD_CONTAINERS_ELEMENTS_ENVS_STRATEGY: rule[
-                            config.ACI_FIELD_CONTAINERS_ENVS_STRATEGY
-                        ],
-                        config.POLICY_FIELD_CONTAINERS_ELEMENTS_REQUIRED: rule[
-                            config.ACI_FIELD_CONTAINERS_ENVS_REQUIRED
-                        ],
-                    }
+                    create_environment_rule(
+                        rule[config.ACI_FIELD_CONTAINERS_ENVS_NAME],
+                        rule[config.ACI_FIELD_CONTAINERS_ENVS_VALUE],
+                        rule[config.ACI_FIELD_CONTAINERS_ENVS_STRATEGY],
+                        required=rule[config.ACI_FIELD_CONTAINERS_ENVS_REQUIRED],
+                        env_rule_format=self._env_rule_format,
+                    )
                 )
 
         return out_rules
@@ -770,6 +802,7 @@ class ContainerImage:
         if not self._mounts:
             return []
 
+        is_windows = self._platform.startswith("windows")
         mounts = []
         for m in self._mounts:
             mount = copy.deepcopy(config.DEFAULT_MOUNT_POLICY)
@@ -781,9 +814,17 @@ class ContainerImage:
             mount[
                 config.POLICY_FIELD_CONTAINERS_ELEMENTS_MOUNTS_DESTINATION
             ] = case_insensitive_dict_get(m, config.ACI_FIELD_TEMPLATE_MOUNTS_PATH)
-            if case_insensitive_dict_get(
-                m, "readonly"
-            ) is not None and case_insensitive_dict_get(m, "readonly"):
+            readonly = case_insensitive_dict_get(m, "readonly")
+            if is_windows:
+                # Windows (WCOW) bind mounts use bare ro/rw options and an empty
+                # mount type: the Linux rbind/rshared propagation flags and the
+                # "bind" type do not apply on Windows, and the enforcer matches
+                # the option set exactly, so emitting the Linux form would be
+                # rejected as an invalid mount list.
+                mount[config.POLICY_FIELD_CONTAINERS_ELEMENTS_MOUNTS_OPTIONS] = (
+                    ["ro"] if readonly else ["rw"]
+                )
+            elif readonly is not None and readonly:
                 mount[config.POLICY_FIELD_CONTAINERS_ELEMENTS_MOUNTS_OPTIONS][2] = "ro"
             # specified options will overwrite default options in default mount policy
             if case_insensitive_dict_get(m, "options"):
@@ -793,7 +834,7 @@ class ContainerImage:
             # TODO: figure out what type of mount it is for secretsSource. For now, assume it is a bind mount
             mount[
                 config.POLICY_FIELD_CONTAINERS_ELEMENTS_MOUNTS_TYPE
-            ] = config.POLICY_FIELD_CONTAINERS_ELEMENTS_MOUNTS_TYPE_BIND
+            ] = "" if is_windows else config.POLICY_FIELD_CONTAINERS_ELEMENTS_MOUNTS_TYPE_BIND
             mounts.append(mount)
 
         return mounts
@@ -805,6 +846,15 @@ class ContainerImage:
         for exec_process in self._exec_processes:
             if exec_process not in exec_processes:
                 exec_processes.append(exec_process)
+            if self._platform.startswith("windows"):
+                # Work around hcsshim passing CommandLine as one argument on Windows.
+                # Retain argv above so corrected hcsshim needs no confcom change.
+                exec_process = exec_process.copy()
+                exec_process[config.POLICY_FIELD_CONTAINERS_ELEMENTS_COMMANDS] = [
+                    subprocess.list2cmdline(exec_process[config.POLICY_FIELD_CONTAINERS_ELEMENTS_COMMANDS])
+                ]
+                if exec_process not in exec_processes:
+                    exec_processes.append(exec_process)
 
         elements = {
             config.POLICY_FIELD_CONTAINERS_NAME: self.get_name(),
@@ -850,9 +900,9 @@ class UserContainerImage(ContainerImage):
     # pylint: disable=arguments-differ
     @classmethod
     def from_json(
-        cls, container_json: Any, is_vn2=False
+        cls, container_json: Any, is_vn2=False, from_input=False, env_rule_format: str = "pattern"
     ) -> "UserContainerImage":
-        image = super().from_json(container_json)
+        image = super().from_json(container_json, from_input=from_input, env_rule_format=env_rule_format)
         image.__class__ = UserContainerImage
         platform = container_json.get("platform", "linux/amd64")
         is_linux = platform.startswith("linux")

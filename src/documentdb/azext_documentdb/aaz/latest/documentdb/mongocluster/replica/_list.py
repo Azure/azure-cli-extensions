@@ -13,7 +13,6 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "documentdb mongocluster replica list",
-    is_preview=True,
 )
 class List(AAZCommand):
     """List all the replicas for the mongo cluster.
@@ -23,9 +22,9 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-06-15-preview",
+        "version": "2026-10-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}/replicas", "2026-06-15-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}/replicas", "2026-10-15-preview"],
         ]
     }
 
@@ -127,7 +126,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-15-preview",
+                    "api-version", "2026-10-15-preview",
                     required=True,
                 ),
             }
@@ -244,6 +243,9 @@ class List(AAZCommand):
             )
             properties.server_version = AAZStrType(
                 serialized_name="serverVersion",
+            )
+            properties.service_managed_failover = AAZObjectType(
+                serialized_name="serviceManagedFailover",
             )
             properties.sharding = AAZObjectType()
             properties.storage = AAZObjectType()
@@ -386,6 +388,9 @@ class List(AAZCommand):
             restore_parameters.source_resource_id = AAZStrType(
                 serialized_name="sourceResourceId",
             )
+
+            service_managed_failover = cls._schema_on_200.value.Element.properties.service_managed_failover
+            service_managed_failover.mode = AAZStrType()
 
             sharding = cls._schema_on_200.value.Element.properties.sharding
             sharding.shard_count = AAZIntType(

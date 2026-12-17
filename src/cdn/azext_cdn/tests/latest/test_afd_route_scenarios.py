@@ -61,6 +61,7 @@ class CdnAfdRouteScenarioTest(CdnAfdScenarioMixin, ScenarioTest):
                                   route_name,
                                   create_options,
                                   create_checks)
+        self.afd_route_show_cmd(resource_group, profile_name, endpoint_name, route_name, checks=create_checks)
 
         custom_domain_name = self.create_random_name(prefix='customdomain', length=24)
         custom_domain_id = f'/subscriptions/{self.get_subscription_id()}/resourceGroups/{resource_group}/providers/Microsoft.Cdn/profiles/{profile_name}/customDomains/{custom_domain_name}'

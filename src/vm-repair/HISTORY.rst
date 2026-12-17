@@ -2,6 +2,28 @@
 Release History
 ===============
 
+2.5.2
++++++
+Add structured quality telemetry that identifies command versus repair-script failures, correlates each invocation, reports diagnostics and warning counts, and distinguishes default, preview, and custom repair script sources. Command output continues to return warnings as messages only, without exposing internal warning codes. ``az vm repair repair-and-restore`` and ``az vm repair repair-button`` now return a result with the failure details and any advisory warnings when the repair VM creation, the repair script, the run step, the repair VM lookup, or the restore step fails, instead of returning nothing or raising an error when the creation, run, or lookup step itself fails. If the repair VM cannot be looked up after the script has run, the repair resources are kept and the result explains how to run ``az vm repair restore``. The log-truncation advisory from ``az vm repair run`` is now returned in its ``warnings`` output as well.
+
+2.5.1
+++++++
+Ship read-only guest probe scripts that report whether a VM has a MANA or Mellanox accelerated-networking device and whether its operating system has the MANA network driver. They are groundwork for MANA migration diagnostics and are not run by any command yet, so command behavior, parameters, and output are unchanged.
+
+2.5.0
+++++++
+Prepare MANA migration diagnostics by adding five networking properties to reset-nic telemetry. Unmeasured networking and guest-health values are explicitly reported as unknown. NIC reset behavior and command output are unchanged; this does not add MANA driver recovery or accelerated-networking fallback.
+
+2.4.6
+++++++
+* Windows legacy commands reject shell-sensitive argument values and use a quoted batch launcher without Python ``-I``. Child processes ignore inherited ``PYTHONPATH`` and run from the installed extension directory. Linux and macOS retain their existing launch path.
+* Repair VM creation reuses core argument preparation and ARM deployment in process. Tags and repair usernames retain the pre-existing tag restrictions on quotes, percent signs, exclamation marks, and control characters. Passwords use existing password validation without additional shell-character restrictions; accepted values are passed as structured data.
+* Unmanaged snapshots, blob copies, and copy-status reads use the Storage SDK with existing account-key authentication, preserving source URI characters without shell parsing.
+* Requires Azure CLI 2.90.0 or later so reused VM creation validators and Compute operations use AAZ rather than the Compute SDK.
+* On Windows, ``restore`` and ``reset-nic`` now validate the follow-up command (re-attach disk / revert NIC) before detaching the disk or changing the NIC IP configuration, so a validation failure cannot leave the disk detached or the NIC on the temporary IP address.
+* Unmanaged-disk restore now detaches the repair disk and updates the source OS-disk URI through in-process AAZ operations instead of nested CLI commands. Structured update arguments preserve literal ``%`` and ``&`` without shell or command-string parsing. Existing Windows quote/control-character validation remains before detach.
+* Unmanaged repair-VM creation now attaches the copied VHD through an AAZ instance-update operation, preserving literal URI characters without constructing a nested attach command or using SDK-backed core helpers.
+
 2.4.5
 ++++++
 Documenting the Windows Generation 2 NVMe boot-driver recovery now available through the ``win-enable-nvme-boot-driver`` run id. The README and command help show the read-only report, explicit repair, and rollback flow, including the detector signatures that require the operator to stop instead of modifying the offline disk. Linux recovery and Generation 1 conversion remain unavailable.
@@ -12,7 +34,7 @@ Migrate code from Azure SDK to AAZ based commands for compute operations
 
 2.4.3
 ++++++
-Advisory warnings raised by a command are now also returned in its output, under a ``warnings`` key. Until now the only warning ``az vm repair create`` raises — that the repair VM size supports NVMe but not SCSI, so repair scripts which locate the attached OS disk by its SCSI model name will not find it — was written to the log and nowhere else. A script or portal experience driving the command received a success payload with no indication that the repair VM it just created is one several repair scripts cannot work on. The key is only present when a warning was raised, so existing output is unchanged otherwise.
+Advisory warnings raised by ``az vm repair create`` are now also returned in its output under a ``warnings`` key, including the NVMe-only repair VM warning and the ``--yes`` deprecation warning. ``az vm repair repair-and-restore`` and ``az vm repair repair-button`` also return warnings raised while creating their repair VM, so scripts and portal experiences no longer need to parse the log to detect them. The key is only present when a warning was raised, so existing output is unchanged otherwise.
 
 2.4.2
 ++++++

@@ -4,9 +4,20 @@
 # --------------------------------------------------------------------------------------------
 
 
+import hashlib
 import json
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+
+from azure.cli.core.commands import client_factory
+from azure.cli.core.profiles import ResourceType
+from azure.cli.testsdk import JMESPathCheck
+from azure.cli.testsdk.scenario_tests.recording_processors import RecordingProcessor
 
 from .scenario_mixin import add_tags
+from .config import configure_test_environment, fixture
 
 
 def _json_arg(value):
@@ -96,11 +107,122 @@ def _escape_format_placeholders(command, format_placeholders=None):
     return ''.join(escaped)
 
 
+class ByocVaultRecordingProcessor(RecordingProcessor):
+    def __init__(self, principal_id):
+        self.principal_id = principal_id
+
+    @staticmethod
+    def _scrub_identity(value):
+        prefix = '00000000-0000-0000-0000-'
+        if not value or value.startswith(prefix):
+            return value
+        return prefix + hashlib.sha256(value.lower().encode()).hexdigest()[:12]
+
+    def _scrub_body(self, body):
+        if not body:
+            return body
+        try:
+            payload = json.loads(body)
+        except (TypeError, ValueError):
+            return body
+        if not isinstance(payload, dict):
+            return body
+        properties = payload.get('properties')
+        if not isinstance(properties, dict):
+            return body
+        policies = properties.get('accessPolicies')
+        if policies is None:
+            return body
+        for policy in policies:
+            if policy.get('objectId', '').lower() == self.principal_id.lower():
+                continue
+            for name in ('objectId', 'tenantId', 'applicationId'):
+                if name in policy:
+                    policy[name] = self._scrub_identity(policy[name])
+        system_data = payload.get('systemData') or {}
+        for name in ('createdBy', 'lastModifiedBy'):
+            if name in system_data:
+                system_data[name] = self._scrub_identity(system_data[name])
+        scrubbed = json.dumps(payload)
+        return scrubbed.encode() if isinstance(body, bytes) else scrubbed
+
+    def process_request(self, request):
+        request.body = self._scrub_body(request.body)
+        return request
+
+    def process_response(self, response):
+        response['body']['string'] = self._scrub_body(response['body']['string'])
+        return response
+
+
 # pylint: disable=too-many-public-methods
 class CdnAfdScenarioMixin:
+    def setUp(self):
+        configure_test_environment(self)
+        super().setUp()
+
     def cmd(self, command, checks=None, expect_failure=False):
         return super().cmd(_escape_format_placeholders(command, getattr(self, 'kwargs', {})), checks,
                            expect_failure=expect_failure)
+
+    def analytics_time_range(self, operation):
+        if not self.is_playback_mode():
+            start = datetime.now(timezone.utc).replace(microsecond=0)
+            return start, start + timedelta(minutes=5)
+
+        for request in self.cassette.requests:
+            url = urlsplit(request.uri)
+            if request.method == 'GET' and url.path.rsplit('/', 1)[-1] == operation:
+                query = parse_qs(url.query)
+                return tuple(
+                    datetime.fromisoformat(query[name][0].replace('Z', '+00:00'))
+                    for name in ('dateTimeBegin', 'dateTimeEnd')
+                )
+        raise AssertionError(f'No recorded Analytics time range for {operation}')
+
+    @contextmanager
+    def afd_byoc_identity(self, resource_group, profile_name, vault_name=None,
+                          vault_resource_group=None, vault_subscription=None):
+        vault = fixture('byoc_vault_id').split('/')
+        vault_name = vault_name or vault[-1]
+        vault_resource_group = vault_resource_group or vault[4]
+        vault_subscription = vault_subscription or vault[2]
+        identity = self.cmd(
+            f'afd profile identity assign -g {resource_group} --profile-name {profile_name} '
+            '--system-assigned').get_output_in_json()
+        principal_id = identity['principalId']
+        self.assertTrue(principal_id, 'The profile system-assigned identity must have a principal ID')
+        tenant_id = identity['tenantId']
+        self.assertTrue(tenant_id, 'The profile system-assigned identity must have a tenant ID')
+        # Recording processors sanitize every subscription, including cross-subscription vaults.
+        vault_subscription = (
+            vault_subscription
+            if self.in_recording or self.is_live else self.get_subscription_id()
+        )
+        policy_args = (
+            f'--name {vault_name} --resource-group {vault_resource_group} --subscription {vault_subscription} '
+            f'--object-id {principal_id}'
+        )
+        get_client = client_factory.get_mgmt_service_client
+
+        def fixture_client(cli_ctx, resource_type, *args, **kwargs):
+            # Keep auxiliary vault requests aligned with the BYOC recordings as CLI core evolves.
+            if resource_type == ResourceType.MGMT_KEYVAULT:
+                kwargs['api_version'] = '2026-02-01'
+            return get_client(cli_ctx, resource_type, *args, **kwargs)
+
+        # The built-in commands serialize the shared vault's other policies as well.
+        processor = ByocVaultRecordingProcessor(principal_id)
+        self.recording_processors.append(processor)
+        try:
+            with patch.object(client_factory, 'get_mgmt_service_client', side_effect=fixture_client):
+                self.cmd(f'keyvault set-policy {policy_args} --secret-permissions get')
+                try:
+                    yield
+                finally:
+                    self.cmd(f'keyvault delete-policy {policy_args}')
+        finally:
+            self.recording_processors.remove(processor)
 
     def afd_profile_create_cmd(self, resource_group_name, profile_name, tags=None, checks=None, options=None,
                                sku="Standard_AzureFrontDoor", expect_failure=False):
@@ -111,6 +233,18 @@ class CdnAfdScenarioMixin:
             command = command + ' ' + options
 
         return self.cmd(command, checks, expect_failure=expect_failure)
+
+    def afd_nonproduction_profile_create_cmd(self, resource_group_name, profile_name,
+                                             sku="Standard_AzureFrontDoor"):
+        profile_args = f'-g {resource_group_name} --profile-name {profile_name}'
+        # Keep the AAZ-only create input when re-importing the read-only Swagger dictionary.
+        self.cmd(
+            f'afd profile create {profile_args} --sku {sku} '
+            '--environment-type NonProduction --no-wait')
+        self.cmd(f'afd profile wait {profile_args} --created')
+        return self.cmd(f'afd profile show {profile_args}', checks=[
+            JMESPathCheck('extendedProperties.environmentType', 'NonProduction'),
+        ])
 
     def afd_profile_update_cmd(self, group, name, tags=None, checks=None, options=None):
         command = 'afd profile update -g {} --profile-name {}'.format(group, name)
@@ -350,7 +484,8 @@ class CdnAfdScenarioMixin:
 
     def afd_custom_domain_create_cmd(self, resource_group_name, profile_name, custom_domain_name,
                                      host_name, certificate_type, minimum_tls_version,
-                                     azure_dns_zone=None, secret=None, checks=None, mtls_settings=None):
+                                     azure_dns_zone=None, secret=None, checks=None, mtls_settings=None,
+                                     server_tls_group_policy=None):
         cmd = f'afd custom-domain create -g {resource_group_name} --profile-name {profile_name} ' \
               f'--custom-domain-name {custom_domain_name} --host-name {host_name} ' \
               f'--certificate-type {certificate_type} --minimum-tls-version {minimum_tls_version}'
@@ -361,6 +496,7 @@ class CdnAfdScenarioMixin:
             cmd += f' --secret={secret}'
         if mtls_settings is not None:
             cmd += f' --mtls-settings {_json_arg(mtls_settings)}'
+        cmd = _add_paramter_if_needed(cmd, "server-tls-group-policy", server_tls_group_policy)
 
         return self.cmd(cmd, checks)
 

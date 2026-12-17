@@ -75,9 +75,13 @@ class CredentialHelperTest(unittest.TestCase):
             ],
         })
 
-        config = yaml.safe_load(_embed_private_key(kubeconfig, private_key_pem))
+        config = yaml.safe_load(_embed_private_key(kubeconfig, private_key_pem, "cluster-admin"))
 
         self.assertEqual("unchanged", config["users"][0]["user"]["client-key-data"])
+        self.assertEqual("other", config["users"][0]["name"])
+        self.assertEqual("other", config["contexts"][0]["context"]["user"])
+        self.assertEqual("cluster-admin", config["users"][1]["name"])
+        self.assertEqual("cluster-admin", config["contexts"][1]["context"]["user"])
         admin_credentials = config["users"][1]["user"]
         self.assertNotIn("client-key", admin_credentials)
         self.assertEqual(private_key_pem, base64.b64decode(admin_credentials["client-key-data"]))
@@ -86,10 +90,11 @@ class CredentialHelperTest(unittest.TestCase):
 class LoadKubernetesConfigurationTest(unittest.TestCase):
 
     def test_loads_yaml(self):
-        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8") as stream:
-            yaml.safe_dump(_config(), stream)
-            stream.flush()
-            self.assertEqual(_config(), load_kubernetes_configuration(stream.name))
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "config")
+            with open(path, "w", encoding="utf-8") as stream:
+                yaml.safe_dump(_config(), stream)
+            self.assertEqual(_config(), load_kubernetes_configuration(path))
 
     def test_missing_file_raises_cli_error(self):
         with self.assertRaisesRegex(CLIError, "does not exist"):
@@ -149,8 +154,10 @@ class MergeKubernetesConfigurationsTest(unittest.TestCase):
             self.assertEqual("renamed", merged["current-context"])
             self.assertIn("renamed", [item["name"] for item in merged["clusters"]])
             self.assertIn("renamed", [item["name"] for item in merged["contexts"]])
-            self.assertEqual(0o600, stat.S_IMODE(os.stat(existing_path).st_mode))
+            if os.name != "nt":
+                self.assertEqual(0o600, stat.S_IMODE(os.stat(existing_path).st_mode))
 
+    @unittest.skipIf(os.name == "nt", "Symlink test not applicable on Windows")
     def test_refuses_to_replace_symlink(self):
         with tempfile.TemporaryDirectory() as directory:
             target_path = os.path.join(directory, "target")
@@ -167,12 +174,55 @@ class MergeKubernetesConfigurationsTest(unittest.TestCase):
 
 class PrintOrMergeCredentialsTest(unittest.TestCase):
 
+    @mock.patch("azext_aro.azext_aro_hcp._kubeconfig.os.remove", wraps=os.remove)
+    @mock.patch("azext_aro.azext_aro_hcp._kubeconfig.merge_kubernetes_configurations")
+    def test_merge_yaml_error_is_raised_and_temporary_credentials_are_removed(self, merge, remove):
+        merge_error = yaml.YAMLError("invalid YAML")
+        merge.side_effect = merge_error
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "config")
+            with self.assertRaisesRegex(CLIError, "Failed to merge credentials") as raised:
+                print_or_merge_credentials(path, yaml.safe_dump(_config()), False, None)
+
+            self.assertIs(merge_error, raised.exception.__cause__)
+            remove.assert_called_once_with(merge.call_args.args[1])
+            self.assertFalse(os.path.exists(merge.call_args.args[1]))
+
+    def test_merges_credentials_for_two_clusters_without_user_collision(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "config")
+            for resource_group in ("group-one", "group-two"):
+                user_name = resource_group + "-cluster-admin"
+                kubeconfig = _embed_private_key(
+                    yaml.safe_dump(_config("cluster")), resource_group.encode("ascii"), user_name
+                )
+                print_or_merge_credentials(path, kubeconfig, False, resource_group + "-context")
+
+            merged = load_kubernetes_configuration(path)
+            self.assertEqual(
+                ["group-one-cluster-admin", "group-two-cluster-admin"],
+                [user["name"] for user in merged["users"]],
+            )
+            self.assertEqual(
+                ["group-one-cluster-admin", "group-two-cluster-admin"],
+                [context["context"]["user"] for context in merged["contexts"]],
+            )
+            self.assertEqual(
+                [b"group-one", b"group-two"],
+                [base64.b64decode(user["user"]["client-key-data"]) for user in merged["users"]],
+            )
+
     def test_dash_prints_kubeconfig(self):
-        kubeconfig = yaml.safe_dump(_config())
+        kubeconfig = _embed_private_key(
+            yaml.safe_dump(_config()), b"private-key", "cluster-one-admin"
+        )
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             print_or_merge_credentials("-", kubeconfig, False, None)
         self.assertEqual(kubeconfig + "\n", output.getvalue())
+        config = yaml.safe_load(output.getvalue())
+        self.assertEqual("cluster-one-admin", config["users"][0]["name"])
+        self.assertEqual("cluster-one-admin", config["contexts"][0]["context"]["user"])
 
     def test_creates_parent_and_secure_config(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -180,7 +230,8 @@ class PrintOrMergeCredentialsTest(unittest.TestCase):
             print_or_merge_credentials(path, yaml.safe_dump(_config()), False, None)
 
             self.assertEqual(_config(), load_kubernetes_configuration(path))
-            self.assertEqual(0o600, stat.S_IMODE(os.stat(path).st_mode))
+            if os.name != "nt":
+                self.assertEqual(0o600, stat.S_IMODE(os.stat(path).st_mode))
 
 
 if __name__ == "__main__":
