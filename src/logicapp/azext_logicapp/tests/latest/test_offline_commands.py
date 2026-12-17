@@ -2064,8 +2064,8 @@ class AzuriteInstallTests(unittest.TestCase):
         # A CLI-installed Node.js is deliberately not on PATH, so resolving npm through
         # PATH alone would ignore the copy the user was just told to install.
         launcher = self._managed_node()
-        with mock.patch("azext_logicapp._dependencies.shutil.which") as which:
-            which.side_effect = lambda name, path=None: str(launcher) if path else "/usr/bin/npm"
+        with mock.patch("azext_logicapp._dependencies.safe_which") as which:
+            which.side_effect = lambda name, search_path=None: str(launcher) if search_path else "/usr/bin/npm"
             self.assertEqual(_dependencies._resolve_npm(str(self.root)), str(launcher))
 
     def test_missing_npm_names_the_command_that_provides_it(self):
@@ -2123,9 +2123,9 @@ class AzuriteInstallTests(unittest.TestCase):
         report, _ = self._install_with_fake_npm()
         self.assertEqual("installed", report["state"])
         with mock.patch.dict(os.environ, {"LA_DEPENDENCIES_PATH": str(self.root)}), \
-                mock.patch("azext_logicapp._local.shutil.which",
-                           side_effect=lambda name, path=None: None if path is None else next(
-                               (str(Path(entry) / "azurite.cmd") for entry in path.split(os.pathsep)
+                mock.patch("azext_logicapp._local.safe_which",
+                           side_effect=lambda name, search_path=None: None if search_path is None else next(
+                               (str(Path(entry) / "azurite.cmd") for entry in search_path
                                 if (Path(entry) / "azurite.cmd").is_file()), None)):
             found, source = _local.find_tool("azurite")
         self.assertEqual("managed", source)
@@ -2221,9 +2221,9 @@ class AzuriteInstallTests(unittest.TestCase):
             mock.patch("azext_logicapp._dependencies._resolve_npm", return_value="npm"),
             mock.patch("azext_logicapp._dependencies._npm_node_major", return_value=22),
             mock.patch("azext_logicapp._dependencies._run_npm", side_effect=run_npm),
-            mock.patch("azext_logicapp._dependencies.shutil.which",
-                       side_effect=lambda name, path=None: None if path is None else next(
-                           (str(Path(entry) / "azurite.cmd") for entry in path.split(os.pathsep)
+            mock.patch("azext_logicapp._dependencies.safe_which",
+                       side_effect=lambda name, search_path=None: None if search_path is None else next(
+                           (str(Path(entry) / "azurite.cmd") for entry in search_path
                             if (Path(entry) / "azurite.cmd").is_file()), None)),
         ])
 

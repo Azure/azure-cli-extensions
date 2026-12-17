@@ -21,6 +21,10 @@ import psutil
 
 # pylint: disable=import-error,no-name-in-module
 from azure.cli.core.azclierror import CLIError, FileOperationError, InvalidArgumentValueError, ValidationError
+try:
+    from azure.cli.core.util import get_safe_executable_path as _core_safe_executable_path
+except ImportError:
+    _core_safe_executable_path = None
 
 from ._constants import DEFAULT_LOCAL_PORT
 from ._context import _store_lock
@@ -90,6 +94,33 @@ def dependencies_root():
     return os.path.join(os.path.expanduser("~"), ".azurelogicapps", "dependencies")
 
 
+def safe_which(executable, search_path=None):
+    """Locate an executable without searching the current working directory (CWE-427).
+
+    On Windows, shutil.which(name) and shutil.which(name, path=...) both prepend the
+    current working directory ahead of PATH when given a bare executable name.
+    """
+    if not executable or os.path.dirname(executable):
+        return None
+    if search_path is None:
+        if _core_safe_executable_path is not None:
+            return _core_safe_executable_path(executable)
+        entries = os.environ.get("PATH", "").split(os.pathsep)
+    elif isinstance(search_path, str):
+        entries = search_path.split(os.pathsep)
+    else:
+        entries = list(search_path)
+
+    for entry in entries:
+        candidate_dir = (entry or "").strip().strip('"')
+        if not candidate_dir or not os.path.isabs(candidate_dir) or not os.path.isdir(candidate_dir):
+            continue
+        hit = shutil.which(os.path.join(candidate_dir, executable))
+        if hit:
+            return hit
+    return None
+
+
 def find_tool(kind, root=None):
     """Locate a dependency's executable.
 
@@ -99,19 +130,16 @@ def find_tool(kind, root=None):
 
     A tool installed under the managed root is not on PATH, so searching PATH
     alone reports it missing even though the CLI knows exactly where it is.
-
-    shutil.which does the platform-specific work: PATHEXT on Windows, the
-    executable bit elsewhere.
     """
     executable = _TOOL_EXECUTABLES.get(kind)
     if not executable:
         return None, "not-found"
 
-    found = shutil.which(executable)
+    found = safe_which(executable)
     if found:
         return found, "path"
 
-    root = root or dependencies_root()
+    root = os.path.abspath(root) if root else dependencies_root()
     candidates = [root]
     subdir = _MANAGED_SUBDIRS.get(kind)
     if subdir:
@@ -121,7 +149,7 @@ def find_tool(kind, root=None):
         candidates = [managed, os.path.join(managed, "bin")] + candidates
     existing = [item for item in candidates if os.path.isdir(item)]
     if existing:
-        found = shutil.which(executable, path=os.pathsep.join(existing))
+        found = safe_which(executable, existing)
         if found:
             return found, "managed"
 
@@ -1498,7 +1526,7 @@ def _stop_process(pid, check, expected=None):
 
 
 def _powershell_executable():
-    return shutil.which("powershell") or os.path.join(
+    return safe_which("powershell") or os.path.join(
         os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
 
 
