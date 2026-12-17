@@ -3,6 +3,12 @@
 Release History
 ===============
 
+1.0.0b12
+++++++++
+* Updated ``az managedcleanroom`` commands to API version ``2026-12-31-preview``
+* Added ``az managedcleanroom collaboration upgrade`` to upgrade a collaboration to the release selected by the service
+* ``az managedcleanroom collaboration show/list`` now return ``version`` (``consortiumVersion``, ``analyticsWorkloadVersion``) and ``upgradeInfo`` (``upgradeStatus``, ``phase``, ``startedAt``)
+
 1.0.0b11
 ++++++++
 * Added CGS as a secure key release (SKR) authority for CPK datasets, aligned with the frontend ``2026-03-01-preview`` spec
