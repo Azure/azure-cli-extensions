@@ -2,6 +2,8 @@
 
 ### Azure Machine Learning CLI (v2) v 2.46.0
 
+- Update the Azure Machine Learning SDK dependency to 1.36.0.
+
 ## 2026-11-14
 
 ### Azure Machine Learning CLI (v2) v 2.45.2
