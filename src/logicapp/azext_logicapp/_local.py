@@ -21,6 +21,10 @@ import psutil
 
 # pylint: disable=import-error,no-name-in-module
 from azure.cli.core.azclierror import CLIError, FileOperationError, InvalidArgumentValueError, ValidationError
+try:
+    from azure.cli.core.util import get_safe_executable_path as _core_safe_executable_path
+except ImportError:
+    _core_safe_executable_path = None
 
 from ._constants import DEFAULT_LOCAL_PORT
 from ._context import _store_lock
@@ -90,6 +94,71 @@ def dependencies_root():
     return os.path.join(os.path.expanduser("~"), ".azurelogicapps", "dependencies")
 
 
+def _is_same_directory(path_a, path_b):
+    try:
+        return os.path.samefile(path_a, path_b)
+    except OSError:
+        return os.path.normcase(os.path.realpath(path_a)) == os.path.normcase(os.path.realpath(path_b))
+
+
+def _which_in_dir(candidate_dir, executable):
+    # Python < 3.12 on Windows does not expand PATHEXT for directory-qualified
+    # paths passed to shutil.which, so expand PATHEXT explicitly on Windows.
+    if os.name == "nt":
+        pathext = [
+            ext for ext in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(";")
+            if ext
+        ]
+        lower_exec = executable.lower()
+        if not pathext or any(lower_exec.endswith(ext.lower()) for ext in pathext):
+            candidates = [executable]
+        else:
+            candidates = [f"{executable}{ext}" for ext in pathext]
+    else:
+        candidates = [executable]
+    for name in candidates:
+        hit = shutil.which(os.path.join(candidate_dir, name))
+        if hit:
+            return hit
+    return None
+
+
+def safe_which(executable, search_path=None):
+    """Locate an executable without searching the current working directory (CWE-427).
+
+    On Windows, shutil.which(name) and shutil.which(name, path=...) both prepend the
+    current working directory ahead of PATH when given a bare executable name.
+    """
+    if not executable or os.path.dirname(executable):
+        return None
+    if search_path is None:
+        if _core_safe_executable_path is not None:
+            return _core_safe_executable_path(executable)
+        entries = os.environ.get("PATH", "").split(os.pathsep)
+    elif isinstance(search_path, str):
+        entries = search_path.split(os.pathsep)
+    else:
+        entries = list(search_path)
+
+    try:
+        cwd = os.getcwd()
+    except OSError:
+        cwd = None
+
+    for entry in entries:
+        candidate_dir = (entry or "").strip().strip('"')
+        if not candidate_dir or not os.path.isabs(candidate_dir) or not os.path.isdir(candidate_dir):
+            continue
+        if cwd and _is_same_directory(candidate_dir, cwd):
+            continue
+        hit = _which_in_dir(candidate_dir, executable)
+        if hit:
+            if cwd and _is_same_directory(os.path.dirname(os.path.realpath(hit)), cwd):
+                continue
+            return hit
+    return None
+
+
 def find_tool(kind, root=None):
     """Locate a dependency's executable.
 
@@ -99,19 +168,16 @@ def find_tool(kind, root=None):
 
     A tool installed under the managed root is not on PATH, so searching PATH
     alone reports it missing even though the CLI knows exactly where it is.
-
-    shutil.which does the platform-specific work: PATHEXT on Windows, the
-    executable bit elsewhere.
     """
     executable = _TOOL_EXECUTABLES.get(kind)
     if not executable:
         return None, "not-found"
 
-    found = shutil.which(executable)
+    found = safe_which(executable)
     if found:
         return found, "path"
 
-    root = root or dependencies_root()
+    root = os.path.abspath(root) if root else dependencies_root()
     candidates = [root]
     subdir = _MANAGED_SUBDIRS.get(kind)
     if subdir:
@@ -121,11 +187,24 @@ def find_tool(kind, root=None):
         candidates = [managed, os.path.join(managed, "bin")] + candidates
     existing = [item for item in candidates if os.path.isdir(item)]
     if existing:
-        found = shutil.which(executable, path=os.pathsep.join(existing))
+        found = safe_which(executable, existing)
         if found:
             return found, "managed"
 
     return None, "not-found"
+
+
+def _sanitize_path_entries(entries, cwd=None):
+    sanitized = []
+    for entry in entries:
+        candidate_dir = (entry or "").strip().strip('"')
+        if not candidate_dir or not os.path.isabs(candidate_dir):
+            continue
+        if cwd and _is_same_directory(candidate_dir, cwd):
+            continue
+        if candidate_dir not in sanitized:
+            sanitized.append(candidate_dir)
+    return sanitized
 
 
 def dependency_environment(executable=None, root=None):
@@ -136,17 +215,22 @@ def dependency_environment(executable=None, root=None):
     and .NET paths; none of these directories are added to the user's environment.
     """
     environment = os.environ.copy()
-    paths = [os.path.dirname(os.path.abspath(executable))] if executable else []
+    try:
+        cwd = os.getcwd()
+    except OSError:
+        cwd = None
+
+    raw_paths = [os.path.dirname(os.path.abspath(executable))] if executable else []
     for kind in ("node", "dotnet", "core-tools", "azurite"):
         path = find_tool(kind, root=root)[0] if root else find_tool(kind)[0]
         if path:
-            directory = os.path.dirname(os.path.abspath(path))
-            if directory not in paths:
-                paths.append(directory)
+            raw_paths.append(os.path.dirname(os.path.abspath(path)))
     inherited = environment.get("PATH", "")
     if inherited:
-        paths.append(inherited)
-    environment["PATH"] = os.pathsep.join(paths)
+        raw_paths.extend(inherited.split(os.pathsep))
+    environment["PATH"] = os.pathsep.join(_sanitize_path_entries(raw_paths, cwd=cwd))
+    if os.name == "nt":
+        environment["NoDefaultCurrentDirectoryInExePath"] = "1"
     return environment
 
 
@@ -1498,7 +1582,7 @@ def _stop_process(pid, check, expected=None):
 
 
 def _powershell_executable():
-    return shutil.which("powershell") or os.path.join(
+    return safe_which("powershell") or os.path.join(
         os.environ.get("SystemRoot", r"C:\Windows"), "System32", "WindowsPowerShell", "v1.0", "powershell.exe")
 
 

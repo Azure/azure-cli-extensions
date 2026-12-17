@@ -24,7 +24,14 @@ from azure.cli.core.azclierror import (
     ValidationError,
 )
 
-from ._local import dependencies_root, managed_subdir, bundle_install_root, dependency_environment, INSTALLABLE_KINDS
+from ._local import (
+    dependencies_root,
+    managed_subdir,
+    bundle_install_root,
+    dependency_environment,
+    safe_which,
+    INSTALLABLE_KINDS,
+)
 
 # INSTALLABLE_KINDS is defined in _local and re-exported here, which is where callers
 # expect it. Keeping one definition is what stops 'dependency check' reporting a kind as
@@ -380,13 +387,14 @@ def _resolve_npm(root=None):
     A CLI-installed Node.js is deliberately not added to PATH, so a user who just ran
     'dependency install --kind node' has an npm that searching PATH alone never finds.
     """
-    managed = os.path.join(root or dependencies_root(), managed_subdir("node") or "")
+    base_root = os.path.abspath(root) if root else dependencies_root()
+    managed = os.path.join(base_root, managed_subdir("node") or "")
     search = [item for item in (managed, os.path.join(managed, "bin")) if os.path.isdir(item)]
     if search:
-        found = shutil.which("npm", path=os.pathsep.join(search))
+        found = safe_which("npm", search)
         if found:
             return found
-    return shutil.which("npm")
+    return safe_which("npm")
 
 
 def _run_npm(npm, args, timeout=_NPM_TIMEOUT):
@@ -452,10 +460,11 @@ def _azurite_launcher(base):
     Checking this rather than npm's exit code is what makes a reported success mean
     'dependency check will now find Azurite'.
     """
-    search = [item for item in (base, os.path.join(base, "bin")) if os.path.isdir(item)]
+    abs_base = os.path.abspath(base)
+    search = [item for item in (abs_base, os.path.join(abs_base, "bin")) if os.path.isdir(item)]
     if not search:
         return None
-    return shutil.which("azurite", path=os.pathsep.join(search))
+    return safe_which("azurite", search)
 
 
 def _installed_azurite_version(package_dir, fallback):
