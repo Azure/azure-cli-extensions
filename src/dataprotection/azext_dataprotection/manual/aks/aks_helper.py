@@ -389,6 +389,259 @@ def _validate_cluster(resource_client, datasource_id, cluster_name):
     return cluster_resource, cluster_location, cluster_identity_principal_id
 
 
+def _is_not_found_error(error):
+    status_code = getattr(error, "status_code", None)
+    response = getattr(error, "response", None)
+    if status_code is None and response is not None:
+        status_code = getattr(response, "status_code", None)
+    error_message = str(error).lower()
+    return (
+        status_code == 404
+        or "404" in error_message
+        or "not found" in error_message
+        or "could not be found" in error_message
+        or "does not exist" in error_message
+    )
+
+
+def _plan_backup_resource_group(
+        resource_client, cluster_subscription_id, cluster_location,
+        backup_resource_group_id=None):
+    """Resolve the backup resource group without modifying Azure resources."""
+    if backup_resource_group_id:
+        resource_group_name = parse_resource_id(
+            backup_resource_group_id)['resource_group']
+        try:
+            resource_group = resource_client.resource_groups.get(
+                resource_group_name)
+        except Exception as ex:  # pylint: disable=broad-exception-caught
+            raise InvalidArgumentValueError(
+                f"Resource group '{resource_group_name}' not found. "
+                "Please ensure the resource group exists or remove "
+                "'backupResourceGroupId' from configuration to create "
+                "one automatically."
+            ) from ex
+        resource_group_id = getattr(resource_group, 'id', None) or \
+            backup_resource_group_id
+        return {
+            "action": "reuse",
+            "source": "configuration",
+            "name": resource_group_name,
+            "id": resource_group_id,
+            "resource": resource_group,
+        }
+
+    logger.warning(
+        "Searching for existing AKS backup resource group in region %s...",
+        cluster_location)
+    resource_group = _find_existing_backup_resource_group(
+        resource_client, cluster_location)
+    if resource_group:
+        resource_group_name = resource_group.name
+        resource_group_id = getattr(resource_group, 'id', None) or (
+            f"/subscriptions/{cluster_subscription_id}/resourceGroups/"
+            f"{resource_group_name}"
+        )
+        return {
+            "action": "reuse",
+            "source": f"tag {AKS_BACKUP_TAG_KEY}={cluster_location}",
+            "name": resource_group_name,
+            "id": resource_group_id,
+            "resource": resource_group,
+        }
+
+    resource_group_name = _generate_backup_resource_group_name(
+        cluster_location)
+    try:
+        resource_group = resource_client.resource_groups.get(
+            resource_group_name)
+    except Exception as ex:  # pylint: disable=broad-exception-caught
+        if not _is_not_found_error(ex):
+            raise InvalidArgumentValueError(
+                f"Unable to verify generated backup resource group "
+                f"'{resource_group_name}': {ex}"
+            ) from ex
+    else:
+        return {
+            "action": "reuse",
+            "source": "existing generated-name resource group",
+            "name": resource_group_name,
+            "id": getattr(resource_group, 'id', None) or (
+                f"/subscriptions/{cluster_subscription_id}/resourceGroups/"
+                f"{resource_group_name}"
+            ),
+            "resource": resource_group,
+        }
+
+    return {
+        "action": "create",
+        "source": "generated name",
+        "name": resource_group_name,
+        "id": (
+            f"/subscriptions/{cluster_subscription_id}/resourceGroups/"
+            f"{resource_group_name}"
+        ),
+        "resource": None,
+    }
+
+
+def _validate_backup_storage_account_location(
+        storage_account, storage_account_id, cluster_location):
+    storage_location = getattr(storage_account, "location", None)
+    if (
+            isinstance(storage_location, str)
+            and storage_location.lower() != cluster_location.lower()):
+        raise InvalidArgumentValueError(
+            f"Storage account '{storage_account_id}' is in "
+            f"'{storage_location}', but it must be in the same location as "
+            f"the AKS cluster ('{cluster_location}')."
+        )
+
+
+def _plan_backup_storage_account(
+        cmd, cluster_subscription_id, cluster_location,
+        cluster_name, cluster_resource_group_name,
+        backup_resource_group_name, storage_account_id=None,
+        blob_container_name=None, existing_extension=None):
+    """Resolve the backup storage account without modifying it."""
+    if existing_extension:
+        storage_account, storage_account_name, container_name, \
+            storage_account_rg = _get_storage_account_from_extension(
+                cmd, existing_extension, cluster_subscription_id)
+        if storage_account:
+            storage_account_id = getattr(storage_account, 'id', None) or \
+                _generate_arm_id(
+                    cluster_subscription_id,
+                    storage_account_rg,
+                    "Microsoft.Storage/storageAccounts",
+                    storage_account_name,
+                )
+            _validate_backup_storage_account_location(
+                storage_account, storage_account_id, cluster_location)
+            return {
+                "action": "reuse",
+                "source": "existing AKS backup extension",
+                "name": storage_account_name,
+                "id": storage_account_id,
+                "resource": storage_account,
+                "resource_group_name": storage_account_rg,
+                "container_name": container_name,
+                "from_existing_extension": True,
+            }
+
+    from azure.mgmt.storage import StorageManagementClient
+    storage_client = get_mgmt_service_client(
+        cmd.cli_ctx, StorageManagementClient,
+        subscription_id=cluster_subscription_id)
+
+    if storage_account_id:
+        storage_account_parts = parse_resource_id(storage_account_id)
+        storage_account_name = storage_account_parts['name']
+        storage_account_rg = storage_account_parts['resource_group']
+        try:
+            storage_account = storage_client.storage_accounts.get_properties(
+                storage_account_rg, storage_account_name)
+        except Exception as ex:  # pylint: disable=broad-exception-caught
+            raise InvalidArgumentValueError(
+                f"Storage account '{storage_account_id}' could not be read: "
+                f"{ex}"
+            ) from ex
+        _validate_backup_storage_account_location(
+            storage_account, storage_account_id, cluster_location)
+        container_name = blob_container_name or \
+            _generate_backup_storage_account_container_name(
+                cluster_name, cluster_resource_group_name)
+        return {
+            "action": "reuse",
+            "source": "configuration",
+            "name": storage_account_name,
+            "id": getattr(storage_account, 'id', None) or storage_account_id,
+            "resource": storage_account,
+            "resource_group_name": storage_account_rg,
+            "container_name": container_name,
+        }
+
+    logger.warning(
+        "Searching for existing AKS backup storage account in region %s...",
+        cluster_location)
+    storage_account, storage_account_rg = \
+        _find_existing_backup_storage_account(
+            storage_client, cluster_location)
+    if storage_account:
+        storage_account_name = storage_account.name
+        storage_account_id = getattr(storage_account, 'id', None) or \
+            _generate_arm_id(
+                cluster_subscription_id,
+                storage_account_rg,
+                "Microsoft.Storage/storageAccounts",
+                storage_account_name,
+            )
+        _validate_backup_storage_account_location(
+            storage_account, storage_account_id, cluster_location)
+        return {
+            "action": "reuse",
+            "source": f"tag {AKS_BACKUP_TAG_KEY}={cluster_location}",
+            "name": storage_account_name,
+            "id": storage_account_id,
+            "resource": storage_account,
+            "resource_group_name": storage_account_rg,
+            "container_name": _generate_backup_storage_account_container_name(
+                cluster_name, cluster_resource_group_name),
+        }
+
+    storage_account_name = _generate_backup_storage_account_name(
+        cluster_location)
+    return {
+        "action": "create",
+        "source": "generated name",
+        "name": storage_account_name,
+        "id": _generate_arm_id(
+            cluster_subscription_id,
+            backup_resource_group_name,
+            "Microsoft.Storage/storageAccounts",
+            storage_account_name,
+        ),
+        "resource": None,
+        "resource_group_name": backup_resource_group_name,
+        "container_name": _generate_backup_storage_account_container_name(
+            cluster_name, cluster_resource_group_name),
+    }
+
+
+def _plan_backup_infrastructure(
+        cmd, resource_client, cluster_subscription_id, cluster_location,
+        cluster_name, cluster_resource_group_name, configuration_params):
+    """Resolve all RG and storage selections before customer consent."""
+    resource_group_plan = _plan_backup_resource_group(
+        resource_client,
+        cluster_subscription_id,
+        cluster_location,
+        configuration_params.get("backupResourceGroupId"),
+    )
+    existing_extension = _get_existing_backup_extension(
+        cmd,
+        cluster_subscription_id,
+        cluster_resource_group_name,
+        cluster_name,
+    )
+    storage_account_plan = _plan_backup_storage_account(
+        cmd,
+        cluster_subscription_id,
+        cluster_location,
+        cluster_name,
+        cluster_resource_group_name,
+        resource_group_plan["name"],
+        configuration_params.get("storageAccountResourceId"),
+        configuration_params.get("blobContainerName"),
+        existing_extension,
+    )
+    return {
+        "resource_group": resource_group_plan,
+        "storage_account": storage_account_plan,
+        "existing_extension": existing_extension,
+    }
+
+
 def _find_existing_backup_resource_group(resource_client, cluster_location):
     """
     Search for an existing AKS backup resource group in the subscription by tag.
@@ -414,42 +667,51 @@ def _find_existing_backup_resource_group(resource_client, cluster_location):
 
 def _setup_resource_group(cmd, resource_client, backup_resource_group_id,
                           cluster_location, _cluster_name,
-                          cluster_identity_principal_id, resource_tags):
-    """Create or use backup resource group."""
-    if backup_resource_group_id:
-        backup_resource_group_name = parse_resource_id(backup_resource_group_id)['resource_group']
-        logger.warning("Using provided resource group: %s", backup_resource_group_name)
-        try:
-            backup_resource_group = resource_client.resource_groups.get(backup_resource_group_name)
-        except Exception:  # pylint: disable=broad-exception-caught
-            raise InvalidArgumentValueError(
-                f"Resource group '{backup_resource_group_name}' not found. "
-                "Please ensure the resource group exists or remove "
-                "'backupResourceGroupId' from configuration to create "
-                "one automatically."
-            )
-    else:
-        # Search for existing backup resource group with matching tag
-        logger.warning("Searching for existing AKS backup resource group in region %s...", cluster_location)
-        backup_resource_group = _find_existing_backup_resource_group(resource_client, cluster_location)
-
-        if backup_resource_group:
-            # Found existing resource group - reuse it
-            backup_resource_group_name = backup_resource_group.name
-            logger.warning("Found existing backup resource group: %s", backup_resource_group_name)
+                          cluster_identity_principal_id, resource_tags,
+                          resource_group_plan=None):
+    """Create or reuse the exact backup resource group in the plan."""
+    if resource_group_plan is None:
+        cluster_subscription_id = None
+        if backup_resource_group_id:
+            cluster_subscription_id = parse_resource_id(
+                backup_resource_group_id)['subscription']
         else:
-            # Create new resource group with AKS backup tag
-            backup_resource_group_name = _generate_backup_resource_group_name(cluster_location)
-            logger.warning("Creating resource group: %s", backup_resource_group_name)
+            cluster_subscription_id = getattr(
+                resource_client, 'subscription_id', None)
+            if not isinstance(cluster_subscription_id, str):
+                resource_config = getattr(resource_client, '_config', None)
+                cluster_subscription_id = getattr(
+                    resource_config, 'subscription_id', None)
+        if not isinstance(cluster_subscription_id, str) or not \
+                cluster_subscription_id:
+            raise InvalidArgumentValueError(
+                "Unable to determine the subscription for the backup "
+                "resource group"
+            )
+        resource_group_plan = _plan_backup_resource_group(
+            resource_client,
+            cluster_subscription_id,
+            cluster_location,
+            backup_resource_group_id,
+        )
 
-            # Build tags - include AKS backup tag plus any user-provided tags
-            rg_tags = {AKS_BACKUP_TAG_KEY: cluster_location}
-            if resource_tags:
-                rg_tags.update(resource_tags)
-
-            rg_params = {"location": cluster_location, "tags": rg_tags}
-            backup_resource_group = resource_client.resource_groups.create_or_update(
-                backup_resource_group_name, rg_params)
+    backup_resource_group_name = resource_group_plan["name"]
+    if resource_group_plan["action"] == "reuse":
+        backup_resource_group = resource_group_plan["resource"]
+        logger.warning(
+            "Using confirmed backup resource group: %s (%s)",
+            backup_resource_group_name,
+            resource_group_plan["source"])
+    else:
+        logger.warning(
+            "Creating confirmed backup resource group: %s",
+            backup_resource_group_name)
+        rg_tags = {AKS_BACKUP_TAG_KEY: cluster_location}
+        if resource_tags:
+            rg_tags.update(resource_tags)
+        backup_resource_group = resource_client.resource_groups.create_or_update(
+            backup_resource_group_name,
+            {"location": cluster_location, "tags": rg_tags})
 
     logger.warning("Resource Group: %s", backup_resource_group.id)
     _check_and_assign_role(
@@ -491,49 +753,34 @@ def _find_existing_backup_storage_account(storage_client, cluster_location):
 def _setup_storage_account(cmd, cluster_subscription_id, storage_account_id,
                            blob_container_name, backup_resource_group_name,
                            cluster_location, cluster_name,
-                           cluster_resource_group_name, resource_tags):
-    """Create or use storage account."""
+                           cluster_resource_group_name, resource_tags,
+                           storage_account_plan=None):
+    """Create or reuse the exact backup storage account in the plan."""
     from azure.mgmt.storage import StorageManagementClient
     from azure.mgmt.storage.models import Sku, StorageAccountCreateParameters
 
     storage_client = get_mgmt_service_client(
         cmd.cli_ctx, StorageManagementClient,
         subscription_id=cluster_subscription_id)
-    storage_account_rg = backup_resource_group_name
 
-    if storage_account_id:
-        # Use provided storage account
-        sa_parts = parse_resource_id(storage_account_id)
-        backup_storage_account_name = sa_parts['name']
-        storage_account_rg = sa_parts['resource_group']
-        logger.warning("Using provided storage account: %s", backup_storage_account_name)
-        backup_storage_account = storage_client.storage_accounts.get_properties(
-            storage_account_rg, backup_storage_account_name)
-        if blob_container_name:
-            backup_storage_account_container_name = blob_container_name
+    if storage_account_plan is not None:
+        backup_storage_account_name = storage_account_plan["name"]
+        storage_account_rg = storage_account_plan["resource_group_name"]
+        backup_storage_account_container_name = \
+            storage_account_plan["container_name"]
+        if storage_account_plan["action"] == "reuse":
+            backup_storage_account = storage_account_plan["resource"]
+            logger.warning(
+                "Using confirmed storage account: %s (%s)",
+                backup_storage_account.id,
+                storage_account_plan["source"])
         else:
-            backup_storage_account_container_name = _generate_backup_storage_account_container_name(
-                cluster_name, cluster_resource_group_name)
-    else:
-        # Search for existing backup storage account with matching tag
-        logger.warning("Searching for existing AKS backup storage account in region %s...", cluster_location)
-        backup_storage_account, existing_rg = _find_existing_backup_storage_account(storage_client, cluster_location)
-
-        if backup_storage_account:
-            # Found existing storage account - reuse it
-            backup_storage_account_name = backup_storage_account.name
-            storage_account_rg = existing_rg
-            logger.warning("Found existing backup storage account: %s", backup_storage_account_name)
-        else:
-            # Create new storage account with AKS backup tag
-            backup_storage_account_name = _generate_backup_storage_account_name(cluster_location)
-            logger.warning("Creating storage account: %s", backup_storage_account_name)
-
-            # Build tags - include AKS backup tag plus any user-provided tags
+            logger.warning(
+                "Creating confirmed storage account: %s",
+                storage_account_plan["id"])
             sa_tags = {AKS_BACKUP_TAG_KEY: cluster_location}
             if resource_tags:
                 sa_tags.update(resource_tags)
-
             storage_params = StorageAccountCreateParameters(
                 location=cluster_location,
                 kind="StorageV2",
@@ -543,21 +790,80 @@ def _setup_storage_account(cmd, cluster_subscription_id, storage_account_id,
                 tags=sa_tags,
             )
             backup_storage_account = storage_client.storage_accounts.begin_create(
-                resource_group_name=backup_resource_group_name,
+                resource_group_name=storage_account_rg,
                 account_name=backup_storage_account_name,
                 parameters=storage_params).result()
-
-        backup_storage_account_container_name = _generate_backup_storage_account_container_name(
-            cluster_name, cluster_resource_group_name)
+    else:
+        storage_account_rg = backup_resource_group_name
+        if storage_account_id:
+            sa_parts = parse_resource_id(storage_account_id)
+            backup_storage_account_name = sa_parts['name']
+            storage_account_rg = sa_parts['resource_group']
+            logger.warning(
+                "Using provided storage account: %s",
+                backup_storage_account_name)
+            backup_storage_account = \
+                storage_client.storage_accounts.get_properties(
+                    storage_account_rg, backup_storage_account_name)
+            backup_storage_account_container_name = \
+                blob_container_name or \
+                _generate_backup_storage_account_container_name(
+                    cluster_name, cluster_resource_group_name)
+        else:
+            logger.warning(
+                "Searching for existing AKS backup storage account in "
+                "region %s...", cluster_location)
+            backup_storage_account, existing_rg = \
+                _find_existing_backup_storage_account(
+                    storage_client, cluster_location)
+            if backup_storage_account:
+                backup_storage_account_name = backup_storage_account.name
+                storage_account_rg = existing_rg
+                logger.warning(
+                    "Found existing backup storage account: %s",
+                    backup_storage_account_name)
+            else:
+                backup_storage_account_name = \
+                    _generate_backup_storage_account_name(cluster_location)
+                logger.warning(
+                    "Creating storage account: %s",
+                    backup_storage_account_name)
+                sa_tags = {AKS_BACKUP_TAG_KEY: cluster_location}
+                if resource_tags:
+                    sa_tags.update(resource_tags)
+                storage_params = StorageAccountCreateParameters(
+                    location=cluster_location,
+                    kind="StorageV2",
+                    sku=Sku(name="Standard_LRS"),
+                    allow_blob_public_access=False,
+                    allow_shared_key_access=False,
+                    tags=sa_tags,
+                )
+                backup_storage_account = \
+                    storage_client.storage_accounts.begin_create(
+                        resource_group_name=storage_account_rg,
+                        account_name=backup_storage_account_name,
+                        parameters=storage_params).result()
+            backup_storage_account_container_name = \
+                _generate_backup_storage_account_container_name(
+                    cluster_name, cluster_resource_group_name)
 
     logger.warning("Storage Account: %s", backup_storage_account.id)
-    logger.warning("Creating blob container: %s", backup_storage_account_container_name)
+    logger.warning(
+        "Creating blob container: %s",
+        backup_storage_account_container_name)
     storage_client.blob_containers.create(
-        storage_account_rg, backup_storage_account_name,
-        backup_storage_account_container_name, {})
+        storage_account_rg,
+        backup_storage_account_name,
+        backup_storage_account_container_name,
+        {})
     logger.warning("[OK] Storage account ready")
 
-    return backup_storage_account, backup_storage_account_name, backup_storage_account_container_name
+    return (
+        backup_storage_account,
+        backup_storage_account_name,
+        backup_storage_account_container_name,
+    )
 
 
 def _install_backup_extension(cmd, cluster_subscription_id,
@@ -1112,22 +1418,47 @@ def _parse_and_validate_config(datasource_id, backup_strategy, configuration_par
     )
 
 
-def _show_plan_and_confirm(cluster_subscription_id, cluster_name,
-                           backup_strategy):
-    """Display the execution plan and prompt for user confirmation.
+def _show_plan_and_confirm(
+        cluster_subscription_id, cluster_name, backup_strategy,
+        cluster_location=None, infrastructure_plan=None, yes=False):
+    """Show the resolved AKS infrastructure plan before any mutation."""
+    logger.warning("Resolved AKS backup infrastructure plan:")
+    logger.warning(
+        "No Azure resources or role assignments have been changed yet.")
+    if infrastructure_plan:
+        resource_group_plan = infrastructure_plan["resource_group"]
+        storage_account_plan = infrastructure_plan["storage_account"]
+        logger.warning(
+            "  Backup resource group: %s %s",
+            resource_group_plan["action"].upper(),
+            resource_group_plan["id"])
+        logger.warning(
+            "    Selection source: %s", resource_group_plan["source"])
+        logger.warning(
+            "  Storage account: %s %s",
+            storage_account_plan["action"].upper(),
+            storage_account_plan["id"])
+        logger.warning(
+            "    Selection source: %s", storage_account_plan["source"])
+        logger.warning(
+            "    Blob container: %s",
+            storage_account_plan.get("container_name") or
+            "managed by the existing backup extension")
+        existing_extension = infrastructure_plan.get("existing_extension")
+        if existing_extension:
+            logger.warning(
+                "  Backup extension: REUSE %s", existing_extension.name)
+        else:
+            logger.warning("  Backup extension: INSTALL")
 
-    Returns:
-        True if user confirmed, False otherwise
-    """
-    logger.warning("This command will perform the following steps:")
-    logger.warning("  [1] Validate the AKS cluster")
-    logger.warning("  [2] Create or reuse a backup resource group")
-    logger.warning("  [3] Create or reuse a storage account for backup data")
-    logger.warning("  [4] Install the data protection extension on the cluster")
-    logger.warning("  [5] Create or reuse a backup vault")
-    logger.warning("  [6] Create or reuse a backup policy")
-    logger.warning("  [7] Configure trusted access between vault and cluster")
-    logger.warning("  [8] Create a backup instance to start protection")
+    logger.warning("")
+    logger.warning("This command will then:")
+    logger.warning("  [1] Create or reuse the selected backup resource group")
+    logger.warning("  [2] Create or reuse the selected storage account")
+    logger.warning("  [3] Reuse or install the backup extension")
+    logger.warning("  [4] Create or reuse a backup vault and policy")
+    logger.warning("  [5] Configure trusted access and role assignments")
+    logger.warning("  [6] Create a backup instance to start protection")
     logger.warning("")
     logger.warning("The following RBAC role assignments will be created:")
     logger.warning("  - Cluster MSI   -> Contributor on Backup Resource Group")
@@ -1139,7 +1470,7 @@ def _show_plan_and_confirm(cluster_subscription_id, cluster_name,
     logger.warning("")
     logger.warning("  Subscription: %s", cluster_subscription_id)
     logger.warning("  Cluster:      %s", cluster_name)
-    logger.warning("  Region:       (will be determined from cluster)")
+    logger.warning("  Region:       %s", cluster_location or "unknown")
     logger.warning("  Strategy:     %s", backup_strategy)
     logger.warning("")
     logger.warning("NOTE: This command requires elevated privileges (Owner or")
@@ -1147,46 +1478,62 @@ def _show_plan_and_confirm(cluster_subscription_id, cluster_name,
     logger.warning("  RBAC role assignments listed above.")
     logger.warning("")
 
-    return prompt_y_n("Do you want to proceed?", default='y')
+    if yes:
+        logger.warning("Proceeding because --yes was specified.")
+        return True
+
+    return prompt_y_n(
+        "Proceed with the selected or planned resource group and storage "
+        "account?",
+        default='y')
 
 
 def _setup_extension_and_storage(
         cmd, cluster_subscription_id, cluster_resource_group_name,
         cluster_name, storage_account_id, blob_container_name,
         backup_resource_group_name, cluster_location, resource_tags,
-        yes=False):
-    """Setup backup extension and storage account (steps 3 & 4).
+        yes=False, infrastructure_plan=None):
+    """Apply the confirmed backup extension and storage-account plan."""
+    logger.warning("[3/8] Applying confirmed backup storage plan...")
 
-    If the extension is already installed, reuses its configured storage
-    account. Otherwise creates storage first, then installs the extension.
-
-    Returns:
-        storage account object
-    """
-    logger.warning("[3/8] Checking for existing backup extension...")
-    existing_extension = _get_existing_backup_extension(
-        cmd, cluster_subscription_id,
-        cluster_resource_group_name, cluster_name)
+    if infrastructure_plan is None:
+        existing_extension = _get_existing_backup_extension(
+            cmd, cluster_subscription_id,
+            cluster_resource_group_name, cluster_name)
+        storage_account_plan = _plan_backup_storage_account(
+            cmd,
+            cluster_subscription_id,
+            cluster_location,
+            cluster_name,
+            cluster_resource_group_name,
+            backup_resource_group_name,
+            storage_account_id,
+            blob_container_name,
+            existing_extension,
+        )
+    else:
+        existing_extension = infrastructure_plan["existing_extension"]
+        storage_account_plan = infrastructure_plan["storage_account"]
 
     if existing_extension:
-        logger.warning("Backup extension already installed: %s",
-                       existing_extension.name)
-        ext_sa, ext_sa_name, _, _ = \
-            _get_storage_account_from_extension(
-                cmd, existing_extension, cluster_subscription_id)
-
-        if ext_sa:
-            backup_storage_account = ext_sa
-            logger.warning("Using extension's storage account: %s",
-                           ext_sa_name)
+        logger.warning(
+            "Backup extension already installed: %s",
+            existing_extension.name)
+        if storage_account_plan.get("from_existing_extension"):
+            backup_storage_account = storage_account_plan["resource"]
+            logger.warning(
+                "Using extension's confirmed storage account: %s",
+                storage_account_plan["id"])
         else:
-            logger.warning("Warning: Could not read extension storage "
-                           "config, setting up storage account...")
+            logger.warning(
+                "The extension storage account was not readable; applying "
+                "the confirmed fallback storage plan.")
             backup_storage_account = _setup_storage_account(
                 cmd, cluster_subscription_id, storage_account_id,
                 blob_container_name, backup_resource_group_name,
                 cluster_location, cluster_name,
-                cluster_resource_group_name, resource_tags)[0]
+                cluster_resource_group_name, resource_tags,
+                storage_account_plan=storage_account_plan)[0]
 
         _check_and_assign_role(
             cmd,
@@ -1195,7 +1542,6 @@ def _setup_extension_and_storage(
             scope=backup_storage_account.id,
             identity_name="backup extension identity")
         logger.warning("[OK] Storage account ready")
-
         logger.warning("[4/8] Backup extension already installed...")
         logger.warning("[OK] Backup extension ready")
     else:
@@ -1204,7 +1550,8 @@ def _setup_extension_and_storage(
             cmd, cluster_subscription_id, storage_account_id,
             blob_container_name, backup_resource_group_name,
             cluster_location, cluster_name,
-            cluster_resource_group_name, resource_tags)
+            cluster_resource_group_name, resource_tags,
+            storage_account_plan=storage_account_plan)
         backup_storage_account = sa_result[0]
 
         logger.warning("[4/8] Installing backup extension...")
@@ -1248,12 +1595,6 @@ def dataprotection_enable_backup_helper(
     if resource_tags:
         logger.warning("Resource Tags: %s", json.dumps(resource_tags))
 
-    # Show execution plan and get user confirmation
-    if not yes and not _show_plan_and_confirm(
-            cluster_subscription_id, cluster_name, backup_strategy):
-        logger.warning("Operation cancelled by user.")
-        return
-
     from azure.mgmt.resource import ResourceManagementClient
     resource_client = get_mgmt_service_client(
         cmd.cli_ctx, ResourceManagementClient,
@@ -1268,12 +1609,32 @@ def dataprotection_enable_backup_helper(
     cluster_resource, cluster_location, cluster_identity_principal_id = \
         _validate_cluster(resource_client, datasource_id, cluster_name)
 
+    infrastructure_plan = _plan_backup_infrastructure(
+        cmd,
+        resource_client,
+        cluster_subscription_id,
+        cluster_location,
+        cluster_name,
+        cluster_resource_group_name,
+        configuration_params,
+    )
+    if not _show_plan_and_confirm(
+            cluster_subscription_id,
+            cluster_name,
+            backup_strategy,
+            cluster_location,
+            infrastructure_plan,
+            yes=yes):
+        logger.warning("Operation cancelled by user.")
+        return
+
     # Step 2: Setup resource group
     logger.warning("[2/8] Setting up backup resource group...")
     backup_resource_group, backup_resource_group_name = _setup_resource_group(
         cmd, resource_client, configuration_params.get("backupResourceGroupId"),
         cluster_location, cluster_name,
-        cluster_identity_principal_id, resource_tags)
+        cluster_identity_principal_id, resource_tags,
+        resource_group_plan=infrastructure_plan["resource_group"])
 
     # Step 3 & 4: Setup storage and extension
     backup_storage_account = _setup_extension_and_storage(
@@ -1281,7 +1642,7 @@ def dataprotection_enable_backup_helper(
         cluster_name, configuration_params.get("storageAccountResourceId"),
         configuration_params.get("blobContainerName"),
         backup_resource_group_name, cluster_location, resource_tags,
-        yes=yes)
+        yes=yes, infrastructure_plan=infrastructure_plan)
 
     # Step 5: Setup backup vault
     logger.warning("[5/8] Setting up backup vault...")
@@ -1639,6 +2000,60 @@ def _generate_trusted_access_role_binding_name():
     return f"tarb-{guid_suffix}"
 
 
+def _wait_for_backup_extension_identity(
+        cmd, extension_poller, extensions_client, cluster_resource_group_name,
+        cluster_name, storage_account_id, retries=60, interval_seconds=10):
+    """Grant extension storage access as soon as its principal is available."""
+    import time
+
+    role_assigned = False
+    for attempt in range(retries):
+        try:
+            extension = extensions_client.extensions.get(
+                cluster_resource_group_name,
+                "Microsoft.ContainerService",
+                "managedClusters",
+                cluster_name,
+                "azure-aks-backup",
+            )
+        except Exception:  # pylint: disable=broad-exception-caught
+            extension = None
+
+        identity = getattr(extension, "aks_assigned_identity", None)
+        principal_id = getattr(identity, "principal_id", None)
+        if principal_id:
+            _check_and_assign_role(
+                cmd,
+                role="Storage Blob Data Contributor",
+                assignee_object_id=principal_id,
+                scope=storage_account_id,
+                identity_name="backup extension identity")
+            role_assigned = True
+            break
+
+        if extension_poller.done():
+            break
+        if attempt < retries - 1:
+            time.sleep(interval_seconds)
+
+    extension = extension_poller.result()
+    if not role_assigned:
+        identity = getattr(extension, "aks_assigned_identity", None)
+        principal_id = getattr(identity, "principal_id", None)
+        if not principal_id:
+            raise InvalidArgumentValueError(
+                "Backup extension completed without exposing its managed "
+                "identity; unable to grant storage access safely."
+            )
+        _check_and_assign_role(
+            cmd,
+            role="Storage Blob Data Contributor",
+            assignee_object_id=principal_id,
+            scope=storage_account_id,
+            identity_name="backup extension identity")
+    return extension
+
+
 def _create_backup_extension(
         cmd, subscription_id, resource_group_name, cluster_name,
         storage_account_name, storage_account_container_name,
@@ -1707,7 +2122,7 @@ def _create_backup_extension(
     # The k8s-extension client factory uses the CLI context subscription,
     # not a parameter. Set it to the cluster's subscription.
     cmd.cli_ctx.data['subscription_id'] = subscription_id
-    extension = k8s_extension_module.create_k8s_extension(
+    extension_poller = k8s_extension_module.create_k8s_extension(
         cmd=cmd,
         client=k8s_ext_client_factory.cf_k8s_extension_operation(
             cmd.cli_ctx),
@@ -1727,8 +2142,22 @@ def _create_backup_extension(
                 storage_account_resource_group,
             "storageAccountSubscriptionId":
                 storage_account_subscription_id
-        }]
-    ).result()
+        }],
+        no_wait=True,
+    )
+    extension = _wait_for_backup_extension_identity(
+        cmd,
+        extension_poller,
+        k8s_configuration_client,
+        resource_group_name,
+        cluster_name,
+        _generate_arm_id(
+            storage_account_subscription_id,
+            storage_account_resource_group,
+            "Microsoft.Storage/storageAccounts",
+            storage_account_name,
+        ),
+    )
 
     # Verify extension is in healthy state after installation
     if extension.provisioning_state == "Succeeded":
