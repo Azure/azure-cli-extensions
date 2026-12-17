@@ -171,11 +171,12 @@ class SafeExecutableLookupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as attacker_dir, \
                 tempfile.TemporaryDirectory() as managed_dir:
             marker = Path(attacker_dir) / "planted_node_ran.txt"
+            shim_marker = Path(managed_dir) / "shim_ran.txt"
             if os.name == "nt":
                 planted_node = Path(attacker_dir) / "node.cmd"
                 planted_node.write_text(f"@echo planted>\"{marker}\"\r\n@echo v99.0.0\r\n", encoding="utf-8")
                 shim = Path(managed_dir) / "azurite.cmd"
-                shim.write_text("@node --version\r\n", encoding="utf-8")
+                shim.write_text(f"@echo ran>\"{shim_marker}\"\r\n@node --version\r\n", encoding="utf-8")
                 system_dir = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
                 base_path = os.pathsep.join([".", attacker_dir, system_dir])
             else:
@@ -183,7 +184,7 @@ class SafeExecutableLookupTests(unittest.TestCase):
                 planted_node.write_text(f"#!/bin/sh\necho planted > \"{marker}\"\necho v99.0.0\n", encoding="utf-8")
                 planted_node.chmod(planted_node.stat().st_mode | stat.S_IXUSR)
                 shim = Path(managed_dir) / "azurite"
-                shim.write_text("#!/bin/sh\nnode --version\n", encoding="utf-8")
+                shim.write_text(f"#!/bin/sh\necho ran > \"{shim_marker}\"\nnode --version\n", encoding="utf-8")
                 shim.chmod(shim.stat().st_mode | stat.S_IXUSR)
                 base_path = os.pathsep.join([".", attacker_dir, "/bin", "/usr/bin"])
 
@@ -197,6 +198,7 @@ class SafeExecutableLookupTests(unittest.TestCase):
                     self.assertEqual("1", child_env.get("NoDefaultCurrentDirectoryInExePath"))
 
                 _local._dependency_version(str(shim), "azurite")
+                self.assertTrue(shim_marker.exists(), "Shim launcher did not execute during regression test")
                 self.assertFalse(marker.exists(), "Shim launcher executed planted CWD node executable")
 
 
