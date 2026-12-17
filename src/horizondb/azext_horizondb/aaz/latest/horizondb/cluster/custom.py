@@ -91,6 +91,7 @@ class ClusterCreate(_ClusterCreate):
                 'must both be supplied with non-empty values to enable data encryption.'
             )
         _normalize_primary_key_uri(args)
+        logger.warning('Creating cluster "%s"...', args.cluster_name.to_serialized_data())
 
     class ClustersCreateOrReplace(_ClusterCreate.ClustersCreateOrReplace):
 
@@ -126,7 +127,6 @@ class ClusterCreate(_ClusterCreate):
         def get_cluster(**command_args):
             return _ClusterShow(cli_ctx=self.cli_ctx)(command_args=command_args)
 
-        logger.warning("Waiting for cluster '%s' provisioning to complete...", cluster_args['cluster_name'])
         wait_result = WaitCommandOperation.wait(
             command_args={
                 **cluster_args,

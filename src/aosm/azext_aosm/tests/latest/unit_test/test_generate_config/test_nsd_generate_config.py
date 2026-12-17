@@ -35,7 +35,7 @@ class TestNsdCliHandler(TestCase):
             "pathlib.Path.write_text",
             mocked_write_text,
         ):
-            nsd_cli_handler.generate_config()            
+            nsd_cli_handler.generate_config()
             mocked_write_text.assert_called_with(expected_config)
 
     @patch("builtins.input")

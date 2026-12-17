@@ -2,6 +2,17 @@
 
 Release History
 ===============
+
+2.0.0b7
+++++++++
+* This version requires a minimum of 2.92.0 Azure core CLI. See install instructions: https://github.com/MicrosoftDocs/azure-docs-cli/blob/main/docs-ref-conceptual/Latest-version/install-azure-cli.md
+* Bugfix - Argument injection into helm CLI via unvalidated chart name causing RCE.
+* Bugfix - Resolve Helm (and other executables) from a trusted PATH location to prevent executable hijacking.
+* Bugfix - Validate chart names as lowercase DNS-1123 labels (1-63 characters) and chart versions as SemVer before generating artifacts.
+* Bugfix - Reject links, special files and escaping paths in Helm chart archives.
+* Bugfix - pdating dependency to fix CVE's on the urllib3 package.
+* Bugfix - Resolve Helm from a trusted PATH location to prevent executable hijacking.
+
 2.0.0b6
 ++++++++
 * Updating genson dependency to 1.3.0 to fix update/install issues with azure cli version 2.84.0.

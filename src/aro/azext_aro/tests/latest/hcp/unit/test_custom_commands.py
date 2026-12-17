@@ -8,10 +8,11 @@ import types
 import unittest
 from unittest import mock
 
+from azure.cli.core.aaz import AAZUndefined
 from azure.cli.core.aaz._field_value import AAZObject
-from azure.cli.core.azclierror import InvalidArgumentValueError, MutuallyExclusiveArgumentError
+from azure.cli.core.azclierror import FileOperationError, InvalidArgumentValueError, MutuallyExclusiveArgumentError
 
-from azext_aro.azext_aro_hcp.custom import ClusterCreate, ClusterUpdate, GetVersions, RequestCredential
+from azext_aro.azext_aro_hcp.custom import ClusterCreate, ClusterUpdate, GetVersions, NodepoolCreate, RequestCredential
 
 
 SUBNET_ID = ("/subscriptions/000/resourceGroups/network-rg/providers/Microsoft.Network/"
@@ -42,6 +43,25 @@ class _OperatorIdentity:
 
 class ClusterCreateTest(unittest.TestCase):
 
+    def test_required_create_arguments_are_marked_required_in_help(self):
+        schema = ClusterCreate._build_arguments_schema()
+
+        for name in (
+            "name",
+            "resource_group",
+            "version",
+            "key_management_mode",
+            "subnet_id",
+            "vnet_integration_subnet_id",
+            "nsg",
+            "assign_control_plane_operator_identity",
+            "assign_data_plane_operator_identity",
+            "assign_service_managed_identity",
+        ):
+            with self.subTest(argument=name):
+                command_arg = getattr(schema, name).to_cmd_arg(name)
+                self.assertTrue(command_arg.type.settings["required"])
+
     def test_help_examples_use_custom_identity_arguments(self):
         example_text = " ".join(example["text"] for example in ClusterCreate.AZ_HELP["examples"])
 
@@ -59,7 +79,29 @@ class ClusterCreateTest(unittest.TestCase):
         schema = ClusterCreate._build_arguments_schema()
 
         self.assertTrue(schema.key_management_mode._required)
-        self.assertIsNone(schema.key_management_mode._default)
+        self.assertIs(schema.key_management_mode._default, AAZUndefined)
+
+        command_arg = schema.key_management_mode.to_cmd_arg("key_management_mode")
+        settings = command_arg.type.settings
+        self.assertTrue(settings["required"])
+        self.assertIs(settings["default"], AAZUndefined)
+
+        parser = argparse.ArgumentParser()
+        parser.add_argument(
+            *command_arg.options_list,
+            required=settings["required"],
+            default=settings["default"],
+            action=settings["action"],
+            choices=settings["choices"],
+        )
+        with mock.patch("sys.stderr") as stderr, self.assertRaises(SystemExit) as error:
+            parser.parse_args([])
+        self.assertEqual(error.exception.code, 2)
+        self.assertIn("--key-management-mode", "".join(call.args[0] for call in stderr.write.call_args_list))
+
+        args = parser.parse_args(["--key-management-mode", "CustomerManaged"])
+        self.assertIsNotNone(args.key_management_mode)
+
 
     @staticmethod
     def _identity_parser():
@@ -240,6 +282,58 @@ class ClusterCreateTest(unittest.TestCase):
             self.assertEqual({}, operation.content["identity"]["userAssignedIdentities"])
 
 
+class NodepoolCreateTest(unittest.TestCase):
+
+    def test_vm_size_and_version_are_required_in_help(self):
+        schema = NodepoolCreate._build_arguments_schema()
+
+        for name in ("vm_size", "version"):
+            with self.subTest(argument=name):
+                command_arg = getattr(schema, name).to_cmd_arg(name)
+                self.assertTrue(command_arg.type.settings["required"])
+
+    def test_location_is_not_registered_or_required(self):
+        schema = NodepoolCreate._build_arguments_schema()
+
+        self.assertFalse(schema.location._registered)
+        self.assertFalse(schema.location._required)
+
+    def test_help_examples_omit_location(self):
+        for example in NodepoolCreate.AZ_HELP["examples"]:
+            self.assertNotIn("--location", example["text"])
+
+    @mock.patch("azext_aro.azext_aro_hcp.custom._ClusterShow")
+    def test_content_uses_parent_cluster_location(self, cluster_show):
+        for location in ("eastus", "westus"):
+            with self.subTest(location=location):
+                cluster_show.reset_mock()
+                cluster_show.return_value.return_value = {"location": location}
+                args = NodepoolCreate._build_arguments_schema()()
+                args.resource_group = "cluster-rg"
+                args.cluster_name = "parent-cluster"
+                args.vm_size = "Standard_D8s_v3"
+                args.version = "4.19.0"
+                args.location = "centralus"
+                command = object.__new__(NodepoolCreate)
+                command.cli_ctx = mock.Mock()
+                command.ctx = types.SimpleNamespace(args=args)
+
+                command.pre_operations()
+
+                cluster_show.assert_called_once_with(cli_ctx=command.cli_ctx)
+                cluster_show.return_value.assert_called_once_with(command_args={
+                    "resource_group": "cluster-rg",
+                    "name": "parent-cluster",
+                })
+                operation = object.__new__(NodepoolCreate.NodePoolsCreateOrUpdate)
+                operation.ctx = command.ctx
+                content = operation.content
+
+                self.assertEqual(location, content["location"])
+                self.assertEqual("Standard_D8s_v3", content["properties"]["platform"]["vmSize"])
+                self.assertEqual("4.19.0", content["properties"]["version"]["id"])
+
+
 class ClusterUpdateTest(unittest.TestCase):
 
     def test_help_examples_use_custom_identity_arguments(self):
@@ -299,7 +393,7 @@ class ClusterUpdateTest(unittest.TestCase):
         }
         return AAZObject(schema, data=schema.process_data(data))
 
-    def test_pre_instance_update_replaces_supplied_category_and_rebuilds_top_level_identities(self):
+    def test_pre_instance_update_merges_supplied_category_and_rebuilds_top_level_identities(self):
         instance = self._instance()
         command = self._command(
             control_plane=[{"name": "new-control", "resource_id": "new-control-identity"}],
@@ -308,35 +402,76 @@ class ClusterUpdateTest(unittest.TestCase):
         command.pre_instance_update(instance)
 
         operator_identities = instance.properties.platform.operators_authentication.user_assigned_identities
-        self.assertEqual({"new-control": _identity_id("new-control-identity")},
-                         operator_identities.control_plane_operators)
+        self.assertEqual({
+            "existing-control": _identity_id("control"),
+            "new-control": _identity_id("new-control-identity"),
+        }, operator_identities.control_plane_operators)
         self.assertEqual({"existing-data": _identity_id("data")}, operator_identities.data_plane_operators)
         self.assertEqual(_identity_id("service"), operator_identities.service_managed_identity)
         self.assertEqual({
+            _identity_id("control"): {},
             _identity_id("new-control-identity"): {},
-            _identity_id("data"): {},
             _identity_id("service"): {},
         }, instance.identity.user_assigned_identities.to_serialized_data())
+
+    def test_pre_instance_update_removes_replaced_identity_from_put_content(self):
+        instance = self._instance()
+        operator_identities = instance.properties.platform.operators_authentication.user_assigned_identities
+        operator_identities.control_plane_operators = {
+            "cluster-api-azure": _identity_id("control"),
+            "other-operator": _identity_id("other-control"),
+        }
+        command = self._command(control_plane=[
+            {"name": "cluster-api-azure", "resource_id": "replacement-control"},
+        ])
+        command.ctx.vars = types.SimpleNamespace(instance=instance)
+
+        command.pre_instance_update(instance)
+        command.InstanceUpdateByJson(ctx=command.ctx)()
+        content = command.HcpOpenShiftClustersCreateOrUpdate(ctx=command.ctx).content
+
+        operators = content["properties"]["platform"]["operatorsAuthentication"]["userAssignedIdentities"]
+        self.assertEqual({
+            "cluster-api-azure": _identity_id("replacement-control"),
+            "other-operator": _identity_id("other-control"),
+        }, operators["controlPlaneOperators"])
+        self.assertNotIn(_identity_id("control"), operators["controlPlaneOperators"].values())
+        self.assertEqual({
+            _identity_id("replacement-control"): {},
+            _identity_id("other-control"): {},
+            _identity_id("service"): {},
+        }, content["identity"]["userAssignedIdentities"])
+        self.assertNotIn(_identity_id("control"), content["identity"]["userAssignedIdentities"])
 
     def test_pre_instance_update_resolves_all_identity_names_from_subnet(self):
         instance = self._instance()
         command = self._command(
-            control_plane=[{"name": "new-control", "resource_id": "control-two"}],
-            data_plane=[{"name": "new-data", "resource_id": "data-two"}],
+            control_plane=[
+                {"name": "existing-control", "resource_id": "control-two"},
+                {"name": "new-control", "resource_id": "control-three"},
+            ],
+            data_plane=[
+                {"name": "existing-data", "resource_id": "data-two"},
+                {"name": "new-data", "resource_id": "data-three"},
+            ],
             service="service-two",
         )
 
         command.pre_instance_update(instance)
 
         operator_identities = instance.properties.platform.operators_authentication.user_assigned_identities
-        self.assertEqual({"new-control": _identity_id("control-two")},
-                         operator_identities.control_plane_operators)
-        self.assertEqual({"new-data": _identity_id("data-two")},
-                         operator_identities.data_plane_operators)
+        self.assertEqual({
+            "existing-control": _identity_id("control-two"),
+            "new-control": _identity_id("control-three"),
+        }, operator_identities.control_plane_operators)
+        self.assertEqual({
+            "existing-data": _identity_id("data-two"),
+            "new-data": _identity_id("data-three"),
+        }, operator_identities.data_plane_operators)
         self.assertEqual(_identity_id("service-two"), operator_identities.service_managed_identity)
         self.assertEqual({
             _identity_id("control-two"): {},
-            _identity_id("data-two"): {},
+            _identity_id("control-three"): {},
             _identity_id("service-two"): {},
         }, instance.identity.user_assigned_identities.to_serialized_data())
 
@@ -408,12 +543,11 @@ class ClusterUpdateTest(unittest.TestCase):
                     if field is None:
                         platform["containerRegistry"]["managedIdentity"] = _identity_id("replacement")
                     else:
-                        operators[field] = (
-                            {"replacement": _identity_id("replacement")}
-                            if flag in ("control_plane", "data_plane") else _identity_id("replacement")
-                        )
+                        if flag in ("control_plane", "data_plane"):
+                            operators[field]["replacement"] = _identity_id("replacement")
+                        else:
+                            operators[field] = _identity_id("replacement")
                         assigned_ids = set(operators["controlPlaneOperators"].values())
-                        assigned_ids.update(operators["dataPlaneOperators"].values())
                         assigned_ids.add(operators["serviceManagedIdentity"])
                         expected["identity"]["userAssignedIdentities"] = {
                             identity_id: {} for identity_id in assigned_ids
@@ -462,18 +596,21 @@ class GetVersionsTest(unittest.TestCase):
 
     @mock.patch("azext_aro.azext_aro_hcp.custom.has_value", return_value=True)
     @mock.patch.object(GetVersions.__mro__[1], "_output")
-    def test_control_plane_output_deduplicates_major_minor(self, base_output, _):
+    def test_control_plane_output_deduplicates_major_minor_per_channel(self, base_output, _):
         base_output.return_value = ([
             {"name": "4.20.2", "properties": {"channelGroup": "stable"}},
             {"name": "4.19.3", "properties": {"channelGroup": "stable"}},
             {"name": "4.20.1", "properties": {"channelGroup": "candidate"}},
+            {"name": "4.20.3", "properties": {"channelGroup": "stable"}},
+            {"name": "4.20.4", "properties": {"channelGroup": "candidate"}},
+            {"name": "4.20.5", "properties": {"channelGroup": "fast", "enabled": False}},
             {"name": "invalid", "properties": {}},
         ], None)
 
         result, _ = self._command(control_plane=True)._output()
 
-        self.assertEqual(["4.19", "4.20"], [row["Name"] for row in result])
-        self.assertEqual(["stable", "candidate"], [row["ChannelGroup"] for row in result])
+        self.assertEqual(["4.19", "4.20", "4.20"], [row["Name"] for row in result])
+        self.assertEqual(["stable", "candidate", "stable"], [row["ChannelGroup"] for row in result])
 
     @mock.patch("azext_aro.azext_aro_hcp.custom.has_value", return_value=True)
     @mock.patch.object(GetVersions.__mro__[1], "_output", return_value=([], None))
@@ -522,6 +659,37 @@ class RequestCredentialTest(unittest.TestCase):
         command = object.__new__(RequestCredential)
         with self.assertRaisesRegex(RuntimeError, "failed"):
             command._handler({"admin": True})
+        self.assertFalse(hasattr(command, "_private_key_pem"))
+
+    @mock.patch(
+        "azext_aro.azext_aro_hcp._kubeconfig._generate_admin_credential_request",
+        return_value=(b"private-key", "csr"),
+    )
+    @mock.patch("azext_aro.azext_aro_hcp._kubeconfig.print_or_merge_credentials")
+    @mock.patch("azext_aro.azext_aro_hcp._kubeconfig._embed_private_key", return_value="embedded")
+    @mock.patch.object(RequestCredential, "deserialize_output", return_value={"kubeconfig": "config"})
+    @mock.patch("azext_aro.azext_aro_hcp.custom.has_value", return_value=False)
+    def test_handler_preserves_merge_error_after_output_clears_key(self, _, __, ___, print_or_merge, ____):
+        command = object.__new__(RequestCredential)
+        command.ctx = types.SimpleNamespace(
+            vars=types.SimpleNamespace(instance=object()),
+            args=types.SimpleNamespace(
+                file=_Arg("/tmp/config"),
+                context_name=_Arg(None),
+                name=_Arg("cluster-one"),
+                resource_group=_Arg("group-one"),
+                overwrite_existing=_Arg(False),
+            ),
+        )
+        merge_error = FileOperationError("Failed to merge credentials")
+        print_or_merge.side_effect = merge_error
+
+        with mock.patch.object(
+                RequestCredential.__mro__[1], "_handler", side_effect=lambda command_args: command._output()):
+            with self.assertRaises(FileOperationError) as raised:
+                command._handler({"admin": True})
+
+        self.assertIs(merge_error, raised.exception)
         self.assertFalse(hasattr(command, "_private_key_pem"))
 
     @mock.patch("azext_aro.azext_aro_hcp._kubeconfig.print_or_merge_credentials")

@@ -19,6 +19,7 @@ no_params_template_path = os.path.join(parent_directory, "mock_arm_templates", "
 valid_arm_template_path = os.path.join(parent_directory, "mock_arm_templates", "valid-template.json")
 invalid_arm_template_path = os.path.join(parent_directory, "mock_arm_templates", "invalid-template.json")
 
+
 class TestARMTemplateInputNoParams(TestCase):
     """Test the ARMTempalteInput class."""
 
@@ -171,27 +172,23 @@ class TestARMTemplateInputWithParams(TestCase):
                            'required': ['test', 'vmImageRepositoryCredentials']}
         self.assertEqual(schema, expected_schema)
 
-    def test_validate_arm_templates_invalid(self):                       
+    def test_validate_arm_templates_invalid(self):
         """Test the validate_resource_types method with invalid resource type."""
-        arm_template_input = self.arm_input
-
         invalid_arm_input = ArmTemplateInput(
             artifact_name="test-artifact-name",
             artifact_version="1.1.1",
             template_path=invalid_arm_template_path,
             default_config=None
-        )        
+        )
         with self.assertRaises(InvalidTemplateError):
             invalid_arm_input.validate_resource_types()
-       
-    def test_validate_arm_templates_valid(self):                       
-        """Test the validate_resource_types method with valid resource types."""
-        arm_template_input = self.arm_input
 
+    def test_validate_arm_templates_valid(self):
+        """Test the validate_resource_types method with valid resource types."""
         invalid_arm_input = ArmTemplateInput(
             artifact_name="test-artifact-name1",
             artifact_version="1.1.1",
             template_path=valid_arm_template_path,
             default_config=None
-        )        
+        )
         invalid_arm_input.validate_resource_types()

@@ -168,19 +168,19 @@ class Wait(AAZWaitCommand):
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.kind = AAZStrType()
-            _schema_on_200.location = AAZStrType(
+            _schema_on_200.kind = AAZStrType(
                 flags={"required": True},
             )
             _schema_on_200.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.properties = AAZObjectType()
+            _schema_on_200.properties = AAZObjectType(
+                flags={"required": True},
+            )
             _schema_on_200.system_data = AAZObjectType(
                 serialized_name="systemData",
                 flags={"read_only": True},
             )
-            _schema_on_200.tags = AAZDictType()
             _schema_on_200.type = AAZStrType(
                 flags={"read_only": True},
             )
@@ -189,8 +189,14 @@ class Wait(AAZWaitCommand):
             properties.identity_profile = AAZObjectType(
                 serialized_name="identityProfile",
             )
+            properties.message = AAZStrType(
+                flags={"read_only": True},
+            )
             properties.network_profile = AAZObjectType(
                 serialized_name="networkProfile",
+            )
+            properties.ownership = AAZStrType(
+                flags={"read_only": True},
             )
             properties.provider_resource_id = AAZStrType(
                 serialized_name="providerResourceId",
@@ -204,10 +210,14 @@ class Wait(AAZWaitCommand):
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
 
             identity_profile = cls._schema_on_200.properties.identity_profile
             identity_profile.execution_identity = AAZObjectType(
                 serialized_name="executionIdentity",
+                flags={"required": True},
             )
 
             execution_identity = cls._schema_on_200.properties.identity_profile.execution_identity
@@ -274,9 +284,6 @@ class Wait(AAZWaitCommand):
             system_data.last_modified_by_type = AAZStrType(
                 serialized_name="lastModifiedByType",
             )
-
-            tags = cls._schema_on_200.tags
-            tags.Element = AAZStrType()
 
             return cls._schema_on_200
 

@@ -4,7 +4,6 @@
 # --------------------------------------------------------------------------------------------
 
 import os
-import shutil
 import subprocess
 import tempfile
 import yaml
@@ -14,7 +13,7 @@ from knack.util import CLIError
 
 from azure.cli.core.commands.client_factory import get_subscription_id
 from azure.cli.core.azclierror import InvalidArgumentValueError
-from azure.cli.core.util import sdk_no_wait, get_file_json, shell_safe_json_parse
+from azure.cli.core.util import get_safe_executable_path, sdk_no_wait, get_file_json, shell_safe_json_parse
 from azure.cli.core import get_default_cli
 from azure.mgmt.core.tools import parse_resource_id
 from azure.cli.command_modules.acs._graph import resolve_object_id
@@ -245,7 +244,7 @@ def _convert_kubeconfig_to_azurecli(path):
     if is_stdout_path(path):
         return
 
-    kubelogin_path = shutil.which("kubelogin")
+    kubelogin_path = get_safe_executable_path("kubelogin")
     if kubelogin_path:
         try:
             subprocess.run(
@@ -1256,13 +1255,13 @@ def get_namespace_credentials(cmd,
         _convert_kubeconfig_to_azurecli(path)
 
 
-def create_cluster_mesh_profile(cmd,
-                                client,
-                                resource_group_name,
-                                fleet_name,
-                                name,
-                                member_selector=None,
-                                no_wait=False):
+def create_cross_cluster_network(cmd,
+                                 client,
+                                 resource_group_name,
+                                 fleet_name,
+                                 name,
+                                 member_selector=None,
+                                 no_wait=False):
     cluster_mesh_profile_model = cmd.get_models(
         "ClusterMeshProfile",
         resource_type=CUSTOM_MGMT_FLEET,
@@ -1296,49 +1295,49 @@ def create_cluster_mesh_profile(cmd,
     )
 
 
-def show_cluster_mesh_profile(cmd,  # pylint: disable=unused-argument
-                              client,
-                              resource_group_name,
-                              fleet_name,
-                              name):
+def show_cross_cluster_network(cmd,  # pylint: disable=unused-argument
+                               client,
+                               resource_group_name,
+                               fleet_name,
+                               name):
     return client.get(resource_group_name, fleet_name, name)
 
 
-def list_cluster_mesh_profiles(cmd,  # pylint: disable=unused-argument
-                               client,
-                               resource_group_name,
-                               fleet_name):
+def list_cross_cluster_networks(cmd,  # pylint: disable=unused-argument
+                                client,
+                                resource_group_name,
+                                fleet_name):
     return client.list_by_fleet(resource_group_name, fleet_name)
 
 
-def delete_cluster_mesh_profile(cmd,  # pylint: disable=unused-argument
+def delete_cross_cluster_network(cmd,  # pylint: disable=unused-argument
+                                 client,
+                                 resource_group_name,
+                                 fleet_name,
+                                 name,
+                                 no_wait=False):
+    return sdk_no_wait(no_wait, client.begin_delete, resource_group_name, fleet_name, name)
+
+
+def apply_cross_cluster_network(cmd,
                                 client,
                                 resource_group_name,
                                 fleet_name,
                                 name,
+                                what_if=False,
                                 no_wait=False):
-    return sdk_no_wait(no_wait, client.begin_delete, resource_group_name, fleet_name, name)
-
-
-def apply_cluster_mesh_profile(cmd,
-                               client,
-                               resource_group_name,
-                               fleet_name,
-                               name,
-                               what_if=False,
-                               no_wait=False):
     if what_if:
-        return _apply_cluster_mesh_what_if(cmd, resource_group_name, fleet_name, name)
+        return _apply_cross_cluster_network_what_if(cmd, resource_group_name, fleet_name, name)
 
     return sdk_no_wait(no_wait, client.begin_apply, resource_group_name, fleet_name, name)
 
 
-def list_cluster_mesh_profile_members(cmd,
-                                      client,  # pylint: disable=unused-argument
-                                      resource_group_name,
-                                      fleet_name,
-                                      name,
-                                      selector=False):
+def list_cross_cluster_network_members(cmd,
+                                       client,  # pylint: disable=unused-argument
+                                       resource_group_name,
+                                       fleet_name,
+                                       name,
+                                       selector=False):
     """List fleet members for a cluster mesh profile.
 
     Modes:
@@ -1355,7 +1354,7 @@ def list_cluster_mesh_profile_members(cmd,
     return members_client.list_by_fleet(resource_group_name, fleet_name, filter=filter_expr)
 
 
-def _apply_cluster_mesh_what_if(cmd, resource_group_name, fleet_name, name):
+def _apply_cross_cluster_network_what_if(cmd, resource_group_name, fleet_name, name):
     """Simulate apply by comparing currently-applied members vs selector-matched members.
 
     Uses the server-side selector filter to find members that match the

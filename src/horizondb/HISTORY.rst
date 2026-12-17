@@ -3,6 +3,46 @@
 Release History
 ===============
 
+1.0.0b14
+++++++++
+* Add ``az horizondb cluster failover`` for service-selected failover within the
+  designated read-write pool. Wait for completion and return the updated cluster,
+  or use ``--no-wait`` to return after the service accepts the request.
+* Add ``az horizondb cluster pool node list`` and ``show`` to inspect allocated
+  nodes, their roles, and availability zones.
+
+1.0.0b13
+++++++++
+* Add ``az horizondb create`` to create a cluster and pool, optionally configure
+  Microsoft Entra authentication and an administrator, password authentication,
+  and pool firewall rules in sequence, then return the created cluster.
+* Add ``az horizondb cluster authentication microsoft-entra`` commands to create,
+  show, update, and wait for Microsoft Entra authentication, including enabling
+  and disabling it.
+* Add ``az horizondb cluster microsoft-entra-administrator`` commands to create,
+  show, list, delete, and wait for Microsoft Entra administrators mapped
+  to PostgreSQL roles.
+
+1.0.0b12
+++++++++
+* Add ``az horizondb parameter-group default list`` and ``show`` to discover
+  regional default parameter groups and inspect their engine-defined parameters.
+
+1.0.0b11
+++++++++
+* Require both IPv4 bounds on ``cluster pool firewall-rule create``. Reject invalid
+  or reversed ranges on create and update, including single-bound updates.
+* Show the allowed range when configuring a firewall rule and warn explicitly
+  when both bounds are ``0.0.0.0`` and the rule allows all Azure resources.
+* Correct the pool firewall rule create and update help examples.
+* Add ``az horizondb cluster authentication list`` and ``authentication password``
+  commands to show, configure, update, and wait for cluster password authentication.
+
+1.0.0b10
+++++++++
+* Add ``az horizondb cluster pool maintenance-event list`` to display the
+  system-managed maintenance policy without querying maintenance events.
+
 1.0.0b9
 +++++++
 * Update the management API to ``2026-10-01-preview`` with PostgreSQL 17 and 18 support.
