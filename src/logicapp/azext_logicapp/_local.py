@@ -192,6 +192,19 @@ def find_tool(kind, root=None):
     return None, "not-found"
 
 
+def _sanitize_path_entries(entries, cwd=None):
+    sanitized = []
+    for entry in entries:
+        candidate_dir = (entry or "").strip().strip('"')
+        if not candidate_dir or not os.path.isabs(candidate_dir):
+            continue
+        if cwd and _is_same_directory(candidate_dir, cwd):
+            continue
+        if candidate_dir not in sanitized:
+            sanitized.append(candidate_dir)
+    return sanitized
+
+
 def dependency_environment(executable=None, root=None):
     """Child-only PATH, using the same PATH-first discovery as dependency check.
 
@@ -200,17 +213,22 @@ def dependency_environment(executable=None, root=None):
     and .NET paths; none of these directories are added to the user's environment.
     """
     environment = os.environ.copy()
-    paths = [os.path.dirname(os.path.abspath(executable))] if executable else []
+    try:
+        cwd = os.getcwd()
+    except OSError:
+        cwd = None
+
+    raw_paths = [os.path.dirname(os.path.abspath(executable))] if executable else []
     for kind in ("node", "dotnet", "core-tools", "azurite"):
         path = find_tool(kind, root=root)[0] if root else find_tool(kind)[0]
         if path:
-            directory = os.path.dirname(os.path.abspath(path))
-            if directory not in paths:
-                paths.append(directory)
+            raw_paths.append(os.path.dirname(os.path.abspath(path)))
     inherited = environment.get("PATH", "")
     if inherited:
-        paths.append(inherited)
-    environment["PATH"] = os.pathsep.join(paths)
+        raw_paths.extend(inherited.split(os.pathsep))
+    environment["PATH"] = os.pathsep.join(_sanitize_path_entries(raw_paths, cwd=cwd))
+    if os.name == "nt":
+        environment["NoDefaultCurrentDirectoryInExePath"] = "1"
     return environment
 
 

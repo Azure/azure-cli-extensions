@@ -34,8 +34,11 @@ def _plant_executable(directory, stem):
 
 
 def _env_without_no_cwd(**overrides):
-    env = dict(os.environ)
-    env.pop("NoDefaultCurrentDirectoryInExePath", None)
+    env = {
+        key: value
+        for key, value in os.environ.items()
+        if key.lower() != "nodefaultcurrentdirectoryinexepath"
+    }
     env.update(overrides)
     return env
 
@@ -163,6 +166,38 @@ class SafeExecutableLookupTests(unittest.TestCase):
             _plant_executable(trusted_dir, "node")
             self.assertIsNone(_local.safe_which(os.path.join("..", "node"), [trusted_dir]))
             self.assertIsNone(_local.safe_which("", [trusted_dir]))
+
+    def test_dependency_version_shim_does_not_execute_planted_cwd_node(self):
+        with tempfile.TemporaryDirectory() as attacker_dir, \
+                tempfile.TemporaryDirectory() as managed_dir:
+            marker = Path(attacker_dir) / "planted_node_ran.txt"
+            if os.name == "nt":
+                planted_node = Path(attacker_dir) / "node.cmd"
+                planted_node.write_text(f"@echo planted>\"{marker}\"\r\n@echo v99.0.0\r\n", encoding="utf-8")
+                shim = Path(managed_dir) / "azurite.cmd"
+                shim.write_text("@node --version\r\n", encoding="utf-8")
+                system_dir = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+                base_path = os.pathsep.join([".", attacker_dir, system_dir])
+            else:
+                planted_node = Path(attacker_dir) / "node"
+                planted_node.write_text(f"#!/bin/sh\necho planted > \"{marker}\"\necho v99.0.0\n", encoding="utf-8")
+                planted_node.chmod(planted_node.stat().st_mode | stat.S_IXUSR)
+                shim = Path(managed_dir) / "azurite"
+                shim.write_text("#!/bin/sh\nnode --version\n", encoding="utf-8")
+                shim.chmod(shim.stat().st_mode | stat.S_IXUSR)
+                base_path = os.pathsep.join([".", attacker_dir, "/bin", "/usr/bin"])
+
+            env = _env_without_no_cwd(PATH=base_path, LA_DEPENDENCIES_PATH=managed_dir)
+            with _chdir(attacker_dir), mock.patch.dict(os.environ, env, clear=True):
+                child_env = _local.dependency_environment(str(shim))
+                child_entries = [item for item in child_env["PATH"].split(os.pathsep) if item]
+                self.assertNotIn(".", child_entries)
+                self.assertFalse(any(_local._is_same_directory(item, attacker_dir) for item in child_entries))
+                if os.name == "nt":
+                    self.assertEqual("1", child_env.get("NoDefaultCurrentDirectoryInExePath"))
+
+                _local._dependency_version(str(shim), "azurite")
+                self.assertFalse(marker.exists(), "Shim launcher executed planted CWD node executable")
 
 
 if __name__ == "__main__":
