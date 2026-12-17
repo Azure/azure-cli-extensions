@@ -34,7 +34,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: PUT
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2026-08-01-preview
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2027-02-01-preview
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","name":"cliTestVM000001","type":"microsoft.networkcloud/virtualmachines","location":"eastus","extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-6231efb1199e-HostedResources-2B8ADE4C/providers/Microsoft.ExtendedLocation/customLocations/dev04-6231efb1199e-cstm-loc","type":"CustomLocation"},"tags":{"tag1":"tag1"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-16T20:33:18.2855869Z","lastModifiedBy":"user-973dfe463ec8@example.invalid","lastModifiedByType":"User","lastModifiedAt":"2025-07-16T20:33:18.2855869Z"},"identity":{"principalId":"00000000-0000-0000-0000-ee4be2935e7c","tenantId":"00000000-0000-0000-0000-2ae8f8066baa","type":"SystemAssigned"},"properties":{"adminUsername":"admin","bootMethod":"UEFI","cloudServicesNetworkAttachment":{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/cloudServicesNetworks/pipelinecsn","ipAllocationMethod":"Dynamic"},"cpuCores":2,"memorySizeGB":4,"networkAttachments":[{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/l3Networks/l3network-736","defaultGateway":"True","ipAllocationMethod":"Dynamic"}],"placementHints":[],"provisioningState":"Accepted","sshPublicKeys":[],"storageProfile":{"osDisk":{"createOption":"Ephemeral","deleteOption":"Delete","diskSizeGB":4}},"vmDeviceModel":"T2","vmImage":"nccachepublicacr.azurecr.io/kubevirt-ubuntu-image:3.7.0-127","vmImageRepositoryCredentials":{"registryUrl":"nccachepublicacr.azurecr.io","username":"user"}}}'
@@ -42,7 +42,7 @@ interactions:
       accept-ranges:
       - bytes
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -101,7 +101,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Accepted","startTime":"2025-07-16T20:33:19.8339864Z"}'
@@ -154,7 +154,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Accepted","startTime":"2025-07-16T20:33:19.8339864Z"}'
@@ -207,7 +207,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Accepted","startTime":"2025-07-16T20:33:19.8339864Z"}'
@@ -260,7 +260,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Accepted","startTime":"2025-07-16T20:33:19.8339864Z"}'
@@ -313,7 +313,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"error":{"code":"GatewayTimeout","message":"The gateway did not receive
@@ -363,7 +363,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Accepted","startTime":"2025-07-16T20:33:19.8339864Z"}'
@@ -416,7 +416,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Accepted","startTime":"2025-07-16T20:33:19.8339864Z"}'
@@ -469,7 +469,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Accepted","startTime":"2025-07-16T20:33:19.8339864Z"}'
@@ -522,7 +522,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Provisioning","startTime":"2025-07-16T20:33:19.8339864Z"}'
@@ -575,7 +575,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Provisioning","startTime":"2025-07-16T20:33:19.8339864Z"}'
@@ -628,7 +628,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882948047076784&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-2ca569714f98*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Succeeded","startTime":"2025-07-16T20:33:19.8339864Z","endTime":"2025-07-16T20:38:00.3900314Z","properties":null}'
@@ -681,7 +681,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2026-08-01-preview
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2027-02-01-preview
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","name":"cliTestVM000001","type":"microsoft.networkcloud/virtualmachines","location":"eastus","extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-6231efb1199e-HostedResources-2B8ADE4C/providers/Microsoft.ExtendedLocation/customLocations/dev04-6231efb1199e-cstm-loc","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-454fb258d446\"","tags":{"tag1":"tag1"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-16T20:33:18.2855869Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2025-07-16T20:38:02.5001662Z"},"identity":{"principalId":"00000000-0000-0000-0000-ee4be2935e7c","tenantId":"00000000-0000-0000-0000-2ae8f8066baa","type":"SystemAssigned"},"properties":{"adminUsername":"admin","bootMethod":"UEFI","cloudServicesNetworkAttachment":{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/cloudServicesNetworks/pipelinecsn","ipAllocationMethod":"Dynamic","defaultGateway":"False","macAddress":"02:00:00:80:47:2b","networkAttachmentName":"cloudservices","ipv4Address":"169.254.8.5"},"cpuCores":2,"memorySizeGB":4,"networkAttachments":[{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/l3Networks/l3network-736","defaultGateway":"True","ipAllocationMethod":"Dynamic","ipv4Address":"10.6.104.14","ipv6Address":"fda0:d59c:da0a:668::c","macAddress":"02:00:00:e6:8f:85","networkAttachmentName":"vlan-736"}],"placementHints":[],"provisioningState":"Succeeded","sshPublicKeys":[],"storageProfile":{"osDisk":{"createOption":"Ephemeral","deleteOption":"Delete","diskSizeGB":4}},"vmDeviceModel":"T2","vmImage":"nccachepublicacr.azurecr.io/kubevirt-ubuntu-image:3.7.0-127","vmImageRepositoryCredentials":{"registryUrl":"nccachepublicacr.azurecr.io","username":"user"},"virtioInterface":"Modern","isolateEmulatorThread":"True","clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/clusters/dev04-6231efb1199e","detailedStatus":"Running","detailedStatusMessage":"Running
@@ -738,7 +738,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: PATCH
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2026-08-01-preview
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2027-02-01-preview
   response:
     body:
       string: 'null'
@@ -746,7 +746,7 @@ interactions:
       accept-ranges:
       - bytes
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951039251435&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951039251435&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -760,7 +760,7 @@ interactions:
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951039251435&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951039251435&c=REDACTED&s=REDACTED&h=REDACTED
       mise-correlation-id:
       - 00000000-0000-0000-0000-f3daf9e5f77a
       pragma:
@@ -804,7 +804,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951039251435&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951039251435&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Accepted","startTime":"2025-07-16T20:38:22.6524793Z"}'
@@ -854,7 +854,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951039251435&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951039251435&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-5ced43657a36*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Succeeded","startTime":"2025-07-16T20:38:22.6524793Z","endTime":"2025-07-16T20:38:43.4808554Z","properties":null}'
@@ -904,7 +904,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2026-08-01-preview
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2027-02-01-preview
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","name":"cliTestVM000001","type":"microsoft.networkcloud/virtualmachines","location":"eastus","extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-6231efb1199e-HostedResources-2B8ADE4C/providers/Microsoft.ExtendedLocation/customLocations/dev04-6231efb1199e-cstm-loc","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-04e584843dfa\"","tags":{"tag1":"tag1","tag2":"tag2update"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-16T20:33:18.2855869Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2025-07-16T20:38:45.5319286Z"},"identity":{"principalId":"00000000-0000-0000-0000-ee4be2935e7c","tenantId":"00000000-0000-0000-0000-2ae8f8066baa","type":"SystemAssigned"},"properties":{"adminUsername":"admin","bareMetalMachineId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-6231efb1199e-HostedResources-2B8ADE4C/providers/Microsoft.NetworkCloud/bareMetalMachines/b37dev04c2co02","bootMethod":"UEFI","cloudServicesNetworkAttachment":{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/cloudServicesNetworks/pipelinecsn","defaultGateway":"False","ipAllocationMethod":"Dynamic","ipv4Address":"169.254.8.5","macAddress":"02:00:00:80:47:2b","networkAttachmentName":"cloudservices"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/clusters/dev04-6231efb1199e","consoleExtendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-clustermgr-mrg-5pspvzgbws7vi/providers/microsoft.extendedlocation/customlocations/dev04-5pspvzgbws7vi-cl","type":"CustomLocation"},"cpuCores":2,"detailedStatus":"Running","isolateEmulatorThread":"True","memorySizeGB":4,"networkAttachments":[{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/l3Networks/l3network-736","defaultGateway":"True","ipAllocationMethod":"Dynamic","ipv4Address":"10.6.104.14","ipv6Address":"fda0:d59c:da0a:668::c","macAddress":"02:00:00:e6:8f:85","networkAttachmentName":"vlan-736"}],"placementHints":[],"powerState":"On","sshPublicKeys":[],"storageProfile":{"osDisk":{"createOption":"Ephemeral","deleteOption":"Delete","diskSizeGB":4}},"virtioInterface":"Modern","vmDeviceModel":"T2","vmImage":"nccachepublicacr.azurecr.io/kubevirt-ubuntu-image:3.7.0-127","vmImageRepositoryCredentials":{"registryUrl":"nccachepublicacr.azurecr.io","username":"user"},"provisioningState":"Succeeded","detailedStatusMessage":"Running
@@ -955,7 +955,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2026-08-01-preview
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2027-02-01-preview
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","name":"cliTestVM000001","type":"microsoft.networkcloud/virtualmachines","location":"eastus","extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-6231efb1199e-HostedResources-2B8ADE4C/providers/Microsoft.ExtendedLocation/customLocations/dev04-6231efb1199e-cstm-loc","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-04e584843dfa\"","tags":{"tag1":"tag1","tag2":"tag2update"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-16T20:33:18.2855869Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2025-07-16T20:38:45.5319286Z"},"identity":{"principalId":"00000000-0000-0000-0000-ee4be2935e7c","tenantId":"00000000-0000-0000-0000-2ae8f8066baa","type":"SystemAssigned"},"properties":{"adminUsername":"admin","bareMetalMachineId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-6231efb1199e-HostedResources-2B8ADE4C/providers/Microsoft.NetworkCloud/bareMetalMachines/b37dev04c2co02","bootMethod":"UEFI","cloudServicesNetworkAttachment":{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/cloudServicesNetworks/pipelinecsn","defaultGateway":"False","ipAllocationMethod":"Dynamic","ipv4Address":"169.254.8.5","macAddress":"02:00:00:80:47:2b","networkAttachmentName":"cloudservices"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/clusters/dev04-6231efb1199e","consoleExtendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-clustermgr-mrg-5pspvzgbws7vi/providers/microsoft.extendedlocation/customlocations/dev04-5pspvzgbws7vi-cl","type":"CustomLocation"},"cpuCores":2,"detailedStatus":"Running","isolateEmulatorThread":"True","memorySizeGB":4,"networkAttachments":[{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/l3Networks/l3network-736","defaultGateway":"True","ipAllocationMethod":"Dynamic","ipv4Address":"10.6.104.14","ipv6Address":"fda0:d59c:da0a:668::c","macAddress":"02:00:00:e6:8f:85","networkAttachmentName":"vlan-736"}],"placementHints":[],"powerState":"On","sshPublicKeys":[],"storageProfile":{"osDisk":{"createOption":"Ephemeral","deleteOption":"Delete","diskSizeGB":4}},"virtioInterface":"Modern","vmDeviceModel":"T2","vmImage":"nccachepublicacr.azurecr.io/kubevirt-ubuntu-image:3.7.0-127","vmImageRepositoryCredentials":{"registryUrl":"nccachepublicacr.azurecr.io","username":"user"},"provisioningState":"Succeeded","detailedStatusMessage":"Running
@@ -1006,7 +1006,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines?api-version=2026-08-01-preview
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines?api-version=2027-02-01-preview
   response:
     body:
       string: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","name":"cliTestVM000001","type":"microsoft.networkcloud/virtualmachines","location":"eastus","extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-6231efb1199e-HostedResources-2B8ADE4C/providers/Microsoft.ExtendedLocation/customLocations/dev04-6231efb1199e-cstm-loc","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-04e584843dfa\"","tags":{"tag1":"tag1","tag2":"tag2update"},"systemData":{"createdBy":"user-973dfe463ec8@example.invalid","createdByType":"User","createdAt":"2025-07-16T20:33:18.2855869Z","lastModifiedBy":"00000000-0000-0000-0000-2a55b425ebfc","lastModifiedByType":"Application","lastModifiedAt":"2025-07-16T20:38:45.5319286Z"},"identity":{"principalId":"00000000-0000-0000-0000-ee4be2935e7c","tenantId":"00000000-0000-0000-0000-2ae8f8066baa","type":"SystemAssigned"},"properties":{"adminUsername":"admin","bareMetalMachineId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-6231efb1199e-HostedResources-2B8ADE4C/providers/Microsoft.NetworkCloud/bareMetalMachines/b37dev04c2co02","bootMethod":"UEFI","cloudServicesNetworkAttachment":{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/cloudServicesNetworks/pipelinecsn","defaultGateway":"False","ipAllocationMethod":"Dynamic","ipv4Address":"169.254.8.5","macAddress":"02:00:00:80:47:2b","networkAttachmentName":"cloudservices"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/clusters/dev04-6231efb1199e","consoleExtendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/dev04-clustermgr-mrg-5pspvzgbws7vi/providers/microsoft.extendedlocation/customlocations/dev04-5pspvzgbws7vi-cl","type":"CustomLocation"},"cpuCores":2,"detailedStatus":"Running","isolateEmulatorThread":"True","memorySizeGB":4,"networkAttachments":[{"attachedNetworkId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/shared-dev-dev04-cluster1/providers/Microsoft.NetworkCloud/l3Networks/l3network-736","defaultGateway":"True","ipAllocationMethod":"Dynamic","ipv4Address":"10.6.104.14","ipv6Address":"fda0:d59c:da0a:668::c","macAddress":"02:00:00:e6:8f:85","networkAttachmentName":"vlan-736"}],"placementHints":[],"powerState":"On","sshPublicKeys":[],"storageProfile":{"osDisk":{"createOption":"Ephemeral","deleteOption":"Delete","diskSizeGB":4}},"virtioInterface":"Modern","vmDeviceModel":"T2","vmImage":"nccachepublicacr.azurecr.io/kubevirt-ubuntu-image:3.7.0-127","vmImageRepositoryCredentials":{"registryUrl":"nccachepublicacr.azurecr.io","username":"user"},"provisioningState":"Succeeded","detailedStatusMessage":"Running
@@ -1059,7 +1059,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: DELETE
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2026-08-01-preview
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001?api-version=2027-02-01-preview
   response:
     body:
       string: 'null'
@@ -1067,7 +1067,7 @@ interactions:
       accept-ranges:
       - bytes
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1081,7 +1081,7 @@ interactions:
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       strict-transport-security:
@@ -1121,13 +1121,13 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Deleting","startTime":"2025-07-16T20:38:58.6291898Z"}'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951393673947&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951393673947&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1141,7 +1141,7 @@ interactions:
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951393830215&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951393830215&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       strict-transport-security:
@@ -1175,13 +1175,13 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Deleting","startTime":"2025-07-16T20:38:58.6291898Z"}'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951697995121&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951697995121&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1195,7 +1195,7 @@ interactions:
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951697995121&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951697995121&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       strict-transport-security:
@@ -1229,13 +1229,13 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Deleting","startTime":"2025-07-16T20:38:58.6291898Z"}'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882952002583133&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882952002583133&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -1249,7 +1249,7 @@ interactions:
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882952002583133&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882952002583133&c=REDACTED&s=REDACTED&h=REDACTED
       pragma:
       - no-cache
       strict-transport-security:
@@ -1283,7 +1283,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Succeeded","startTime":"2025-07-16T20:38:58.6291898Z","properties":null}'
@@ -1333,7 +1333,7 @@ interactions:
       User-Agent:
       - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.3 (Linux-6.11.0-1017-azure-x86_64-with-glibc2.39)
     method: GET
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638882951389599775&c=REDACTED&s=REDACTED&h=REDACTED
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/EASTUS/operationStatuses/00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","name":"00000000-0000-0000-0000-4cf62b1be944*0000000000000000000000000000000000000000000000000000000000000000","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/clitest000001/providers/Microsoft.NetworkCloud/virtualMachines/cliTestVM000001","status":"Succeeded","startTime":"2025-07-16T20:38:58.6291898Z","properties":null}'

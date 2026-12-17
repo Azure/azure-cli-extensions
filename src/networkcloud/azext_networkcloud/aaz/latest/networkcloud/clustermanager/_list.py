@@ -26,10 +26,10 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.networkcloud/clustermanagers", "2026-08-01-preview"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.networkcloud/clustermanagers", "2027-02-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers", "2027-02-01-preview"],
         ]
     }
 
@@ -130,7 +130,7 @@ class List(AAZCommand):
                     "$top", self.ctx.args.top,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -252,7 +252,6 @@ class List(AAZCommand):
             )
             properties.fabric_controller_id = AAZStrType(
                 serialized_name="fabricControllerId",
-                flags={"required": True},
             )
             properties.managed_resource_group_configuration = AAZObjectType(
                 serialized_name="managedResourceGroupConfiguration",
@@ -271,6 +270,9 @@ class List(AAZCommand):
             )
             properties.rollout_ring = AAZIntType(
                 serialized_name="rolloutRing",
+            )
+            properties.subnet_id = AAZStrType(
+                serialized_name="subnetId",
             )
             properties.vm_size = AAZStrType(
                 serialized_name="vmSize",
@@ -384,7 +386,7 @@ class List(AAZCommand):
                     "$top", self.ctx.args.top,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -506,7 +508,6 @@ class List(AAZCommand):
             )
             properties.fabric_controller_id = AAZStrType(
                 serialized_name="fabricControllerId",
-                flags={"required": True},
             )
             properties.managed_resource_group_configuration = AAZObjectType(
                 serialized_name="managedResourceGroupConfiguration",
@@ -525,6 +526,9 @@ class List(AAZCommand):
             )
             properties.rollout_ring = AAZIntType(
                 serialized_name="rolloutRing",
+            )
+            properties.subnet_id = AAZStrType(
+                serialized_name="subnetId",
             )
             properties.vm_size = AAZStrType(
                 serialized_name="vmSize",
