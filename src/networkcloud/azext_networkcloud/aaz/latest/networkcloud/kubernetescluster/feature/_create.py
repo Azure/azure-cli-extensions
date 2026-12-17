@@ -19,13 +19,13 @@ class Create(AAZCommand):
     """Create a new Kubernetes cluster feature or update properties of the Kubernetes cluster feature if it exists.
 
     :example: Create or update Kubernetes cluster feature
-        az networkcloud kubernetescluster feature create --name "featureName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --location "location" --tags key1="myvalue1" key2="myvalue2"
+        az networkcloud kubernetescluster feature create --name "featureName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --location "location" --tags key1="myvalue1" key2="myvalue2" --options "[{key:featureOptionName,value:featureOptionValue}]"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}/features/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}/features/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -204,7 +204,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

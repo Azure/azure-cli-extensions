@@ -15,6 +15,7 @@ from azure.cli.testsdk.scenario_tests import AllowLargeResponse
 
 from .config import CONFIG
 from .utils.output_checks import ResourceOutputChecker, attr
+from .utils.request_matchers import match_updated_fields
 
 
 def setup_scenario1(test):
@@ -256,7 +257,7 @@ def step_reimage(test, checks=None):
         checks = []
     test.cmd(
         "az networkcloud baremetalmachine reimage --name {bmmScenario4} "
-        "--resource-group {resourceGroup}",
+        "--resource-group {resourceGroup} --safeguard-mode {safeguardMode}",
         checks=checks,
     )
 
@@ -329,6 +330,8 @@ class BareMetalMachineScenarioTest1(ScenarioTest):
                 "operationStatus": CONFIG.get("BAREMETALMACHINE", "operation_status"),
             }
         )
+        self.vcr.register_matcher("updated_fields", match_updated_fields)
+        self.vcr.match_on = (*self.vcr.match_on, "updated_fields")
 
     @AllowLargeResponse()
     def test_bmm_crud_scenario1(self):

@@ -22,10 +22,10 @@ class Update(AAZCommand):
         az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --cluster-location "Foo Street, 3rd Floor, row 9" --tags key1="myvalue1" key2="myvalue2"
 
     :example: Patch cluster aggregatorOrSingleRackDefinition
-        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName --aggregator-or-single-rack-definition "{networkRackId:'/subscriptions/subscriptionId/resourceGroups/rgName/providers/Microsoft.Network/virtualNetworks/cmName/subnets/ClusterManagerSubnet',rackSkuId:'/subscriptions/subscriptionId/providers/Microsoft.NetworkCloud/rackSkus/VLab_Single_DellR750_8C2M_x70r3_9',rackSerialNumber:b99m99r1,rackLocation:b99m99r1,availabilityZone:1,storageApplianceConfigurationData:[{rackSlot:1,adminCredentials:{username:'adminuser',password:'password'},storageApplianceName:name,serialNumber:serial}],bareMetalMachineConfigurationData:[{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:DD:E7:08',bootMacAddress:'AA:BB:CC:F8:71:2E',machineName:lab00r750wkr1,rackSlot:2,serialNumber:5HS7PK3},{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:FD:DC:76',bootMacAddress:'AA:BB:CC:F8:50:CA',machineName:lab00r750wkr8,rackSlot:11,serialNumber:9M56PK3}]}" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value=90 --tags key1="myvalue1" key2="myvalue2"
+        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --aggregator-or-single-rack-definition "{networkRackId:'/subscriptions/subscriptionId/resourceGroups/rgName/providers/Microsoft.Network/virtualNetworks/cmName/subnets/ClusterManagerSubnet',rackSkuId:'/subscriptions/subscriptionId/providers/Microsoft.NetworkCloud/rackSkus/VLab_Single_DellR750_8C2M_x70r3_9',rackSerialNumber:b99m99r1,rackLocation:b99m99r1,availabilityZone:1,storageApplianceConfigurationData:[{rackSlot:1,adminCredentials:{username:'adminuser',password:'password'},storageApplianceName:name,serialNumber:serial}],bareMetalMachineConfigurationData:[{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:DD:E7:08',bootMacAddress:'AA:BB:CC:F8:71:2E',machineName:lab00r750wkr1,rackSlot:2,serialNumber:5HS7PK3},{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:FD:DC:76',bootMacAddress:'AA:BB:CC:F8:50:CA',machineName:lab00r750wkr8,rackSlot:11,serialNumber:9M56PK3}]}" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value="90" --tags key1="myvalue1" key2="myvalue2"
 
     :example: Patch cluster aggregatorOrSingleRackDefinition using json file input
-        az networkcloud cluster update --name "clusterName"  --resource-group "resourceGroupName" --aggregator-or-single-rack-definition ./aggregator-or-single-rack-definition.json --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value=90 --tags key1="myvalue1" key2="myvalue2"
+        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --aggregator-or-single-rack-definition "./aggregator-or-single-rack-definition.json" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value="90" --tags key1="myvalue1" key2="myvalue2"
 
     :example: Patch cluster runtime protection configuration
         az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --runtime-protection enforcement-level="OnDemand"
@@ -34,7 +34,7 @@ class Update(AAZCommand):
         az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --vulnerability-scanning-settings container-scan="Enabled"
 
     :example: Patch update strategy
-        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --update-strategy strategy-type="Rack" threshold-type="CountSuccess" threshold-value=4 max-unavailable=4 wait-time-minutes=10
+        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --update-strategy strategy-type="Rack" threshold-type="CountSuccess" threshold-value="4" max-unavailable="4" wait-time-minutes="10"
 
     :example: Set user assigned identity (removes system assigned if was added earlier)
         az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --mi-user-assigned "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI"
@@ -62,12 +62,21 @@ class Update(AAZCommand):
 
     :example: Patch cluster secret archive settings with CyberArk provider
         az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault-uri="https://cyberark.example.com/" encryption-public-key="somepublickey" provider="CyberArk" application-id="EdgeCredentials" safe-name="Azure-Local-Credentials" folder-name="Root" object-name-template="{namespace}-{name}"
+
+    :example: Select an enabled user-assigned identity for network fabric operations
+        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --network-fabric-settings associated-identity.identity-type="UserAssignedIdentity" associated-identity.user-assigned-identity-resource-id="/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/clusterIdentity"
+
+    :example: Set an empty compute rack list for a single-rack cluster
+        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --compute-rack-definitions "[]"
+
+    :example: Configure the legacy cluster service principal
+        az networkcloud cluster update --name "clusterName" --resource-group "resourceGroupName" --cluster-service-principal application-id="00000000-0000-0000-0000-000000000000" principal-id="00000000-0000-0000-0000-000000000000" tenant-id="00000000-0000-0000-0000-000000000000" password="$CLUSTER_SERVICE_PRINCIPAL_PASSWORD"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -200,6 +209,11 @@ class Update(AAZCommand):
             arg_group="Properties",
             help="The list of rack definitions for the compute racks in a multi-rack cluster, or an empty list in a single-rack cluster.",
         )
+        _args_schema.network_fabric_settings = AAZObjectArg(
+            options=["--nf-settings", "--network-fabric-settings"],
+            arg_group="Properties",
+            help="The settings for the cluster's use of the fabric.",
+        )
         _args_schema.runtime_protection = AAZObjectArg(
             options=["--runtime-protection"],
             arg_group="Properties",
@@ -325,6 +339,13 @@ class Update(AAZCommand):
         compute_rack_definitions = cls._args_schema.compute_rack_definitions
         compute_rack_definitions.Element = AAZObjectArg()
         cls._build_args_rack_definition_patch_update(compute_rack_definitions.Element)
+
+        network_fabric_settings = cls._args_schema.network_fabric_settings
+        network_fabric_settings.associated_identity = AAZObjectArg(
+            options=["associated-identity"],
+            help="The cluster identity used for operations on the network fabric, such as reading it and associating the cluster with it. The identity must be enabled on the cluster.",
+        )
+        cls._build_args_identity_selector_update(network_fabric_settings.associated_identity)
 
         runtime_protection = cls._args_schema.runtime_protection
         runtime_protection.definition_update_mode = AAZStrArg(
@@ -532,6 +553,31 @@ class Update(AAZCommand):
 
         _schema.password = cls._args_administrative_credentials_patch_update.password
         _schema.username = cls._args_administrative_credentials_patch_update.username
+
+    _args_identity_selector_update = None
+
+    @classmethod
+    def _build_args_identity_selector_update(cls, _schema):
+        if cls._args_identity_selector_update is not None:
+            _schema.identity_type = cls._args_identity_selector_update.identity_type
+            _schema.user_assigned_identity_resource_id = cls._args_identity_selector_update.user_assigned_identity_resource_id
+            return
+
+        cls._args_identity_selector_update = AAZObjectArg()
+
+        identity_selector_update = cls._args_identity_selector_update
+        identity_selector_update.identity_type = AAZStrArg(
+            options=["identity-type"],
+            help="The type of managed identity that is being selected.",
+            enum={"SystemAssignedIdentity": "SystemAssignedIdentity", "UserAssignedIdentity": "UserAssignedIdentity"},
+        )
+        identity_selector_update.user_assigned_identity_resource_id = AAZResourceIdArg(
+            options=["user-assigned-identity-resource-id"],
+            help="The user assigned managed identity resource ID to use. Mutually exclusive with a system assigned identity type.",
+        )
+
+        _schema.identity_type = cls._args_identity_selector_update.identity_type
+        _schema.user_assigned_identity_resource_id = cls._args_identity_selector_update.user_assigned_identity_resource_id
 
     _args_rack_definition_patch_update = None
 
@@ -760,7 +806,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -819,6 +865,7 @@ class Update(AAZCommand):
                 properties.set_prop("commandOutputSettings", AAZObjectType, ".command_output_settings", typ_kwargs={"nullable": True})
                 properties.set_prop("computeDeploymentThreshold", AAZObjectType, ".compute_deployment_threshold", typ_kwargs={"nullable": True})
                 properties.set_prop("computeRackDefinitions", AAZListType, ".compute_rack_definitions")
+                properties.set_prop("networkFabricSettings", AAZObjectType, ".network_fabric_settings")
                 properties.set_prop("runtimeProtectionConfiguration", AAZObjectType, ".runtime_protection", typ_kwargs={"nullable": True})
                 properties.set_prop("secretArchiveSettings", AAZObjectType, ".secret_archive_settings", typ_kwargs={"nullable": True})
                 properties.set_prop("updateStrategy", AAZObjectType, ".update_strategy", typ_kwargs={"nullable": True})
@@ -876,6 +923,10 @@ class Update(AAZCommand):
             compute_rack_definitions = _builder.get(".properties.computeRackDefinitions")
             if compute_rack_definitions is not None:
                 _UpdateHelper._build_schema_rack_definition_patch_update(compute_rack_definitions.set_elements(AAZObjectType, "."))
+
+            network_fabric_settings = _builder.get(".properties.networkFabricSettings")
+            if network_fabric_settings is not None:
+                _UpdateHelper._build_schema_identity_selector_update(network_fabric_settings.set_prop("associatedIdentity", AAZObjectType, ".associated_identity"))
 
             runtime_protection_configuration = _builder.get(".properties.runtimeProtectionConfiguration")
             if runtime_protection_configuration is not None:
@@ -971,7 +1022,6 @@ class Update(AAZCommand):
             )
             _schema_on_200.extended_location = AAZObjectType(
                 serialized_name="extendedLocation",
-                flags={"required": True},
             )
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
@@ -1135,8 +1185,15 @@ class Update(AAZCommand):
                 serialized_name="networkFabricId",
                 flags={"required": True},
             )
+            properties.network_fabric_settings = AAZObjectType(
+                serialized_name="networkFabricSettings",
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.required_egress_endpoints = AAZListType(
+                serialized_name="requiredEgressEndpoints",
                 flags={"read_only": True},
             )
             properties.runtime_protection_configuration = AAZObjectType(
@@ -1353,6 +1410,44 @@ class Update(AAZCommand):
             managed_resource_group_configuration.location = AAZStrType()
             managed_resource_group_configuration.name = AAZStrType()
 
+            network_fabric_settings = cls._schema_on_200.properties.network_fabric_settings
+            network_fabric_settings.associated_identity = AAZObjectType(
+                serialized_name="associatedIdentity",
+            )
+            _UpdateHelper._build_schema_identity_selector_read(network_fabric_settings.associated_identity)
+
+            required_egress_endpoints = cls._schema_on_200.properties.required_egress_endpoints
+            required_egress_endpoints.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.required_egress_endpoints.Element
+            _element.description = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.domain_name = AAZStrType(
+                serialized_name="domainName",
+                flags={"read_only": True},
+            )
+            _element.port_ranges = AAZListType(
+                serialized_name="portRanges",
+                flags={"read_only": True},
+            )
+
+            port_ranges = cls._schema_on_200.properties.required_egress_endpoints.Element.port_ranges
+            port_ranges.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.required_egress_endpoints.Element.port_ranges.Element
+            _element.port_end = AAZIntType(
+                serialized_name="portEnd",
+                flags={"read_only": True},
+            )
+            _element.port_start = AAZIntType(
+                serialized_name="portStart",
+                flags={"read_only": True},
+            )
+            _element.protocol = AAZStrType(
+                flags={"read_only": True},
+            )
+
             runtime_protection_configuration = cls._schema_on_200.properties.runtime_protection_configuration
             runtime_protection_configuration.definition_update_mode = AAZStrType(
                 serialized_name="definitionUpdateMode",
@@ -1515,6 +1610,13 @@ class _UpdateHelper:
         _builder.set_prop("username", AAZStrType, ".username")
 
     @classmethod
+    def _build_schema_identity_selector_update(cls, _builder):
+        if _builder is None:
+            return
+        _builder.set_prop("identityType", AAZStrType, ".identity_type")
+        _builder.set_prop("userAssignedIdentityResourceId", AAZStrType, ".user_assigned_identity_resource_id")
+
+    @classmethod
     def _build_schema_rack_definition_patch_update(cls, _builder):
         if _builder is None:
             return
@@ -1644,7 +1746,6 @@ class _UpdateHelper:
         )
         rack_definition_read.network_rack_id = AAZStrType(
             serialized_name="networkRackId",
-            flags={"required": True},
         )
         rack_definition_read.rack_location = AAZStrType(
             serialized_name="rackLocation",

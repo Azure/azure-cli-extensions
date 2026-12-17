@@ -28,13 +28,16 @@ class Create(AAZCommand):
         az networkcloud clustermanager create --name "clusterManagerName" --location "location" --analytics-workspace-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" --fabric-controller-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedNetworkFabric/networkFabricControllers/fabricControllerName" --managed-resource-group-configuration name="my-managed-rg" --tags key1="myvalue1" key2="myvalue2" --resource-group "resourceGroupName" --mi-user-assigned "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI"
 
     :example: Create or update cluster manager with the provided VM SKU and availability zones
-        az networkcloud clustermanager create --name "clusterManagerName" --location "location" --analytics-workspace-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" --fabric-controller-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedNetworkFabric/networkFabricControllers/fabricControllerName" --managed-resource-group-configuration name="my-managed-rg" --tags key1="myvalue1" key2="myvalue2" --resource-group "resourceGroupName" --vm-size Standard_D8s_v3 --availability-zones "[2,3]"
+        az networkcloud clustermanager create --name "clusterManagerName" --location "location" --analytics-workspace-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" --fabric-controller-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedNetworkFabric/networkFabricControllers/fabricControllerName" --managed-resource-group-configuration name="my-managed-rg" --tags key1="myvalue1" key2="myvalue2" --resource-group "resourceGroupName" --vm-size "Standard_D8s_v3" --availability-zones "[2,3]"
+
+    :example: Create a Nexus cluster manager using a subnet instead of a fabric controller
+        az networkcloud clustermanager create --name "clusterManagerName" --location "location" --resource-group "resourceGroupName" --kind "Nexus" --subnet-id "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/vnetName/subnets/subnetName" --rollout-ring "1"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -157,7 +160,6 @@ class Create(AAZCommand):
             options=["--fabric-controller-id"],
             arg_group="Properties",
             help="The resource ID of the fabric controller that has one to one mapping with the cluster manager.",
-            required=True,
         )
         _args_schema.managed_resource_group_configuration = AAZObjectArg(
             options=["--mrg", "--managed-resource-group-configuration"],
@@ -171,6 +173,11 @@ class Create(AAZCommand):
             fmt=AAZIntArgFormat(
                 minimum=1,
             ),
+        )
+        _args_schema.subnet_id = AAZResourceIdArg(
+            options=["--subnet-id"],
+            arg_group="Properties",
+            help="The resource ID of the subnet used by the cluster manager when it is not associated with a fabric controller.",
         )
         _args_schema.vm_size = AAZStrArg(
             options=["--vm-size"],
@@ -276,7 +283,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -332,9 +339,10 @@ class Create(AAZCommand):
             if properties is not None:
                 properties.set_prop("analyticsWorkspaceId", AAZStrType, ".analytics_workspace_id")
                 properties.set_prop("availabilityZones", AAZListType, ".availability_zones")
-                properties.set_prop("fabricControllerId", AAZStrType, ".fabric_controller_id", typ_kwargs={"flags": {"required": True}})
+                properties.set_prop("fabricControllerId", AAZStrType, ".fabric_controller_id")
                 properties.set_prop("managedResourceGroupConfiguration", AAZObjectType, ".managed_resource_group_configuration")
                 properties.set_prop("rolloutRing", AAZIntType, ".rollout_ring")
+                properties.set_prop("subnetId", AAZStrType, ".subnet_id")
                 properties.set_prop("vmSize", AAZStrType, ".vm_size")
 
             availability_zones = _builder.get(".properties.availabilityZones")
@@ -448,7 +456,6 @@ class Create(AAZCommand):
             )
             properties.fabric_controller_id = AAZStrType(
                 serialized_name="fabricControllerId",
-                flags={"required": True},
             )
             properties.managed_resource_group_configuration = AAZObjectType(
                 serialized_name="managedResourceGroupConfiguration",
@@ -467,6 +474,9 @@ class Create(AAZCommand):
             )
             properties.rollout_ring = AAZIntType(
                 serialized_name="rolloutRing",
+            )
+            properties.subnet_id = AAZStrType(
+                serialized_name="subnetId",
             )
             properties.vm_size = AAZStrType(
                 serialized_name="vmSize",

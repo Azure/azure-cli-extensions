@@ -19,13 +19,16 @@ class RunReadCommand(AAZCommand):
     """Run one or more read-only commands on the provided bare metal machine. The URL to storage account with the command execution results and the command exit code can be retrieved from the operation status API once available.
 
     :example: Run and retrieve output from read only commands on bare metal machine
-        az networkcloud baremetalmachine run-read-command --bare-metal-machine-name "bareMetalMachineName" --limit-time-seconds 60 --commands '[{"command":"kubectl get","arguments":["pods","-A"]},{"command":"ping", "arguments":["192.168.0.99","-c","3"]}]' --resource-group "resourceGroupName"
+        az networkcloud baremetalmachine run-read-command --bare-metal-machine-name "bareMetalMachineName" --limit-time-seconds "60" --commands "[{\\"command\\":\\"kubectl get\\",\\"arguments\\":[\\"pods\\",\\"-A\\"]},{\\"command\\":\\"ping\\", \\"arguments\\":[\\"192.168.0.99\\",\\"-c\\",\\"3\\"]}]" --resource-group "resourceGroupName"
+
+    :example: Download command results from a trusted storage host and verify the archive digest
+        az networkcloud baremetalmachine run-read-command --bare-metal-machine-name "bareMetalMachineName" --limit-time-seconds "60" --commands "[{\\"command\\":\\"kubectl get\\",\\"arguments\\":[\\"pods\\",\\"-A\\"]},{\\"command\\":\\"ping\\", \\"arguments\\":[\\"192.168.0.99\\",\\"-c\\",\\"3\\"]}]" --resource-group "resourceGroupName" --output-directory "./command-results" --expected-storage-host "storageaccount.blob.core.windows.net" --expected-sha256 "$EXPECTED_ARCHIVE_SHA256"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/baremetalmachines/{}/runreadcommands", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/baremetalmachines/{}/runreadcommands", "2027-02-01-preview"],
         ]
     }
 
@@ -181,7 +184,7 @@ class RunReadCommand(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

@@ -16,12 +16,15 @@ from azure.cli.core.aaz import *
 )
 class Assign(AAZCommand):
     """Assign the user or system managed identities.
+
+    :example: Assign the managed identity configuration of a cluster manager
+        az networkcloud clustermanager identity assign --name "clusterManagerName" --resource-group "resourceGroupName" --system-assigned --user-assigned "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/clusterIdentity"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2026-08-01-preview", "identity"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2027-02-01-preview", "identity"],
         ]
     }
 
@@ -170,7 +173,7 @@ class Assign(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -253,7 +256,7 @@ class Assign(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -424,7 +427,6 @@ class _AssignHelper:
         )
         properties.fabric_controller_id = AAZStrType(
             serialized_name="fabricControllerId",
-            flags={"required": True},
         )
         properties.managed_resource_group_configuration = AAZObjectType(
             serialized_name="managedResourceGroupConfiguration",
@@ -443,6 +445,9 @@ class _AssignHelper:
         )
         properties.rollout_ring = AAZIntType(
             serialized_name="rolloutRing",
+        )
+        properties.subnet_id = AAZStrType(
+            serialized_name="subnetId",
         )
         properties.vm_size = AAZStrType(
             serialized_name="vmSize",
