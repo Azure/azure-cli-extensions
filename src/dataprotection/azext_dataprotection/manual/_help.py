@@ -381,3 +381,24 @@ helps['dataprotection enable-backup trigger'] = """
               "blobContainerName": "my-backup-container"
             }
 """
+
+helps['dataprotection backup-vault deleted-vault'] = """
+    type: group
+    short-summary: Manage deleted backup vaults.
+"""
+
+helps['dataprotection backup-vault deleted-vault list-deleted-backup-instances'] = """
+    type: command
+    short-summary: List deleted backup instances for a soft-deleted backup vault
+    examples:
+      - name: List deleted backup instances for a soft-deleted backup vault
+        text: az dataprotection backup-vault deleted-vault list-deleted-backup-instances --deleted-vault-name "<deleted-vault-guid>"
+"""
+
+helps['dataprotection backup-vault deleted-vault undelete'] = """
+    type: command
+    short-summary: Undelete a soft-deleted backup vault
+    examples:
+      - name: Undelete a soft-deleted backup vault
+        text: az dataprotection backup-vault deleted-vault undelete --deleted-vault-name "<deleted-vault-guid>" --resource-group myResourceGroup --vault-name myVault
+"""
