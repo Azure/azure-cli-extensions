@@ -9,3 +9,4 @@ def load_command_table(self, _):
         g.custom_command('create', 'create_enclave')
         g.custom_command('launch', 'launch_enclave')
         g.custom_command('destroy', 'destroy_enclave')
+        g.custom_command('get-collateral', 'get_collateral')

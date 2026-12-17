@@ -134,3 +134,13 @@ def destroy_enclave(name: str, timeout: float = 30, discard_logs: bool = False) 
         return destroy(name, timeout, discard_logs)
     except (OSError, ValueError, KeyError) as error:
         raise CLIError('Unable to destroy Enclave instance: {}'.format(error)) from error
+
+
+def get_collateral(report_file: str, output_file: str = './maa-request.json',
+                   runtime_data_file: Optional[str] = None, force: bool = False) -> dict:
+    """Write the MAA request body for an SNP attestation report and return its path and certificate source."""
+    from ._attestation_collateral import get_collateral as write_request_body
+    try:
+        return write_request_body(report_file, output_file, runtime_data_file, force)
+    except (OSError, ValueError) as error:
+        raise CLIError('Unable to get attestation collateral: {}'.format(error)) from error

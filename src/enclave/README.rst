@@ -115,7 +115,7 @@ Install the wheel separately for your normal user and root, adjusting ``ENCLAVE_
     az enclave --help
     sudo az enclave --help
 
-The normal-user installation supports image creation; root's installation
+The normal-user installation supports image creation and attestation collateral; root's installation
 supports setup, launch and destroy. If the extension is already installed, stop any
 managed instances before replacing it and use ``--upgrade`` with the
 extension installation commands.
@@ -326,6 +326,47 @@ process lives.
 
 Always destroy test instances before leaving the shell: leaving the shell does
 not stop them, and a host reboot does not automatically restart them.
+
+Get collateral
+~~~~~~~~~~~~~~
+
+Build the `Microsoft Azure Attestation (MAA)
+<https://learn.microsoft.com/azure/attestation/overview>`_ request body for an
+AMD SEV-SNP attestation report returned by your enclave application. Run as
+your normal user on L1::
+
+    az enclave get-collateral --report-file report.bin --runtime-data-file runtime.json
+
+The command does not call MAA; MAA verifies the report. It gets AMD's certificate
+chain (VCEK, ASK and ARK) for the report from the Azure host's THIM service, or
+from the AMD Key Distribution Service (KDS) at ``kdsintf.amd.com`` if THIM is
+unavailable.
+
+The output file holds the request body: the report, the PEM VCEK, ASK and ARK
+chain, and the JSON runtime data if supplied. The command returns the file's path
+and the certificate source (``thim`` or ``kds``).
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 12 63
+
+   * - Parameter
+     - Required
+     - Description and default
+   * - ``--report-file``
+     - Yes
+     - Raw 1184-byte SNP attestation report, version 2 or later. AMD KDS needs version 3 or later.
+   * - ``--output-file``
+     - No
+     - Destination for the MAA request body. Defaults to ``maa-request.json`` in the current directory.
+       Existing files are rejected unless ``--force`` is used.
+   * - ``--runtime-data-file``
+     - No
+     - JSON file your enclave returned with the report, such as a nonce and a public key. The command
+       adds it to the request body as JSON runtime data. No runtime data by default.
+   * - ``--force``
+     - No
+     - Replace an existing output file. Disabled by default.
 
 Processes and connections
 -------------------------

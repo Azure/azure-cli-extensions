@@ -32,7 +32,7 @@ class EnclaveCommandTest(unittest.TestCase):
         loader = EnclaveCommandsLoader(cli_ctx=get_default_cli())
         command_table = loader.load_command_table([])
         self.assertEqual(set(command_table), {
-            'enclave setup', 'enclave create', 'enclave launch', 'enclave destroy'
+            'enclave setup', 'enclave create', 'enclave launch', 'enclave destroy', 'enclave get-collateral'
         })
 
     def test_command_arguments(self):
@@ -44,8 +44,9 @@ class EnclaveCommandTest(unittest.TestCase):
                                'release_policy_file'},
             'enclave launch': {'name_prefix', 'igvm', 'openvmm', 'timeout', 'allow_untested_runtime', 'force', 'yes'},
             'enclave destroy': {'name', 'timeout', 'discard_logs'},
+            'enclave get-collateral': {'report_file', 'output_file', 'runtime_data_file', 'force'},
         }
-        for command in ('enclave setup', 'enclave create', 'enclave launch', 'enclave destroy'):
+        for command in expected:
             with self.subTest(command=command):
                 cli = get_default_cli()
                 cli.invocation = SimpleNamespace(data={'command_string': command})
@@ -57,7 +58,7 @@ class EnclaveCommandTest(unittest.TestCase):
 
     def test_command_help(self):
         """Validate help structure and advertised command examples without pinning prose."""
-        for action in ('setup', 'create', 'launch', 'destroy'):
+        for action in ('setup', 'create', 'launch', 'destroy', 'get-collateral'):
             command = 'enclave ' + action
             with self.subTest(command=command):
                 help_text = yaml.safe_load(helps[command])

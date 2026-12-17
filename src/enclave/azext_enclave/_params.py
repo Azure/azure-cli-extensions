@@ -69,3 +69,13 @@ def load_arguments(self, _):
                          help='Full immutable `<prefix>-<guid>` name returned by launch. Prefixes are not resolved.')
         context.argument('discard_logs', action='store_true',
                          help='Discard this run\'s unarchived logs instead of retaining them.')
+    with self.argument_context('enclave get-collateral') as context:
+        context.argument('report_file', required=True,
+                         help='Path to the raw 1184-byte AMD SEV-SNP attestation report (version 2 or later).')
+        context.argument('output_file', options_list=['--output-file'],
+                         help='Destination for the MAA request body. Defaults to maa-request.json in the current '
+                              'directory. Use --force to replace an existing file.')
+        context.argument('runtime_data_file',
+                         help='Path to the JSON file your enclave returned with the report, such as a nonce and a '
+                              'public key. Added to the request body as JSON runtime data.')
+        context.argument('force', action='store_true', help='Replace an existing output file.')

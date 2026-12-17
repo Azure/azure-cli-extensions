@@ -94,3 +94,18 @@ helps['enclave destroy'] = """
       - name: Destroy an instance and discard its unarchived logs.
         text: sudo az enclave destroy --name demo-01234567-89ab-4cde-8fab-0123456789ab --discard-logs
 """
+
+helps['enclave get-collateral'] = """
+    type: command
+    short-summary: Build the Microsoft Azure Attestation request body for an SNP attestation report.
+    long-summary: >
+        Gets AMD's certificate chain (VCEK, ASK and ARK) for the report from the Azure host's THIM service,
+        or from the AMD Key Distribution Service (KDS) if THIM is unavailable, then writes the request body
+        for the MAA SevSnpVm attest API to maa-request.json in the current directory, or to --output-file.
+        Does not call MAA. Existing output files are rejected unless --force is used.
+    examples:
+      - name: Build the MAA request body for a report and the runtime data returned with it.
+        text: az enclave get-collateral --report-file ./report.bin --runtime-data-file ./runtime.json
+      - name: Write the request body to a chosen file, replacing it if it exists.
+        text: az enclave get-collateral --report-file ./report.bin --output-file ./maa.json --force
+"""
