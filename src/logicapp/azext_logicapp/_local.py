@@ -153,6 +153,8 @@ def safe_which(executable, search_path=None):
             continue
         hit = _which_in_dir(candidate_dir, executable)
         if hit:
+            if cwd and _is_same_directory(os.path.dirname(os.path.realpath(hit)), cwd):
+                continue
             return hit
     return None
 

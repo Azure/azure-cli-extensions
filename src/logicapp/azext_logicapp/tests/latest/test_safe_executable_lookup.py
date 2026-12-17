@@ -120,6 +120,33 @@ class SafeExecutableLookupTests(unittest.TestCase):
                 only_cwd = [abs_cwd] + ([alias_dir] if has_alias else [])
                 self.assertIsNone(_local.safe_which("func", only_cwd))
 
+    def test_safe_which_rejects_executable_symlink_pointing_into_cwd(self):
+        with tempfile.TemporaryDirectory() as attacker_dir, \
+                tempfile.TemporaryDirectory() as link_dir, \
+                tempfile.TemporaryDirectory() as trusted_dir:
+            planted = _plant_executable(attacker_dir, "func")
+            trusted_func = _plant_executable(trusted_dir, "func")
+            symlink_path = Path(link_dir) / planted.name
+            try:
+                os.symlink(planted, symlink_path)
+            except (OSError, NotImplementedError):
+                self.skipTest("Platform does not permit creating file symlinks without elevation")
+
+            search_entries = [link_dir, trusted_dir]
+            env = _env_without_no_cwd(PATH=os.pathsep.join(search_entries))
+            with _chdir(attacker_dir), \
+                    mock.patch.object(_local, "_core_safe_executable_path", None), \
+                    mock.patch.dict(os.environ, env, clear=True):
+                resolved_path = _local.safe_which("func")
+                self.assertIsNotNone(resolved_path)
+                self.assertTrue(os.path.samefile(resolved_path, trusted_func))
+
+                resolved_explicit = _local.safe_which("func", search_entries)
+                self.assertIsNotNone(resolved_explicit)
+                self.assertTrue(os.path.samefile(resolved_explicit, trusted_func))
+
+                self.assertIsNone(_local.safe_which("func", [link_dir]))
+
     def test_which_in_dir_expands_windows_pathext_for_directory_qualified_names(self):
         # Simulates Python 3.10/3.11 Windows shutil.which behavior, where directory-qualified
         # names without an extension return None unless the PATHEXT suffix is appended.
