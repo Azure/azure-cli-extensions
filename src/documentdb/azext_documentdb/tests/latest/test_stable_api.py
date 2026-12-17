@@ -13,10 +13,13 @@ from knack.cli import CLI
 from azure.core import PipelineClient
 from azure.core.pipeline.policies import ContentDecodePolicy, SansIOHTTPPolicy
 from azure.core.pipeline.transport import HttpResponse, HttpTransport
+from azure.cli.core.aaz import AAZUndefined
 from azure.cli.core.aaz._command_ctx import AAZCommandCtx
 from azure.mgmt.resource.resources import ResourceManagementClient
 
 from azext_documentdb.aaz.latest.documentdb.mongocluster import Create, Update
+from azext_documentdb.aaz.latest.documentdb import mongocluster
+from azext_documentdb.aaz.latest.documentdb.mongocluster import firewall_rule, identity, microsoft_entra_user
 from azext_documentdb.aaz.latest.documentdb.mongocluster.firewall_rule import Create as FirewallRuleCreate
 from azext_documentdb.custom import ReplicaPromote, Restore
 
@@ -37,7 +40,7 @@ class _ResourceResponse(HttpResponse):
         raise AssertionError("Streaming is not expected for these management requests.")
 
 
-class StableApiRequestTest(unittest.TestCase):
+class AAZRequestTestMixin:
 
     _SUBSCRIPTION_ID = "00000000-0000-0000-0000-000000000000"
     _RESOURCE_GROUP_ID = "/subscriptions/" + _SUBSCRIPTION_ID + "/resourceGroups/test-rg"
@@ -49,12 +52,19 @@ class StableApiRequestTest(unittest.TestCase):
     _BASE_URL = "https://management.example.test"
 
     def _create_command(self, command_type, **command_args):
-        command = command_type(cli_ctx=Mock(spec=CLI, enable_color=False))
+        command = command_type(loader=Mock(cli_ctx=Mock(spec=CLI, enable_color=False)))
+        command.load_arguments()
+        # Replay parser defaults so omission tests detect accidentally introduced defaults.
+        defaults = {
+            name: argument.type.settings["default"] for name, argument in command.arguments.items()
+            if argument.type.settings.get("default", AAZUndefined) != AAZUndefined
+        }
         with patch("azure.cli.core.aaz._command_ctx.Profile"):
             command.ctx = AAZCommandCtx(
                 command.cli_ctx,
                 command.get_arguments_schema(),
                 {
+                    **defaults,
                     "subscription": self._SUBSCRIPTION_ID,
                     "resource_group": "test-rg",
                     **command_args,
@@ -62,9 +72,11 @@ class StableApiRequestTest(unittest.TestCase):
                 no_wait_arg="no_wait",
             )
         command.ctx.format_args()
+        if hasattr(command, "SubresourceSelector"):
+            command.SubresourceSelector(ctx=command.ctx, name="subresource")
         return command
 
-    def _send_request(self, command, initial_resource=None):
+    def _execute_requests(self, command, responses):
         request_builder = PipelineClient(
             self._BASE_URL,
             transport=Mock(spec=HttpTransport),
@@ -72,30 +84,43 @@ class StableApiRequestTest(unittest.TestCase):
         )
         # Keep the real URL, query and JSON encoding; intercept only sending and polling.
         client = Mock(wraps=request_builder)
-        responses = []
-        if initial_resource is not None:
-            responses.append(Mock(
-                http_response=Mock(status_code=200),
-                context={ContentDecodePolicy.CONTEXT_NAME: initial_resource},
-            ))
-        responses.append(Mock(http_response=Mock(status_code=202)))
-        client.send_request = Mock(side_effect=responses)
+        client.send_request = Mock(side_effect=[
+            Mock(
+                http_response=Mock(status_code=status),
+                context={ContentDecodePolicy.CONTEXT_NAME: resource},
+            )
+            for status, resource in responses
+        ])
         client.build_lro_polling = Mock()
         command.ctx.get_http_client = Mock(return_value=client)
 
-        list(command._execute_operations())
+        operations = command._execute_operations()
+        if operations is not None:
+            list(operations)
 
         self.assertEqual(len(responses), client.send_request.call_count)
-        request = client.send_request.call_args.kwargs["request"]
-        client.send_request.assert_called_with(request=request, stream=False)
-        return request, client
+        requests = [call.kwargs["request"] for call in client.send_request.call_args_list]
+        for call in client.send_request.call_args_list:
+            self.assertFalse(call.kwargs["stream"])
+        return requests, client
+
+    def _send_request(self, command, initial_resource=None):
+        responses = []
+        if initial_resource is not None:
+            responses.append((200, initial_resource))
+        responses.append((202, None))
+        requests, client = self._execute_requests(command, responses)
+        return requests[-1], client
 
     def _assert_request(self, request, method, path):
         url = urlsplit(request.url)
         self.assertEqual(method, request.method)
         self.assertEqual(self._BASE_URL, url.scheme + "://" + url.netloc)
         self.assertEqual(path, url.path)
-        self.assertEqual({"api-version": ["2026-09-01"]}, parse_qs(url.query))
+        self.assertEqual({"api-version": ["2026-10-15-preview"]}, parse_qs(url.query))
+
+
+class StableApiRequestTest(AAZRequestTestMixin, unittest.TestCase):
 
     def test_create_request_omits_unspecified_storage_type(self):
         command = self._create_command(
@@ -271,6 +296,116 @@ class StableApiRequestTest(unittest.TestCase):
             },
         }, json.loads(request.body))
         self._assert_request(request, "PUT", self._CLUSTER_ID + "/firewallRules/AllowOffice")
+
+    def test_read_and_wait_operations_use_october_api_and_existing_routes(self):
+        firewall_args = {"cluster_name": "test-cluster", "firewall_rule_name": "AllowOffice"}
+        user_args = {"cluster_name": "test-cluster", "object_id": "11111111-1111-1111-1111-111111111111"}
+        user_path = self._CLUSTER_ID + "/users/" + user_args["object_id"]
+        firewall_path = self._CLUSTER_ID + "/firewallRules/AllowOffice"
+        cluster = {"id": self._CLUSTER_ID, "location": "eastus2", "identity": {"type": "None"}}
+        cases = (
+            (mongocluster.ListConnectionStrings, {"cluster_name": "test-cluster"}, "POST",
+             self._CLUSTER_ID + "/listConnectionStrings", {"connectionStrings": []}),
+            (firewall_rule.List, {"cluster_name": "test-cluster"}, "GET",
+             self._CLUSTER_ID + "/firewallRules", {"value": []}),
+            (firewall_rule.Show, firewall_args, "GET", firewall_path, {"id": firewall_path}),
+            (microsoft_entra_user.List, {"cluster_name": "test-cluster"}, "GET",
+             self._CLUSTER_ID + "/users", {"value": []}),
+            (microsoft_entra_user.Show, user_args, "GET", user_path, {"id": user_path}),
+            (identity.Show, {"cluster_name": "test-cluster"}, "GET", self._CLUSTER_ID, cluster),
+            (identity.List, {"cluster_name": "test-cluster"}, "GET", self._CLUSTER_ID, cluster),
+            (mongocluster.Wait, {"cluster_name": "test-cluster"}, "GET", self._CLUSTER_ID, cluster),
+            (firewall_rule.Wait, firewall_args, "GET", firewall_path, {"id": firewall_path}),
+            (microsoft_entra_user.Wait, user_args, "GET", user_path, {"id": user_path}),
+            (identity.Wait, {"cluster_name": "test-cluster"}, "GET", self._CLUSTER_ID, cluster),
+        )
+        for command_type, arguments, method, path, response in cases:
+            with self.subTest(command=command_type.AZ_NAME):
+                command = self._create_command(command_type, **arguments)
+                requests, client = self._execute_requests(command, [(200, response)])
+
+                self._assert_request(requests[0], method, path)
+                self.assertIsNone(requests[0].body)
+                client.build_lro_polling.assert_not_called()
+                self.assertIsNotNone(command._output())
+
+    def test_name_availability_uses_october_api_and_resource_type(self):
+        command = self._create_command(
+            mongocluster.CheckNameAvailability, location="eastus2", name="test-cluster",
+        )
+        response = {"nameAvailable": True}
+
+        requests, _ = self._execute_requests(command, [(200, response)])
+
+        self._assert_request(
+            requests[0], "POST",
+            "/subscriptions/" + self._SUBSCRIPTION_ID
+            + "/providers/Microsoft.DocumentDB/locations/eastus2/checkMongoClusterNameAvailability",
+        )
+        self.assertEqual({
+            "name": "test-cluster", "type": "Microsoft.DocumentDB/mongoClusters",
+        }, json.loads(requests[0].body))
+        self.assertEqual(response, command._output())
+
+    def test_delete_operations_use_october_api_without_request_bodies(self):
+        object_id = "11111111-1111-1111-1111-111111111111"
+        cases = (
+            (mongocluster.Delete, {}, self._CLUSTER_ID),
+            (firewall_rule.Delete, {"firewall_rule_name": "AllowOffice"},
+             self._CLUSTER_ID + "/firewallRules/AllowOffice"),
+            (microsoft_entra_user.Remove, {"object_id": object_id},
+             self._CLUSTER_ID + "/users/" + object_id),
+        )
+        for command_type, arguments, path in cases:
+            with self.subTest(command=command_type.AZ_NAME):
+                command = self._create_command(
+                    command_type, cluster_name="test-cluster", **arguments,
+                )
+
+                request, client = self._send_request(command)
+
+                self._assert_request(request, "DELETE", path)
+                self.assertIsNone(request.body)
+                client.build_lro_polling.assert_called_once()
+
+    def test_firewall_update_uses_october_get_then_put_and_preserves_other_endpoint(self):
+        path = self._CLUSTER_ID + "/firewallRules/AllowOffice"
+        command = self._create_command(
+            firewall_rule.Update, cluster_name="test-cluster", firewall_rule_name="AllowOffice",
+            end_ip_address="203.0.113.10",
+        )
+        initial = {
+            "id": path,
+            "properties": {"startIpAddress": "203.0.113.1", "endIpAddress": "203.0.113.9"},
+        }
+
+        request, client = self._send_request(command, initial_resource=initial)
+
+        self._assert_request(client.send_request.call_args_list[0].kwargs["request"], "GET", path)
+        self._assert_request(request, "PUT", path)
+        self.assertEqual({
+            "properties": {"startIpAddress": "203.0.113.1", "endIpAddress": "203.0.113.10"},
+        }, json.loads(request.body))
+
+    def test_entra_assignment_uses_october_api_and_existing_role_shape(self):
+        object_id = "11111111-1111-1111-1111-111111111111"
+        command = self._create_command(
+            microsoft_entra_user.Assign, cluster_name="test-cluster", object_id=object_id,
+            identity_provider={"microsoft_entra_id": {"principal_type": "user"}},
+            roles=[{"db": "admin", "role": "root"}],
+        )
+
+        request, _ = self._send_request(command)
+
+        self._assert_request(request, "PUT", self._CLUSTER_ID + "/users/" + object_id)
+        self.assertEqual({
+            "properties": {
+                "identityProvider": {
+                    "type": "MicrosoftEntraID", "properties": {"principalType": "user"},
+                },
+                "roles": [{"db": "admin", "role": "root"}],
+            },
+        }, json.loads(request.body))
 
 
 if __name__ == "__main__":
