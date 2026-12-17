@@ -94,6 +94,35 @@ def dependencies_root():
     return os.path.join(os.path.expanduser("~"), ".azurelogicapps", "dependencies")
 
 
+def _is_same_directory(path_a, path_b):
+    try:
+        return os.path.samefile(path_a, path_b)
+    except OSError:
+        return os.path.normcase(os.path.realpath(path_a)) == os.path.normcase(os.path.realpath(path_b))
+
+
+def _which_in_dir(candidate_dir, executable):
+    # Python < 3.12 on Windows does not expand PATHEXT for directory-qualified
+    # paths passed to shutil.which, so expand PATHEXT explicitly on Windows.
+    if os.name == "nt":
+        pathext = [
+            ext for ext in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(";")
+            if ext
+        ]
+        lower_exec = executable.lower()
+        if not pathext or any(lower_exec.endswith(ext.lower()) for ext in pathext):
+            candidates = [executable]
+        else:
+            candidates = [f"{executable}{ext}" for ext in pathext]
+    else:
+        candidates = [executable]
+    for name in candidates:
+        hit = shutil.which(os.path.join(candidate_dir, name))
+        if hit:
+            return hit
+    return None
+
+
 def safe_which(executable, search_path=None):
     """Locate an executable without searching the current working directory (CWE-427).
 
@@ -111,11 +140,18 @@ def safe_which(executable, search_path=None):
     else:
         entries = list(search_path)
 
+    try:
+        cwd = os.getcwd()
+    except OSError:
+        cwd = None
+
     for entry in entries:
         candidate_dir = (entry or "").strip().strip('"')
         if not candidate_dir or not os.path.isabs(candidate_dir) or not os.path.isdir(candidate_dir):
             continue
-        hit = shutil.which(os.path.join(candidate_dir, executable))
+        if cwd and _is_same_directory(candidate_dir, cwd):
+            continue
+        hit = _which_in_dir(candidate_dir, executable)
         if hit:
             return hit
     return None

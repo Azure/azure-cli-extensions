@@ -33,6 +33,13 @@ def _plant_executable(directory, stem):
     return path
 
 
+def _env_without_no_cwd(**overrides):
+    env = dict(os.environ)
+    env.pop("NoDefaultCurrentDirectoryInExePath", None)
+    env.update(overrides)
+    return env
+
+
 class SafeExecutableLookupTests(unittest.TestCase):
     def test_safe_which_never_resolves_planted_binary_from_cwd(self):
         with tempfile.TemporaryDirectory() as attacker_dir, \
@@ -42,10 +49,8 @@ class SafeExecutableLookupTests(unittest.TestCase):
             _plant_executable(attacker_dir, "dotnet")
             trusted_node = _plant_executable(trusted_dir, "node")
 
-            env_patch = {"PATH": f".{os.pathsep}{trusted_dir}"}
-            if os.name == "nt":
-                env_patch["NoDefaultCurrentDirectoryInExePath"] = ""
-            with _chdir(attacker_dir), mock.patch.dict(os.environ, env_patch, clear=False):
+            env = _env_without_no_cwd(PATH=f".{os.pathsep}{trusted_dir}")
+            with _chdir(attacker_dir), mock.patch.dict(os.environ, env, clear=True):
                 # Without fallback, core helper (when present) must ignore CWD.
                 self.assertIsNone(_local.safe_which("func"))
                 self.assertIsNone(_local.safe_which("dotnet"))
@@ -66,17 +71,72 @@ class SafeExecutableLookupTests(unittest.TestCase):
             _plant_executable(attacker_dir, "func")
             trusted_func = _plant_executable(trusted_dir, "func")
 
+            env = _env_without_no_cwd(PATH=f"{os.pathsep}.{os.pathsep}{trusted_dir}")
             with _chdir(attacker_dir), \
                     mock.patch.object(_local, "_core_safe_executable_path", None), \
-                    mock.patch.dict(os.environ, {"PATH": f"{os.pathsep}.{os.pathsep}{trusted_dir}"}, clear=False):
+                    mock.patch.dict(os.environ, env, clear=True):
                 resolved = _local.safe_which("func")
                 self.assertIsNotNone(resolved)
                 self.assertTrue(os.path.samefile(resolved, trusted_func))
 
+            env_rel = _env_without_no_cwd(PATH=f".{os.pathsep}relative_bin")
             with _chdir(attacker_dir), \
                     mock.patch.object(_local, "_core_safe_executable_path", None), \
-                    mock.patch.dict(os.environ, {"PATH": f".{os.pathsep}relative_bin"}, clear=False):
+                    mock.patch.dict(os.environ, env_rel, clear=True):
                 self.assertIsNone(_local.safe_which("func"))
+
+    def test_safe_which_rejects_absolute_cwd_and_cwd_alias_entries(self):
+        with tempfile.TemporaryDirectory() as attacker_dir, \
+                tempfile.TemporaryDirectory() as trusted_dir, \
+                tempfile.TemporaryDirectory() as alias_parent:
+            _plant_executable(attacker_dir, "func")
+            trusted_func = _plant_executable(trusted_dir, "func")
+            abs_cwd = os.path.abspath(attacker_dir)
+
+            alias_dir = os.path.join(alias_parent, "cwd_alias")
+            has_alias = False
+            try:
+                os.symlink(abs_cwd, alias_dir, target_is_directory=True)
+                has_alias = True
+            except (OSError, NotImplementedError):
+                alias_dir = None
+
+            search_entries = [abs_cwd] + ([alias_dir] if has_alias else []) + [trusted_dir]
+            env = _env_without_no_cwd(PATH=os.pathsep.join(search_entries))
+            with _chdir(attacker_dir), \
+                    mock.patch.object(_local, "_core_safe_executable_path", None), \
+                    mock.patch.dict(os.environ, env, clear=True):
+                resolved_path = _local.safe_which("func")
+                self.assertIsNotNone(resolved_path)
+                self.assertTrue(os.path.samefile(resolved_path, trusted_func))
+
+                resolved_explicit = _local.safe_which("func", search_entries)
+                self.assertIsNotNone(resolved_explicit)
+                self.assertTrue(os.path.samefile(resolved_explicit, trusted_func))
+
+                only_cwd = [abs_cwd] + ([alias_dir] if has_alias else [])
+                self.assertIsNone(_local.safe_which("func", only_cwd))
+
+    def test_which_in_dir_expands_windows_pathext_for_directory_qualified_names(self):
+        # Simulates Python 3.10/3.11 Windows shutil.which behavior, where directory-qualified
+        # names without an extension return None unless the PATHEXT suffix is appended.
+        seen = []
+
+        def fake_which(cmd):
+            seen.append(cmd)
+            if cmd.lower().endswith(".cmd"):
+                return cmd
+            return None
+
+        with mock.patch.object(_local.os, "name", "nt"), \
+                mock.patch.dict(os.environ, {"PATHEXT": ".EXE;.CMD"}, clear=False), \
+                mock.patch.object(_local.shutil, "which", side_effect=fake_which):
+            hit = _local._which_in_dir(r"C:\tools\node", "npm")
+            self.assertEqual(hit, os.path.join(r"C:\tools\node", "npm.CMD"))
+            self.assertEqual(seen, [
+                os.path.join(r"C:\tools\node", "npm.EXE"),
+                os.path.join(r"C:\tools\node", "npm.CMD"),
+            ])
 
     def test_find_tool_and_dependency_lookups_ignore_planted_cwd_binaries(self):
         with tempfile.TemporaryDirectory() as attacker_dir, \
@@ -84,8 +144,8 @@ class SafeExecutableLookupTests(unittest.TestCase):
             for stem in ("func", "node", "dotnet", "npm", "azurite", "git", "powershell"):
                 _plant_executable(attacker_dir, stem)
 
-            with _chdir(attacker_dir), \
-                    mock.patch.dict(os.environ, {"PATH": "", "LA_DEPENDENCIES_PATH": managed_root}, clear=False):
+            env = _env_without_no_cwd(PATH="", LA_DEPENDENCIES_PATH=managed_root)
+            with _chdir(attacker_dir), mock.patch.dict(os.environ, env, clear=True):
                 for kind in ("core-tools", "node", "dotnet", "azurite"):
                     found, source = _local.find_tool(kind, root=managed_root)
                     self.assertIsNone(found, f"find_tool({kind!r}) resolved planted CWD executable")
