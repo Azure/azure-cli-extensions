@@ -1,0 +1,14 @@
+{
+  "configuration": {
+    "target-region": "uksouth",
+    "target-resource-group-name": "<approved-target-resource-group>"
+  },
+  "resources": [
+    {
+      "id": "/subscriptions/<subscription-id>/resourceGroups/<resource-group>/providers/Microsoft.Compute/virtualMachines/<approved-resource-name>",
+      "configuration": {
+        "source-region": "<actual-source-region>"
+      }
+    }
+  ]
+}
