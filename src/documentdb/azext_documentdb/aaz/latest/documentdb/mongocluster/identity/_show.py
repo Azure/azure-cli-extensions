@@ -22,9 +22,9 @@ class Show(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-09-01",
+        "version": "2026-10-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}", "2026-09-01", "identity"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}", "2026-10-15-preview", "identity"],
         ]
     }
 
@@ -136,7 +136,7 @@ class Show(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-09-01",
+                    "api-version", "2026-10-15-preview",
                     required=True,
                 ),
             }
@@ -303,6 +303,9 @@ class _ShowHelper:
         properties.server_version = AAZStrType(
             serialized_name="serverVersion",
         )
+        properties.service_managed_failover = AAZObjectType(
+            serialized_name="serviceManagedFailover",
+        )
         properties.sharding = AAZObjectType()
         properties.storage = AAZObjectType()
 
@@ -444,6 +447,9 @@ class _ShowHelper:
         restore_parameters.source_resource_id = AAZStrType(
             serialized_name="sourceResourceId",
         )
+
+        service_managed_failover = _schema_mongo_cluster_read.properties.service_managed_failover
+        service_managed_failover.mode = AAZStrType()
 
         sharding = _schema_mongo_cluster_read.properties.sharding
         sharding.shard_count = AAZIntType(

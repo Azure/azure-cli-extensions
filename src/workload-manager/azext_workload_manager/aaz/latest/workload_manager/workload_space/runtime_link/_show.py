@@ -172,18 +172,16 @@ class Show(AAZCommand):
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.location = AAZStrType(
-                flags={"required": True},
-            )
             _schema_on_200.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200.properties = AAZObjectType()
+            _schema_on_200.properties = AAZObjectType(
+                flags={"required": True},
+            )
             _schema_on_200.system_data = AAZObjectType(
                 serialized_name="systemData",
                 flags={"read_only": True},
             )
-            _schema_on_200.tags = AAZDictType()
             _schema_on_200.type = AAZStrType(
                 flags={"read_only": True},
             )
@@ -198,6 +196,9 @@ class Show(AAZCommand):
             properties.integration_profile = AAZObjectType(
                 serialized_name="integrationProfile",
             )
+            properties.message = AAZStrType(
+                flags={"read_only": True},
+            )
             properties.orchestrator_binding_resource_id = AAZStrType(
                 serialized_name="orchestratorBindingResourceId",
                 flags={"required": True},
@@ -209,6 +210,12 @@ class Show(AAZCommand):
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
+            )
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
+            properties.subnet_resource_id = AAZStrType(
+                serialized_name="subnetResourceId",
             )
 
             capacity_profile = cls._schema_on_200.properties.capacity_profile
@@ -245,9 +252,6 @@ class Show(AAZCommand):
             system_data.last_modified_by_type = AAZStrType(
                 serialized_name="lastModifiedByType",
             )
-
-            tags = cls._schema_on_200.tags
-            tags.Element = AAZStrType()
 
             return cls._schema_on_200
 

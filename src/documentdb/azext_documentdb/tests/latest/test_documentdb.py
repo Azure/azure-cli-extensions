@@ -4,10 +4,12 @@
 # --------------------------------------------------------------------------------------------
 
 import json
+import logging
 import os
 import tempfile
 import unittest
-from urllib.parse import urlsplit
+from urllib.parse import quote, urlsplit
+from uuid import UUID
 
 from azure.cli.testsdk import ScenarioTest, ResourceGroupPreparer
 from azure.cli.testsdk.scenario_tests.decorators import AllowLargeResponse
@@ -43,6 +45,58 @@ class MongoClusterOperationTokenReplacer(GeneralNameReplacer):
         return super().process_response(response)
 
 
+class MongoClusterPasswordReplacer(GeneralNameReplacer):
+    """Redact administrator passwords, including their connection-string form."""
+
+    def process_request(self, request):
+        if ('/providers/microsoft.documentdb/mongoclusters/' in urlsplit(request.uri).path.lower()
+                and request.body):
+            try:
+                password = json.loads(request.body)['properties']['administrator']['password']
+            except (KeyError, TypeError, ValueError):
+                password = None
+            if isinstance(password, str) and password:
+                for value in (json.dumps(password)[1:-1], password, quote(password, safe='')):
+                    pair = (value, 'REDACTED')
+                    if value != 'REDACTED' and pair not in self.names_name:
+                        self.register_name_pair(*pair)
+        return super().process_request(request)
+
+
+class MongoClusterCurrentUserReplacer(GeneralNameReplacer):
+    """Keep the current Graph user's ID consistent in recorded access policies."""
+
+    MOCKED_USER_ID = '11111111-1111-1111-1111-111111111111'
+
+    def __init__(self, graph_endpoint):
+        super().__init__()
+        self._graph_host = urlsplit(graph_endpoint).hostname
+        self._is_me_request = False
+
+    def process_request(self, request):
+        url = urlsplit(request.uri)
+        self._is_me_request = (
+            self._graph_host is not None and url.hostname == self._graph_host
+            and url.path.rstrip('/').lower().endswith('/me') and request.method.upper() == 'GET'
+        )
+        return super().process_request(request)
+
+    def process_response(self, response):
+        is_me_response, self._is_me_request = self._is_me_request, False
+        if is_me_response:
+            try:
+                user_id = json.loads(response['body']['string'])['id']
+                canonical_id = str(UUID(user_id)) if isinstance(user_id, str) else None
+            except (KeyError, TypeError, ValueError):
+                canonical_id = None
+            if canonical_id is not None:
+                for value in (user_id, canonical_id):
+                    pair = (value, self.MOCKED_USER_ID)
+                    if value != self.MOCKED_USER_ID and pair not in self.names_name:
+                        self.register_name_pair(*pair)
+        return super().process_response(response)
+
+
 class DocumentdbScenario(ScenarioTest):
     """Scenario tests for `az documentdb mongocluster`.
 
@@ -58,11 +112,21 @@ class DocumentdbScenario(ScenarioTest):
     recording run; on playback the recorded responses replay in order.
     """
 
+    FILTER_HEADERS = [
+        *ScenarioTest.FILTER_HEADERS,
+        'x-ms-operation-identifier',
+        'x-ms-keyvault-network-info',
+    ]
+
     # ---- helpers (not prefixed test_, so they never run as tests) ----
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.recording_processors.append(MongoClusterOperationTokenReplacer())
+        self.recording_processors.append(MongoClusterPasswordReplacer())
+        self.recording_processors.append(MongoClusterCurrentUserReplacer(
+            self.cli_ctx.cloud.endpoints.microsoft_graph_resource_id,
+        ))
 
     def _cmd_retry(self, command, checks=None, retries=12, delay=45):
         import time
@@ -82,7 +146,7 @@ class DocumentdbScenario(ScenarioTest):
             raise last_error
         return None
 
-    def _create_cluster(self, extra='', storage_type='PremiumSSDv2'):
+    def _create_cluster(self, extra='', storage_type='PremiumSSDv2', checks=None):
         """Create the shared base cluster and block until it is provisioned.
 
         ``extra`` appends scenario-specific create flags (for example Entra auth
@@ -99,7 +163,7 @@ class DocumentdbScenario(ScenarioTest):
             checks=[
                 self.check('name', '{cluster}'),
                 self.check('properties.provisioningState', 'Succeeded'),
-            ],
+            ] + (checks or []),
         )
 
     def _base_kwargs(self):
@@ -210,23 +274,115 @@ class DocumentdbScenario(ScenarioTest):
         # Delete the cluster.
         self._cmd_retry('documentdb mongocluster delete -n {cluster} -g {rg} --yes')
 
+    # ---- service-managed failover: explicit create and update modes ----
+    # Live recording requires verified eligibility for the base cluster fixture.
+
+    @AllowLargeResponse()
+    @ResourceGroupPreparer(name_prefix='cli_test_documentdb_failover_create', location='eastus2')
+    def test_documentdb_mongocluster_service_managed_failover_create(self, resource_group):
+        self._base_kwargs()
+        self._create_cluster(
+            extra='--service-managed-failover-mode Enabled',
+            checks=[self.check('properties.serviceManagedFailover.mode', 'Enabled')],
+        )
+        self.cmd(
+            'documentdb mongocluster show -n {cluster} -g {rg}',
+            checks=[
+                self.check('name', '{cluster}'),
+                self.check('properties.provisioningState', 'Succeeded'),
+                self.check('properties.serviceManagedFailover.mode', 'Enabled'),
+            ],
+        )
+        self.cmd(
+            'documentdb mongocluster list -g {rg}',
+            checks=[
+                self.check("length([?name=='{cluster}'])", 1),
+                self.check("[?name=='{cluster}'] | [0].properties.serviceManagedFailover.mode", 'Enabled'),
+            ],
+        )
+        self._cmd_retry('documentdb mongocluster delete -n {cluster} -g {rg} --yes')
+
+    @AllowLargeResponse()
+    @ResourceGroupPreparer(name_prefix='cli_test_documentdb_failover_update', location='eastus2')
+    def test_documentdb_mongocluster_service_managed_failover_update(self, resource_group):
+        self._base_kwargs()
+        expected_tags = {'owner': 'cli'}
+        self._create_cluster(
+            extra='--failover-mode Disabled --tags owner=cli',
+            checks=[
+                self.check('properties.serviceManagedFailover.mode', 'Disabled'),
+                self.check('tags', expected_tags),
+            ],
+        )
+
+        for mode, option in (
+                ('Enabled', '--service-managed-failover-mode'),
+                ('Disabled', '--failover-mode')):
+            self.kwargs['failover_mode'] = mode
+            self._cmd_retry(
+                'documentdb mongocluster update -n {cluster} -g {rg} ' + option + ' {failover_mode}',
+                checks=[
+                    self.check('properties.serviceManagedFailover.mode', mode),
+                    self.check('tags', expected_tags),
+                ],
+            )
+            self.cmd(
+                'documentdb mongocluster wait -n {cluster} -g {rg} '
+                '--custom "properties.provisioningState==\'Succeeded\'" '
+                '--interval 30 --timeout 1800'
+            )
+            self.cmd(
+                'documentdb mongocluster show -n {cluster} -g {rg}',
+                checks=[
+                    self.check('properties.provisioningState', 'Succeeded'),
+                    self.check('properties.serviceManagedFailover.mode', mode),
+                    self.check('tags', expected_tags),
+                ],
+            )
+
+            # Omit the mode on this unrelated update; preserve the explicit setting.
+            expected_tags = {'owner': 'cli', 'failoverStep': mode}
+            self._cmd_retry(
+                'documentdb mongocluster update -n {cluster} -g {rg} '
+                '--tags owner=cli failoverStep={failover_mode}',
+                checks=[
+                    self.check('tags', expected_tags),
+                    self.check('properties.serviceManagedFailover.mode', mode),
+                ],
+            )
+            self.cmd(
+                'documentdb mongocluster wait -n {cluster} -g {rg} '
+                '--custom "properties.provisioningState==\'Succeeded\'" '
+                '--interval 30 --timeout 1800'
+            )
+            self.cmd(
+                'documentdb mongocluster show -n {cluster} -g {rg}',
+                checks=[
+                    self.check('properties.provisioningState', 'Succeeded'),
+                    self.check('tags', expected_tags),
+                    self.check('properties.serviceManagedFailover.mode', mode),
+                ],
+            )
+
+        self._cmd_retry('documentdb mongocluster delete -n {cluster} -g {rg} --yes')
+
     # ---- test 2: firewall rules (create/show/update/list/delete) ----
 
     @AllowLargeResponse()
     @ResourceGroupPreparer(name_prefix='cli_test_documentdb_fw', location='eastus2')
     def test_documentdb_mongocluster_firewall(self, resource_group):
         self._base_kwargs()
-        self.kwargs['fw'] = 'allow-azure'
+        self.kwargs['fw'] = 'allow-test-net'
 
         self._create_cluster()
 
         # Add a firewall rule using the explicit wait path: create returns
         # immediately with --no-wait, then the native wait command blocks until
-        # the rule is provisioned. 0.0.0.0-0.0.0.0 is the convention that allows
-        # all Azure services.
+        # the rule is provisioned. Reserved TEST-NET addresses avoid granting
+        # public clients access to the test cluster.
         self.cmd(
             'documentdb mongocluster firewall-rule create -n {fw} --cluster-name {cluster} -g {rg} '
-            '--start-ip-address 0.0.0.0 --end-ip-address 0.0.0.0 --no-wait'
+            '--start-ip-address 203.0.113.1 --end-ip-address 203.0.113.1 --no-wait'
         )
         self.cmd(
             'documentdb mongocluster firewall-rule wait -n {fw} --cluster-name {cluster} -g {rg} --created'
@@ -235,19 +391,19 @@ class DocumentdbScenario(ScenarioTest):
             'documentdb mongocluster firewall-rule show -n {fw} --cluster-name {cluster} -g {rg}',
             checks=[
                 self.check('name', '{fw}'),
-                self.check('properties.startIpAddress', '0.0.0.0'),
-                self.check('properties.endIpAddress', '0.0.0.0'),
+                self.check('properties.startIpAddress', '203.0.113.1'),
+                self.check('properties.endIpAddress', '203.0.113.1'),
                 self.check('properties.provisioningState', 'Succeeded'),
             ],
         )
 
-        # Update the rule to allow the whole IPv4 range (0.0.0.0-255.255.255.255).
+        # Expand the rule within the reserved TEST-NET range.
         self._cmd_retry(
             'documentdb mongocluster firewall-rule update -n {fw} --cluster-name {cluster} -g {rg} '
-            '--start-ip-address 0.0.0.0 --end-ip-address 255.255.255.255',
+            '--start-ip-address 203.0.113.1 --end-ip-address 203.0.113.254',
             checks=[
-                self.check('properties.startIpAddress', '0.0.0.0'),
-                self.check('properties.endIpAddress', '255.255.255.255'),
+                self.check('properties.startIpAddress', '203.0.113.1'),
+                self.check('properties.endIpAddress', '203.0.113.254'),
             ],
         )
         self.cmd(
@@ -266,7 +422,18 @@ class DocumentdbScenario(ScenarioTest):
     @ResourceGroupPreparer(name_prefix='cli_test_documentdb_user', location='eastus2')
     def test_documentdb_mongocluster_user(self, resource_group):
         self._base_kwargs()
-        self.kwargs['user_oid'] = '71581c6f-df31-4790-bc49-26c6b38df8bd'
+        playback_user_oid = '11111111-1111-1111-1111-111111111111'
+        self.kwargs['user_oid'] = playback_user_oid
+        if self.in_recording or self.is_live:
+            user_oid = os.environ.get('DOCUMENTDB_TEST_USER_OBJECT_ID', '').strip()
+            if not user_oid:
+                raise ValueError('DOCUMENTDB_TEST_USER_OBJECT_ID is required for live recording.')
+            try:
+                user_oid = str(UUID(user_oid))
+            except ValueError:
+                raise ValueError('DOCUMENTDB_TEST_USER_OBJECT_ID must be a user object UUID.') from None
+            self.kwargs['user_oid'] = user_oid
+            self.name_replacer.register_name_pair(user_oid, playback_user_oid)
 
         # Entra auth must be enabled at create time to add Entra users.
         self._create_cluster(extra='--auth-allowed-modes NativeAuth MicrosoftEntraID ')
@@ -316,7 +483,10 @@ class DocumentdbScenario(ScenarioTest):
         self.kwargs['mi2_id'] = mi2['id'].replace('/resourcegroups/', '/resourceGroups/')
 
         # Create the cluster with the first user-assigned identity.
-        self._create_cluster(extra='--user-assigned {mi1_id} ')
+        self._create_cluster(
+            extra='--user-assigned {mi1_id} --service-managed-failover-mode Disabled',
+            checks=[self.check('properties.serviceManagedFailover.mode', 'Disabled')],
+        )
         self.cmd(
             'documentdb mongocluster identity show -n {cluster} -g {rg}',
             checks=[
@@ -335,6 +505,18 @@ class DocumentdbScenario(ScenarioTest):
                 self.check('length(userAssignedIdentities)', 2),
             ],
         )
+        self.cmd(
+            'documentdb mongocluster wait -n {cluster} -g {rg} '
+            '--custom "properties.provisioningState==\'Succeeded\'" '
+            '--interval 30 --timeout 1800'
+        )
+        self.cmd(
+            'documentdb mongocluster show -n {cluster} -g {rg}',
+            checks=[
+                self.check('properties.provisioningState', 'Succeeded'),
+                self.check('properties.serviceManagedFailover.mode', 'Disabled'),
+            ],
+        )
 
         # 'identity list' returns the cluster's identity block (both identities).
         self.cmd(
@@ -350,6 +532,18 @@ class DocumentdbScenario(ScenarioTest):
         self._cmd_retry(
             'documentdb mongocluster identity remove -n {cluster} -g {rg} --user-assigned {mi2_id} --yes',
             checks=[self.not_exists('userAssignedIdentities."{mi2_id}"')],
+        )
+        self.cmd(
+            'documentdb mongocluster wait -n {cluster} -g {rg} '
+            '--custom "properties.provisioningState==\'Succeeded\'" '
+            '--interval 30 --timeout 1800'
+        )
+        self.cmd(
+            'documentdb mongocluster show -n {cluster} -g {rg}',
+            checks=[
+                self.check('properties.provisioningState', 'Succeeded'),
+                self.check('properties.serviceManagedFailover.mode', 'Disabled'),
+            ],
         )
 
         self._cmd_retry('documentdb mongocluster delete -n {cluster} -g {rg} --yes')
@@ -367,8 +561,7 @@ class DocumentdbScenario(ScenarioTest):
 
         self._create_cluster()
 
-        # Create a cross-region read replica. A replica inherits the source
-        # configuration and admin credentials, so no password is passed here.
+        # Compare the replica's own responses without assuming failover inheritance.
         self._cmd_retry(
             'documentdb mongocluster replica create -n {replica} -g {rg} '
             '--location {replica_loc} --source-cluster {cluster}',
@@ -378,9 +571,46 @@ class DocumentdbScenario(ScenarioTest):
                 self.check('properties.replica.role', 'GeoAsyncReplica'),
             ],
         )
-        self.cmd(
+        replica = self.cmd(
+            'documentdb mongocluster show -n {replica} -g {rg}',
+            checks=[self.check('properties.provisioningState', 'Succeeded')],
+        ).get_output_in_json()
+        replicas = self.cmd(
             'documentdb mongocluster replica list --source-cluster {cluster} -g {rg}',
             checks=[self.check("length([?name=='{replica}'])", 1)],
+        ).get_output_in_json()
+        listed_replica = next(item for item in replicas if item['name'] == self.kwargs['replica'])
+        self.assertEqual(replica['id'].lower(), listed_replica['id'].lower())
+        listed_properties = listed_replica.get('properties', {})
+        if 'serviceManagedFailover' in listed_properties:
+            self.assertIn('serviceManagedFailover', replica['properties'])
+            self.assertEqual(
+                replica['properties']['serviceManagedFailover'],
+                listed_properties['serviceManagedFailover'],
+            )
+        else:
+            logging.getLogger(__name__).info(
+                'Replica list omitted optional failover data; its mode was not verified by that response.'
+            )
+
+        # Always compare the replica's full root-list representation with its own show.
+        clusters = self.cmd(
+            'documentdb mongocluster list -g {rg}',
+            checks=[self.check("length([?name=='{replica}'])", 1)],
+        ).get_output_in_json()
+        listed_cluster = next(item for item in clusters if item['name'] == self.kwargs['replica'])
+        self.assertEqual(replica['id'].lower(), listed_cluster['id'].lower())
+        self.assertIn(
+            'properties', listed_cluster,
+            'Root cluster list omitted properties; replica failover comparison is unavailable.',
+        )
+        self.assertEqual(
+            'serviceManagedFailover' in replica['properties'],
+            'serviceManagedFailover' in listed_cluster['properties'],
+        )
+        self.assertEqual(
+            replica['properties'].get('serviceManagedFailover'),
+            listed_cluster['properties'].get('serviceManagedFailover'),
         )
         self._cmd_retry('documentdb mongocluster delete -n {replica} -g {rg} --yes')
 
@@ -604,7 +834,7 @@ class DocumentdbScenario(ScenarioTest):
             })
             self.cmd(
                 'rest --method put --url /subscriptions/{subscription_id}/resourceGroups/{rg}/'
-                'providers/Microsoft.DocumentDB/mongoClusters/{cluster}?api-version=2026-09-01 '
+                'providers/Microsoft.DocumentDB/mongoClusters/{cluster}?api-version=2026-10-15-preview '
                 "--body '{source_body}'"
             )
             self.cmd(

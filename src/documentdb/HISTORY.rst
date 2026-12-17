@@ -3,6 +3,16 @@
 Release History
 ===============
 
+1.2.0
+++++++
+* Target the ``2026-10-15-preview`` management API.
+* Add the optional Preview argument ``--service-managed-failover-mode`` to
+  ``mongocluster create`` and ``mongocluster update``, with known values ``Enabled``
+  and ``Disabled`` and no CLI default.
+* Expose ``properties.serviceManagedFailover.mode`` in cluster show/list and replica
+  list responses when returned by the service.
+* Keep the extension package, command groups, and commands Stable.
+
 1.1.0
 ++++++
 * Prepare the extension package for stable release.
