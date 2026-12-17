@@ -47,7 +47,7 @@ class ScVmmScenarioTest(ScenarioTest):
                 'vnet_name': 'azcli-test-virtual-network',
                 'avset_string': 'avset1',
                 'avset_name': 'azcli-test-avset1',
-                'vm_name': 'azcli-test-vm-01',
+                'vm_name': 'azcli-test-8f3c',
                 'disk_name': 'disk_1',
                 'nic_name': 'nic_1',
                 'checkpoint_name': 'azcli-test-checkpoint',
@@ -184,7 +184,7 @@ class ScVmmScenarioTest(ScenarioTest):
 
         self.cmd(
             'az scvmm vm disk add -g {resource_group} --vm-name {vm_name}'
-            ' --name disk_2 --disk-size 20 --bus 0 --lun 0 --bus-type SCSI --vhd-type Dynamic',
+            ' --name disk_2 --disk-size 20 --bus 0 --bus-type SCSI --vhd-type Dynamic',
             checks=[
                 self.check('properties.provisioningState', 'Succeeded'),
             ],
@@ -331,7 +331,9 @@ class ScVmmScenarioTest(ScenarioTest):
         
         self.assertTrue(scvmm_id, "Expected SCVMM ID to be non-empty")
 
-        self.cmd('az scvmm vm create-from-machines --scvmm-id {}'.format(scvmm_id))
+        self.cmd(
+            'az scvmm vm create-from-machines -g {resource_group} -n {vm_name} --scvmm-id ' + scvmm_id
+        )
 
         self.cmd('az scvmm vm show -g {resource_group} --name {vm_name}', checks=[
             self.check('properties.provisioningState', 'Succeeded'),
