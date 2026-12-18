@@ -69,40 +69,75 @@ logger = get_logger(__name__)
 
 
 def transform_mc_objects_with_custom_cas(result):
-    # convert custom_ca_trust_certificates in bytearray format encoded in utf-8 to string
+    # convert custom_ca_trust_certificates in bytes/bytearray format encoded in utf-8 to string
     if not result:
         return result
-    from msrest.paging import Paged
+    from azure.cli.core.commands import AzCliCommandInvoker
+    from azure.cli.core.util import todict
+    from azure.core.paging import ItemPaged
 
-    def _patch_custom_cas_in_security_profile(security_profile):
-        # modify custom_ca_trust_certificates in-place
-        # security_profile shouldn't be None
+    paged_types = (ItemPaged,)
+    try:
+        from msrest.paging import Paged
+        paged_types = (ItemPaged, Paged)
+    except ImportError:
+        pass
+
+    def _decode_custom_cas(custom_cas):
+        decoded_custom_cas = []
+        for custom_ca in custom_cas:
+            if isinstance(custom_ca, str):
+                decoded_custom_cas.append(custom_ca)
+                continue
+            try:
+                decoded_custom_ca = custom_ca.decode("utf-8")
+            except Exception:  # pylint: disable=broad-except
+                logger.warning("failed to decode customCaTrustCertificates")
+                decoded_custom_ca = None
+            decoded_custom_cas.append(decoded_custom_ca)
+        return decoded_custom_cas
+
+    def _patch_mc_item(item):
+        if isinstance(item, dict):
+            security_profile = item.get("securityProfile")
+            if isinstance(security_profile, dict):
+                custom_cas = security_profile.get("customCaTrustCertificates")
+                if custom_cas:
+                    security_profile["customCaTrustCertificates"] = _decode_custom_cas(custom_cas)
+            return item
+
+        security_profile = getattr(item, "security_profile", None)
+        if not security_profile:
+            return item
+
         custom_cas = getattr(security_profile, "custom_ca_trust_certificates", None)
-        if custom_cas:
-            decoded_custom_cas = []
-            for custom_ca in custom_cas:
-                try:
-                    decoded_custom_ca = custom_ca.decode("utf-8")
-                except Exception:  # pylint: disable=broad-except
-                    logger.warning("failed to decode customCaTrustCertificates")
-                    decoded_custom_ca = None
-                decoded_custom_cas.append(decoded_custom_ca)
-            security_profile.custom_ca_trust_certificates = decoded_custom_cas
+        if not custom_cas:
+            return item
+
+        # Assigning decoded str back to a TypeSpec base64 bytes field causes a second
+        # base64 decode during CLI todict() serialization; convert to dict first instead.
+        if getattr(item, "_is_model", False) or getattr(security_profile, "_is_model", False):
+            item_dict = todict(item, AzCliCommandInvoker.remove_additional_prop_layer)
+            sp_dict = item_dict.get("securityProfile")
+            if isinstance(sp_dict, dict) and sp_dict.get("customCaTrustCertificates"):
+                sp_dict["customCaTrustCertificates"] = _decode_custom_cas(
+                    sp_dict["customCaTrustCertificates"]
+                )
+            return item_dict
+
+        security_profile.custom_ca_trust_certificates = _decode_custom_cas(custom_cas)
+        return item
 
     singular = False
-    if isinstance(result, Paged):
+    if isinstance(result, paged_types):
         result = list(result)
 
     if not isinstance(result, list):
         singular = True
         result = [result]
 
-    for r in result:
-        if getattr(r, "security_profile", None):
-            # security_profile shouldn't be None
-            _patch_custom_cas_in_security_profile(r.security_profile)
-
-    return result[0] if singular else result
+    transformed = [_patch_mc_item(r) for r in result]
+    return transformed[0] if singular else transformed
 
 
 # pylint: disable=too-many-statements
