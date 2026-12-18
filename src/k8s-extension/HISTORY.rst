@@ -11,9 +11,7 @@ Release History
 * Microsoft.ChaosStudio: guarded create, resume and update share one resume-eligibility check and give one state-specific message, without retry or adoption advice that guarded mode would refuse.
 * Microsoft.ChaosStudio: an HTTP 403 on the one-time built-in role assignment stops create or update before any extension write and names ``Microsoft.Authorization/roleAssignments/write``, noting that deny assignments, conditions or policy can also deny it. There's no fallback to the legacy assignment.
 * Microsoft.KubernetesInventory.Sync: pass ``importGrafana=true`` and ``grafanaResourceId=<Azure Managed Grafana resource ID>`` in ``configuration-settings`` to import the Grafana dashboards packaged in that version's Helm chart.
-* Microsoft.virtualnodes: block deletion while any Pod objects, including completed or terminating Pods, remain assigned to the extension's virtual Nodes.
-* Microsoft.virtualnodes: deletion now requires AKS user credentials (``Microsoft.ContainerService/managedClusters/listClusterUserCredential/action``), connectivity to the Kubernetes API, kubelogin for Entra clusters, and Kubernetes authorization to list Nodes, StatefulSets across namespaces, and Pods across namespaces.
-* Microsoft.virtualnodes: normalize Helm release names to lowercase during uninstall checks so mixed-case extension names do not bypass the assigned-Pod check.
+* Microsoft.virtualnodes: ``az k8s-extension delete`` still uses Azure Resource Manager only. It now warns about a breaking change planned for k8s-extension 2.0.0. Deletion, even with ``--force``, will require AKS user credentials (``Microsoft.ContainerService/managedClusters/listClusterUserCredential/action``), Kubernetes API access, kubelogin for Entra clusters, and permission to list Nodes and to list StatefulSets and Pods across all namespaces. Move workloads off the virtual nodes before uninstalling. Any assigned Pods, including completed or terminating Pods, will block deletion.
 
 1.9.5
 +++++++++++++++++++
