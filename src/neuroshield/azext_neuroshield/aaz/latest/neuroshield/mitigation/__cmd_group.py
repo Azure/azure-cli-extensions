@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command_group(
     "neuroshield mitigation",
+    is_preview=True,
 )
 class __CMDGroup(AAZCommandGroup):
     """Manage Mitigation

@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield list",
+    is_preview=True,
 )
 class List(AAZCommand):
     """List all NeuroShield resources in a subscription.

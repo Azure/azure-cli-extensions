@@ -9,11 +9,24 @@ import time
 import unittest
 from unittest import mock
 
+from azure.cli.core import get_default_cli
 from azure.cli.testsdk import ResourceGroupPreparer, ScenarioTest
 from azure.cli.core.util import send_raw_request
 from azure.cli.testsdk.scenario_tests import RecordingProcessor
+from azext_neuroshield import NeuroshieldCommandsLoader
 
 LOCATION = os.environ.get("AZURE_TEST_NEUROSHIELD_LOCATION", "eastus2")
+
+
+class NeuroshieldPreviewTest(unittest.TestCase):
+
+    def test_command_and_group_preview_labels(self):
+        loader = NeuroshieldCommandsLoader(get_default_cli())
+        commands = loader.load_command_table(None)
+        for name in ('neuroshield', 'neuroshield protected-resource finding'):
+            self.assertTrue(loader.command_group_table[name].group_kwargs.get('preview_info'), name)
+        for name in ('neuroshield protected-resource finding show', 'neuroshield protected-resource wait'):
+            self.assertTrue(commands[name].preview_info, name)
 
 
 class OperationStatusSignatureProcessor(RecordingProcessor):

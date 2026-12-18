@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield protected-resource show",
+    is_preview=True,
 )
 class Show(AAZCommand):
     """Get a protected resource under a NeuroShield resource.

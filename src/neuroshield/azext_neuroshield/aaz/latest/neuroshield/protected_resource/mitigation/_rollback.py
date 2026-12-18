@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield protected-resource mitigation rollback",
+    is_preview=True,
 )
 class Rollback(AAZCommand):
     """Rolls back a mitigation when rollback is available.
