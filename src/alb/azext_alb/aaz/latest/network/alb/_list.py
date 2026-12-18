@@ -25,10 +25,10 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-01-01",
+        "version": "2026-03-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.servicenetworking/trafficcontrollers", "2025-01-01"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.servicenetworking/trafficcontrollers", "2025-01-01"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.servicenetworking/trafficcontrollers", "2026-03-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.servicenetworking/trafficcontrollers", "2026-03-01"],
         ]
     }
 
@@ -115,7 +115,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-01-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -191,6 +191,10 @@ class List(AAZCommand):
             properties.frontends = AAZListType(
                 flags={"read_only": True},
             )
+            properties.private_endpoint_connections = AAZListType(
+                serialized_name="privateEndpointConnections",
+                flags={"read_only": True},
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
@@ -214,13 +218,25 @@ class List(AAZCommand):
             frontends.Element = AAZObjectType()
             _ListHelper._build_schema_resource_id_read(frontends.Element)
 
+            private_endpoint_connections = cls._schema_on_200.value.Element.properties.private_endpoint_connections
+            private_endpoint_connections.Element = AAZObjectType()
+            _ListHelper._build_schema_resource_id_read(private_endpoint_connections.Element)
+
             security_policies = cls._schema_on_200.value.Element.properties.security_policies
             security_policies.Element = AAZObjectType()
             _ListHelper._build_schema_resource_id_read(security_policies.Element)
 
             security_policy_configurations = cls._schema_on_200.value.Element.properties.security_policy_configurations
+            security_policy_configurations.ip_access_rules_security_policy = AAZObjectType(
+                serialized_name="ipAccessRulesSecurityPolicy",
+            )
             security_policy_configurations.waf_security_policy = AAZObjectType(
                 serialized_name="wafSecurityPolicy",
+            )
+
+            ip_access_rules_security_policy = cls._schema_on_200.value.Element.properties.security_policy_configurations.ip_access_rules_security_policy
+            ip_access_rules_security_policy.id = AAZStrType(
+                flags={"required": True},
             )
 
             waf_security_policy = cls._schema_on_200.value.Element.properties.security_policy_configurations.waf_security_policy
@@ -297,7 +313,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-01-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -373,6 +389,10 @@ class List(AAZCommand):
             properties.frontends = AAZListType(
                 flags={"read_only": True},
             )
+            properties.private_endpoint_connections = AAZListType(
+                serialized_name="privateEndpointConnections",
+                flags={"read_only": True},
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
@@ -396,13 +416,25 @@ class List(AAZCommand):
             frontends.Element = AAZObjectType()
             _ListHelper._build_schema_resource_id_read(frontends.Element)
 
+            private_endpoint_connections = cls._schema_on_200.value.Element.properties.private_endpoint_connections
+            private_endpoint_connections.Element = AAZObjectType()
+            _ListHelper._build_schema_resource_id_read(private_endpoint_connections.Element)
+
             security_policies = cls._schema_on_200.value.Element.properties.security_policies
             security_policies.Element = AAZObjectType()
             _ListHelper._build_schema_resource_id_read(security_policies.Element)
 
             security_policy_configurations = cls._schema_on_200.value.Element.properties.security_policy_configurations
+            security_policy_configurations.ip_access_rules_security_policy = AAZObjectType(
+                serialized_name="ipAccessRulesSecurityPolicy",
+            )
             security_policy_configurations.waf_security_policy = AAZObjectType(
                 serialized_name="wafSecurityPolicy",
+            )
+
+            ip_access_rules_security_policy = cls._schema_on_200.value.Element.properties.security_policy_configurations.ip_access_rules_security_policy
+            ip_access_rules_security_policy.id = AAZStrType(
+                flags={"required": True},
             )
 
             waf_security_policy = cls._schema_on_200.value.Element.properties.security_policy_configurations.waf_security_policy
