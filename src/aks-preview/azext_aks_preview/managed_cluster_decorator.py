@@ -29,10 +29,12 @@ from azext_aks_preview._consts import (
     CONST_MANAGED_CLUSTER_SKU_TIER_FREE,
     CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM,
     CONST_MANAGED_CLUSTER_SKU_TIER_STANDARD,
+    CONST_NETWORK_DATAPLANE_AZURE,
     CONST_NETWORK_DATAPLANE_CILIUM,
     CONST_NETWORK_PLUGIN_AZURE,
     CONST_NETWORK_PLUGIN_MODE_OVERLAY,
     CONST_NETWORK_POLICY_CILIUM,
+    CONST_NETWORK_POLICY_NONE,
     CONST_NODEPOOL_MODE_MANAGEDSYSTEM,
     CONST_PRIVATE_DNS_ZONE_NONE,
     CONST_PRIVATE_DNS_ZONE_SYSTEM,
@@ -7081,6 +7083,23 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
             mc.network_profile.network_plugin_mode = network_plugin_mode
 
         network_dataplane = self.context.get_network_dataplane()
+        network_policy = self.context.get_network_policy()
+        if (
+            (network_dataplane or "").lower() == CONST_NETWORK_DATAPLANE_AZURE and
+            (mc.network_profile.network_dataplane or "").lower() == CONST_NETWORK_DATAPLANE_CILIUM
+        ):
+            msg = (
+                "Changing the network dataplane from Cilium to Azure replaces the cluster nodes. "
+                "AKS stops enforcing network policies during the update. "
+                "Kubernetes NetworkPolicy objects remain in the cluster without enforcement. "
+                "AKS can delete Cilium custom resource definitions and their objects, including CiliumNetworkPolicy "
+                "objects, during this update or a later update. Do you want to continue?"
+            )
+            if not self.context.get_yes() and not prompt_y_n(msg, default="n"):
+                raise DecoratorEarlyExitException()
+            if network_policy is None:
+                network_policy = CONST_NETWORK_POLICY_NONE
+
         if network_dataplane:
             mc.network_profile.network_dataplane = network_dataplane
 
@@ -7088,7 +7107,6 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
         if pod_cidr:
             mc.network_profile.pod_cidr = pod_cidr
 
-        network_policy = self.context.get_network_policy()
         if network_policy:
             mc.network_profile.network_policy = network_policy
         elif network_dataplane == CONST_NETWORK_DATAPLANE_CILIUM:
