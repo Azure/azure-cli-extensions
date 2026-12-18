@@ -14,7 +14,6 @@ from azure.cli.core.azclierror import InvalidArgumentValueError
 from azure.cli.core.commands.client_factory import get_subscription_id
 
 from packaging import version
-import yaml
 import requests
 
 from .DefaultExtension import DefaultExtension
@@ -117,29 +116,41 @@ def _validate_tested_distro(cmd, cluster_resource_group_name, cluster_name, exte
                        'kubernetes distro: \"general\"')
         return
 
-    tested_distros = _get_tested_distros(extension_version)
+    _check_version_valid(extension_version)
 
-    if tested_distros is None:
-        logger.warning(field_unavailable_error)
-    elif cluster_distro not in tested_distros.split():
+    if cluster_distro not in _get_tested_distros().split():
         logger.warning('Untested kubernetes distro for microsoft.openservicemesh, Kubernetes distro is %s',
                        cluster_distro)
 
 
-def _get_tested_distros(chart_version):
+def _check_version_valid(chart_version):
 
-    chart_url = 'https://raw.githubusercontent.com/Azure/osm-azure/' \
-        'v{0}/charts/osm-arc/values.yaml'.format(chart_version)
-    chart_request = requests.get(url=chart_url)
+    old_url = 'https://mcr.microsoft.com/v2/oss/openservicemesh/osm-controller/tags/list'
+    new_url = 'https://mcr.microsoft.com/v2/oss/v2/openservicemesh/osm-controller/tags/list'
+    tag = 'v{}'.format(chart_version)
 
-    if chart_request.status_code == 404:
+    if not _check_tag_exists(tag, old_url) and not _check_tag_exists(tag, new_url):
         raise InvalidArgumentValueError(
             "Invalid version '{}' for microsoft.openservicemesh".format(chart_version)
         )
 
-    values_yaml = yaml.load(chart_request.text, Loader=yaml.FullLoader)
 
-    try:
-        return values_yaml['OpenServiceMesh']['testedDistros']
-    except KeyError:
-        return None
+def _check_tag_exists(tag, url):
+
+    resp = requests.get(url=url)
+    resp_json = json.loads(resp.text)
+    tags = resp_json['tags']
+    return tag in tags
+
+
+def _get_tested_distros():
+
+    # This value has never changed since the time it was introduced and
+    # it will never change considering OpenServiceMesh is getting
+    # decommissioned in 2027.
+    #
+    # Historically this check queried values.yaml from the Azure/osm-azure
+    # repository directly, but we want to make the repository private and
+    # such a check cannot work with a private repository, so instead we directly
+    # hardcoded this value as the simplest possible solution.
+    return "aks gke eks openshift rancher_rke"
