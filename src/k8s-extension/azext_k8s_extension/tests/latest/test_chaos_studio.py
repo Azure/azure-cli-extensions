@@ -13,7 +13,7 @@ from azure.core.exceptions import HttpResponseError, ResourceNotFoundError, Serv
 from azure.cli.core.azclierror import AzureResponseError, InvalidArgumentValueError
 from azext_k8s_extension import custom
 from azext_k8s_extension.partner_extensions.ChaosStudio import ChaosStudio
-from azext_k8s_extension.vendored_sdks.models import Extension, PatchExtension
+from azext_k8s_extension.vendored_sdks.models import AutoUpgradeMode, Extension, PatchExtension
 
 SUB = "00000000-0000-0000-0000-000000000001"
 SUB2 = "00000000-0000-0000-0000-000000000006"
@@ -877,6 +877,73 @@ class ChaosStudioTests(unittest.TestCase):
                 with self.assertRaises(AzureResponseError):
                     self.run_install(install_options=options)
                 self.assertFalse(any(e[0] in ("create", "update", "arm-put", "arm-delete") for e in self.events))
+
+    def test_guarded_create_rejects_auto_upgrade_before_connection_write(self):
+        get = self.client.get
+
+        def read(*args, **kwargs):
+            result = get(*args, **kwargs)
+            result.auto_upgrade_mode = AutoUpgradeMode.PATCH
+            return result
+
+        with patch.object(self.client, "get", side_effect=read), self.assertRaisesRegex(
+                AzureResponseError, "auto-upgrade"):
+            self.run_install(install_options={"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID})
+        self.assertNotIn(CONNECTION, self.arm.resources)
+        self.assertFalse(any(e[0] == "update" for e in self.events))
+
+    def test_guarded_resume_requires_both_upgrade_settings_to_be_off(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        self.arm.lost_response = True
+        with self.assertRaisesRegex(AzureResponseError, "connection response lost"):
+            self.run_install(install_options=options)
+        resume = dict(options, resume_install=True)
+        bootstrap = copy.deepcopy(self.client.extension)
+        for mode in ("patch", "compatible", "unknown", ""):
+            with self.subTest(mode=mode):
+                self.client.extension = copy.deepcopy(bootstrap)
+                self.client.extension.auto_upgrade_mode = mode
+                self.events.clear()
+                with self.assertRaisesRegex(AzureResponseError, "auto-upgrade"):
+                    self.run_install(install_options=resume)
+                self.assertFalse(any(e[0] in ("arm-put", "arm-delete", "create", "update") for e in self.events))
+        for mode in (AutoUpgradeMode.NONE, "NONE", None):
+            with self.subTest(mode=mode):
+                self.client.extension = copy.deepcopy(bootstrap)
+                self.client.extension.auto_upgrade_mode = mode
+                result = self.run_install(install_options=resume)
+                self.assertEqual(result.configuration_settings["subscriber.enabled"], "true")
+
+    def test_guarded_install_accepts_equivalent_release_train_readback(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        for requested, stored in ((None, "Stable"), ("stable", None), ("dev", "DEV")):
+            with self.subTest(requested=requested, stored=stored):
+                self.reset_resources()
+                get = self.client.get
+
+                def read(*args, **kwargs):
+                    result = get(*args, **kwargs)
+                    result.release_train = stored
+                    return result
+
+                self.arm.lost_response = True
+                with patch.object(self.client, "get", side_effect=read):
+                    with self.assertRaisesRegex(AzureResponseError, "connection response lost"):
+                        self.run_install(install_options=options, release_train=requested)
+                    result = self.run_install(install_options=dict(options, resume_install=True),
+                                              release_train=requested)
+                self.assertEqual(result.configuration_settings["subscriber.enabled"], "true")
+                self.assertEqual(sum(e[0] == "update" for e in self.events), 1)
+
+    def test_guarded_resume_does_not_treat_an_omitted_train_as_a_wildcard(self):
+        options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}
+        self.arm.lost_response = True
+        with self.assertRaisesRegex(AzureResponseError, "connection response lost"):
+            self.run_install(install_options=options, release_train="dev")
+        self.events.clear()
+        with self.assertRaisesRegex(AzureResponseError, "version or state conflicts"):
+            self.run_install(install_options=dict(options, resume_install=True))
+        self.assertFalse(any(e[0] in ("arm-put", "arm-delete", "create", "update") for e in self.events))
 
     def test_guarded_resume_requires_exact_workload_namespaces(self):
         options = {"expected_endpoint": self.arm.endpoint, "install_id": INSTALL_ID}

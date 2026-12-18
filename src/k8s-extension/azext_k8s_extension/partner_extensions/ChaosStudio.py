@@ -528,10 +528,12 @@ class ChaosStudio(DefaultExtension):
         if operation == "activation":
             return ("The guarded install is already active with the subscriber enabled. Inspect it with "
                     "'az k8s-extension show' and use 'az k8s-extension update' to change settings.")
+        mode = getattr(extension, "auto_upgrade_mode", None)
         if (extension.auto_upgrade_minor_version is not False
+                or (mode is not None and not self._same_identifier(mode, "none"))
                 or self.SERVER_ENDPOINT_KEY in extension.configuration_settings):
-            return ("The disabled guarded bootstrap has subscriber.serverEndpoint or auto-upgrade set, so "
-                    "guarded resume won't continue it. {}".format(show))
+            return ("Guarded activation requires a disabled bootstrap with auto-upgrade off and no "
+                    "subscriber.serverEndpoint. {}".format(show))
         return None
 
     @staticmethod
@@ -567,6 +569,12 @@ class ChaosStudio(DefaultExtension):
             delay = retry_after if retry_after is not None else client._config.polling_interval  # pylint: disable=protected-access
             time.sleep(delay)
 
+    @classmethod
+    def _same_release_train(cls, actual, requested):
+        # ARM can return "Stable" for an omitted train. Omission does not match other trains.
+        return cls._same_identifier("stable" if actual is None else actual,
+                                    "stable" if requested is None else requested)
+
     def _validate_existing(self, existing, requested, cluster_id, guarded=False):
         settings = dict(existing.configuration_settings or {})
         error = _GuardedRecoveryError if guarded else InvalidArgumentValueError
@@ -578,7 +586,7 @@ class ChaosStudio(DefaultExtension):
                 or self._existing_release_namespace(existing, settings)
                 != self._existing_release_namespace(requested, requested.configuration_settings)
                 or existing.version != requested.version
-                or existing.release_train != requested.release_train):
+                or not self._same_release_train(existing.release_train, requested.release_train)):
             raise error("Existing extension ownership, namespace, version or state conflicts.")
         changed = [key for key, value in requested.configuration_settings.items()
                    if key not in self.MANAGED_KEYS and settings.get(key) != value]
