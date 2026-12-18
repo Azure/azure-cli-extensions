@@ -21,7 +21,7 @@ class Wait(AAZWaitCommand):
 
     _aaz_info = {
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/collaborations/{}", "2026-04-30-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/collaborations/{}", "2026-12-31-preview"],
         ]
     }
 
@@ -120,7 +120,7 @@ class Wait(AAZWaitCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-04-30-preview",
+                    "api-version", "2026-12-31-preview",
                     required=True,
                 ),
             }
@@ -203,6 +203,16 @@ class Wait(AAZWaitCommand):
             properties.resource_location = AAZStrType(
                 serialized_name="resourceLocation",
             )
+            properties.target_resource_configuration = AAZObjectType(
+                serialized_name="targetResourceConfiguration",
+            )
+            properties.upgrade_info = AAZObjectType(
+                serialized_name="upgradeInfo",
+                flags={"read_only": True},
+            )
+            properties.version = AAZObjectType(
+                flags={"read_only": True},
+            )
             properties.workloads = AAZListType(
                 flags={"read_only": True},
             )
@@ -255,6 +265,48 @@ class Wait(AAZWaitCommand):
 
             _element = cls._schema_on_200.properties.managed_on_behalf_of_configuration.mobo_broker_resources.Element
             _element.id = AAZStrType()
+
+            target_resource_configuration = cls._schema_on_200.properties.target_resource_configuration
+            target_resource_configuration.aks_sku = AAZStrType(
+                serialized_name="aksSku",
+            )
+            target_resource_configuration.i_p_tag_configuration = AAZObjectType(
+                serialized_name="iPTagConfiguration",
+            )
+            target_resource_configuration.node_pool_size = AAZIntType(
+                serialized_name="nodePoolSize",
+            )
+
+            i_p_tag_configuration = cls._schema_on_200.properties.target_resource_configuration.i_p_tag_configuration
+            i_p_tag_configuration.type = AAZStrType(
+                flags={"required": True},
+            )
+            i_p_tag_configuration.value = AAZStrType(
+                flags={"required": True},
+            )
+
+            upgrade_info = cls._schema_on_200.properties.upgrade_info
+            upgrade_info.phase = AAZStrType(
+                flags={"read_only": True},
+            )
+            upgrade_info.started_at = AAZStrType(
+                serialized_name="startedAt",
+                flags={"read_only": True},
+            )
+            upgrade_info.upgrade_status = AAZStrType(
+                serialized_name="upgradeStatus",
+                flags={"read_only": True},
+            )
+
+            version = cls._schema_on_200.properties.version
+            version.analytics_workload_version = AAZStrType(
+                serialized_name="analyticsWorkloadVersion",
+                flags={"read_only": True},
+            )
+            version.consortium_version = AAZStrType(
+                serialized_name="consortiumVersion",
+                flags={"read_only": True},
+            )
 
             workloads = cls._schema_on_200.properties.workloads
             workloads.Element = AAZObjectType()
