@@ -152,6 +152,7 @@ def sync(cmd, source, destination, folders_to_include=None, folders_to_exclude=N
                                                  http_headers)
             if status != 200:
                 logger.error(json.dumps(content))
+                library_panel_skipped = True
                 continue
 
             panel_name = content["result"]['name']

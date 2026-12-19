@@ -76,5 +76,26 @@ class DashboardSyncTests(unittest.TestCase):
         self.mocks['_create_dashboard'].assert_not_called()
 
 
+    def test_missing_library_panel_preserves_destination_dashboard(self):
+        self._assert_failed_library_panel_read_preserves_dashboard(404)
+
+    def test_library_panel_server_error_preserves_destination_dashboard(self):
+        self._assert_failed_library_panel_read_preserves_dashboard(500)
+
+    def _assert_failed_library_panel_read_preserves_dashboard(self, status):
+        self.mocks['send_grafana_get'].return_value = (status, {'message': 'Panel lookup failed'})
+
+        custom.sync_dashboard(object(), self.source, self.destination)
+
+        self.mocks['send_grafana_get'].assert_called_once()
+        self.mocks['send_grafana_post'].assert_not_called()
+        self.mocks['delete_dashboard'].assert_not_called()
+        self.mocks['_create_dashboard'].assert_not_called()
+        summary = [label for _, label in self.mocks['print_styled_text'].call_args.args[0]]
+        skipped = summary.index("\n\nDashboards skipped:")
+        self.assertNotIn('Service health', summary[:skipped])
+        self.assertIn('Service health', summary[skipped:])
+
+
 if __name__ == '__main__':
     unittest.main()
