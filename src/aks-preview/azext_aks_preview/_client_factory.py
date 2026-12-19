@@ -42,6 +42,10 @@ def cf_agent_pools(cli_ctx, *_):
     return get_container_service_client(cli_ctx).agent_pools
 
 
+def cf_upgrade_insights(cli_ctx, *_):
+    return get_container_service_client(cli_ctx).upgrade_insights
+
+
 def cf_managed_namespaces(cli_ctx, *_):
     return get_container_service_client(cli_ctx).managed_namespaces
 
@@ -95,10 +99,6 @@ def get_resources_client(cli_ctx, subscription_id=None):
 def get_container_registry_client(cli_ctx, subscription_id=None):
     return get_mgmt_service_client(cli_ctx, ResourceType.MGMT_CONTAINERREGISTRY,
                                    subscription_id=subscription_id)
-
-
-def get_storage_client(cli_ctx, subscription_id=None):
-    return get_mgmt_service_client(cli_ctx, ResourceType.MGMT_STORAGE, subscription_id=subscription_id)
 
 
 def get_auth_management_client(cli_ctx, scope=None, **_):
@@ -174,3 +174,7 @@ def cf_vm_skus(cli_ctx, *_):
 
 def cf_prepared_image_specifications(cli_ctx, *_, subscription_id=None):
     return get_container_service_pis_client(cli_ctx, subscription_id=subscription_id).prepared_image_specifications
+
+
+def cf_alert_configurations(cli_ctx, *_):
+    return get_container_service_client(cli_ctx).alert_configurations

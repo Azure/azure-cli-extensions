@@ -3,6 +3,10 @@
 Release History
 ===============
 
+1.0.0b9
++++++++
+* Validate storage account names, storage URLs and batch download paths; require Azure CLI 2.94.0 or later
+
 1.0.0b8
 +++++++
 * `az storage account task-assignment`: Add `MockRun` as a triggerType

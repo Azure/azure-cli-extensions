@@ -22,9 +22,9 @@ class Create(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-06-01",
+        "version": "2026-10-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}", "2026-06-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}", "2026-10-15-preview"],
         ]
     }
 
@@ -63,7 +63,7 @@ class Create(AAZCommand):
 
         _args_schema = cls._args_schema
         _args_schema.admin_password = AAZPasswordArg(
-            options=["-p", "--admin-password"],
+            options=["-p", "--password", "--admin-password"],
             arg_group="Administrator",
             help="The administrator password.",
             required=True,
@@ -153,7 +153,7 @@ class Create(AAZCommand):
         _args_schema.preview_features = AAZListArg(
             options=["--preview-features"],
             arg_group="Properties",
-            help="List of private endpoint connections.",
+            help="Space-separated list of preview features to enable on the cluster. Preview feature names are free-form strings; refer to the mongo cluster feature documentation for the currently available values.",
         )
         _args_schema.public_network_access = AAZStrArg(
             options=["--public-network-access"],
@@ -195,9 +195,7 @@ class Create(AAZCommand):
         )
 
         preview_features = cls._args_schema.preview_features
-        preview_features.Element = AAZStrArg(
-            enum={"GeoReplicas": "GeoReplicas"},
-        )
+        preview_features.Element = AAZStrArg()
 
         # define Arg Group "Resource"
 
@@ -218,6 +216,18 @@ class Create(AAZCommand):
 
         tags = cls._args_schema.tags
         tags.Element = AAZStrArg()
+
+        # define Arg Group "ServiceManagedFailover"
+
+        _args_schema = cls._args_schema
+        _args_schema.service_managed_failover_mode = AAZStrArg(
+            options=["--service-managed-failover-mode"],
+            arg_group="ServiceManagedFailover",
+            help="Whether service-managed failover is enabled for the cluster.",
+            is_preview=True,
+            enum={"Disabled": "Disabled", "Enabled": "Enabled"},
+            enum_support_extension=True,
+        )
 
         # define Arg Group "Sharding"
 
@@ -327,7 +337,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-01",
+                    "api-version", "2026-10-15-preview",
                     required=True,
                 ),
             }
@@ -377,6 +387,7 @@ class Create(AAZCommand):
                 properties.set_prop("previewFeatures", AAZListType, ".preview_features")
                 properties.set_prop("publicNetworkAccess", AAZStrType, ".public_network_access")
                 properties.set_prop("serverVersion", AAZStrType, ".server_version")
+                properties.set_prop("serviceManagedFailover", AAZObjectType)
                 properties.set_prop("sharding", AAZObjectType)
                 properties.set_prop("storage", AAZObjectType)
 
@@ -422,6 +433,10 @@ class Create(AAZCommand):
             preview_features = _builder.get(".properties.previewFeatures")
             if preview_features is not None:
                 preview_features.set_elements(AAZStrType, ".")
+
+            service_managed_failover = _builder.get(".properties.serviceManagedFailover")
+            if service_managed_failover is not None:
+                service_managed_failover.set_prop("mode", AAZStrType, ".service_managed_failover_mode")
 
             sharding = _builder.get(".properties.sharding")
             if sharding is not None:
@@ -566,6 +581,9 @@ class Create(AAZCommand):
             properties.server_version = AAZStrType(
                 serialized_name="serverVersion",
             )
+            properties.service_managed_failover = AAZObjectType(
+                serialized_name="serviceManagedFailover",
+            )
             properties.sharding = AAZObjectType()
             properties.storage = AAZObjectType()
 
@@ -707,6 +725,9 @@ class Create(AAZCommand):
             restore_parameters.source_resource_id = AAZStrType(
                 serialized_name="sourceResourceId",
             )
+
+            service_managed_failover = cls._schema_on_200_201.properties.service_managed_failover
+            service_managed_failover.mode = AAZStrType()
 
             sharding = cls._schema_on_200_201.properties.sharding
             sharding.shard_count = AAZIntType(

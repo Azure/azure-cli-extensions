@@ -22,9 +22,9 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-09-01-preview",
+        "version": "2026-10-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cdn/profiles/{}/origingroups", "2025-09-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cdn/profiles/{}/origingroups", "2026-10-01"],
         ]
     }
 
@@ -126,7 +126,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01-preview",
+                    "api-version", "2026-10-01",
                     required=True,
                 ),
             }
@@ -216,6 +216,9 @@ class List(AAZCommand):
 
             authentication = cls._schema_on_200.value.Element.properties.authentication
             authentication.scope = AAZStrType()
+            authentication.token_destination_header = AAZStrType(
+                serialized_name="tokenDestinationHeader",
+            )
             authentication.type = AAZStrType()
             authentication.user_assigned_identity = AAZObjectType(
                 serialized_name="userAssignedIdentity",

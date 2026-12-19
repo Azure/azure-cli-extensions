@@ -300,6 +300,44 @@ Note that a unique name for each container is required.
 az confcom acipolicygen -i config.json
 ```
 
+#### Example 14
+
+Set `container_name` on a fragment import to use a parameterized fragment instead of inlining that container's policy.
+For a container named `my-image` in an ARM template, save the following as `fragments.json`:
+
+```json
+{
+    "fragments": [
+        {
+            "feed": "contoso.azurecr.io/example",
+            "includes": ["containers"],
+            "issuer": "did:x509:...",
+            "minimum_svn": "1",
+            "container_name": "my-image",
+            "parameters": {
+                "command": ["python3", "main.py"]
+            }
+        }
+    ]
+}
+```
+
+Replace the example fragment identity and parameter values with those required by your fragment.
+
+```bash
+az confcom acipolicygen --template-file template.json --include-fragments -j fragments.json --outraw-pretty-print
+```
+
+Alternatively, embed the same `fragments` array alongside `containers` in an `--input` configuration file, as in Example 13:
+
+```bash
+az confcom acipolicygen --input config.json --include-fragments --outraw-pretty-print
+```
+
+For `--input`, fragment imports come from the configuration file, not `-j`.
+External fragment files also work with `--virtual-node-yaml`.
+See the [field reference](./v1_json_file_format.md#parameterized-fragment-bindings) for matching rules and parameter requirements.
+
 ## AKS Virtual Node
 
 Azure Kubernetes Service (AKS) allows pods to be scheduled on Azure Container Instances (ACI) using the [AKS Virtual Node](https://learn.microsoft.com/en-us/azure/aks/virtual-nodes) feature.
@@ -367,6 +405,14 @@ az confcom acipolicygen -i input.json
 This `scenario` field adds the necessary environment variables and mount values to containers in the config file.
 Currently `vn2` and `aci` are the only supported values for `scenario`, but others may be added in the future as more products onboard to the `confcom` extension.
 `aci` is the default value.
+
+To include the ACI kube-proxy image-attached fragment reference, use `--allow-kubeproxy`:
+
+```bash
+az confcom acipolicygen --virtual-node-yaml pod.yaml --allow-kubeproxy
+```
+
+This option is supported only for Linux policies.
 
 ### Workload Identity
 

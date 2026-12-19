@@ -11,6 +11,7 @@ import platform
 import stat
 import subprocess
 import sys
+from pathlib import Path
 from typing import List, Dict
 
 import requests
@@ -25,18 +26,93 @@ logger = get_logger(__name__)
 
 
 _binaries_dir = get_binaries_dir()
-_dmverity_vhd_binaries = {
-    "Linux": {
+
+# NOTE: These binaries are downloaded once when building the extension package
+# (which always happens on Linux), not on the user's machine.  The resulting
+# package bundles the binaries for every supported platform, so we always fetch
+# all of them here.
+
+_INTEGRITY_VHD_VERSION = "v2.5"
+_INTEGRITY_VHD_RELEASE_URL = (
+    f"https://github.com/microsoft/integrity-vhd/releases/download/{_INTEGRITY_VHD_VERSION}"
+)
+_dmverity_vhd_binaries = [
+    # Linux
+    {
         "path": _binaries_dir / "dmverity-vhd",
-        "url": "https://github.com/microsoft/integrity-vhd/releases/download/v2.1/dmverity-vhd",
-        "sha256": "a75eb11f3ad3058bfdef0b5cf0bf64c1bef714a2afa054f3e242932d25d9e57d",
+        "url": f"{_INTEGRITY_VHD_RELEASE_URL}/dmverity-vhd",
+        "sha256": "c4cafddb87a452e60dbd8d920c4d5fd0c0321318dee437672905e7029e678492",
     },
-    "Windows": {
+    # Windows
+    {
         "path": _binaries_dir / "dmverity-vhd.exe",
-        "url": "https://github.com/microsoft/integrity-vhd/releases/download/v2.1/dmverity-vhd.exe",
-        "sha256": "5e371f86a2b552e5e69759421a81a26a07450dc404c1c88a08a4f983322598a2",
+        "url": f"{_INTEGRITY_VHD_RELEASE_URL}/dmverity-vhd.exe",
+        "sha256": "3ec389266c07de8cce865a08a430409ecdf0f33033f83a687eccdb4201206832",
     },
-}
+    {
+        "path": _binaries_dir / "dmverity-vhd-darwin-arm64",
+        "url": f"{_INTEGRITY_VHD_RELEASE_URL}/dmverity-vhd-darwin-arm64",
+        "sha256": "6902439fb36c7ec7572e4e528363a44b9afb80db5fd3b2e3d800a218b6b5daf4",
+    },
+    {
+        "path": _binaries_dir / "dmverity-vhd-darwin-amd64",
+        "url": f"{_INTEGRITY_VHD_RELEASE_URL}/dmverity-vhd-darwin-amd64",
+        "sha256": "765c053357a1c9ac484750f454bf5f9ff4523330410756e3539b6200718b80eb",
+    },
+    {
+        "path": _binaries_dir / "CimWriter.dll",
+        "url": f"{_INTEGRITY_VHD_RELEASE_URL}/CimWriter.dll",
+        "sha256": "3e4ddf7bbe5ac23ff4f20e467352ea17b82d7517e527663fb1e73e96437896c0",
+    },
+    {
+        "path": _binaries_dir / "CimWriter.LICENSE.pdf",
+        "url": f"{_INTEGRITY_VHD_RELEASE_URL}/CimWriter.LICENSE.pdf",
+        "sha256": "a8099a63704a7aaa672e82a3785bf6921400da28dc9c2958bf512e440c39e787",
+    },
+]
+
+
+def get_dmverity_vhd_path() -> Path:
+    """Return the host-specific dmverity-vhd binary path."""
+    binary_name = "dmverity-vhd"
+
+    if host_os == "Windows":
+        if machine.endswith("64"):
+            binary_name += ".exe"
+        else:
+            eprint("32-bit Windows is not supported.")
+    elif host_os == "Darwin":
+        if machine == "arm64":
+            binary_name += "-darwin-arm64"
+        elif machine in ("x86_64", "amd64"):
+            binary_name += "-darwin-amd64"
+        else:
+            eprint(f"Unsupported MacOS architecture: {machine}.")
+    elif host_os != "Linux":
+        eprint(
+            "Unknown target platform. The extension only works with Windows, Linux, and Darwin"
+        )
+
+    return Path(__file__).parent / "bin" / binary_name
+
+
+def prepare_dmverity_vhd_binary() -> Path:
+    """Return the host dmverity-vhd binary path, ensuring it exists and is executable."""
+    path = get_dmverity_vhd_path()
+
+    # check if the extension binary exists
+    if not os.path.exists(path):
+        eprint("The extension binary file cannot be located.")
+    if not os.access(path, os.X_OK):
+        # add executable permissions for the current user if they don't exist
+        os.chmod(path, os.stat(path).st_mode | stat.S_IXUSR)
+
+    return path
+
+
+def validate_host_supports_platform(platform: str) -> None:  # pylint: disable=redefined-outer-name
+    if host_os == "Darwin" and platform.startswith("windows"):
+        eprint("Windows container policies cannot be generated on MacOS. Use --platform linux/amd64.")
 
 
 class SecurityPolicyProxy:  # pylint: disable=too-few-public-methods
@@ -46,7 +122,7 @@ class SecurityPolicyProxy:  # pylint: disable=too-few-public-methods
     @staticmethod
     def download_binaries():
 
-        for binary_info in _dmverity_vhd_binaries.values():
+        for binary_info in _dmverity_vhd_binaries:
             dmverity_vhd_fetch_resp = requests.get(binary_info["url"], verify=True)
             dmverity_vhd_fetch_resp.raise_for_status()
 
@@ -56,34 +132,7 @@ class SecurityPolicyProxy:  # pylint: disable=too-few-public-methods
                 f.write(dmverity_vhd_fetch_resp.content)
 
     def __init__(self):
-        script_directory = os.path.dirname(os.path.realpath(__file__))
-        DEFAULT_LIB = "./bin/dmverity-vhd"
-
-        if host_os == "Linux":
-            pass
-        elif host_os == "Windows":
-            if machine.endswith("64"):
-                DEFAULT_LIB += ".exe"
-            else:
-                eprint(
-                    "32-bit Windows is not supported."
-                )
-        elif host_os == "Darwin":
-            eprint("The extension for MacOS has not been implemented.")
-        else:
-            eprint(
-                "Unknown target platform. The extension only works with Windows and Linux"
-            )
-
-        self.policy_bin = os.path.join(f"{script_directory}", f"{DEFAULT_LIB}")
-
-        # check if the extension binary exists
-        if not os.path.exists(self.policy_bin):
-            eprint("The extension binary file cannot be located.")
-        if not os.access(self.policy_bin, os.X_OK):
-            # add executable permissions for the current user if they don't exist
-            st = os.stat(self.policy_bin)
-            os.chmod(self.policy_bin, st.st_mode | stat.S_IXUSR)
+        self.policy_bin = str(prepare_dmverity_vhd_binary())
 
     def get_policy_image_layers(  # pylint: disable=redefined-outer-name
         self,
@@ -91,8 +140,11 @@ class SecurityPolicyProxy:  # pylint: disable=too-few-public-methods
         tag: str,
         platform: str = "linux/amd64",
         tar_location: str = "",
-        faster_hashing=False
+        faster_hashing=False,
+        skip_win_ver_check=False,
     ) -> Dict[str, List[str]]:
+        validate_host_supports_platform(platform)
+
         image_name = f"{image}:{tag}"
         # populate layer info
         if self.layer_cache.get(image_name):
@@ -113,6 +165,12 @@ class SecurityPolicyProxy:  # pylint: disable=too-few-public-methods
 
         if not tar_location and faster_hashing:
             arg_list += ["-b"]
+
+        # The host Windows version check only guards the deterministic registry-hive
+        # merge on the Windows CIM path, so only pass this global debug flag for
+        # Windows. It must precede the "roothash" subcommand since it is a global flag.
+        if skip_win_ver_check and platform.startswith("windows"):
+            arg_list += ["--debug-skip-version-check"]
 
         # add the image to the end of the parameter list
         arg_list += ["roothash", "-i", f"{image_name}"]

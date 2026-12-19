@@ -18,13 +18,13 @@ class List(AAZCommand):
     """List all the replicas for the mongo cluster.
 
     :example: List replicas of a cluster.
-        az documentdb mongocluster replica list --cluster-name MyCluster -g MyResourceGroup
+        az documentdb mongocluster replica list --source-cluster MyCluster -g MyResourceGroup
     """
 
     _aaz_info = {
-        "version": "2026-06-01",
+        "version": "2026-10-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}/replicas", "2026-06-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}/replicas", "2026-10-15-preview"],
         ]
     }
 
@@ -45,9 +45,9 @@ class List(AAZCommand):
         # define Arg Group ""
 
         _args_schema = cls._args_schema
-        _args_schema.cluster_name = AAZStrArg(
-            options=["--cluster-name"],
-            help="The name of the mongo cluster.",
+        _args_schema.source_cluster = AAZStrArg(
+            options=["--source-cluster"],
+            help="The name of the source mongo cluster.",
             required=True,
             fmt=AAZStrArgFormat(
                 pattern="^[a-z0-9]+(-[a-z0-9]+)*",
@@ -108,7 +108,7 @@ class List(AAZCommand):
         def url_parameters(self):
             parameters = {
                 **self.serialize_url_param(
-                    "mongoClusterName", self.ctx.args.cluster_name,
+                    "mongoClusterName", self.ctx.args.source_cluster,
                     required=True,
                 ),
                 **self.serialize_url_param(
@@ -126,7 +126,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-01",
+                    "api-version", "2026-10-15-preview",
                     required=True,
                 ),
             }
@@ -243,6 +243,9 @@ class List(AAZCommand):
             )
             properties.server_version = AAZStrType(
                 serialized_name="serverVersion",
+            )
+            properties.service_managed_failover = AAZObjectType(
+                serialized_name="serviceManagedFailover",
             )
             properties.sharding = AAZObjectType()
             properties.storage = AAZObjectType()
@@ -385,6 +388,9 @@ class List(AAZCommand):
             restore_parameters.source_resource_id = AAZStrType(
                 serialized_name="sourceResourceId",
             )
+
+            service_managed_failover = cls._schema_on_200.value.Element.properties.service_managed_failover
+            service_managed_failover.mode = AAZStrType()
 
             sharding = cls._schema_on_200.value.Element.properties.sharding
             sharding.shard_count = AAZIntType(

@@ -27,7 +27,7 @@ class OnboardingSNSInputConfig:
         default="",
         metadata={"comment": "Name of the site."},
     )
-    nsd_reference: NSDVReferenceConfig = (
+    nsd_reference: NSDVReferenceConfig | dict | None = (
         field(
             default=None,
             metadata={
@@ -64,8 +64,9 @@ class OnboardingSNSInputConfig:
 
     def __post_init__(self):
         if self.nsd_reference is None:
-            self.nsd_reference = {}
-        self.nsd_reference = NSDVReferenceConfig(**self.nsd_reference)
+            self.nsd_reference = NSDVReferenceConfig()
+        elif isinstance(self.nsd_reference, dict):
+            self.nsd_reference = NSDVReferenceConfig(**self.nsd_reference)
 
 
 @dataclass
@@ -107,8 +108,8 @@ class NSDVReferenceConfig:
             )
         try:
             semver.VersionInfo.parse(self.nsd_version)
-        except ValueError:
-            raise ValidationError(f"{self.nsd_version} is not a valid semantic version")
+        except ValueError as error:
+            raise ValidationError(f"{self.nsd_version} is not a valid semantic version") from error
 
     def to_dict(self):
         return {
