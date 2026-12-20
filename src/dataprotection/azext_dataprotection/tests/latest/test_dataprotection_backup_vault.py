@@ -33,7 +33,7 @@ class BackupVaultScenarioTest(ScenarioTest):
                  checks=[
                      test.check('name', "{vaultName}"),
                      test.check('identity.type', "SystemAssigned"),
-                     test.check('properties.securitySettings.softDeleteSettings.state', "On"),
+                     test.check('properties.securitySettings.softDeleteSettings.state', "AlwaysOn"),
                      test.check('properties.securitySettings.softDeleteSettings.retentionDurationInDays', 14.0),
                      test.check('properties.securitySettings.immutabilitySettings.state', "Locked"),
                      test.check('properties.storageSettings[0].datastoreType', "VaultStore"),
@@ -49,7 +49,7 @@ class BackupVaultScenarioTest(ScenarioTest):
             test.check('name', "{vaultName}")
         ])
         test.cmd('az dataprotection backup-vault delete -g "{rg}" --vault-name "{vaultName}" -y')
-        
+
     @AllowLargeResponse()
     def test_dataprotection_backup_vault_create_with_uami_update_and_delete(test):
         test.kwargs.update({
@@ -69,19 +69,19 @@ class BackupVaultScenarioTest(ScenarioTest):
                  '-g "{rg}" -v "{uamiVaultName}" --type "SystemAssigned,UserAssigned"',
                  checks=[
                      test.check('identity.type', 'SystemAssigned,UserAssigned')
-                 ]) 
+                 ])
 
         test.cmd('az dataprotection backup-vault update '
                  '-g "{rg}" -v "{uamiVaultName}" --type "SystemAssigned"',
                  checks=[
                      test.check('identity.type', 'SystemAssigned')
-                 ]) 
+                 ])
 
         test.cmd('az dataprotection backup-vault update '
                  '-g "{rg}" -v "{uamiVaultName}" --type "None"',
                  checks=[
                      test.check('identity.type', 'None')
-                 ]) 
+                 ])
 
         # test.cmd('az dataprotection backup-vault update '
         #          '-g "{rg}" -v "{uamiVaultName}" '
@@ -89,7 +89,7 @@ class BackupVaultScenarioTest(ScenarioTest):
         #          '--uami {{"{uamiUrl}":{{}}}} ',
         #          checks=[
         #              test.check('identity.type', 'UserAssigned')
-        #          ]) 
+        #          ])
 
         test.cmd('az dataprotection backup-vault delete -g "{rg}" --vault-name "{uamiVaultName}" -y')
 

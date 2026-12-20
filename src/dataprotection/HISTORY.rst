@@ -3,6 +3,15 @@
 Release History
 ===============
 
+1.15.0
+++++++
+* Added support for Soft-Deleted Backup Vaults and associated operations.
+* Secure-by-default: New Backup Vaults now default Soft Delete to ``AlwaysOn``.
+* ``az dataprotection backup-vault deleted-vault show``: New command to show details of a soft-deleted backup vault.
+* ``az dataprotection backup-vault deleted-vault list``: New command to list all soft-deleted backup vaults.
+* ``az dataprotection backup-vault deleted-vault undelete``: New command to undelete (recover) a soft-deleted backup vault.
+* ``az dataprotection backup-vault deleted-vault list-deleted-backup-instances``: New command to list soft-deleted backup instances inside a soft-deleted backup vault.
+
 1.14.1
 ++++++
 * ``--use-secondary-region`` commands (for example ``az dataprotection recovery-point list``): Fixed the Resource Graph lookup of the backup instance and backup vault ignoring ``--subscription`` and searching the default subscription.
