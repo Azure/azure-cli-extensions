@@ -101,11 +101,19 @@ class WorkloadSpaceUpTest(unittest.TestCase):
             [resource["kind"] for resource in resources[4:]],
             ["AgentSandbox", "PodSnapshotRestore"],
         )
-        for resource in resources[4:]:
-            self.assertEqual(resource["properties"], {"versionPolicy": "ServiceManaged"})
-        for resource in resources[1:]:
-            self.assertNotIn("location", resource)
-            self.assertNotIn("tags", resource)
+
+    def test_preview_resource_shapes_in_both_modes(self):
+        for references in ({}, self._REFERENCES):
+            with self.subTest(referenced=bool(references)):
+                self._invoke(**references)
+                resources = self._deployment()["properties"]["template"]["resources"]
+                for resource in resources:
+                    self.assertEqual(resource["apiVersion"], "2026-11-01-preview")
+                for child in resources[1:]:
+                    self.assertNotIn("location", child)
+                    self.assertNotIn("tags", child)
+                    if child["type"] == "Microsoft.Compute/workloadSpaces/capabilities":
+                        self.assertEqual(child["properties"], {})
 
     def test_referenced_composition_routes_ids_to_the_correct_resources(self):
         self._invoke(**self._REFERENCES)
