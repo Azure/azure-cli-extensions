@@ -109,6 +109,11 @@ class QueryInjection(unittest.TestCase):
         results = self.stream.getvalue().split(os.linesep)
         self.assertEqual(results[0], '"vm" "show" "-g" "mygroup" "-n" "myname"')
 
+    def test_single_argument_embedded_query(self):
+        self.shell.last.result = {'suffix': 'sion'}
+        self.assertTrue(self.shell.handle_jmespath_query(['ver??suffix']))
+        self.assertEqual(self.stream.getvalue().strip(), '"version"')
+
     def test_list_replacement(self):
         # tests that the query replaces the values in the command
         args = 'foo update --set blah=??[].group'
@@ -144,7 +149,6 @@ class QueryInjection(unittest.TestCase):
         self.assertFalse(out)
         self.assertEqual(cmd, "this is 'url?what' negative")
 
-    # pylint: disable=protected-access
     @mock.patch('azext_interactive.azclishell.app.os.name', 'nt')
     @mock.patch('azext_interactive.azclishell.app.sys')
     def test_windows_pipes_and_redirects_use_hosting_cli(self, python):

@@ -13,7 +13,6 @@ from azure.cli.core import telemetry
 from azure.cli.core import __version__ as version
 from azure.cli.core.style import print_styled_text, Style
 from prompt_toolkit.history import FileHistory
-from .scenario_search import SearchThread
 
 
 class RecommendType(int, Enum):
@@ -240,7 +239,7 @@ class RecommendPath:
         return self.commands[-top_num:]
 
 
-def get_recommend_from_api(command_list, type, top_num=5, error_info=None):  # pylint: disable=unused-argument
+def get_recommend_from_api(command_list, recommend_type, top_num=5, error_info=None):  # pylint: disable=unused-argument
     """query next command from web api"""
     import requests
     url = "https://cli-recommendation.azurewebsites.net/api/RecommendationService"
@@ -249,7 +248,7 @@ def get_recommend_from_api(command_list, type, top_num=5, error_info=None):  # p
     hashed_user_id = hashlib.sha256(user_id.encode('utf-8')).hexdigest()
     payload = {
         "command_list": json.dumps(command_list),
-        "type": type,
+        "type": recommend_type,
         "top_num": top_num,
         'error_info': error_info,
         'cli_version': version,

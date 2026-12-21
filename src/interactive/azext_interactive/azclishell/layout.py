@@ -27,7 +27,7 @@ MAX_COMPLETION = 16
 
 
 # pylint:disable=too-few-public-methods
-class LayoutManager(object):
+class LayoutManager:
     """ store information and conditions for the layout """
 
     def __init__(self, shell_ctx, prompt_prefix='', toolbar_hint=''):
@@ -53,7 +53,6 @@ class LayoutManager(object):
         def has_default_scope(_):
             return self.shell_ctx.default_command == ''
 
-        self.has_default_scope = has_default_scope
         self.show_default = show_default
         self.show_symbol = show_symbol
         self.show_progress = show_progress
@@ -69,7 +68,7 @@ class LayoutManager(object):
                 HighlightSearchProcessor(preview_search=Always()),
                 HasFocus(SEARCH_BUFFER)),
             HighlightSelectionProcessor(),
-            ConditionalProcessor(AppendAutoSuggestion(), HasFocus(DEFAULT_BUFFER) & self.has_default_scope)
+            ConditionalProcessor(AppendAutoSuggestion(), HasFocus(DEFAULT_BUFFER) & has_default_scope)
         ]
 
     def get_prompt_tokens(self, _):

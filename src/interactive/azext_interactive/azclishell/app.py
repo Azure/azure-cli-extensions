@@ -98,7 +98,7 @@ def whether_continue_module_loading():
 
 
 # pylint: disable=too-many-instance-attributes
-class AzInteractiveShell(object):
+class AzInteractiveShell:
 
     def __init__(self, cli_ctx, style=None, completer=None,
                  lexer=None, history=None,
@@ -181,7 +181,7 @@ class AzInteractiveShell(object):
     def cli(self):
         """ Makes the interface or refreshes it """
         if self._cli is None:
-            self._cli = self.create_interface()
+            self._cli = self._create_interface()
         return self._cli
 
     def handle_cd(self, cmd):
@@ -254,8 +254,7 @@ class AzInteractiveShell(object):
         if self.config.get_boolean('Layout', 'command_description') \
                 and self.config.get_boolean('Layout', 'param_description'):
             return (cols - 1) // 2
-        else:
-            return cols
+        return cols
 
     def _wrap_desc_param(self, content, max_lines=4):
         width = self._desc_param_buffer_width()
@@ -459,7 +458,7 @@ class AzInteractiveShell(object):
             buffers=buffers,
         )
 
-    def create_interface(self):
+    def _create_interface(self):
         """ instantiates the interface """
         return CommandLineInterface(
             application=self.create_application(),
@@ -552,11 +551,10 @@ class AzInteractiveShell(object):
                 answer = answer.text
                 if answer.strip('\n') == cmd.strip('\n'):
                     continue
-                else:
-                    if len(answer.split()) > 1:
-                        start_index += 1
-                        cmd += " " + answer.split()[-1] + " " + \
-                               u' '.join(text.split()[start_index:start_index + 1])
+                if len(answer.split()) > 1:
+                    start_index += 1
+                    cmd += " " + answer.split()[-1] + " " + \
+                           u' '.join(text.split()[start_index:start_index + 1])
             self.completer.enable_scenario_recommender(True)
             example_cli.exit()
             del example_cli
@@ -685,7 +683,7 @@ class AzInteractiveShell(object):
         if self.recommender.cur_thread.result is not None:
             results = self.recommender.cur_thread.result
             # If the result is a string, it means the search thread has encountered an error
-            if type(results) is str:
+            if isinstance(results, str):
                 print_styled_text([(Style.WARNING, results)])
                 self.recommender.cur_thread.result = []
                 return
@@ -787,11 +785,11 @@ class AzInteractiveShell(object):
         query_symbol = SELECT_SYMBOL['query']
         symbol_len = len(query_symbol)
         try:
-            if len(args) == 1:
+            if len(args) == 1 and args[0].startswith(query_symbol):
                 # if arguments start with query_symbol, just print query result
                 if args[0] == query_symbol:
                     result = self.last.result
-                elif args[0].startswith(query_symbol):
+                else:
                     result = jmespath.search(args[0][symbol_len:], self.last.result)
                 print(json.dumps(result, sort_keys=True, indent=2), file=self.output)
             elif args[0].startswith(query_symbol):
@@ -935,13 +933,13 @@ class AzInteractiveShell(object):
         except SystemExit as ex:
             self.last_exit_code = int(ex.code)
 
-    def progress_patch(self, *args, **kwargs):
+    def progress_patch(self, *_args, **_kwargs):
         """ forces to use the Shell Progress """
         from .progress import ShellProgressView
         self.cli_ctx.progress_controller.init_progress(ShellProgressView())
         return self.cli_ctx.progress_controller
 
-    def load_command_table(self):
+    def _load_command_table(self):
         """ loads the command table """
         # initialize some variables
         # whether the customer has been prompted to choose continue loading
@@ -989,7 +987,7 @@ class AzInteractiveShell(object):
 
     def run(self):
         """ starts the REPL """
-        self.load_command_table()
+        self._load_command_table()
         # init customized processing bar
         from .progress import ShellProgressView
         self.cli_ctx.get_progress_controller().init_progress(ShellProgressView())
