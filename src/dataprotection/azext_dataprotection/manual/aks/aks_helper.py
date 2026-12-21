@@ -509,13 +509,15 @@ def _plan_backup_storage_account(
             storage_account_rg = _get_storage_account_from_extension(
                 cmd, existing_extension, cluster_subscription_id)
         if storage_account:
-            storage_account_id = getattr(storage_account, 'id', None) or \
-                _generate_arm_id(
+            storage_account_id = (
+                getattr(storage_account, 'id', None)
+                or _generate_arm_id(
                     cluster_subscription_id,
                     storage_account_rg,
                     "Microsoft.Storage/storageAccounts",
                     storage_account_name,
                 )
+            )
             _validate_backup_storage_account_location(
                 storage_account, storage_account_id, cluster_location)
             return {
@@ -569,13 +571,15 @@ def _plan_backup_storage_account(
             storage_client, cluster_location)
     if storage_account:
         storage_account_name = storage_account.name
-        storage_account_id = getattr(storage_account, 'id', None) or \
-            _generate_arm_id(
+        storage_account_id = (
+            getattr(storage_account, 'id', None)
+            or _generate_arm_id(
                 cluster_subscription_id,
                 storage_account_rg,
                 "Microsoft.Storage/storageAccounts",
                 storage_account_name,
             )
+        )
         _validate_backup_storage_account_location(
             storage_account, storage_account_id, cluster_location)
         return {
