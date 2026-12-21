@@ -772,7 +772,11 @@ class AzInteractiveShell(object):
             if "|" in cmd or ">" in cmd:
                 # anything I don't parse, send off
                 outside = True
-                cmd = "az " + cmd
+                # Avoid resolving the executable or Python modules from the Windows working directory.
+                safe_path_flag = '-P' if sys.version_info >= (3, 11) else '-I'
+                cli_cmd = ('"{}" {} -m azure.cli'.format(sys.executable, safe_path_flag)
+                           if os.name == 'nt' else 'az')
+                cmd = cli_cmd + " " + cmd
             telemetry.track_cli_commands_used()
 
         return break_flag, continue_flag, outside, cmd

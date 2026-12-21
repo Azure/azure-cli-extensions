@@ -3,6 +3,10 @@
 Release History
 ===============
 
+1.0.0b2
++++++++
+* Run piped and redirected commands with the hosting CLI interpreter on Windows.
+
 1.0.0b1
 +++++
 * Compliant with Python 3.12
