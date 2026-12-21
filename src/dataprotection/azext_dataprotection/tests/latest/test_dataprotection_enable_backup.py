@@ -412,8 +412,40 @@ class TestAksInfrastructureConsent(unittest.TestCase):
 
     @patch(
         "azext_dataprotection.manual.aks.aks_helper._check_and_assign_role")
-    def test_grants_extension_role_before_waiting_for_lro(
+    def test_grants_extension_role_before_waiting_for_real_lro(
             self, mock_assign_role):
+        from threading import Event
+
+        from azure.core.polling import LROPoller, PollingMethod
+
+        class DelayedSuccessPollingMethod(PollingMethod):
+            def __init__(self, result):
+                self._result = result
+                self._finished = False
+                self.release = Event()
+
+            def initialize(
+                    self, client, initial_response,
+                    deserialization_callback):
+                pass
+
+            def run(self):
+                if not self.release.wait(timeout=5):
+                    raise AssertionError("Role assignment did not release LRO")
+                self._finished = True
+
+            def status(self):
+                return "Succeeded" if self._finished else "InProgress"
+
+            def finished(self):
+                return self._finished
+
+            def resource(self):
+                return self._result
+
+            def get_continuation_token(self):
+                return None
+
         creating_without_identity = MagicMock()
         creating_without_identity.aks_assigned_identity = None
         creating_without_identity.provisioning_state = "Creating"
@@ -425,29 +457,42 @@ class TestAksInfrastructureConsent(unittest.TestCase):
         succeeded_extension.aks_assigned_identity.principal_id = \
             "extension-principal"
         succeeded_extension.provisioning_state = "Succeeded"
-        extension_poller = MagicMock()
-        extension_poller.done.return_value = True
+
+        polling_method = DelayedSuccessPollingMethod(succeeded_extension)
+        extension_poller = LROPoller(
+            None,
+            succeeded_extension,
+            lambda response: response,
+            polling_method,
+        )
+        mock_assign_role.side_effect = (
+            lambda *args, **kwargs: polling_method.release.set())
         extensions_client = MagicMock()
         extensions_client.extensions.get.side_effect = [
             creating_without_identity,
             creating_with_identity,
-            succeeded_extension,
         ]
 
-        result = _wait_for_backup_extension_identity(
-            MagicMock(),
-            extension_poller,
-            extensions_client,
-            CLUSTER_RG,
-            CLUSTER_NAME,
-            "/subscriptions/sub/resourceGroups/backup-rg/providers/"
-            "Microsoft.Storage/storageAccounts/backupsa",
-            retries=3,
-            interval_seconds=0,
-        )
+        try:
+            with patch.object(
+                    extension_poller, "result",
+                    wraps=extension_poller.result) as poller_result:
+                result = _wait_for_backup_extension_identity(
+                    MagicMock(),
+                    extension_poller,
+                    extensions_client,
+                    CLUSTER_RG,
+                    CLUSTER_NAME,
+                    "/subscriptions/sub/resourceGroups/backup-rg/providers/"
+                    "Microsoft.Storage/storageAccounts/backupsa",
+                    retries=2,
+                    interval_seconds=0,
+                )
+        finally:
+            polling_method.release.set()
 
         self.assertIs(result, succeeded_extension)
-        self.assertEqual(extensions_client.extensions.get.call_count, 3)
+        self.assertEqual(extensions_client.extensions.get.call_count, 2)
         mock_assign_role.assert_called_once_with(
             unittest.mock.ANY,
             role="Storage Blob Data Contributor",
@@ -457,8 +502,7 @@ class TestAksInfrastructureConsent(unittest.TestCase):
                 "Microsoft.Storage/storageAccounts/backupsa"),
             identity_name="backup extension identity",
         )
-        extension_poller.done.assert_not_called()
-        extension_poller.result.assert_not_called()
+        poller_result.assert_called_once_with()
 
     @patch(
         "azext_dataprotection.manual.aks.aks_helper.get_mgmt_service_client")
@@ -642,6 +686,62 @@ class TestAksInfrastructureConsent(unittest.TestCase):
             "sharedsa",
             "my-aks-my-rg",
             {},
+        )
+
+    def test_extension_install_uses_confirmed_storage_account_rg(self):
+        from azext_dataprotection.manual.aks import aks_helper
+
+        storage_account = MagicMock()
+        storage_account.id = (
+            f"/subscriptions/{SUB_ID}/resourceGroups/shared-storage-rg/"
+            "providers/Microsoft.Storage/storageAccounts/sharedsa")
+        storage_account_plan = {
+            "action": "reuse",
+            "source": "configuration",
+            "name": "sharedsa",
+            "id": storage_account.id,
+            "resource": storage_account,
+            "resource_group_name": "shared-storage-rg",
+            "container_name": "my-aks-my-rg",
+        }
+        infrastructure_plan = {
+            "storage_account": storage_account_plan,
+            "existing_extension": None,
+        }
+
+        with patch.object(
+                aks_helper, "_setup_storage_account",
+                return_value=(
+                    storage_account,
+                    "sharedsa",
+                    "my-aks-my-rg")), \
+                patch.object(aks_helper, "_install_backup_extension") \
+                as install_mock:
+            result = aks_helper._setup_extension_and_storage(
+                MagicMock(),
+                SUB_ID,
+                CLUSTER_RG,
+                CLUSTER_NAME,
+                None,
+                None,
+                "shared-backup-rg",
+                LOCATION,
+                None,
+                yes=True,
+                infrastructure_plan=infrastructure_plan,
+            )
+
+        self.assertIs(result, storage_account)
+        install_mock.assert_called_once_with(
+            unittest.mock.ANY,
+            SUB_ID,
+            CLUSTER_RG,
+            CLUSTER_NAME,
+            "sharedsa",
+            "my-aks-my-rg",
+            "shared-storage-rg",
+            storage_account,
+            yes=True,
         )
 
     def test_prompt_lists_exact_rg_and_storage_account_selection(self):

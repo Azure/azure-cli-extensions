@@ -1563,7 +1563,8 @@ def _setup_extension_and_storage(
             cmd, cluster_subscription_id,
             cluster_resource_group_name, cluster_name,
             sa_result[1], sa_result[2],
-            backup_resource_group_name, backup_storage_account,
+            storage_account_plan["resource_group_name"],
+            backup_storage_account,
             yes=yes)
 
     return backup_storage_account
@@ -2005,14 +2006,13 @@ def _generate_trusted_access_role_binding_name():
 
 
 def _wait_for_backup_extension_identity(
-        cmd, _extension_poller, extensions_client,
+        cmd, extension_poller, extensions_client,
         cluster_resource_group_name, cluster_name, storage_account_id,
         retries=60, interval_seconds=10):
-    """Grant extension storage access and wait for a terminal service state."""
+    """Grant extension storage access, then await the SDK poller."""
     import time
 
     role_assigned = False
-    latest_extension = None
     for attempt in range(retries):
         try:
             latest_extension = extensions_client.extensions.get(
@@ -2036,27 +2036,33 @@ def _wait_for_backup_extension_identity(
                 identity_name="backup extension identity")
             role_assigned = True
 
-        provisioning_state = getattr(
-            latest_extension, "provisioning_state", None) or ""
-        if provisioning_state.lower() == "succeeded":
-            if not role_assigned:
+        if role_assigned:
+            return extension_poller.result()
+
+        if extension_poller.done():
+            completed_extension = extension_poller.result()
+            identity = getattr(
+                completed_extension, "aks_assigned_identity", None)
+            principal_id = getattr(identity, "principal_id", None)
+            if not principal_id:
                 raise InvalidArgumentValueError(
                     "Backup extension completed without exposing its managed "
                     "identity; unable to grant storage access safely."
                 )
-            return latest_extension
-        if provisioning_state.lower() in ("failed", "canceled"):
-            raise InvalidArgumentValueError(
-                f"Backup extension provisioning ended in "
-                f"'{provisioning_state}'."
-            )
+            _check_and_assign_role(
+                cmd,
+                role="Storage Blob Data Contributor",
+                assignee_object_id=principal_id,
+                scope=storage_account_id,
+                identity_name="backup extension identity")
+            return completed_extension
 
         if attempt < retries - 1:
             time.sleep(interval_seconds)
 
     raise InvalidArgumentValueError(
-        "Backup extension did not reach a terminal provisioning state "
-        f"within {retries} attempts."
+        "Backup extension did not expose a managed identity within "
+        f"{retries} attempts."
     )
 
 
@@ -2149,7 +2155,6 @@ def _create_backup_extension(
             "storageAccountSubscriptionId":
                 storage_account_subscription_id
         }],
-        no_wait=True,
     )
     extension = _wait_for_backup_extension_identity(
         cmd,
