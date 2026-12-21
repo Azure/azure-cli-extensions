@@ -31,10 +31,12 @@ def create_enclave(cmd: AzCliCommand, output_file: str, application: str, worksp
                    dependency_bundle: Optional[str] = None, init_script: Optional[str] = None,
                    signing_key: Optional[str] = None,
                    keep_intermediates: bool = False, app_cmd_line: Optional[str] = None,
-                   force: bool = False, yes: bool = False) -> dict:
+                   force: bool = False, yes: bool = False, release_policy_file: Optional[str] = None) -> dict:
     """Compose an IGVM from trusted dependencies and a caller-supplied application."""
-    from ._image_builder import IgvmBuildError, SnpBuildOptions, build_igvm, validate_build_configuration
+    from ._image_builder import (DEFAULT_INIT_SCRIPT, IgvmBuildError, SnpBuildOptions, build_igvm,
+                                 validate_build_configuration)
     from ._isolation import IsolationType, load_isolation
+    from ._release_policy import resolve_policy_file
     try:
         configuration = load_isolation()
         enable_guest_debug = '--debug' in cmd.cli_ctx.data['safe_params']
@@ -46,6 +48,13 @@ def create_enclave(cmd: AzCliCommand, output_file: str, application: str, worksp
             isolation_options = SnpBuildOptions(signing_key=Path(signing_key).expanduser())
         isolation_options = validate_build_configuration(
             configuration, isolation_options=isolation_options, enable_guest_debug=enable_guest_debug)
+        policy_file = resolve_policy_file(Path(output_file).expanduser(), release_policy_file, {
+            'output image': output_file,
+            'application': application,
+            'init script': init_script if init_script is not None else DEFAULT_INIT_SCRIPT,
+            'signing key': signing_key,
+            'dependency bundle': dependency_bundle if dependency_bundle is not None else DEFAULT_DEPENDENCY_BUNDLE,
+        }, force, yes)
     except (OSError, ValueError) as error:
         raise CLIError('Unable to create Enclave image: {}'.format(error)) from error
     bundle = Path(dependency_bundle).expanduser() if dependency_bundle is not None else DEFAULT_DEPENDENCY_BUNDLE
@@ -55,10 +64,7 @@ def create_enclave(cmd: AzCliCommand, output_file: str, application: str, worksp
             'or supply --dependency-bundle with a trusted archive '
             'or bundle directory.'.format(bundle))
     if enable_guest_debug:
-        logger.warning(
-            'Debug mode is enabled. Secure Key Release (SKR) policies that require a non-debug enclave '
-            'will deny key release. For testing, ensure your SKR policy explicitly allows debug-enabled '
-            'enclaves; do not use debug mode in production.')
+        logger.warning('Debug mode is enabled; do not use debug mode in production.')
     try:
         result = build_igvm(
             dependency_bundle=bundle,
@@ -79,7 +85,26 @@ def create_enclave(cmd: AzCliCommand, output_file: str, application: str, worksp
         if error.workspace is not None:
             detail += '\nBuild workspace available at: {}'.format(error.workspace)
         raise CLIError(detail) from error
-    return {'igvm': str(result.igvm), 'measurements': result.measurements}
+    return {'igvm': str(result.igvm), 'measurements': result.measurements,
+            'releasePolicy': _write_release_policy(policy_file, configuration.isolation_type, result,
+                                                   enable_guest_debug, force)}
+
+
+def _write_release_policy(policy_file: Path, isolation_type, result, debug: bool, force: bool) -> str:
+    """Write the image's release policy template and return its absolute path."""
+    from ._release_policy import release_policy, write_release_policy
+    measurement = result.measurements.get(str(isolation_type))
+    try:
+        path = write_release_policy(policy_file, release_policy(isolation_type, measurement, debug), force)
+    except (OSError, ValueError) as error:
+        raise CLIError('Created {} ({} measurement {}), but unable to write the release policy: {}'.format(
+            result.igvm, str(isolation_type).upper(), measurement, error)) from error
+    message = ('Wrote release policy template to {}. Replace <MAA_URL> with your attestation provider URL '
+               'before applying it.').format(path)
+    if debug:
+        message += ' This policy allows a debug enclave; never apply it to a production key.'
+    logger.warning(message)
+    return path
 
 
 def _instance_result(state: dict) -> dict:

@@ -188,12 +188,19 @@ with GNU cpio and gzip installed::
    * - ``--signing-key``
      - No
      - Unencrypted PEM ECDSA P-384 private key for SNP ID-block signing. Requires OpenSSL; no signing by default.
+   * - ``--release-policy-file``
+     - No
+     - Path for the key release policy template (see below). Defaults to the output name with a ``.policy.json``
+       extension, for example ``approved.policy.json`` for ``approved.igvm``. Existing files are rejected unless
+       ``--force`` is used, and it can never be the output image or the application, init script, signing key or
+       dependency bundle file, including the packaged defaults.
    * - ``--keep-intermediates``
      - No
      - Retain the private build directory and stage logs after success. Disabled by default.
    * - ``--force``
      - No
-     - Replace an existing output image after a successful build, with confirmation. Disabled by default.
+     - Replace an existing output image and release policy after a successful build, with confirmation.
+       Disabled by default.
    * - ``--yes``, ``-y``
      - No
      - Skip the ``--force`` replacement confirmation. Disabled by default.
@@ -220,6 +227,16 @@ The packaged inputs are under ``azext_enclave/dependencies/``:
 
 Guest debugging is disabled by default, regardless of the bundle's setting.
 ``--debug`` also shows intermediate paths.
+
+Create also writes a Key Vault key release policy template next to the image,
+for example ``approved.policy.json`` for ``approved.igvm``, and returns its path
+as ``releasePolicy``. The policy releases the key only to this image, running as
+a non-migratable SNP enclave at VMPL 0, and denies debug enclaves. Copy it to the key owner's
+machine, replace ``<MAA_URL>`` with your attestation provider URL, and use it as
+the release policy when you create or update an exportable key. See
+`Secure Key Release <https://learn.microsoft.com/azure/confidential-computing/concept-skr-attestation>`_.
+For ``--debug`` images the policy allows the debug enclave instead, for testing
+only; never apply it to a production key.
 
 Launch
 ~~~~~~

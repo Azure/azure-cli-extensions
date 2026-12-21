@@ -7,6 +7,7 @@
 
 import io
 import json
+import os
 import shlex
 import tempfile
 import unittest
@@ -39,7 +40,8 @@ class EnclaveCommandTest(unittest.TestCase):
         expected = {
             'enclave setup': {'yes'},
             'enclave create': {'cmd', 'dependency_bundle', 'application', 'init_script', 'app_cmd_line', 'workspace',
-                               'output_file', 'signing_key', 'keep_intermediates', 'force', 'yes'},
+                               'output_file', 'signing_key', 'keep_intermediates', 'force', 'yes',
+                               'release_policy_file'},
             'enclave launch': {'name_prefix', 'igvm', 'openvmm', 'timeout', 'allow_untested_runtime', 'force', 'yes'},
             'enclave destroy': {'name', 'timeout', 'discard_logs'},
         }
@@ -151,12 +153,13 @@ class EnclaveCommandTest(unittest.TestCase):
     def test_force_approval_through_cli(self):
         for command, args, target in (
                 ('launch', ['--igvm', 'image.igvm'], 'azext_enclave._lifecycle.launch'),
-                ('create', ['--application', 'my-app', '--output-file', 'image.igvm'],
-                 'azext_enclave._image_builder.build_igvm')):
+                ('create', ['--application', 'my-app'], 'azext_enclave._image_builder.build_igvm')):
             with self.subTest(command=command), tempfile.TemporaryDirectory() as directory:
                 cli = create_cli(directory)
+                if command == 'create':
+                    args = args + ['--output-file', os.path.join(directory, 'image.igvm')]
                 result = ({'name': 'new'} if command == 'launch'
-                          else SimpleNamespace(igvm='image.igvm', measurements={}))
+                          else SimpleNamespace(igvm='image.igvm', measurements={'snp': 'AB' * 48}))
                 with patch(target, return_value=result) as operation:
                     code = cli.invoke(['enclave', command] + args + ['--force', '-y'], out_file=io.StringIO())
                 self.assertEqual(code, 0, str(cli.result.error))

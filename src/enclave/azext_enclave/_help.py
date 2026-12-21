@@ -43,6 +43,8 @@ helps['enclave create'] = """
         Failed or interrupted builds retain temporary files and logs automatically and report their location.
         Successful builds delete them unless --keep-intermediates is set.
         Use --verbose for progress. --debug also enables guest debugging; do not use it for production images.
+        Also writes a Key Vault key release policy template that allows only this image.
+        For --debug images the policy allows a debug enclave; never apply it to a production key.
         Currently, SNP is the implicit and only enabled isolation type.
     examples:
       - name: Create an image with a supplied application and the packaged startup script.
