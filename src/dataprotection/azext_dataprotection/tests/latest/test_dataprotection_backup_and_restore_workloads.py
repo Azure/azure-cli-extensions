@@ -369,20 +369,21 @@ class BackupAndRestoreScenarioTest(ScenarioTest):
 
         track_job_to_completion(test)
 
-    # Uses a persistent vault, policy and PGFlex server. The vault's system-assigned identity has the
-    # "PostgreSQL Flexible Server Long Term Retention Backup Role" on the server.
+    # Uses a persistent vault, policy and PGFlex server dedicated to this test in clitest-dpp-pgflex-physical-rg.
+    # The vault's system-assigned identity has the "PostgreSQL Flexible Server Long Term Retention Backup Role"
+    # on the server. Physical backup rejects Burstable servers, so the server uses GeneralPurpose Standard_D2ds_v5.
     @AllowLargeResponse()
     def test_dataprotection_backup_instance_create_pgflex_physical_backup(test):
         test.kwargs.update({
-            'subscriptionId': 'f0c630e0-2995-4853-b056-0b3c09cb673f',
+            'subscriptionId': '97cda027-4279-4cde-b4ff-19afa0021d87',
             'location': 'eastus2euap',
-            'rg': 'anshulahuja',
-            'vaultName': 'clitest-pgflex-physical-vault',
+            'rg': 'clitest-dpp-pgflex-physical-rg',
+            'vaultName': 'clitest-dpp-pgflex-physical-vault',
             'dataSourceType': 'AzureDatabaseForPostgreSQLFlexibleServer',
             'backupSolutionType': 'PhysicalBackup',
-            'pgflexName': 'anshul-pg1',
-            'pgflexDsId': '/subscriptions/f0c630e0-2995-4853-b056-0b3c09cb673f/resourceGroups/anshulahuja/providers/Microsoft.DBforPostgreSQL/flexibleServers/anshul-pg1',
-            'policyId': '/subscriptions/f0c630e0-2995-4853-b056-0b3c09cb673f/resourceGroups/anshulahuja/providers/Microsoft.DataProtection/backupVaults/clitest-pgflex-physical-vault/backupPolicies/pgflexphysicalpolicy',
+            'pgflexName': 'clitest-dpp-pgflex-physical-20261221',
+            'pgflexDsId': '/subscriptions/97cda027-4279-4cde-b4ff-19afa0021d87/resourceGroups/clitest-dpp-pgflex-physical-rg/providers/Microsoft.DBforPostgreSQL/flexibleServers/clitest-dpp-pgflex-physical-20261221',
+            'policyId': '/subscriptions/97cda027-4279-4cde-b4ff-19afa0021d87/resourceGroups/clitest-dpp-pgflex-physical-rg/providers/Microsoft.DataProtection/backupVaults/clitest-dpp-pgflex-physical-vault/backupPolicies/pgflexphysicalpolicy',
         })
         if test.is_live:
             test.kwargs['originalSubscriptionId'] = test.cmd('az account show --query id -o tsv').output.strip()
