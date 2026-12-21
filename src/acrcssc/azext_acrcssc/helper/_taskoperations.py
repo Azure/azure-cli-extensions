@@ -97,7 +97,7 @@ def create_update_continuous_patch_v1(cmd,
         if cssc_tasks_exists:
             raise AzCLIError(f"{ERROR_MESSAGE_WORKFLOW_TASKS_ALREADY_EXISTS}")
 
-        create_oci_artifact_continuous_patch(registry, cssc_config_file, dryrun)
+        create_oci_artifact_continuous_patch(cmd, registry, cssc_config_file, dryrun)
         logger.debug(f"Uploading of {cssc_config_file} for create completed successfully.")
 
         _create_cssc_workflow(cmd, registry, schedule_cron_expression, resource_group, dryrun)
@@ -106,7 +106,7 @@ def create_update_continuous_patch_v1(cmd,
             raise AzCLIError(f"{ERROR_MESSAGE_WORKFLOW_TASKS_DOES_NOT_EXIST}")
 
         if cssc_config_file:
-            create_oci_artifact_continuous_patch(registry, cssc_config_file, dryrun)
+            create_oci_artifact_continuous_patch(cmd, registry, cssc_config_file, dryrun)
             logger.debug(f"Uploading of {cssc_config_file} for update completed successfully.")
 
         _update_cssc_workflow(cmd, registry, schedule_cron_expression, resource_group, dryrun, task_list)

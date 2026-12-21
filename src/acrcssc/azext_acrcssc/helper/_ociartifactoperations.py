@@ -8,11 +8,11 @@
 import os
 import dataclasses
 import shutil
-import subprocess
 import json
 
 from oras.client import OrasClient
 from azure.cli.core.azclierror import AzCLIError, InvalidArgumentValueError
+from azure.cli.command_modules.acr._docker_utils import get_login_credentials
 from azure.cli.command_modules.acr.repository import acr_repository_delete
 from azure.mgmt.core.tools import parse_resource_id
 from jsonschema import validate
@@ -20,7 +20,6 @@ from jsonschema.exceptions import ValidationError
 from knack.log import get_logger
 from tempfile import NamedTemporaryFile
 from ._constants import (
-    BEARER_TOKEN_USERNAME,
     CONTINUOUSPATCH_CONFIG_SCHEMA_V1,
     CONTINUOUSPATCH_OCI_ARTIFACT_CONFIG,
     CONTINUOUSPATCH_OCI_ARTIFACT_CONFIG_TAG_V1,
@@ -29,7 +28,7 @@ from ._constants import (
     CSSC_WORKFLOW_POLICY_REPOSITORY,
     ERROR_MESSAGE_INVALID_JSON_PARSE,
     ERROR_MESSAGE_INVALID_JSON_SCHEMA,
-    SUBSCRIPTION
+    RESOURCE_GROUP
 )
 from ._utility import (
     convert_cron_to_schedule,
@@ -39,12 +38,12 @@ from ._utility import (
 logger = get_logger(__name__)
 
 
-def create_oci_artifact_continuous_patch(registry, cssc_config_file, dryrun):
+def create_oci_artifact_continuous_patch(cmd, registry, cssc_config_file, dryrun):
     logger.debug(f"Entering create_oci_artifact_continuouspatching with parameters: {registry.name} {cssc_config_file} {dryrun}")
 
     oras_client = None
     try:
-        oras_client = _oras_client(registry)
+        oras_client = _oras_client(cmd, registry)
 
         # the ORAS client can only work with files under the current directory
         with NamedTemporaryFile(
@@ -79,7 +78,7 @@ def get_oci_artifact_continuous_patch(cmd, registry):
     file_name = None
     oras_client = None
     try:
-        oras_client = _oras_client(registry)
+        oras_client = _oras_client(cmd, registry)
 
         oci_target_name = f"{CSSC_WORKFLOW_POLICY_REPOSITORY}/{CONTINUOUSPATCH_OCI_ARTIFACT_CONFIG}:{CONTINUOUSPATCH_OCI_ARTIFACT_CONFIG_TAG_V1}"
 
@@ -105,19 +104,17 @@ def get_oci_artifact_continuous_patch(cmd, registry):
 
 def delete_oci_artifact_continuous_patch(cmd, registry):
     logger.debug(f"Entering delete_oci_artifact_continuous_patch with parameters {registry}")
-    resourceid = parse_resource_id(registry.id)
-    subscription = resourceid[SUBSCRIPTION]
+    oci_target_name = f"{CSSC_WORKFLOW_POLICY_REPOSITORY}/{CONTINUOUSPATCH_OCI_ARTIFACT_CONFIG}"
 
     try:
-        token = _get_acr_token(registry.name, subscription)
-        oci_target_name = f"{CSSC_WORKFLOW_POLICY_REPOSITORY}/{CONTINUOUSPATCH_OCI_ARTIFACT_CONFIG}"
+        username, password = _get_acr_credentials(cmd, registry)
         # Delete repository, removing only image isn't deleting the repository always (Bug)
         acr_repository_delete(
             cmd=cmd,
             registry_name=registry.name,
             repository=oci_target_name,
-            username=BEARER_TOKEN_USERNAME,
-            password=token,
+            username=username,
+            password=password,
             yes=True)
         logger.debug("Call to acr_repository_delete completed successfully")
     except Exception as exception:
@@ -126,14 +123,11 @@ def delete_oci_artifact_continuous_patch(cmd, registry):
         raise
 
 
-def _oras_client(registry):
-    resourceid = parse_resource_id(registry.id)
-    subscription = resourceid[SUBSCRIPTION]
-
+def _oras_client(cmd, registry):
     try:
-        token = _get_acr_token(registry.name, subscription)
+        username, password = _get_acr_credentials(cmd, registry)
         client = OrasClient(hostname=str.lower(registry.login_server), auth_backend="token")
-        client.login(BEARER_TOKEN_USERNAME, token)
+        client.login(username, password)
         logger.debug(f"Login to ACR {registry.name} completed successfully.")
     except Exception as exception:
         raise AzCLIError(f"Failed to login to Artifact Store ACR {registry.name}: {exception}")
@@ -141,47 +135,33 @@ def _oras_client(registry):
     return client
 
 
-def _get_acr_token(registry_name, subscription):
-    logger.debug(f"Using CLI user credentials to log into {registry_name}")
-    acr_login_with_token_cmd = [
-        str(shutil.which("az")),
-        "acr", "login",
-        "--name", registry_name,
-        "--subscription", subscription,
-        "--expose-token",
-        "--output", "tsv",
-        "--query", "accessToken",
-    ]
+def _get_acr_credentials(cmd, registry):
+    logger.debug(f"Using CLI user credentials to log into {registry.name}")
+    resource_group = parse_resource_id(registry.id)[RESOURCE_GROUP]
 
     try:
-        result = subprocess.run(
-            acr_login_with_token_cmd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True,  # Ensures output is returned as a string
-            check=True  # Raises CalledProcessError for non-zero exit codes
-        )
-        token = result.stdout.strip()
-        if not token or token == "":
-            raise AzCLIError("Failed to retrieve ACR token. The token is empty.")
-        return token
-    except subprocess.CalledProcessError as error:
-        stderr = error.stderr.strip()
-        logger.debug(f"Error while retrieving ACR token: {stderr}")
-        unauthorized = "401" in stderr or "unauthorized" in stderr.lower()
-
-        if unauthorized:
-            # As we shell out the the subprocess, I think checking for these
-            # strings is the best check we can do for permission failures.
+        _, username, password = get_login_credentials(
+            cmd=cmd,
+            registry_name=registry.name,
+            resource_group_name=resource_group)
+    except Exception as exception:
+        error = str(exception)
+        logger.debug(f"Error while retrieving ACR token: {error}")
+        if "401" in error or "unauthorized" in error.lower():
             raise AzCLIError(
                 " Failed to login to Artifact Store ACR.\n"
                 " It looks like you do not have permissions. You need to have"
                 " the AcrPush role over the"
                 " registry in order to be able to upload to the new"
                 " artifact store."
-            ) from error
+            ) from exception
 
-        raise AzCLIError(f"Failed to retrieve ACR token: {stderr}") from error
+        raise AzCLIError(f"Failed to retrieve ACR token: {error}") from exception
+
+    if not password:
+        raise AzCLIError("Failed to retrieve ACR token. The token is empty.")
+
+    return username, password
 
 
 class ContinuousPatchConfig:
