@@ -1,0 +1,146 @@
+interactions:
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster endpoint list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cluster-name
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/endpoints?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"value":[{"properties":{"scope":"Cluster","associatedResourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002","fullyQualifiedDomainName":"cli-horizondb-000002.rw.b4ff8d65d3df.indiasouthcentral.horizondb.azure.com","role":"ReadWrite"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/endpoints/cli-horizondb-000002","name":"cli-horizondb-000002","type":"Microsoft.HorizonDb/clusters/endpoints"},{"properties":{"scope":"Pool","associatedResourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool","fullyQualifiedDomainName":"cli-pool.cli-horizondb-000002.ro.b4ff8d65d3df.indiasouthcentral.horizondb.azure.com","role":"ReadOnly"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/endpoints/cli-pool","name":"cli-pool","type":"Microsoft.HorizonDb/clusters/endpoints"}]}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1253'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 21 Dec 2026 20:59:15 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=f57d2932-2a78-450f-958a-e65997c3253b/indiasouthcentral/82489b26-084d-45fd-887b-9a4678e0fd0c
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: B14D402E7B3C445CBA41C953DF8BD9D0 Ref B: BN1AA2051015021 Ref C: 2026-12-21T20:59:15Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster endpoint show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cluster-name -n
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/endpoints/cli-horizondb-000002?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"scope":"Cluster","associatedResourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002","fullyQualifiedDomainName":"cli-horizondb-000002.rw.b4ff8d65d3df.indiasouthcentral.horizondb.azure.com","role":"ReadWrite"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/endpoints/cli-horizondb-000002","name":"cli-horizondb-000002","type":"Microsoft.HorizonDb/clusters/endpoints"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '622'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 21 Dec 2026 20:59:16 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=f57d2932-2a78-450f-958a-e65997c3253b/indiasouthcentral/3d779307-6cae-4c4a-b6e3-3359c27f5243
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16498'
+      x-msedge-ref:
+      - 'Ref A: E82964D7D3674DE088279DDC88BF5059 Ref B: BN1AA2051012051 Ref C: 2026-12-21T20:59:16Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - horizondb cluster endpoint show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cluster-name -n
+      User-Agent:
+      - AZURECLI/2.94.0 azsdk-python-core/1.39.0 Python/3.13.10 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/endpoints/cli-pool?api-version=2026-10-01-preview
+  response:
+    body:
+      string: '{"properties":{"scope":"Pool","associatedResourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/pools/cli-pool","fullyQualifiedDomainName":"cli-pool.cli-horizondb-000002.ro.b4ff8d65d3df.indiasouthcentral.horizondb.azure.com","role":"ReadOnly"},"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_horizondb_endpoint_000001/providers/Microsoft.HorizonDb/clusters/cli-horizondb-000002/endpoints/cli-pool","name":"cli-pool","type":"Microsoft.HorizonDb/clusters/endpoints"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '618'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Mon, 21 Dec 2026 20:59:18 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=72f988bf-86f1-41af-91ab-2d7cd011db47,objectId=f57d2932-2a78-450f-958a-e65997c3253b/indiasouthcentral/4e86acf5-1fe2-4d04-8ab3-0cc92427ceb0
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16498'
+      x-msedge-ref:
+      - 'Ref A: A5B00307B0C24493AFCFE87E5151AF7F Ref B: BN1AA2051015039 Ref C: 2026-12-21T20:59:18Z'
+    status:
+      code: 200
+      message: OK
+version: 1
