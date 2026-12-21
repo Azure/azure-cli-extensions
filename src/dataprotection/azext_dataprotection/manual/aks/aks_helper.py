@@ -2001,15 +2001,17 @@ def _generate_trusted_access_role_binding_name():
 
 
 def _wait_for_backup_extension_identity(
-        cmd, extension_poller, extensions_client, cluster_resource_group_name,
-        cluster_name, storage_account_id, retries=60, interval_seconds=10):
-    """Grant extension storage access as soon as its principal is available."""
+        cmd, _extension_poller, extensions_client,
+        cluster_resource_group_name, cluster_name, storage_account_id,
+        retries=60, interval_seconds=10):
+    """Grant extension storage access and wait for a terminal service state."""
     import time
 
     role_assigned = False
+    latest_extension = None
     for attempt in range(retries):
         try:
-            extension = extensions_client.extensions.get(
+            latest_extension = extensions_client.extensions.get(
                 cluster_resource_group_name,
                 "Microsoft.ContainerService",
                 "managedClusters",
@@ -2017,11 +2019,11 @@ def _wait_for_backup_extension_identity(
                 "azure-aks-backup",
             )
         except Exception:  # pylint: disable=broad-exception-caught
-            extension = None
+            latest_extension = None
 
-        identity = getattr(extension, "aks_assigned_identity", None)
+        identity = getattr(latest_extension, "aks_assigned_identity", None)
         principal_id = getattr(identity, "principal_id", None)
-        if principal_id:
+        if principal_id and not role_assigned:
             _check_and_assign_role(
                 cmd,
                 role="Storage Blob Data Contributor",
@@ -2029,29 +2031,29 @@ def _wait_for_backup_extension_identity(
                 scope=storage_account_id,
                 identity_name="backup extension identity")
             role_assigned = True
-            break
 
-        if extension_poller.done():
-            break
+        provisioning_state = getattr(
+            latest_extension, "provisioning_state", None) or ""
+        if provisioning_state.lower() == "succeeded":
+            if not role_assigned:
+                raise InvalidArgumentValueError(
+                    "Backup extension completed without exposing its managed "
+                    "identity; unable to grant storage access safely."
+                )
+            return latest_extension
+        if provisioning_state.lower() in ("failed", "canceled"):
+            raise InvalidArgumentValueError(
+                f"Backup extension provisioning ended in "
+                f"'{provisioning_state}'."
+            )
+
         if attempt < retries - 1:
             time.sleep(interval_seconds)
 
-    extension = extension_poller.result()
-    if not role_assigned:
-        identity = getattr(extension, "aks_assigned_identity", None)
-        principal_id = getattr(identity, "principal_id", None)
-        if not principal_id:
-            raise InvalidArgumentValueError(
-                "Backup extension completed without exposing its managed "
-                "identity; unable to grant storage access safely."
-            )
-        _check_and_assign_role(
-            cmd,
-            role="Storage Blob Data Contributor",
-            assignee_object_id=principal_id,
-            scope=storage_account_id,
-            identity_name="backup extension identity")
-    return extension
+    raise InvalidArgumentValueError(
+        "Backup extension did not reach a terminal provisioning state "
+        f"within {retries} attempts."
+    )
 
 
 def _create_backup_extension(

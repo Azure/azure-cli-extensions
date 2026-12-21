@@ -414,13 +414,25 @@ class TestAksInfrastructureConsent(unittest.TestCase):
         "azext_dataprotection.manual.aks.aks_helper._check_and_assign_role")
     def test_grants_extension_role_before_waiting_for_lro(
             self, mock_assign_role):
-        extension = MagicMock()
-        extension.aks_assigned_identity.principal_id = "extension-principal"
+        creating_without_identity = MagicMock()
+        creating_without_identity.aks_assigned_identity = None
+        creating_without_identity.provisioning_state = "Creating"
+        creating_with_identity = MagicMock()
+        creating_with_identity.aks_assigned_identity.principal_id = \
+            "extension-principal"
+        creating_with_identity.provisioning_state = "Creating"
+        succeeded_extension = MagicMock()
+        succeeded_extension.aks_assigned_identity.principal_id = \
+            "extension-principal"
+        succeeded_extension.provisioning_state = "Succeeded"
         extension_poller = MagicMock()
-        extension_poller.done.return_value = False
-        extension_poller.result.return_value = extension
+        extension_poller.done.return_value = True
         extensions_client = MagicMock()
-        extensions_client.extensions.get.return_value = extension
+        extensions_client.extensions.get.side_effect = [
+            creating_without_identity,
+            creating_with_identity,
+            succeeded_extension,
+        ]
 
         result = _wait_for_backup_extension_identity(
             MagicMock(),
@@ -430,11 +442,12 @@ class TestAksInfrastructureConsent(unittest.TestCase):
             CLUSTER_NAME,
             "/subscriptions/sub/resourceGroups/backup-rg/providers/"
             "Microsoft.Storage/storageAccounts/backupsa",
-            retries=1,
+            retries=3,
             interval_seconds=0,
         )
 
-        self.assertIs(result, extension)
+        self.assertIs(result, succeeded_extension)
+        self.assertEqual(extensions_client.extensions.get.call_count, 3)
         mock_assign_role.assert_called_once_with(
             unittest.mock.ANY,
             role="Storage Blob Data Contributor",
@@ -444,7 +457,8 @@ class TestAksInfrastructureConsent(unittest.TestCase):
                 "Microsoft.Storage/storageAccounts/backupsa"),
             identity_name="backup extension identity",
         )
-        extension_poller.result.assert_called_once_with()
+        extension_poller.done.assert_not_called()
+        extension_poller.result.assert_not_called()
 
     @patch(
         "azext_dataprotection.manual.aks.aks_helper.get_mgmt_service_client")
