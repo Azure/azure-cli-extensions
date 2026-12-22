@@ -246,11 +246,11 @@ class TestCustomCommand(unittest.TestCase):
             ("Rolling", "rolls every node onto the new cluster CA"),
         ):
             with patch("knack.prompting.prompt_y_n", return_value=True) as prompt:
-                self.assertTrue(aks_rotate_certs_confirmation(SimpleNamespace(rotate_strategy=strategy)))
+                self.assertTrue(aks_rotate_certs_confirmation({"rotate_strategy": strategy}))
             self.assertIn(expected, prompt.call_args[0][0])
 
         with patch("knack.prompting.prompt_y_n", side_effect=NoTTYException()):
-            self.assertFalse(aks_rotate_certs_confirmation(SimpleNamespace(rotate_strategy=None)))
+            self.assertFalse(aks_rotate_certs_confirmation({"rotate_strategy": None}))
 
     def test_aks_scale_with_none_agent_pool_profiles(self):
         """Managed System Pool clusters return a useful error instead of len(None)."""
