@@ -22,9 +22,9 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2024-10-19",
+        "version": "2026-06-02",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.devopsinfrastructure/locations/{}/skus", "2024-10-19"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.devopsinfrastructure/locations/{}/skus", "2026-06-02"],
         ]
     }
 
@@ -117,7 +117,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2024-10-19",
+                    "api-version", "2026-06-02",
                     required=True,
                 ),
             }
