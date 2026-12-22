@@ -108,7 +108,7 @@ class Update(AAZCommand):
             options=["stateless"],
             blank={},
         )
-        agent_profile.resource_predictions = AAZDictArg(
+        agent_profile.resource_predictions = AAZObjectArg(
             options=["resource-predictions"],
             help="Defines pool buffer/stand-by agents.",
             nullable=True,
@@ -133,9 +133,22 @@ class Update(AAZCommand):
         )
 
         resource_predictions = cls._args_schema.agent_profile.resource_predictions
-        resource_predictions.Element = AAZAnyTypeArg(
-            nullable=True,
+        resource_predictions.timezone = AAZStrArg(
+            options=["timezone", "timeZone"],
+            help="Time zone of the predictive pool provisioning.",
         )
+        resource_predictions.days_data = AAZListArg(
+            options=["days-data"],
+            help="Resource predictions data per every day in a week.",
+        )
+
+        days_data = cls._args_schema.agent_profile.resource_predictions.days_data
+        days_data.Element = AAZDictArg(
+            help="key value pairs with time and predicted count",
+        )
+
+        _element = cls._args_schema.agent_profile.resource_predictions.days_data.Element
+        _element.Element = AAZIntArg()
 
         resource_predictions_profile = cls._args_schema.agent_profile.resource_predictions_profile
         resource_predictions_profile.automatic = AAZObjectArg(
@@ -800,14 +813,23 @@ class Update(AAZCommand):
             if agent_profile is not None:
                 agent_profile.set_const("kind", "Stateful", AAZStrType, ".stateful", typ_kwargs={"flags": {"required": True}})
                 agent_profile.set_const("kind", "Stateless", AAZStrType, ".stateless", typ_kwargs={"flags": {"required": True}})
-                agent_profile.set_prop("resourcePredictions", AAZDictType, ".resource_predictions")
+                agent_profile.set_prop("resourcePredictions", AAZObjectType, ".resource_predictions")
                 agent_profile.set_prop("resourcePredictionsProfile", AAZObjectType, ".resource_predictions_profile")
                 agent_profile.discriminate_by("kind", "Stateful")
                 agent_profile.discriminate_by("kind", "Stateless")
 
             resource_predictions = _builder.get(".properties.agentProfile.resourcePredictions")
             if resource_predictions is not None:
-                resource_predictions.set_elements(AAZAnyType, ".")
+                resource_predictions.set_prop("timeZone", AAZStrType, ".timezone")
+                resource_predictions.set_prop("daysData", AAZListType, ".days_data")
+
+            days_data = _builder.get(".properties.agentProfile.resourcePredictions.daysData")
+            if days_data is not None:
+                days_data.set_elements(AAZDictType, ".")
+
+            _elements = _builder.get(".properties.agentProfile.resourcePredictions.daysData[]")
+            if _elements is not None:
+                _elements.set_elements(AAZIntType, ".")
 
             resource_predictions_profile = _builder.get(".properties.agentProfile.resourcePredictionsProfile")
             if resource_predictions_profile is not None:
@@ -1096,7 +1118,7 @@ class _UpdateHelper:
         agent_profile.kind = AAZStrType(
             flags={"required": True},
         )
-        agent_profile.resource_predictions = AAZDictType(
+        agent_profile.resource_predictions = AAZObjectType(
             serialized_name="resourcePredictions",
         )
         agent_profile.resource_predictions_profile = AAZObjectType(
@@ -1104,7 +1126,18 @@ class _UpdateHelper:
         )
 
         resource_predictions = _schema_pool_read.properties.agent_profile.resource_predictions
-        resource_predictions.Element = AAZAnyType()
+        resource_predictions.timezone = AAZStrType(
+            serialized_name="timeZone",
+        )
+        resource_predictions.days_data = AAZListType(
+            serialized_name="daysData",
+        )
+
+        days_data = _schema_pool_read.properties.agent_profile.resource_predictions.days_data
+        days_data.Element = AAZDictType()
+
+        _element = _schema_pool_read.properties.agent_profile.resource_predictions.days_data.Element
+        _element.Element = AAZIntType()
 
         resource_predictions_profile = _schema_pool_read.properties.agent_profile.resource_predictions_profile
         resource_predictions_profile.kind = AAZStrType(

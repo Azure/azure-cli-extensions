@@ -22,6 +22,9 @@ class Create(AAZCommand):
 
     :example: Create without a Dev Center project
         az mdp pool create --location "eastus" --name "cli-contoso-pool" --resource-group "rg1" --maximum-concurrency 3 --agent-profile "Stateless={}" --organization-profile "azure-dev-ops={organizations:[{url:'https://dev.azure.com/test-org',parallelism:2}],permissionProfile:{kind:'CreatorOnly'}}" --fabric-profile "vmss={sku:{name:Standard_D2ads_v5},storageProfile:{osDiskStorageAccountType:Standard},images:[{resourceId:'/Subscriptions/00000000-0000-0000-0000-000000000000/Providers/Microsoft.Compute/Locations/eastus2/Publishers/canonical/ArtifactTypes/VMImage/Offers/0001-com-ubuntu-server-focal/Skus/20_04-lts-gen2/versions/latest',buffer:*}],osProfile:{secretsManagementSettings:{observedCertificates:[],keyExportable:false},logonType:Service}}"
+
+    :example: Create with agent profile resource predictions
+        az mdp pool create --location "eastus" --name "cli-contoso-pool" --resource-group "rg1" --maximum-concurrency 3 --agent-profile "{Stateless:{},resourcePredictionsProfile:{Manual:{}},resourcePredictions:{timezone:'UTC',daysData:[{},{},{},{'09:00:00':2,'11:00:00':0},{},{},{}]}}" --organization-profile "azure-dev-ops={organizations:[{url:'https://dev.azure.com/test-org',parallelism:2}],permissionProfile:{kind:'CreatorOnly'}}" --fabric-profile "vmss={sku:{name:Standard_D2ads_v5},storageProfile:{osDiskStorageAccountType:Standard},images:[{resourceId:'/Subscriptions/00000000-0000-0000-0000-000000000000/Providers/Microsoft.Compute/Locations/eastus2/Publishers/canonical/ArtifactTypes/VMImage/Offers/0001-com-ubuntu-server-focal/Skus/20_04-lts-gen2/versions/latest',buffer:*}],osProfile:{secretsManagementSettings:{observedCertificates:[],keyExportable:false},logonType:Service}}"
     """
 
     _aaz_info = {
@@ -106,7 +109,7 @@ class Create(AAZCommand):
             options=["stateless"],
             blank={},
         )
-        agent_profile.resource_predictions = AAZDictArg(
+        agent_profile.resource_predictions = AAZObjectArg(
             options=["resource-predictions"],
             help="Defines pool buffer.",
             blank={},
@@ -127,7 +130,22 @@ class Create(AAZCommand):
         )
 
         resource_predictions = cls._args_schema.agent_profile.resource_predictions
-        resource_predictions.Element = AAZAnyTypeArg()
+        resource_predictions.timezone = AAZStrArg(
+            options=["timezone", "timeZone"],
+            help="Time zone of the predictive pool provisioning.",
+        )
+        resource_predictions.days_data = AAZListArg(
+            options=["days-data"],
+            help="Resource predictions data per every day in a week.",
+        )
+
+        days_data = cls._args_schema.agent_profile.resource_predictions.days_data
+        days_data.Element = AAZDictArg(
+            help="key value pairs with time and predicted count",
+        )
+
+        _element = cls._args_schema.agent_profile.resource_predictions.days_data.Element
+        _element.Element = AAZIntArg()
 
         resource_predictions_profile = cls._args_schema.agent_profile.resource_predictions_profile
         resource_predictions_profile.automatic = AAZObjectArg(
@@ -608,14 +626,23 @@ class Create(AAZCommand):
             if agent_profile is not None:
                 agent_profile.set_const("kind", "Stateful", AAZStrType, ".stateful", typ_kwargs={"flags": {"required": True}})
                 agent_profile.set_const("kind", "Stateless", AAZStrType, ".stateless", typ_kwargs={"flags": {"required": True}})
-                agent_profile.set_prop("resourcePredictions", AAZDictType, ".resource_predictions")
+                agent_profile.set_prop("resourcePredictions", AAZObjectType, ".resource_predictions")
                 agent_profile.set_prop("resourcePredictionsProfile", AAZObjectType, ".resource_predictions_profile")
                 agent_profile.discriminate_by("kind", "Stateful")
                 agent_profile.discriminate_by("kind", "Stateless")
 
             resource_predictions = _builder.get(".properties.agentProfile.resourcePredictions")
             if resource_predictions is not None:
-                resource_predictions.set_elements(AAZAnyType, ".")
+                resource_predictions.set_prop("timeZone", AAZStrType, ".timezone")
+                resource_predictions.set_prop("daysData", AAZListType, ".days_data")
+
+            days_data = _builder.get(".properties.agentProfile.resourcePredictions.daysData")
+            if days_data is not None:
+                days_data.set_elements(AAZDictType, ".")
+
+            _elements = _builder.get(".properties.agentProfile.resourcePredictions.daysData[]")
+            if _elements is not None:
+                _elements.set_elements(AAZIntType, ".")
 
             resource_predictions_profile = _builder.get(".properties.agentProfile.resourcePredictionsProfile")
             if resource_predictions_profile is not None:
@@ -891,7 +918,7 @@ class Create(AAZCommand):
             agent_profile.kind = AAZStrType(
                 flags={"required": True},
             )
-            agent_profile.resource_predictions = AAZDictType(
+            agent_profile.resource_predictions = AAZObjectType(
                 serialized_name="resourcePredictions",
             )
             agent_profile.resource_predictions_profile = AAZObjectType(
@@ -899,7 +926,18 @@ class Create(AAZCommand):
             )
 
             resource_predictions = cls._schema_on_200_201.properties.agent_profile.resource_predictions
-            resource_predictions.Element = AAZAnyType()
+            resource_predictions.timezone = AAZStrType(
+                serialized_name="timeZone",
+            )
+            resource_predictions.days_data = AAZListType(
+                serialized_name="daysData",
+            )
+
+            days_data = cls._schema_on_200_201.properties.agent_profile.resource_predictions.days_data
+            days_data.Element = AAZDictType()
+
+            _element = cls._schema_on_200_201.properties.agent_profile.resource_predictions.days_data.Element
+            _element.Element = AAZIntType()
 
             resource_predictions_profile = cls._schema_on_200_201.properties.agent_profile.resource_predictions_profile
             resource_predictions_profile.kind = AAZStrType(

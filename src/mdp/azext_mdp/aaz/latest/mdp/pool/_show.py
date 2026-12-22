@@ -240,7 +240,7 @@ class Show(AAZCommand):
             agent_profile.kind = AAZStrType(
                 flags={"required": True},
             )
-            agent_profile.resource_predictions = AAZDictType(
+            agent_profile.resource_predictions = AAZObjectType(
                 serialized_name="resourcePredictions",
             )
             agent_profile.resource_predictions_profile = AAZObjectType(
@@ -248,7 +248,18 @@ class Show(AAZCommand):
             )
 
             resource_predictions = cls._schema_on_200.properties.agent_profile.resource_predictions
-            resource_predictions.Element = AAZAnyType()
+            resource_predictions.timezone = AAZStrType(
+                serialized_name="timeZone",
+            )
+            resource_predictions.days_data = AAZListType(
+                serialized_name="daysData",
+            )
+
+            days_data = cls._schema_on_200.properties.agent_profile.resource_predictions.days_data
+            days_data.Element = AAZDictType()
+
+            _element = cls._schema_on_200.properties.agent_profile.resource_predictions.days_data.Element
+            _element.Element = AAZIntType()
 
             resource_predictions_profile = cls._schema_on_200.properties.agent_profile.resource_predictions_profile
             resource_predictions_profile.kind = AAZStrType(
