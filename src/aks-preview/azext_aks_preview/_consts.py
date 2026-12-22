@@ -226,6 +226,10 @@ CONST_AZURE_KEYVAULT_SECRETS_PROVIDER_ADDON_NAME = "azureKeyvaultSecretsProvider
 CONST_SECRET_ROTATION_ENABLED = "enableSecretRotation"
 CONST_ROTATION_POLL_INTERVAL = "rotationPollInterval"
 
+# rotate-certs: how the cluster CA is rotated
+CONST_ROTATE_STRATEGY_RECREATE = "Recreate"
+CONST_ROTATE_STRATEGY_ROLLING = "Rolling"
+
 # gitops
 CONST_GITOPS_ADDON_NAME = "gitops"
 

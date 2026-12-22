@@ -4278,8 +4278,17 @@ def aks_enable_addons(
     return result
 
 
-def aks_rotate_certs(cmd, client, resource_group_name, name, no_wait=True):     # pylint: disable=unused-argument
-    return sdk_no_wait(no_wait, client.begin_rotate_cluster_certificates, resource_group_name, name)
+def aks_rotate_certs(cmd, client, resource_group_name, name, rotate_strategy=None, no_wait=True):     # pylint: disable=unused-argument
+    if rotate_strategy is None:
+        return sdk_no_wait(no_wait, client.begin_rotate_cluster_certificates, resource_group_name, name)
+    # Without --rotate-strategy no body is sent, so the service applies its default (Recreate).
+    return sdk_no_wait(
+        no_wait,
+        client.begin_rotate_cluster_certificates,
+        resource_group_name,
+        name,
+        {"rotateStrategy": rotate_strategy},
+    )
 
 
 def _update_addons(cmd,  # pylint: disable=too-many-branches,too-many-statements,

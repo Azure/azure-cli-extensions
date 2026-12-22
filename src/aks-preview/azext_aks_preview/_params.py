@@ -123,6 +123,8 @@ from azext_aks_preview._consts import (
     CONST_PATCH_UPGRADE_CHANNEL,
     CONST_RAPID_UPGRADE_CHANNEL,
     CONST_RELATIVEMONTHLY_MAINTENANCE_SCHEDULE,
+    CONST_ROTATE_STRATEGY_RECREATE,
+    CONST_ROTATE_STRATEGY_ROLLING,
     CONST_SCALE_DOWN_MODE_DEALLOCATE,
     CONST_SCALE_DOWN_MODE_DELETE,
     CONST_SCALE_SET_PRIORITY_REGULAR,
@@ -435,6 +437,10 @@ load_balancer_skus = [CONST_LOAD_BALANCER_SKU_BASIC, CONST_LOAD_BALANCER_SKU_STA
 sku_names = [
     CONST_MANAGED_CLUSTER_SKU_NAME_BASE,
     CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC,
+]
+rotate_strategies = [
+    CONST_ROTATE_STRATEGY_RECREATE,
+    CONST_ROTATE_STRATEGY_ROLLING,
 ]
 sku_tiers = [
     CONST_MANAGED_CLUSTER_SKU_TIER_FREE,
@@ -2365,6 +2371,9 @@ def load_arguments(self, _):
             help="Node pool name, alphanumeric characters only. See https://aka.ms/aks-naming-rules for length limits.",
             validator=validate_nodepool_name,
         )
+
+    with self.argument_context("aks rotate-certs") as c:
+        c.argument("rotate_strategy", arg_type=get_enum_type(rotate_strategies), is_preview=True)
 
     with self.argument_context("aks upgrade-insights") as c:
         c.argument("name", name_type, help="The managed cluster name.", required=True)

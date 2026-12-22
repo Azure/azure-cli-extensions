@@ -3849,7 +3849,20 @@ examples:
 helps['aks rotate-certs'] = """
     type: command
     short-summary: Rotate certificates and keys on a managed Kubernetes cluster
-    long-summary: Kubernetes will be unavailable during cluster certificate rotation.
+    long-summary: By default, Kubernetes will be unavailable during cluster certificate rotation.
+    parameters:
+      - name: --rotate-strategy
+        type: string
+        short-summary: How to rotate the cluster CA.
+        long-summary: |
+          Recreate (the default) replaces the cluster CA at once and restarts the control plane and nodes with only the new CA trusted. Kubernetes is unavailable during the rotation.
+          Rolling keeps the old cluster CA trusted until every node trusts the new one, then removes it. It requires the RollingCaRotationPreview feature to be registered on the subscription.
+          If a rolling rotation stops partway, run the command again with Rolling to resume it, or with Recreate to finish it with the legacy rotation.
+    examples:
+      - name: Rotate the cluster certificates.
+        text: az aks rotate-certs --resource-group MyResourceGroup --name MyManagedCluster
+      - name: Rotate the cluster CA with the rolling rotation (preview).
+        text: az aks rotate-certs --resource-group MyResourceGroup --name MyManagedCluster --rotate-strategy Rolling
 """
 
 helps['aks pod-identity'] = """

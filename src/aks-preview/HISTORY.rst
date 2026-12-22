@@ -13,6 +13,7 @@ Pending
 +++++++
 * `az aks create/enable-addons`: Align `ingress-appgw` addon role assignments for Application Gateway resource group and VNet scopes with core `azure-cli` by requesting `Network Contributor` instead of `Contributor`.
 * `az aks create`: Let AKS provision the managed system pool by default for Automatic clusters. `--enable-hosted-system` remains optional. Initial pool settings such as `--node-vm-size` and `--node-count` are ignored. The CLI warns if you specify `--enable-fips-image` or `--enable-encryption-at-host`. Use the three managed system pool subnet options instead of `--vnet-subnet-id`, and enable Azure Container Storage v1 after adding a supported user pool.
+* `az aks rotate-certs`: Add `--rotate-strategy` (preview) to choose how the cluster CA is rotated: `Recreate` (the default) or `Rolling`, which keeps the old CA trusted until every node trusts the new one. `Rolling` requires the `RollingCaRotationPreview` feature.
 
 23.0.0b1
 ++++++++
