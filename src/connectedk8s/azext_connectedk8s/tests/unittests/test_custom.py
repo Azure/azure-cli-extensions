@@ -1469,7 +1469,9 @@ def test_merge_kubernetes_configurations_does_not_rereport_az_cli_error(monkeypa
 @pytest.mark.parametrize("current_context", ["proxy", "other"])
 @pytest.mark.parametrize("set_current_context", [False, True])
 def test_merge_kubernetes_configurations_preserves_namespace_on_refresh(
-    tmp_path, current_context, set_current_context,
+    tmp_path,
+    current_context,
+    set_current_context,
 ):
     existing_file = tmp_path / "existing.yaml"
     addition_file = tmp_path / "addition.yaml"
