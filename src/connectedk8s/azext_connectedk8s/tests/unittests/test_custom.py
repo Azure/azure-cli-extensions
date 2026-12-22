@@ -1468,10 +1468,20 @@ def test_merge_kubernetes_configurations_does_not_rereport_az_cli_error(monkeypa
 
 @pytest.mark.parametrize("current_context", ["proxy", "other"])
 @pytest.mark.parametrize("set_current_context", [False, True])
+@pytest.mark.parametrize(
+    "unrelated_context",
+    [
+        {"name": "unrelated", "context": {"namespace": "unrelated"}},
+        {"name": "unrelated"},
+        {"name": "unrelated", "context": None},
+        {"context": {"namespace": "unrelated"}},
+    ],
+)
 def test_merge_kubernetes_configurations_preserves_namespace_on_refresh(
     tmp_path,
     current_context,
     set_current_context,
+    unrelated_context,
 ):
     existing_file = tmp_path / "existing.yaml"
     addition_file = tmp_path / "addition.yaml"
@@ -1484,6 +1494,7 @@ def test_merge_kubernetes_configurations_preserves_namespace_on_refresh(
                     {"name": "other", "cluster": {"server": "https://other"}},
                 ],
                 "contexts": [
+                    unrelated_context,
                     {
                         "name": "proxy",
                         "context": {
@@ -1540,7 +1551,7 @@ def test_merge_kubernetes_configurations_preserves_namespace_on_refresh(
         "proxy" if set_current_context else current_context
     )
     proxy_context = next(
-        context for context in merged["contexts"] if context["name"] == "proxy"
+        context for context in merged["contexts"] if context.get("name") == "proxy"
     )["context"]
     assert proxy_context == {
         "cluster": "proxy",

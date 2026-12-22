@@ -4778,14 +4778,26 @@ def merge_kubernetes_configurations(
         existing = addition
     else:
         if not set_current_context:
-            namespaces = {
-                ctx["name"]: ctx["context"]["namespace"]
-                for ctx in existing.get("contexts") or []
-                if "namespace" in ctx["context"]
-            }
-            for ctx in addition.get("contexts", []):
-                if ctx["name"] in namespaces:
-                    ctx["context"]["namespace"] = namespaces[ctx["name"]]
+            for ctx in addition.get("contexts") or []:
+                if not isinstance(ctx, dict):
+                    continue
+                name = ctx.get("name")
+                context = ctx.get("context")
+                if not name or not isinstance(context, dict):
+                    continue
+                existing_context = next(
+                    (
+                        candidate.get("context")
+                        for candidate in existing.get("contexts") or []
+                        if isinstance(candidate, dict) and candidate.get("name") == name
+                    ),
+                    None,
+                )
+                if (
+                    isinstance(existing_context, dict)
+                    and "namespace" in existing_context
+                ):
+                    context["namespace"] = existing_context.get("namespace")
         handle_merge(existing, addition, "clusters", replace)
         handle_merge(existing, addition, "users", replace)
         handle_merge(existing, addition, "contexts", replace)
