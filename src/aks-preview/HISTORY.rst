@@ -11,7 +11,7 @@ To release a new version, please select a new version number (usually plus 1 to 
 
 Pending
 +++++++
-* [BREAKING CHANGE] `az aks create`: Remove `--enable-hosted-system`. Automatic clusters no longer include a CLI-generated initial node pool; the service provisions the managed system pool. Keep explicit managed system pool conversion on `az aks update`.
+* `az aks create`: Let AKS provision the managed system pool by default for Automatic clusters instead of generating an initial node pool. `--enable-hosted-system` remains optional.
 
 23.0.0b1
 ++++++++

@@ -6528,15 +6528,13 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
         ground_truth_mc_1.agent_pool_profiles = [ground_truth_agentpool_profile_1]
         self.assertEqual(dec_mc_1, ground_truth_mc_1)
 
-    def test_set_up_agentpool_profile_byo_hosted_system_skips_default_pool(self):
+    def test_set_up_agentpool_profile_hosted_system_skips_default_pool(self):
         dec_1 = AKSPreviewManagedClusterCreateDecorator(
             self.cmd,
             self.client,
             {
+                "enable_hosted_system": True,
                 "sku": "automatic",
-                "system_node_subnet_id": "system_subnet_id",
-                "node_subnet_id": "node_subnet_id",
-                "apiserver_subnet_id": "apiserver_subnet_id",
             },
             CUSTOM_MGMT_AKS_PREVIEW,
         )
@@ -6549,6 +6547,8 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
         ) as construct_agentpool_profile:
             dec_mc_1 = dec_1.set_up_agentpool_profile(mc_1)
 
+        dec_1.set_up_enable_hosted_components(mc_1)
+        self.assertTrue(mc_1.hosted_system_profile.enabled)
         self.assertIs(dec_mc_1, mc_1)
         self.assertIsNone(dec_mc_1.agent_pool_profiles)
         construct_agentpool_profile.assert_not_called()
@@ -6577,6 +6577,18 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
         self.assertNotIn("agentPoolProfiles", properties)
         self.assertNotIn("hostedSystemProfile", properties)
 
+    def test_base_create_rejects_hosted_system(self):
+        dec = AKSPreviewManagedClusterCreateDecorator(
+            self.cmd,
+            self.client,
+            {"sku": "base", "enable_hosted_system": True},
+            CUSTOM_MGMT_AKS_PREVIEW,
+        )
+        mc = self.models.ManagedCluster(location="test_location")
+        dec.context.attach_mc(mc)
+        with self.assertRaises(RequiredArgumentMissingError):
+            dec.set_up_enable_hosted_components(mc)
+
     def test_set_up_agentpool_profile_ssh_access_allows_no_agent_pools(self):
         dec_1 = AKSPreviewManagedClusterCreateDecorator(
             self.cmd,
@@ -6597,6 +6609,7 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
             self.cmd,
             self.client,
             {
+                "enable_hosted_system": True,
                 "sku": "automatic",
                 "ssh_key_value": "unused-for-managed-system-pool",
             },

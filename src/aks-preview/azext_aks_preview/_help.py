@@ -780,6 +780,14 @@ helps['aks create'] = f"""
               This enables an ingress-only version of Istio that reconciles Gateway API resources for App Routing.
               It does not provide service mesh functionality (e.g. mTLS, traffic management between services).
               Cannot be used simultaneously with the Istio service mesh add-on (--enable-azure-service-mesh).
+        - name: --enable-hosted-system
+          type: bool
+          short-summary: (Automatic SKU) Explicitly opt in to a Managed System Pool for the Automatic cluster.
+          long-summary: |
+              Only valid with `--sku automatic`. AKS provisions the Managed System Pool by default.
+              This flag is optional and is implied when
+              you supply the bring-your-own VNet subnet trio (`--system-node-subnet-id`,
+              `--node-subnet-id`, `--apiserver-subnet-id`).
         - name: --system-node-subnet-id
           type: string
           short-summary: (Automatic SKU) The ID of a subnet in an existing VNet to be used by the Managed System Pool in an Automatic cluster.
@@ -907,11 +915,11 @@ helps['aks create'] = f"""
         - name: Create a kubernetes cluster with control plane scaling size H4.
           text: az aks create -g MyResourceGroup -n MyManagedCluster --control-plane-scaling-size H4
         - name: Create an automatic cluster with hosted system components enabled.
-          text: az aks create -g MyResourceGroup -n MyManagedCluster --sku automatic
+          text: az aks create -g MyResourceGroup -n MyManagedCluster --sku automatic --enable-hosted-system
         - name: Create a hosted-system automatic cluster in a BYO VNet.
           text: az aks create -g MyResourceGroup -n MyManagedCluster --sku automatic --system-node-subnet-id <systemNodeSubnetID> --node-subnet-id <nodeSubnetID> --apiserver-subnet-id <apiserverSubnetID>
         - name: Create a hosted-system automatic cluster in a BYO VNet with Load Balancer outbound.
-          text: az aks create -g MyResourceGroup -n MyManagedCluster --sku automatic --system-node-subnet-id <systemNodeSubnetID> --node-subnet-id <nodeSubnetID> --apiserver-subnet-id <apiserverSubnetID> --outbound-type loadBalancer
+          text: az aks create -g MyResourceGroup -n MyManagedCluster --sku automatic --enable-hosted-system --system-node-subnet-id <systemNodeSubnetID> --node-subnet-id <nodeSubnetID> --apiserver-subnet-id <apiserverSubnetID> --outbound-type loadBalancer
         - name: Create a kubernetes cluster with Azure Backup enabled (default Week strategy). Requires the 'dataprotection' extension. Implicitly waits for cluster creation.
           text: az aks create -g MyResourceGroup -n MyManagedCluster --generate-ssh-keys --enable-backup --yes
 
