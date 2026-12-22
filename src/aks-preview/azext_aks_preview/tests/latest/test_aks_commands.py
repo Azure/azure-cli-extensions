@@ -6775,14 +6775,10 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
             "workspace_resource_id": self._create_log_analytics_workspace(resource_group_location),
         })
 
-        # create an Automatic cluster with hosted system enabled
-        # hobo pool is fully managed by AKS, not accessible to users, and can only be configured during creation,
-        # so we only need to test for cluster creation here
         create_cmd = (
             "aks create --resource-group={resource_group} --name={name} --location={location} "
-            "--sku automatic --enable-hosted-system --workspace-resource-id={workspace_resource_id} "
-            "--aks-custom-header AKSHTTPCustomFeatures=Microsoft.ContainerService/AutomaticSKUPreview,"
-            "AKSHTTPCustomFeatures=Microsoft.ContainerService/AKS-AutomaticHostedSystemProfilePreview"
+            "--sku automatic --enable-aad --enable-azure-rbac --workspace-resource-id={workspace_resource_id} "
+            "--aks-custom-header AKSHTTPCustomFeatures=Microsoft.ContainerService/AutomaticSKUPreview"
         )
         self.cmd(
             create_cmd,
@@ -6798,11 +6794,11 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
             self.is_empty(),
         ])
 
-        # verify that hosted system profile is enabled and agent pool profiles are None/empty
+        # RP can return managed Machines pools, but CLI must not create a System/User pool.
         show_cmd = 'aks show --resource-group={resource_group} --name={name}'
         self.cmd(show_cmd, checks=[
             self.check("hostedSystemProfile.enabled", True),
-            self.check("agentPoolProfiles", None),
+            self.check("length(agentPoolProfiles[?mode=='System' || mode=='User'] || `[]`)", 0),
         ])
 
         # delete the cluster
@@ -6881,7 +6877,7 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         # BYO VNet HOBO automatic cluster with loadBalancer outbound
         create_cmd = (
             "aks create --resource-group={resource_group} --name={name} --location={location} "
-            "--sku automatic --enable-hosted-system --workspace-resource-id={workspace_resource_id} "
+            "--sku automatic --workspace-resource-id={workspace_resource_id} "
             "--enable-managed-identity --assign-identity {identity_id} "
             "--system-node-subnet-id={system_node_subnet_id} "
             "--node-subnet-id={node_subnet_id} "
@@ -7002,7 +6998,7 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         # BYO VNet HOBO automatic cluster with userAssignedNATGateway outbound
         create_cmd = (
             "aks create --resource-group={resource_group} --name={name} --location={location} "
-            "--sku automatic --enable-hosted-system --workspace-resource-id={workspace_resource_id} "
+            "--sku automatic --workspace-resource-id={workspace_resource_id} "
             "--enable-managed-identity --assign-identity {identity_id} "
             "--system-node-subnet-id={system_node_subnet_id} "
             "--node-subnet-id={node_subnet_id} "

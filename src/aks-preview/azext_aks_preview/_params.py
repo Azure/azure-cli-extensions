@@ -1452,7 +1452,6 @@ def load_arguments(self, _):
             is_preview=True,
             help="Enable Gateway API based ingress on App Routing via Istio"
         )
-        c.argument("enable_hosted_system", action="store_true", is_preview=True)
         c.argument(
             "system_node_subnet_id",
             validator=validate_system_node_subnet_id,

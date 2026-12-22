@@ -9,6 +9,10 @@ If there is no rush to release a new version, please just add a description of t
 
 To release a new version, please select a new version number (usually plus 1 to last patch version, X.Y.Z -> Major.Minor.Patch, more details in `\doc <https://semver.org/>`_), and then add a new section named as the new version number in this file, the content should include the new modifications and everything from the *Pending* section. Finally, update the `VERSION` variable in `setup.py` with this new version number.
 
+Pending
++++++++
+* [BREAKING CHANGE] `az aks create`: Remove `--enable-hosted-system`. Automatic clusters no longer include a CLI-generated initial node pool; the service provisions the managed system pool. Keep explicit managed system pool conversion on `az aks update`.
+
 23.0.0b1
 ++++++++
 * [BREAKING CHANGE] `az aks kollect` and `az aks kanalyze`: Remove the AKS Periscope diagnostics integration because the upstream project is archived.

@@ -4744,13 +4744,15 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
         return self.raw_param.get("disable_app_routing_istio", False)
 
     def get_enable_hosted_system(self) -> bool:
-        """Obtain the value of enable_hosted_system.
+        """Return explicit update conversion or BYO subnet enablement on create.
 
         :return: bool
         """
         if self.decorator_mode not in (DecoratorMode.CREATE, DecoratorMode.UPDATE):
             return False
-        explicit = bool(self.raw_param.get("enable_hosted_system"))
+        explicit = self.decorator_mode == DecoratorMode.UPDATE and bool(
+            self.raw_param.get("enable_hosted_system")
+        )
         # on update the conversion must be requested explicitly; subnets never imply it
         implicit = self.decorator_mode == DecoratorMode.CREATE and all(
             [
@@ -4812,12 +4814,8 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
         return self.has_byo_hobo_subnets() or self.has_existing_byo_hobo_subnets()
 
     def _hosted_system_sku_error_message(self) -> str:
-        """Build the SKU requirement message for hosted-system flags, per decorator mode."""
-        if self.decorator_mode == DecoratorMode.UPDATE:
-            return (
-                '"--enable-hosted-system" is only supported on clusters with the Automatic SKU.'
-            )
-        return '"--enable-hosted-system" requires "--sku automatic".'
+        """Build the SKU requirement message for explicit update conversion."""
+        return '"--enable-hosted-system" is only supported on clusters with the Automatic SKU.'
 
     def validate_byo_hobo_subnet_trio(self) -> None:
         """Cross-validate the BYO VNet HOBO subnet flags.
@@ -4832,12 +4830,10 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
         system_node_subnet_id = self.raw_param.get("system_node_subnet_id")
         node_subnet_id = self.raw_param.get("node_subnet_id")
         apiserver_subnet_id = self.raw_param.get("apiserver_subnet_id")
-        enable_hosted_system = bool(self.raw_param.get("enable_hosted_system"))
-
-        if enable_hosted_system and self.get_sku_name() != CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC:
-            raise RequiredArgumentMissingError(self._hosted_system_sku_error_message())
-
         if self.decorator_mode == DecoratorMode.UPDATE:
+            enable_hosted_system = bool(self.raw_param.get("enable_hosted_system"))
+            if enable_hosted_system and self.get_sku_name() != CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC:
+                raise RequiredArgumentMissingError(self._hosted_system_sku_error_message())
             if not self.has_byo_hobo_subnets():
                 return
             if node_subnet_id and not system_node_subnet_id:
@@ -4954,7 +4950,7 @@ class AKSPreviewManagedClusterCreateDecorator(AKSManagedClusterCreateDecorator):
         """
         self._ensure_mc(mc)
 
-        if self.context.get_enable_hosted_system():
+        if self.context.get_sku_name() == CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC:
             return mc
 
         agentpool_profile = self.agentpool_decorator.construct_agentpool_profile_preview()
