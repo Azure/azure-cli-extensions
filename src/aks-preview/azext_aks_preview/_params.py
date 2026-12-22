@@ -15,6 +15,8 @@ from azure.cli.command_modules.acs._consts import (
     CONST_OUTBOUND_TYPE_USER_DEFINED_ROUTING,
 )
 from azure.cli.command_modules.acs._validators import (
+    validate_azure_keyvault_kms_key_id,
+    validate_azure_keyvault_kms_key_vault_resource_id,
     validate_image_cleaner_enable_disable_mutually_exclusive,
     validate_load_balancer_idle_timeout,
     validate_load_balancer_outbound_ip_prefixes,
@@ -199,8 +201,6 @@ from azext_aks_preview._validators import (
     validate_application_security_groups,
     validate_assign_identity,
     validate_assign_kubelet_identity,
-    validate_azure_keyvault_kms_key_id,
-    validate_azure_keyvault_kms_key_vault_resource_id,
     validate_azure_monitor_and_opentelemetry_for_create,
     validate_azure_monitor_and_opentelemetry_for_update,
     validate_container_insights_settings_for_create,
@@ -897,7 +897,6 @@ def load_arguments(self, _):
         c.argument(
             "azure_keyvault_kms_key_vault_network_access",
             arg_type=get_enum_type(keyvault_network_access_types),
-            default=CONST_AZURE_KEYVAULT_NETWORK_ACCESS_PUBLIC,
         )
         c.argument(
             "azure_keyvault_kms_key_vault_resource_id",

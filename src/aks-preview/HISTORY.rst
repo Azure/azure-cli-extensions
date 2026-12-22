@@ -9,6 +9,15 @@ If there is no rush to release a new version, please just add a description of t
 
 To release a new version, please select a new version number (usually plus 1 to last patch version, X.Y.Z -> Major.Minor.Patch, more details in `\doc <https://semver.org/>`_), and then add a new section named as the new version number in this file, the content should include the new modifications and everything from the *Pending* section. Finally, update the `VERSION` variable in `setup.py` with this new version number.
 
+24.0.0b1
+++++++++
+* [BREAKING CHANGE] `az aks create/update`: Remove the duplicated Azure Key Vault KMS and `--kms-infrastructure-encryption` (PMK) validation and setup, and use the implementation in Azure CLI core. The client-side KMS checks now match `az aks`. To migrate existing scripts:
+
+  * `az aks create` with `--enable-azure-keyvault-kms` no longer defaults `--azure-keyvault-kms-key-vault-network-access` to `Public`. Pass it explicitly.
+  * `az aks update` with `--enable-azure-keyvault-kms` now requires `--azure-keyvault-kms-key-vault-network-access`. Pass it explicitly, even if the cluster already uses `Public`.
+  * When `--azure-keyvault-kms-key-vault-network-access` is `Private`, also pass `--azure-keyvault-kms-key-vault-resource-id`.
+  * `--azure-keyvault-kms-key-id` must have the form `https://{vault}/keys/{key}` or `https://{vault}/keys/{key}/{version}`. A versioned key ID no longer prints a warning.
+
 23.0.0b1
 ++++++++
 * [BREAKING CHANGE] `az aks kollect` and `az aks kanalyze`: Remove the AKS Periscope diagnostics integration because the upstream project is archived.
