@@ -14,7 +14,6 @@ from typing import Any, Dict, List, Optional, Tuple, TypeVar, Union
 import semver
 from azext_aks_preview._consts import (
     CONST_AZURE_KEYVAULT_SECRETS_PROVIDER_ADDON_NAME,
-    CONST_KMS_INFRASTRUCTURE_ENCRYPTION_ENABLED,
     CONST_AZURE_SERVICE_MESH_MODE_DISABLED,
     CONST_AZURE_SERVICE_MESH_MODE_ISTIO,
     CONST_AZURE_SERVICE_MESH_UPGRADE_COMMAND_COMPLETE,
@@ -1879,237 +1878,6 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
         """
         # read the original value passed by the command
         return self.raw_param.get("service_account_image_pull_default_managed_identity_id")
-
-    def get_kms_infrastructure_encryption(self) -> Union[str, None]:
-        """Obtain the value of kms_infrastructure_encryption.
-
-        Encryption at rest of Kubernetes resource objects using service-managed keys can only be
-        turned on. Starting with API version 2026-07-02-preview, "Enabled" is the only value
-        accepted by the service, so an explicit request to disable it raises an
-        InvalidArgumentValueError.
-
-        :return: string or None
-        """
-        # read the original value passed by the command
-        kms_infrastructure_encryption = self.raw_param.get("kms_infrastructure_encryption")
-
-        if (
-            kms_infrastructure_encryption and
-            kms_infrastructure_encryption != CONST_KMS_INFRASTRUCTURE_ENCRYPTION_ENABLED
-        ):
-            raise InvalidArgumentValueError(
-                "--kms-infrastructure-encryption only accepts "
-                f"'{CONST_KMS_INFRASTRUCTURE_ENCRYPTION_ENABLED}'. Encryption at rest of Kubernetes "
-                "resource objects using service-managed keys cannot be turned off once it has been "
-                "turned on."
-            )
-
-        # Try to read the property value corresponding to the parameter from the `mc` object.
-        if kms_infrastructure_encryption is None and self.mc:
-            security_profile = getattr(self.mc, "security_profile", None)
-            if security_profile:
-                encryption_profile = getattr(
-                    security_profile, "kubernetes_resource_object_encryption_profile", None
-                )
-                if encryption_profile:
-                    infrastructure_encryption = getattr(encryption_profile, "infrastructure_encryption", None)
-                    if infrastructure_encryption is not None:
-                        kms_infrastructure_encryption = infrastructure_encryption
-
-        return kms_infrastructure_encryption
-
-    def _get_enable_azure_keyvault_kms(self, enable_validation: bool = False) -> bool:
-        """Internal function to obtain the value of enable_azure_keyvault_kms.
-
-        This function supports the option of enable_validation. When enabled, if azure_keyvault_kms_key_id is empty,
-        raise a RequiredArgumentMissingError.
-
-        :return: bool
-        """
-        # read the original value passed by the command
-        enable_azure_keyvault_kms = self.raw_param.get("enable_azure_keyvault_kms")
-        # In create mode, try to read the property value corresponding to the parameter from the `mc` object.
-        if self.decorator_mode == DecoratorMode.CREATE:
-            if (
-                self.mc and
-                hasattr(self.mc, "security_profile") and  # backward compatibility
-                self.mc.security_profile and
-                self.mc.security_profile.azure_key_vault_kms
-            ):
-                enable_azure_keyvault_kms = self.mc.security_profile.azure_key_vault_kms.enabled
-
-        # this parameter does not need dynamic completion
-        # validation
-        if enable_validation:
-            if bool(enable_azure_keyvault_kms) != bool(self._get_azure_keyvault_kms_key_id(enable_validation=False)):
-                raise RequiredArgumentMissingError(
-                    'You must set "--enable-azure-keyvault-kms" and "--azure-keyvault-kms-key-id" at the same time.'
-                )
-
-        return enable_azure_keyvault_kms
-
-    def get_enable_azure_keyvault_kms(self) -> bool:
-        """Obtain the value of enable_azure_keyvault_kms.
-
-        This function will verify the parameter by default. When enabled, if azure_keyvault_kms_key_id is empty,
-        raise a RequiredArgumentMissingError.
-
-        :return: bool
-        """
-        return self._get_enable_azure_keyvault_kms(enable_validation=True)
-
-    def _get_disable_azure_keyvault_kms(self, enable_validation: bool = False) -> bool:
-        """Internal function to obtain the value of disable_azure_keyvault_kms.
-
-        This function supports the option of enable_validation. When enabled,
-        if both enable_azure_keyvault_kms and disable_azure_keyvault_kms are
-        specified, raise a MutuallyExclusiveArgumentError.
-
-        :return: bool
-        """
-        # Read the original value passed by the command.
-        disable_azure_keyvault_kms = self.raw_param.get("disable_azure_keyvault_kms")
-
-        # This option is not supported in create mode, hence we do not read the property value from the `mc` object.
-        # This parameter does not need dynamic completion.
-        if enable_validation:
-            if disable_azure_keyvault_kms and self._get_enable_azure_keyvault_kms(enable_validation=False):
-                raise MutuallyExclusiveArgumentError(
-                    "Cannot specify --enable-azure-keyvault-kms and --disable-azure-keyvault-kms at the same time."
-                )
-
-        return disable_azure_keyvault_kms
-
-    def get_disable_azure_keyvault_kms(self) -> bool:
-        """Obtain the value of disable_azure_keyvault_kms.
-
-        This function will verify the parameter by default. If both enable_azure_keyvault_kms and
-        disable_azure_keyvault_kms are specified, raise a MutuallyExclusiveArgumentError.
-
-        :return: bool
-        """
-        return self._get_disable_azure_keyvault_kms(enable_validation=True)
-
-    def _get_azure_keyvault_kms_key_id(self, enable_validation: bool = False) -> Union[str, None]:
-        """Internal function to obtain the value of azure_keyvault_kms_key_id according to the context.
-
-        This function supports the option of enable_validation. When enabled, it will check if
-        azure_keyvault_kms_key_id is assigned but enable_azure_keyvault_kms is not specified,
-        if so, raise a RequiredArgumentMissingError. It will also validate the key ID format
-        based on PMK (Platform Managed Key) enablement status.
-
-        :return: string or None
-        """
-        # read the original value passed by the command
-        key_id = self.raw_param.get("azure_keyvault_kms_key_id")
-        # In create mode, try to read the property value corresponding to the parameter from the `mc` object.
-        if self.decorator_mode == DecoratorMode.CREATE:
-            if (
-                self.mc and
-                hasattr(self.mc, "security_profile") and  # backward compatibility
-                self.mc.security_profile and
-                self.mc.security_profile.azure_key_vault_kms and
-                self.mc.security_profile.azure_key_vault_kms.key_id is not None
-            ):
-                key_id = self.mc.security_profile.azure_key_vault_kms.key_id
-
-        if enable_validation:
-            enable_azure_keyvault_kms = self._get_enable_azure_keyvault_kms(enable_validation=False)
-            if key_id and not enable_azure_keyvault_kms:
-                raise RequiredArgumentMissingError(
-                    '"--azure-keyvault-kms-key-id" requires "--enable-azure-keyvault-kms".')
-
-        return key_id
-
-    def get_azure_keyvault_kms_key_id(self) -> Union[str, None]:
-        """Obtain the value of azure_keyvault_kms_key_id.
-
-        This function will verify the parameter by default. When enabled, if enable_azure_keyvault_kms is False,
-        raise a RequiredArgumentMissingError.
-
-        :return: string or None
-        """
-        return self._get_azure_keyvault_kms_key_id(enable_validation=True)
-
-    def _get_azure_keyvault_kms_key_vault_network_access(self, enable_validation: bool = False) -> Union[str, None]:
-        """Internal function to obtain the value of azure_keyvault_kms_key_vault_network_access according to the
-        context.
-
-        This function supports the option of enable_validation. When enabled, it will check if
-        azure_keyvault_kms_key_vault_network_access is assigned but enable_azure_keyvault_kms is not specified, if so,
-        raise a RequiredArgumentMissingError.
-
-        :return: string or None
-        """
-        # read the original value passed by the command
-        key_vault_network_access = self.raw_param.get("azure_keyvault_kms_key_vault_network_access")
-
-        # validation
-        if enable_validation:
-            is_cmk_enabled = self._get_enable_azure_keyvault_kms(enable_validation=False)
-            if key_vault_network_access and not is_cmk_enabled:
-                raise RequiredArgumentMissingError(
-                    '"--azure-keyvault-kms-key-vault-network-access" requires "--enable-azure-keyvault-kms".')
-
-        return key_vault_network_access
-
-    def get_azure_keyvault_kms_key_vault_network_access(self) -> Union[str, None]:
-        """Obtain the value of azure_keyvault_kms_key_vault_network_access.
-
-        This function will verify the parameter by default. When enabled, if enable_azure_keyvault_kms is False,
-        raise a RequiredArgumentMissingError.
-
-        :return: string or None
-        """
-        return self._get_azure_keyvault_kms_key_vault_network_access(enable_validation=True)
-
-    def _get_azure_keyvault_kms_key_vault_resource_id(self, enable_validation: bool = False) -> Union[str, None]:
-        """Internal function to obtain the value of azure_keyvault_kms_key_vault_resource_id according to the context.
-
-        This function supports the option of enable_validation. When enabled, it will do validation, and raise a
-        RequiredArgumentMissingError.
-
-        :return: string or None
-        """
-        # read the original value passed by the command
-        key_vault_resource_id = self.raw_param.get("azure_keyvault_kms_key_vault_resource_id")
-        if self.decorator_mode == DecoratorMode.CREATE:
-            if (
-                self.mc and
-                hasattr(self.mc, "security_profile") and  # backward compatibility
-                self.mc.security_profile and
-                self.mc.security_profile.azure_key_vault_kms and
-                self.mc.security_profile.azure_key_vault_kms.key_vault_resource_id is not None
-            ):
-                key_vault_resource_id = self.mc.security_profile.azure_key_vault_kms.key_vault_resource_id
-
-        # validation
-        if enable_validation:
-            is_pmk_enabled = (
-                self.get_kms_infrastructure_encryption() == CONST_KMS_INFRASTRUCTURE_ENCRYPTION_ENABLED
-            )
-            is_cmk_enabled = self._get_enable_azure_keyvault_kms(enable_validation=False)
-            if key_vault_resource_id and not is_cmk_enabled:
-                raise RequiredArgumentMissingError(
-                    '"--azure-keyvault-kms-key-vault-resource-id" requires "--enable-azure-keyvault-kms".'
-                )
-            if is_pmk_enabled and not key_vault_resource_id:
-                raise RequiredArgumentMissingError(
-                    "--azure-keyvault-kms-key-vault-resource-id is required when "
-                    "--kms-infrastructure-encryption is set to Enabled (PMK)."
-                )
-
-        return key_vault_resource_id
-
-    def get_azure_keyvault_kms_key_vault_resource_id(self) -> Union[str, None]:
-        """Obtain the value of azure_keyvault_kms_key_vault_resource_id.
-
-        This function will verify the parameter by default. When enabled, if enable_azure_keyvault_kms is False,
-        raise a RequiredArgumentMissingError.
-
-        :return: string or None
-        """
-        return self._get_azure_keyvault_kms_key_vault_resource_id(enable_validation=True)
 
     def get_cluster_snapshot_id(self) -> Union[str, None]:
         """Obtain the values of cluster_snapshot_id.
@@ -5304,43 +5072,6 @@ class AKSPreviewManagedClusterCreateDecorator(AKSManagedClusterCreateDecorator):
 
         return mc
 
-    def set_up_kms_pmk_and_cmk(self, mc: ManagedCluster) -> ManagedCluster:
-        """Set up security profile KubernetesResourceObjectEncryptionProfile and AzureKeyVaultKms for
-        the ManagedCluster object.
-
-        :return: the ManagedCluster object
-        """
-        self._ensure_mc(mc)
-
-        kms_infrastructure_encryption = self.context.get_kms_infrastructure_encryption()
-        if kms_infrastructure_encryption:
-            if mc.security_profile is None:
-                mc.security_profile = self.models.ManagedClusterSecurityProfile()  # pylint: disable=no-member
-
-            # Set or update the kubernetes resource object encryption profile
-            if mc.security_profile.kubernetes_resource_object_encryption_profile is None:
-                mc.security_profile.kubernetes_resource_object_encryption_profile = (
-                    self.models.KubernetesResourceObjectEncryptionProfile()  # pylint: disable=no-member
-                )
-
-            # Set infrastructure encryption
-            # pylint: disable=line-too-long
-            mc.security_profile.kubernetes_resource_object_encryption_profile.infrastructure_encryption = kms_infrastructure_encryption
-
-        if self.context.get_enable_azure_keyvault_kms():
-            key_id = self.context.get_azure_keyvault_kms_key_id()
-            if key_id:
-                if mc.security_profile is None:
-                    mc.security_profile = self.models.ManagedClusterSecurityProfile()
-                mc.security_profile.azure_key_vault_kms = self.models.AzureKeyVaultKms(
-                    enabled=True,
-                    key_id=key_id,
-                    key_vault_network_access=self.context.get_azure_keyvault_kms_key_vault_network_access(),
-                    key_vault_resource_id=self.context.get_azure_keyvault_kms_key_vault_resource_id(),
-                )
-
-        return mc
-
     def set_up_creationdata_of_cluster_snapshot(self, mc: ManagedCluster) -> ManagedCluster:
         """Set up creationData of cluster snapshot for the ManagedCluster object.
 
@@ -6396,8 +6127,6 @@ class AKSPreviewManagedClusterCreateDecorator(AKSManagedClusterCreateDecorator):
         mc = self.set_up_os_disk_full_caching(mc)
         # set up service account image pull
         mc = self.set_up_service_account_image_pull(mc)
-        # set up KMS infrastructure encryption
-        mc = self.set_up_kms_pmk_and_cmk(mc)
         # set up cluster snapshot
         mc = self.set_up_creationdata_of_cluster_snapshot(mc)
         # set up application load balancer profile
@@ -8248,55 +7977,6 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
 
         return mc
 
-    def update_kms_pmk_cmk(self, mc: ManagedCluster) -> ManagedCluster:
-        """Update security profile KubernetesResourceObjectEncryptionProfile for the ManagedCluster object.
-
-        :return: the ManagedCluster object
-        """
-        self._ensure_mc(mc)
-
-        kms_infrastructure_encryption = self.context.get_kms_infrastructure_encryption()
-
-        # no infrastructure encryption related changes
-        if not kms_infrastructure_encryption or kms_infrastructure_encryption == "Disabled":
-            return mc
-
-        if mc.security_profile is None:
-            mc.security_profile = self.models.ManagedClusterSecurityProfile()  # pylint: disable=no-member
-
-        # Set or update the kubernetes resource object encryption profile
-        if mc.security_profile.kubernetes_resource_object_encryption_profile is None:
-            mc.security_profile.kubernetes_resource_object_encryption_profile = (
-                self.models.KubernetesResourceObjectEncryptionProfile()  # pylint: disable=no-member
-            )
-
-        # Set infrastructure encryption
-        # pylint: disable=line-too-long
-        mc.security_profile.kubernetes_resource_object_encryption_profile.infrastructure_encryption = kms_infrastructure_encryption
-
-        if self.context.get_enable_azure_keyvault_kms():
-            key_id = self.context.get_azure_keyvault_kms_key_id()
-            if key_id:
-                if mc.security_profile is None:
-                    mc.security_profile = self.models.ManagedClusterSecurityProfile()
-                mc.security_profile.azure_key_vault_kms = self.models.AzureKeyVaultKms(
-                    enabled=True,
-                    key_id=key_id,
-                    key_vault_network_access=self.context.get_azure_keyvault_kms_key_vault_network_access(),
-                    key_vault_resource_id=self.context.get_azure_keyvault_kms_key_vault_resource_id(),
-                )
-
-        cmk_disabled_on_existing_cluster = False
-        if mc.security_profile is not None and mc.security_profile.azure_key_vault_kms is not None and mc.security_profile.azure_key_vault_kms.enabled is False:
-            cmk_disabled_on_existing_cluster = True
-        if self.context.get_disable_azure_keyvault_kms() or cmk_disabled_on_existing_cluster:
-            if mc.security_profile is None:
-                mc.security_profile = self.models.ManagedClusterSecurityProfile()
-            # set enabled to False
-            mc.security_profile.azure_key_vault_kms.enabled = False
-
-        return mc
-
     def update_storage_profile(self, mc: ManagedCluster) -> ManagedCluster:
         """Update storage profile for the ManagedCluster object.
 
@@ -9889,8 +9569,6 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
         mc = self.update_enable_node_hardening(mc)
         # update service account image pull
         mc = self.update_service_account_image_pull(mc)
-        # update KMS infrastructure encryption
-        mc = self.update_kms_pmk_cmk(mc)
         # update workload auto scaler profile
         mc = self.update_workload_auto_scaler_profile(mc)
         # Note: update_addon_profiles is already called by base class (update_mc_profile_default)
