@@ -73,8 +73,7 @@ helps['aks create'] = f"""
           - "`az aks get-versions`"
         - name: --ssh-key-value
           type: string
-          short-summary: Public key path or key contents to install on node VMs for SSH access. For example,
-                         'ssh-rsa AAAAB...snip...UcyupgH azureuser@linuxvm'.
+          short-summary: Public key contents or a path to a regular file without symbolic links for SSH access to node VMs.
         - name: --admin-username -u
           type: string
           short-summary: User account to create on node VMs for SSH access.
@@ -381,7 +380,7 @@ helps['aks create'] = f"""
           short-summary: Specify SKU tier for managed clusters. '--tier standard' enables a standard managed cluster service with a financially backed SLA. '--tier free' does not have a financially backed SLA.
         - name: --attach-acr
           type: string
-          short-summary: Grant the 'acrpull' role assignment to the ACR specified by name or resource ID.
+          short-summary: Grant AcrPull on a registry in the cluster resource group by name. For other resource groups or subscriptions, use the full registry resource ID.
         - name: --enable-apiserver-vnet-integration
           type: bool
           short-summary: Enable integration of user vnet with control plane apiserver pods.
@@ -550,7 +549,7 @@ helps['aks create'] = f"""
           short-summary: (PREVIEW) The fully qualified dedicated host group id used to provision agent node pool.
         - name: --message-of-the-day
           type: string
-          short-summary: Path to a file containing the desired message of the day. Only valid for linux nodes. Will be written to /etc/motd.
+          short-summary: Path to a regular file without symbolic links. Its contents are written to /etc/motd on Linux nodes.
         - name: --enable-azure-keyvault-kms
           type: bool
           short-summary: Enable Azure KeyVault Key Management Service.
@@ -592,7 +591,7 @@ helps['aks create'] = f"""
           short-summary: A comma separated list of resource IDs of the DNS zone resource to use with the App Routing addon.
         - name: --ca-certs --custom-ca-trust-certificates
           type: string
-          short-summary: Path to a file containing up to 10 blank line separated certificates. Only valid for linux nodes.
+          short-summary: Path to a regular file without symbolic links containing up to 10 certificates separated by blank lines. Only valid for Linux nodes.
           long-summary: These certificates are used by Custom CA Trust features and will be added to trust stores of nodes.
         - name: --enable-keda
           type: bool
@@ -1099,7 +1098,7 @@ helps['aks update'] = """
           long-summary: The restriction level of permissions allowed on the cluster's managed node resource group, supported values are Unrestricted, and ReadOnly (recommended ReadOnly).
         - name: --attach-acr
           type: string
-          short-summary: Grant the 'acrpull' role assignment to the ACR specified by name or resource ID.
+          short-summary: Grant AcrPull on a registry in the cluster resource group by name. For other resource groups or subscriptions, use the full registry resource ID.
         - name: --detach-acr
           type: string
           short-summary: Disable the 'acrpull' role assignment to the ACR specified by name or resource ID.
@@ -1543,11 +1542,10 @@ helps['aks update'] = """
           short-summary: The source cluster snapshot id is used to update existing cluster.
         - name: --ssh-key-value
           type: string
-          short-summary: Public key path or key contents to install on node VMs for SSH access. For example,
-                         'ssh-rsa AAAAB...snip...UcyupgH azureuser@linuxvm'.
+          short-summary: Public key contents or a path to a regular file without symbolic links for SSH access to node VMs.
         - name: --ca-certs --custom-ca-trust-certificates
           type: string
-          short-summary: Path to a file containing up to 10 blank line separated certificates. Only valid for linux nodes.
+          short-summary: Path to a regular file without symbolic links containing up to 10 certificates separated by blank lines. Only valid for Linux nodes.
           long-summary: These certificates are used by Custom CA Trust features and will be added to trust stores of nodes.
         - name: --safeguards-level
           type: string
@@ -2599,7 +2597,7 @@ helps['aks nodepool add'] = """
           short-summary: (PREVIEW) The fully qualified dedicated host group id used to provision agent node pool. Must use VMSS agent pool type.
         - name: --message-of-the-day
           type: string
-          short-summary: Path to a file containing the desired message of the day. Only valid for linux nodes. Will be written to /etc/motd.
+          short-summary: Path to a regular file without symbolic links. Its contents are written to /etc/motd on Linux nodes.
         - name: --disable-windows-outbound-nat
           type: bool
           short-summary: Disable Windows OutboundNAT on Windows agent node pool. Must use VMSS agent pool type.
@@ -4006,6 +4004,9 @@ helps['aks nodepool snapshot delete'] = """
 helps['aks draft'] = """
     type: group
     short-summary: Commands to build deployment files in a project directory and deploy to an AKS cluster.
+    long-summary: >
+        Draft uses a verified binary in ~/.aksdraft, not a program on PATH. If it is missing or outdated,
+        the CLI prompts before downloading it. Specify --path to download directly to a chosen directory.
 """
 
 helps['aks draft create'] = """

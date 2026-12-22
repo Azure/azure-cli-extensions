@@ -11,6 +11,7 @@ import re
 import stat
 import sys
 import tempfile
+from pathlib import Path
 from typing import Dict, List, Mapping, TypeVar
 
 import yaml
@@ -134,6 +135,50 @@ def reset_agentpool_to_name_and_mode(agentpool, mode):
         ):
             setattr(agentpool, attr, None)
     return agentpool
+
+
+def read_aks_file(path):
+    """Read a regular input file without following links, including on older CLI cores."""
+    from contextlib import ExitStack
+    from azure.cli.core import util
+
+    if hasattr(util, 'open_regular_file'):
+        return util.read_file_content(path, opener=util.open_regular_file)
+
+    def opener(name, flags):
+        if os.open not in os.supports_dir_fd or not hasattr(os, 'O_NOFOLLOW'):
+            return os.open(name, flags)
+        with ExitStack() as directories:
+            parent = None
+            parts = Path(name).parts
+            for part in parts[:-1]:
+                parent = os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, 'O_PATH', os.O_RDONLY),
+                                 dir_fd=parent)
+                directories.callback(os.close, parent)
+            return os.open(parts[-1], flags | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+
+    path = Path(path)
+    try:
+        for component in reversed((path, *path.parents)):
+            info = component.lstat()
+            if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                raise InvalidArgumentValueError(f"Cannot upload '{path}'. Use a path without links or reparse points.")
+        if not stat.S_ISREG(info.st_mode):
+            raise InvalidArgumentValueError(f"Specify a regular file for '{path}'.")
+        with open(path, 'rb', opener=opener) as source:
+            if not os.path.samestat(info, os.fstat(source.fileno())):
+                raise InvalidArgumentValueError(f"File '{path}' changed while opening it.")
+            data = source.read()
+    except OSError as ex:
+        raise InvalidArgumentValueError(f"Cannot read '{path}'. Specify a regular file without links.") from ex
+
+    # Match core's BOM and universal-newline handling.
+    for encoding in ('utf-8-sig', 'utf-16', 'utf-16le', 'utf-16be'):
+        try:
+            return data.decode(encoding).replace('\r\n', '\n').replace('\r', '\n')
+        except UnicodeError:
+            continue
+    raise InvalidArgumentValueError(f"Cannot decode '{path}'. Specify a text file.")
 
 
 def which(binary):

@@ -4173,6 +4173,21 @@ class AKSPreviewAgentPoolUpdateDecoratorStandaloneModeTestCase(
     def test_update_secure_boot(self):
         self.common_update_secure_boot()
 
+    def test_update_missing_profiles(self):
+        from azext_aks_preview.custom import aks_agentpool_update
+
+        for option, value in (("enable_secure_boot", True), ("max_unavailable", "20%")):
+            with self.subTest(option=option), patch("azext_aks_preview.agentpool_decorator.sdk_no_wait") as put:
+                self.client.get = Mock(return_value=self.create_initialized_agentpool_instance(
+                    security_profile=None, upgrade_settings=None
+                ))
+                aks_agentpool_update(self.cmd, self.client, "rg", "cluster", "nodepool1", **{option: value})
+                request = put.call_args.args[5]
+                if option == "enable_secure_boot":
+                    self.assertIs(request.security_profile.enable_secure_boot, True)
+                else:
+                    self.assertEqual(request.upgrade_settings.max_unavailable, "20%")
+
     def test_update_vtpm(self):
         self.common_update_vtpm()
 

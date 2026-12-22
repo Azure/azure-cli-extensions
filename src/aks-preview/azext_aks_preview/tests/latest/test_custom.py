@@ -2,6 +2,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
+import hashlib
 import io
 import json
 import os
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -21,6 +23,7 @@ from azext_aks_preview._consts import (
     CONST_CONTAINER_NETWORK_LOGS_DISABLED,
 )
 from azext_aks_preview.agentpool_decorator import AKSPreviewAgentPoolModels
+from azext_aks_preview.aks_draft import commands as draft
 from azext_aks_preview.managed_cluster_decorator import (
     AKSPreviewManagedClusterModels,
 )
@@ -48,10 +51,53 @@ from azure.cli.core.azclierror import (
     ClientRequestError,
     InvalidArgumentValueError,
     RequiredArgumentMissingError,
+    ValidationError,
 )
 from azure.core.exceptions import ResourceNotFoundError
 from azext_aks_preview.tests.latest.test_vm_skus import _make_sku, _make_restriction
 from knack.util import CLIError
+
+
+class TestDraftBinary(unittest.TestCase):
+    def test_declining_download_never_starts_a_process(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(Path, "home", return_value=Path(directory)), \
+                patch.dict(os.environ, {"PATH": directory}), patch.object(draft, "prompt_y_n", return_value=False), \
+                patch.object(draft.subprocess, "Popen") as spawn, patch.object(draft.requests, "get") as download:
+            for filename in ("draft-linux-amd64", "draft-windows-amd64.exe"):
+                with self.subTest(filename=filename), patch.object(draft, "_get_filename", return_value=filename):
+                    (Path(directory) / filename).touch()
+                    with self.assertRaises(ValidationError):
+                        draft._binary_pre_check(None)
+            spawn.assert_not_called()
+            download.assert_not_called()
+
+    def test_verified_download_is_reused_without_a_version_probe(self):
+        filename = "draft-linux-amd64"
+        data = b"test artifact"
+        with tempfile.TemporaryDirectory() as directory, patch.object(Path, "home", return_value=Path(directory)), \
+                patch.object(draft, "_get_filename", return_value=filename), \
+                patch.dict(draft.CONST_DRAFT_CLI_SHA256, {filename: hashlib.sha256(data).hexdigest()}), \
+                patch.object(draft, "prompt_y_n", return_value=True) as consent, \
+                patch.object(draft.subprocess, "Popen") as spawn, patch.object(draft.requests, "get") as download:
+            download.return_value.content = data
+            expected = Path(directory) / ".aksdraft" / filename
+            self.assertEqual(draft._binary_pre_check(None), str(expected))
+            self.assertEqual(expected.read_bytes(), data)
+            self.assertEqual(draft._binary_pre_check(None), str(expected))
+            consent.assert_called_once()
+            download.assert_called_once()
+            spawn.assert_not_called()
+
+    def test_unverified_download_keeps_existing_installation(self):
+        filename = "draft-windows-amd64.exe"
+        with tempfile.TemporaryDirectory() as directory, patch.object(draft, "_get_filename", return_value=filename), \
+                patch.object(draft.requests, "get") as download:
+            target = Path(directory) / filename
+            target.write_bytes(b"existing")
+            download.return_value.content = b"unexpected response"
+            with self.assertRaises(ValidationError):
+                draft._binary_pre_check(directory)
+            self.assertEqual(target.read_bytes(), b"existing")
 
 
 class TestGetCredentialsExecutablePath(unittest.TestCase):

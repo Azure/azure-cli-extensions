@@ -3038,6 +3038,18 @@ class TestAzureMonitorLogsParameters(unittest.TestCase):
 
 
 class TestValidateSshKey(unittest.TestCase):
+    @unittest.skipIf(os.name == "nt", "Requires symlink privileges")
+    def test_rejects_linked_ssh_files_on_create_and_update(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = os.path.join(directory, "key.pub")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write("sample")
+            link = os.path.join(directory, "link")
+            os.symlink(target, link)
+            for validator in (validators.validate_ssh_key, validators.validate_ssh_key_for_update):
+                with self.subTest(validator=validator.__name__), self.assertRaises(InvalidArgumentValueError):
+                    validator(SimpleNamespace(ssh_key_value=link, generate_ssh_keys=False))
+
     def test_skip_for_automatic_sku(self):
         # Default ssh_key_value (expanded like the CLI does) should be treated as
         # "not explicitly provided" and skipped without error.

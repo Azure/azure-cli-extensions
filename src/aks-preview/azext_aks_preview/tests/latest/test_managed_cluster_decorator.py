@@ -244,6 +244,43 @@ class AKSPreviewManagedClusterContextTestCase(unittest.TestCase):
         ctx.attach_agentpool_context(agentpool_ctx)
         return agentpool_ctx
 
+    @unittest.skipIf(os.name == "nt", "Requires symlink privileges")
+    def test_rejects_linked_cluster_input_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            link = os.path.join(directory, "linked")
+            os.symlink(os.path.dirname(get_test_data_file_path("certs.txt")), link, target_is_directory=True)
+            ctx = AKSPreviewManagedClusterContext(
+                self.cmd,
+                AKSManagedClusterParamDict({
+                    "custom_ca_trust_certificates": os.path.join(link, "certs.txt"),
+                    "message_of_the_day": os.path.join(link, "motd.txt"),
+                }),
+                self.models, DecoratorMode.CREATE,
+            )
+            pool = self.create_attach_agentpool_context(ctx)
+            for getter in (ctx.get_custom_ca_trust_certificates, pool.get_message_of_the_day):
+                with self.subTest(option=getter.__name__), self.assertRaises(InvalidArgumentValueError):
+                    getter()
+
+    def test_attach_acr_scopes_names_and_preserves_explicit_ids(self):
+        explicit_id = "/subscriptions/sub/resourceGroups/other/providers/Microsoft.ContainerRegistry/registries/myacr"
+        for value, expected in (("myacr", explicit_id.replace("/other/", "/rg/")), (explicit_id, explicit_id)):
+            with self.subTest(value=value):
+                ctx = AKSPreviewManagedClusterContext(
+                    self.cmd, AKSManagedClusterParamDict({"attach_acr": value, "resource_group_name": "rg"}),
+                    self.models, DecoratorMode.UPDATE,
+                )
+                ctx.set_intermediate("subscription_id", "sub")
+                self.assertEqual(ctx.get_attach_acr(), expected)
+
+    def test_attach_acr_rejects_non_registry_ids(self):
+        ctx = AKSPreviewManagedClusterContext(
+            self.cmd, AKSManagedClusterParamDict({"attach_acr": "/subscriptions/sub/resourceGroups/rg"}),
+            self.models, DecoratorMode.UPDATE,
+        )
+        with self.assertRaises(InvalidArgumentValueError):
+            ctx.get_attach_acr()
+
     def test_validate_pod_identity_with_kubenet(self):
         # custom value
         ctx_1 = AKSPreviewManagedClusterContext(
