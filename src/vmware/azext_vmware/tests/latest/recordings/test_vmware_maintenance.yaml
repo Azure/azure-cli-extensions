@@ -13,30 +13,42 @@ interactions:
       ParameterSetName:
       - --resource-group --private-cloud-name
       User-Agent:
-      - AZURECLI/2.82.0 azsdk-python-core/1.37.0 Python/3.10.11 (Windows-10-10.0.26200-SP0)
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances?api-version=2025-09-01
+    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances?api-version=2026-03-01
   response:
     body:
       string: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1","name":"maintenance1","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
         upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
         Summer Opening Ceremony"}]},{"kind":"Blocked","category":"QuotaExhausted","timeRanges":[{"startsAt":"2024-04-14T17:03:28.609Z","endsAt":"2024-04-15T17:03:28.609Z","reason":"No
         slots available"},{"startsAt":"2024-09-13T17:03:28.609Z","endsAt":"2024-09-26T17:03:28.609Z","reason":"No
-        slots available"}]}]},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
+        slots available"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
         Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
-        General Election 2024"}]}]},{"kind":"MaintenanceReadinessRefresh","isDisabled":true,"disabledReason":"Refresh
+        General Election 2024"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"MaintenanceReadinessRefresh","isDisabled":true,"disabledReason":"Refresh
         in Progress","status":"InProgress","refreshedByMicrosoft":true,"message":"Please
         try again later"}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
         checks failed","failedChecks":[{"name":"HostMaintPrecheck","impactedResources":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/clusters/cluster2","errors":[{"errorCode":"EVCINTERNALEPR_CDUNMOUNT","name":"CD-ROM
         Mounted","details":"Failed to unmount CD ROM  mounted on vm","resolutionSteps":["Please
         remove CDROM /usr/lib/vmware/isoimages/windows.iso mounted in VD000535 VM
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-16T06:21:31.961Z"}}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance2","name":"maintenance2","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
         upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
@@ -51,11 +63,11 @@ interactions:
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-19T06:21:31.961Z"}}}]}'
     headers:
       content-length:
-      - '5358'
+      - '7066'
       content-type:
       - application/json
       date:
-      - Fri, 16 Jan 2026 17:40:53 GMT
+      - Mon, 21 Dec 2026 21:21:23 GMT
       server:
       - Rocket
     status:
@@ -75,30 +87,42 @@ interactions:
       ParameterSetName:
       - --resource-group --private-cloud-name --status
       User-Agent:
-      - AZURECLI/2.82.0 azsdk-python-core/1.37.0 Python/3.10.11 (Windows-10-10.0.26200-SP0)
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances?status=Active&api-version=2025-09-01
+    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances?status=Active&api-version=2026-03-01
   response:
     body:
       string: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1","name":"maintenance1","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
         upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
         Summer Opening Ceremony"}]},{"kind":"Blocked","category":"QuotaExhausted","timeRanges":[{"startsAt":"2024-04-14T17:03:28.609Z","endsAt":"2024-04-15T17:03:28.609Z","reason":"No
         slots available"},{"startsAt":"2024-09-13T17:03:28.609Z","endsAt":"2024-09-26T17:03:28.609Z","reason":"No
-        slots available"}]}]},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
+        slots available"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
         Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
-        General Election 2024"}]}]},{"kind":"MaintenanceReadinessRefresh","isDisabled":true,"disabledReason":"Refresh
+        General Election 2024"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"MaintenanceReadinessRefresh","isDisabled":true,"disabledReason":"Refresh
         in Progress","status":"InProgress","refreshedByMicrosoft":true,"message":"Please
         try again later"}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
         checks failed","failedChecks":[{"name":"HostMaintPrecheck","impactedResources":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/clusters/cluster2","errors":[{"errorCode":"EVCINTERNALEPR_CDUNMOUNT","name":"CD-ROM
         Mounted","details":"Failed to unmount CD ROM  mounted on vm","resolutionSteps":["Please
         remove CDROM /usr/lib/vmware/isoimages/windows.iso mounted in VD000535 VM
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-16T06:21:31.961Z"}}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance2","name":"maintenance2","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
         upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
@@ -113,11 +137,11 @@ interactions:
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-19T06:21:31.961Z"}}}]}'
     headers:
       content-length:
-      - '5358'
+      - '7066'
       content-type:
       - application/json
       date:
-      - Fri, 16 Jan 2026 17:40:55 GMT
+      - Mon, 21 Dec 2026 21:21:23 GMT
       server:
       - Rocket
     status:
@@ -137,30 +161,42 @@ interactions:
       ParameterSetName:
       - --resource-group --private-cloud-name --state-name
       User-Agent:
-      - AZURECLI/2.82.0 azsdk-python-core/1.37.0 Python/3.10.11 (Windows-10-10.0.26200-SP0)
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances?stateName=Scheduled&api-version=2025-09-01
+    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances?stateName=Scheduled&api-version=2026-03-01
   response:
     body:
       string: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1","name":"maintenance1","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
         upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
         Summer Opening Ceremony"}]},{"kind":"Blocked","category":"QuotaExhausted","timeRanges":[{"startsAt":"2024-04-14T17:03:28.609Z","endsAt":"2024-04-15T17:03:28.609Z","reason":"No
         slots available"},{"startsAt":"2024-09-13T17:03:28.609Z","endsAt":"2024-09-26T17:03:28.609Z","reason":"No
-        slots available"}]}]},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
+        slots available"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
         Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
-        General Election 2024"}]}]},{"kind":"MaintenanceReadinessRefresh","isDisabled":true,"disabledReason":"Refresh
+        General Election 2024"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"MaintenanceReadinessRefresh","isDisabled":true,"disabledReason":"Refresh
         in Progress","status":"InProgress","refreshedByMicrosoft":true,"message":"Please
         try again later"}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
         checks failed","failedChecks":[{"name":"HostMaintPrecheck","impactedResources":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/clusters/cluster2","errors":[{"errorCode":"EVCINTERNALEPR_CDUNMOUNT","name":"CD-ROM
         Mounted","details":"Failed to unmount CD ROM  mounted on vm","resolutionSteps":["Please
         remove CDROM /usr/lib/vmware/isoimages/windows.iso mounted in VD000535 VM
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-16T06:21:31.961Z"}}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance2","name":"maintenance2","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
         upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
@@ -175,11 +211,11 @@ interactions:
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-19T06:21:31.961Z"}}}]}'
     headers:
       content-length:
-      - '5358'
+      - '7066'
       content-type:
       - application/json
       date:
-      - Fri, 16 Jan 2026 17:40:58 GMT
+      - Mon, 21 Dec 2026 21:21:22 GMT
       server:
       - Rocket
     status:
@@ -199,30 +235,42 @@ interactions:
       ParameterSetName:
       - --resource-group --private-cloud-name --from-date --to-date
       User-Agent:
-      - AZURECLI/2.82.0 azsdk-python-core/1.37.0 Python/3.10.11 (Windows-10-10.0.26200-SP0)
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances?from=2026-01-01T00%3A00%3A00.000Z&to=2026-12-31T23%3A59%3A59.000Z&api-version=2025-09-01
+    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances?from=2026-01-01T00%3A00%3A00.000Z&to=2026-12-31T23%3A59%3A59.000Z&api-version=2026-03-01
   response:
     body:
       string: '{"value":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1","name":"maintenance1","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
         upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
         Summer Opening Ceremony"}]},{"kind":"Blocked","category":"QuotaExhausted","timeRanges":[{"startsAt":"2024-04-14T17:03:28.609Z","endsAt":"2024-04-15T17:03:28.609Z","reason":"No
         slots available"},{"startsAt":"2024-09-13T17:03:28.609Z","endsAt":"2024-09-26T17:03:28.609Z","reason":"No
-        slots available"}]}]},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
+        slots available"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
         Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
-        General Election 2024"}]}]},{"kind":"MaintenanceReadinessRefresh","isDisabled":true,"disabledReason":"Refresh
+        General Election 2024"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"MaintenanceReadinessRefresh","isDisabled":true,"disabledReason":"Refresh
         in Progress","status":"InProgress","refreshedByMicrosoft":true,"message":"Please
         try again later"}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
         checks failed","failedChecks":[{"name":"HostMaintPrecheck","impactedResources":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/clusters/cluster2","errors":[{"errorCode":"EVCINTERNALEPR_CDUNMOUNT","name":"CD-ROM
         Mounted","details":"Failed to unmount CD ROM  mounted on vm","resolutionSteps":["Please
         remove CDROM /usr/lib/vmware/isoimages/windows.iso mounted in VD000535 VM
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-16T06:21:31.961Z"}}},{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance2","name":"maintenance2","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
         upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
@@ -237,11 +285,11 @@ interactions:
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-19T06:21:31.961Z"}}}]}'
     headers:
       content-length:
-      - '5358'
+      - '7066'
       content-type:
       - application/json
       date:
-      - Fri, 16 Jan 2026 17:41:00 GMT
+      - Mon, 21 Dec 2026 21:21:22 GMT
       server:
       - Rocket
     status:
@@ -261,33 +309,43 @@ interactions:
       ParameterSetName:
       - --resource-group --private-cloud-name --maintenance-name
       User-Agent:
-      - AZURECLI/2.82.0 azsdk-python-core/1.37.0 Python/3.10.11 (Windows-10-10.0.26200-SP0)
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
     method: GET
-    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1?api-version=2025-09-01
+    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1?api-version=2026-03-01
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1","name":"maintenance1","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
-        upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
+        upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"WeekendScheduling","isDisabled":true,"disabledReason":"Schedule
+        operation is disabled for maintenance on weekends"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
         Summer Opening Ceremony"}]},{"kind":"Blocked","category":"QuotaExhausted","timeRanges":[{"startsAt":"2024-04-14T17:03:28.609Z","endsAt":"2024-04-15T17:03:28.609Z","reason":"No
         slots available"},{"startsAt":"2024-09-13T17:03:28.609Z","endsAt":"2024-09-26T17:03:28.609Z","reason":"No
-        slots available"}]}]},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
-        Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
-        General Election 2024"}]}]},{"kind":"MaintenanceReadinessRefresh","isDisabled":false,"status":"InProgress","refreshedByMicrosoft":true}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
+        slots available"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
+        Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"ReschedulingWindow","startsAt":"2026-01-29T21:59:56Z","endsAt":"2026-02-08T21:59:56Z"},{"kind":"WeekendRescheduling","isDisabled":true,"disabledReason":"Reschedule
+        operation is disabled for maintenance on weekends"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
+        General Election 2024"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"MaintenanceReadinessRefresh","isDisabled":false,"status":"InProgress","refreshedByMicrosoft":true}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
         checks failed","failedChecks":[{"name":"HostMaintPrecheck","impactedResources":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/clusters/cluster2","errors":[{"errorCode":"EVCINTERNALEPR_CDUNMOUNT","name":"CD-ROM
         Mounted","details":"Failed to unmount CD ROM  mounted on vm","resolutionSteps":["Please
         remove CDROM /usr/lib/vmware/isoimages/windows.iso mounted in VD000535 VM
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-16T06:21:31.961Z"}}}'
     headers:
       content-length:
-      - '2636'
+      - '4033'
       content-type:
       - application/json
       date:
-      - Fri, 16 Jan 2026 17:41:02 GMT
+      - Mon, 21 Dec 2026 21:21:23 GMT
       server:
       - Rocket
     status:
@@ -311,31 +369,38 @@ interactions:
       ParameterSetName:
       - --resource-group --private-cloud-name --maintenance-name --schedule-time --message
       User-Agent:
-      - AZURECLI/2.82.0 azsdk-python-core/1.37.0 Python/3.10.11 (Windows-10-10.0.26200-SP0)
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
     method: POST
-    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1/schedule?api-version=2025-09-01
+    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1/schedule?api-version=2026-03-01
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1","name":"maintenance1","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"NotScheduled","message":"Please
         schedule maintenance in scheduling window","startedAt":"2025-09-12T16:17:55.237Z","endedAt":"2025-09-12T19:00:11.83Z"},"scheduledStartTime":"2023-01-12T16:17:55.237Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
-        upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
+        upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"WeekendScheduling","isDisabled":true,"disabledReason":"Schedule
+        operation is disabled for maintenance on weekends"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
         Summer Opening Ceremony"}]},{"kind":"Blocked","category":"QuotaExhausted","timeRanges":[{"startsAt":"2024-04-14T17:03:28.609Z","endsAt":"2024-04-15T17:03:28.609Z","reason":"No
         slots available"},{"startsAt":"2024-09-13T17:03:28.609Z","endsAt":"2024-09-26T17:03:28.609Z","reason":"No
-        slots available"}]}]},{"kind":"MaintenanceReadinessRefresh","isDisabled":false,"status":"InProgress","refreshedByMicrosoft":true}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
+        slots available"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"MaintenanceReadinessRefresh","isDisabled":false,"status":"InProgress","refreshedByMicrosoft":true}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
         checks failed","failedChecks":[{"name":"HostMaintPrecheck","impactedResources":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/clusters/cluster2","errors":[{"errorCode":"EVCINTERNALEPR_CDUNMOUNT","name":"CD-ROM
         Mounted","details":"Failed to unmount CD ROM  mounted on vm","resolutionSteps":["Please
         remove CDROM /usr/lib/vmware/isoimages/windows.iso mounted in VD000535 VM
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-16T06:21:31.961Z"}}}'
     headers:
       content-length:
-      - '2294'
+      - '3273'
       content-type:
       - application/json
       date:
-      - Fri, 16 Jan 2026 17:41:04 GMT
+      - Mon, 21 Dec 2026 21:21:23 GMT
       server:
       - Rocket
     status:
@@ -360,33 +425,43 @@ interactions:
       - --resource-group --private-cloud-name --maintenance-name --reschedule-time
         --message
       User-Agent:
-      - AZURECLI/2.82.0 azsdk-python-core/1.37.0 Python/3.10.11 (Windows-10-10.0.26200-SP0)
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
     method: POST
-    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1/reschedule?api-version=2025-09-01
+    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1/reschedule?api-version=2026-03-01
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1","name":"maintenance1","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2023-01-12T11:00:11.83Z","endedAt":"2023-01-12T11:00:11.83Z"},"scheduledStartTime":"2023-01-12T16:17:55.237Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
-        upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
+        upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"WeekendScheduling","isDisabled":true,"disabledReason":"Schedule
+        operation is disabled for maintenance on weekends"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
         Summer Opening Ceremony"}]},{"kind":"Blocked","category":"QuotaExhausted","timeRanges":[{"startsAt":"2024-04-14T17:03:28.609Z","endsAt":"2024-04-15T17:03:28.609Z","reason":"No
         slots available"},{"startsAt":"2024-09-13T17:03:28.609Z","endsAt":"2024-09-26T17:03:28.609Z","reason":"No
-        slots available"}]}]},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
-        Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
-        General Election 2024"}]}]},{"kind":"MaintenanceReadinessRefresh","isDisabled":false,"status":"InProgress","refreshedByMicrosoft":true}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
+        slots available"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
+        Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"ReschedulingWindow","startsAt":"2026-01-29T21:59:56Z","endsAt":"2026-02-08T21:59:56Z"},{"kind":"WeekendRescheduling","isDisabled":true,"disabledReason":"Reschedule
+        operation is disabled for maintenance on weekends"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
+        General Election 2024"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"MaintenanceReadinessRefresh","isDisabled":false,"status":"InProgress","refreshedByMicrosoft":true}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
         checks failed","failedChecks":[{"name":"HostMaintPrecheck","impactedResources":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/clusters/cluster2","errors":[{"errorCode":"EVCINTERNALEPR_CDUNMOUNT","name":"CD-ROM
         Mounted","details":"Failed to unmount CD ROM  mounted on vm","resolutionSteps":["Please
         remove CDROM /usr/lib/vmware/isoimages/windows.iso mounted in VD000535 VM
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-16T06:21:31.961Z"}}}'
     headers:
       content-length:
-      - '2637'
+      - '4034'
       content-type:
       - application/json
       date:
-      - Fri, 16 Jan 2026 17:41:07 GMT
+      - Mon, 21 Dec 2026 21:21:23 GMT
       server:
       - Rocket
     status:
@@ -408,33 +483,43 @@ interactions:
       ParameterSetName:
       - --resource-group --private-cloud-name --maintenance-name
       User-Agent:
-      - AZURECLI/2.82.0 azsdk-python-core/1.37.0 Python/3.10.11 (Windows-10-10.0.26200-SP0)
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
     method: POST
-    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1/initiateChecks?api-version=2025-09-01
+    uri: https://localhost/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_vmware_maintenance/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1/initiateChecks?api-version=2026-03-01
   response:
     body:
       string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/maintenances/maintenance1","name":"maintenance1","type":"Microsoft.AVS/privateClouds/maintenances","properties":{"component":"VCSA","displayName":"vcsa
-        7.0 upgrade","clusterId":1,"infoLink":"https://vmwarekb/arcticle","impact":"This
-        upgrade will update your vcsa to 7.0. Control plance performance will be impacted
+        7.0 upgrade","clusterId":1,"activities":[{"kind":"Upgrade","component":"ESXi","version":"7.0.3.01500","infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your esxi to 7.0. Control plane performance will be impacted
+        for the duration"},{"kind":"CertificateRotation","component":"vCSA","version":"notapplicable","infoLink":"https://vmwarekb/article","impact":"During
+        this time, we expect no impact to Azure VMware Solution services or to the
+        workloads"}],"group":{"id":"SKUMigrationID","name":"SKUMigration","kind":"Consolidation"},"relationships":{"dependencies":["dependentMaintenanceName1","dependentMaintenanceName2"],"prerequisites":["prerequisiteMaintenanceName1"]},"infoLink":"https://vmwarekb/article","impact":"This
+        upgrade will update your vcsa to 7.0. Control plane performance will be impacted
         for the duration","scheduledByMicrosoft":true,"state":{"name":"Scheduled","message":"CD
         rom mounted","startedAt":"2025-11-12T11:00:11.83Z","endedAt":"2025-11-12T16:00:11.83Z"},"scheduledStartTime":"2023-01-12T11:00:11.83Z","estimatedDurationInMinutes":960,"provisioningState":"Succeeded","operations":[{"kind":"Schedule","isDisabled":true,"disabledReason":"Critical
-        upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
+        upgrade","constraints":[{"kind":"SchedulingWindow","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"WeekendScheduling","isDisabled":true,"disabledReason":"Schedule
+        operation is disabled for maintenance on weekends"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z","reason":"2024
         Summer Opening Ceremony"}]},{"kind":"Blocked","category":"QuotaExhausted","timeRanges":[{"startsAt":"2024-04-14T17:03:28.609Z","endsAt":"2024-04-15T17:03:28.609Z","reason":"No
         slots available"},{"startsAt":"2024-09-13T17:03:28.609Z","endsAt":"2024-09-26T17:03:28.609Z","reason":"No
-        slots available"}]}]},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
-        Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
-        General Election 2024"}]}]},{"kind":"MaintenanceReadinessRefresh","isDisabled":false,"status":"InProgress","refreshedByMicrosoft":true}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
+        slots available"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"Reschedule","isDisabled":true,"disabledReason":"Critical
+        Update","constraints":[{"kind":"AvailableWindowForMaintenance","startsAt":"2025-01-16T06:21:31.961Z","endsAt":"2025-01-16T06:21:31.961Z"},{"kind":"ReschedulingWindow","startsAt":"2026-01-29T21:59:56Z","endsAt":"2026-02-08T21:59:56Z"},{"kind":"WeekendRescheduling","isDisabled":true,"disabledReason":"Reschedule
+        operation is disabled for maintenance on weekends"},{"kind":"Blocked","category":"HiPriorityEvent","timeRanges":[{"startsAt":"2025-08-10T06:21:31.961Z","endsAt":"2025-08-19T06:21:31.961Z","reason":"US
+        General Election 2024"}]}],"recommendation":{"maintenanceWindows":[{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred time"},{"startTime":"2025-12-14T16:00:00Z","reason":"Historically
+        preferred day"}]}},{"kind":"MaintenanceReadinessRefresh","isDisabled":false,"status":"InProgress","refreshedByMicrosoft":true}],"maintenanceReadiness":{"type":"Precheck","status":"NotReady","message":"Some
         checks failed","failedChecks":[{"name":"HostMaintPrecheck","impactedResources":[{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/group1/providers/Microsoft.AVS/privateClouds/cloud1/clusters/cluster2","errors":[{"errorCode":"EVCINTERNALEPR_CDUNMOUNT","name":"CD-ROM
         Mounted","details":"Failed to unmount CD ROM  mounted on vm","resolutionSteps":["Please
         remove CDROM /usr/lib/vmware/isoimages/windows.iso mounted in VD000535 VM
         present in esx10-r06.p01.dummy.com Host"],"actionRequired":true}]}]}],"lastUpdated":"2025-01-16T06:21:31.961Z"}}}'
     headers:
       content-length:
-      - '2636'
+      - '4033'
       content-type:
       - application/json
       date:
-      - Fri, 16 Jan 2026 17:41:09 GMT
+      - Mon, 21 Dec 2026 21:21:23 GMT
       server:
       - Rocket
     status:

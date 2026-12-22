@@ -16,9 +16,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-09-01",
+        "version": "2026-03-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.avs/privateclouds/{}/addons/{}", "2025-09-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.avs/privateclouds/{}/addons/{}", "2026-03-01"],
         ]
     }
 
@@ -206,7 +206,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -309,7 +309,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -367,7 +367,7 @@ class Update(AAZCommand):
                 value=instance,
                 typ=AAZObjectType
             )
-            _builder.set_prop("properties", AAZObjectType, typ_kwargs={"flags": {"client_flatten": True}})
+            _builder.set_prop("properties", AAZObjectType)
 
             properties = _builder.get(".properties")
             if properties is not None:
@@ -433,9 +433,7 @@ class _UpdateHelper:
         addon_read.name = AAZStrType(
             flags={"read_only": True},
         )
-        addon_read.properties = AAZObjectType(
-            flags={"client_flatten": True},
-        )
+        addon_read.properties = AAZObjectType()
         addon_read.system_data = AAZObjectType(
             serialized_name="systemData",
             flags={"read_only": True},

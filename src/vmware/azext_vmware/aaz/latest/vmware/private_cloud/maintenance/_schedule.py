@@ -22,9 +22,9 @@ class Schedule(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-09-01",
+        "version": "2026-03-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.avs/privateclouds/{}/maintenances/{}/schedule", "2025-09-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.avs/privateclouds/{}/maintenances/{}/schedule", "2026-03-01"],
         ]
     }
 
@@ -153,7 +153,7 @@ class Schedule(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -217,6 +217,9 @@ class Schedule(AAZCommand):
             )
 
             properties = cls._schema_on_200.properties
+            properties.activities = AAZListType(
+                flags={"read_only": True},
+            )
             properties.cluster_id = AAZIntType(
                 serialized_name="clusterId",
                 flags={"read_only": True},
@@ -230,6 +233,9 @@ class Schedule(AAZCommand):
             )
             properties.estimated_duration_in_minutes = AAZIntType(
                 serialized_name="estimatedDurationInMinutes",
+                flags={"read_only": True},
+            )
+            properties.group = AAZObjectType(
                 flags={"read_only": True},
             )
             properties.impact = AAZStrType(
@@ -250,6 +256,9 @@ class Schedule(AAZCommand):
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
+            properties.relationships = AAZObjectType(
+                flags={"read_only": True},
+            )
             properties.scheduled_by_microsoft = AAZBoolType(
                 serialized_name="scheduledByMicrosoft",
                 flags={"read_only": True},
@@ -259,6 +268,38 @@ class Schedule(AAZCommand):
                 flags={"read_only": True},
             )
             properties.state = AAZObjectType(
+                flags={"read_only": True},
+            )
+
+            activities = cls._schema_on_200.properties.activities
+            activities.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.activities.Element
+            _element.component = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.impact = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.info_link = AAZStrType(
+                serialized_name="infoLink",
+                flags={"read_only": True},
+            )
+            _element.kind = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.version = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            group = cls._schema_on_200.properties.group
+            group.id = AAZStrType(
+                flags={"read_only": True},
+            )
+            group.kind = AAZStrType(
+                flags={"read_only": True},
+            )
+            group.name = AAZStrType(
                 flags={"read_only": True},
             )
 
@@ -370,6 +411,10 @@ class Schedule(AAZCommand):
                 serialized_name="isDisabled",
                 flags={"read_only": True},
             )
+            disc_reschedule.recommendation = AAZObjectType(
+                flags={"read_only": True},
+            )
+            _ScheduleHelper._build_schema_maintenance_recommendation_read(disc_reschedule.recommendation)
 
             constraints = cls._schema_on_200.properties.operations.Element.discriminate_by("kind", "Reschedule").constraints
             constraints.Element = AAZObjectType()
@@ -402,6 +447,26 @@ class Schedule(AAZCommand):
             time_ranges.Element = AAZObjectType()
             _ScheduleHelper._build_schema_blocked_dates_constraint_time_range_read(time_ranges.Element)
 
+            disc_rescheduling_window = cls._schema_on_200.properties.operations.Element.discriminate_by("kind", "Reschedule").constraints.Element.discriminate_by("kind", "ReschedulingWindow")
+            disc_rescheduling_window.ends_at = AAZStrType(
+                serialized_name="endsAt",
+                flags={"read_only": True},
+            )
+            disc_rescheduling_window.starts_at = AAZStrType(
+                serialized_name="startsAt",
+                flags={"read_only": True},
+            )
+
+            disc_weekend_rescheduling = cls._schema_on_200.properties.operations.Element.discriminate_by("kind", "Reschedule").constraints.Element.discriminate_by("kind", "WeekendRescheduling")
+            disc_weekend_rescheduling.disabled_reason = AAZStrType(
+                serialized_name="disabledReason",
+                flags={"read_only": True},
+            )
+            disc_weekend_rescheduling.is_disabled = AAZBoolType(
+                serialized_name="isDisabled",
+                flags={"read_only": True},
+            )
+
             disc_schedule = cls._schema_on_200.properties.operations.Element.discriminate_by("kind", "Schedule")
             disc_schedule.constraints = AAZListType(
                 flags={"read_only": True},
@@ -414,6 +479,10 @@ class Schedule(AAZCommand):
                 serialized_name="isDisabled",
                 flags={"read_only": True},
             )
+            disc_schedule.recommendation = AAZObjectType(
+                flags={"read_only": True},
+            )
+            _ScheduleHelper._build_schema_maintenance_recommendation_read(disc_schedule.recommendation)
 
             constraints = cls._schema_on_200.properties.operations.Element.discriminate_by("kind", "Schedule").constraints
             constraints.Element = AAZObjectType()
@@ -455,6 +524,30 @@ class Schedule(AAZCommand):
                 serialized_name="startsAt",
                 flags={"read_only": True},
             )
+
+            disc_weekend_scheduling = cls._schema_on_200.properties.operations.Element.discriminate_by("kind", "Schedule").constraints.Element.discriminate_by("kind", "WeekendScheduling")
+            disc_weekend_scheduling.disabled_reason = AAZStrType(
+                serialized_name="disabledReason",
+                flags={"read_only": True},
+            )
+            disc_weekend_scheduling.is_disabled = AAZBoolType(
+                serialized_name="isDisabled",
+                flags={"read_only": True},
+            )
+
+            relationships = cls._schema_on_200.properties.relationships
+            relationships.dependencies = AAZListType(
+                flags={"read_only": True},
+            )
+            relationships.prerequisites = AAZListType(
+                flags={"read_only": True},
+            )
+
+            dependencies = cls._schema_on_200.properties.relationships.dependencies
+            dependencies.Element = AAZStrType()
+
+            prerequisites = cls._schema_on_200.properties.relationships.prerequisites
+            prerequisites.Element = AAZStrType()
 
             state = cls._schema_on_200.properties.state
             state.ended_at = AAZStrType(
@@ -520,6 +613,38 @@ class _ScheduleHelper:
         _schema.ends_at = cls._schema_blocked_dates_constraint_time_range_read.ends_at
         _schema.reason = cls._schema_blocked_dates_constraint_time_range_read.reason
         _schema.starts_at = cls._schema_blocked_dates_constraint_time_range_read.starts_at
+
+    _schema_maintenance_recommendation_read = None
+
+    @classmethod
+    def _build_schema_maintenance_recommendation_read(cls, _schema):
+        if cls._schema_maintenance_recommendation_read is not None:
+            _schema.maintenance_windows = cls._schema_maintenance_recommendation_read.maintenance_windows
+            return
+
+        cls._schema_maintenance_recommendation_read = _schema_maintenance_recommendation_read = AAZObjectType(
+            flags={"read_only": True}
+        )
+
+        maintenance_recommendation_read = _schema_maintenance_recommendation_read
+        maintenance_recommendation_read.maintenance_windows = AAZListType(
+            serialized_name="maintenanceWindows",
+            flags={"read_only": True},
+        )
+
+        maintenance_windows = _schema_maintenance_recommendation_read.maintenance_windows
+        maintenance_windows.Element = AAZObjectType()
+
+        _element = _schema_maintenance_recommendation_read.maintenance_windows.Element
+        _element.reason = AAZStrType(
+            flags={"read_only": True},
+        )
+        _element.start_time = AAZStrType(
+            serialized_name="startTime",
+            flags={"read_only": True},
+        )
+
+        _schema.maintenance_windows = cls._schema_maintenance_recommendation_read.maintenance_windows
 
 
 __all__ = ["Schedule"]

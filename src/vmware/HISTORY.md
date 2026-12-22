@@ -1,5 +1,11 @@
 # Release History
 
+## 8.2.0 (2026-12)
+
+- Upgrade default API version from `2025-09-01` to `2026-03-01`
+- Add `az vmware cluster host update` to assign or clear Windows Server Azure Hybrid Benefit licenses
+- Include host licenses and expanded maintenance activities, groups, relationships, recommendations and constraints in command output
+
 ## 8.1.0 (2026-01)
 
 - Bump minimum required Az CLI version to `2.75.0`

@@ -19,9 +19,9 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-09-01",
+        "version": "2026-03-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.avs/privateclouds/{}/clusters/{}/hosts", "2025-09-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.avs/privateclouds/{}/clusters/{}/hosts", "2026-03-01"],
         ]
     }
 
@@ -133,7 +133,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -183,9 +183,7 @@ class List(AAZCommand):
             _element.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _element.properties = AAZObjectType(
-                flags={"client_flatten": True},
-            )
+            _element.properties = AAZObjectType()
             _element.sku = AAZObjectType()
             _element.system_data = AAZObjectType(
                 serialized_name="systemData",
@@ -210,6 +208,7 @@ class List(AAZCommand):
             properties.kind = AAZStrType(
                 flags={"required": True},
             )
+            properties.licenses = AAZListType()
             properties.maintenance = AAZStrType()
             properties.mo_ref_id = AAZStrType(
                 serialized_name="moRefId",
@@ -218,6 +217,14 @@ class List(AAZCommand):
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
+            )
+
+            licenses = cls._schema_on_200.value.Element.properties.licenses
+            licenses.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.licenses.Element
+            _element.kind = AAZStrType(
+                flags={"required": True},
             )
 
             sku = cls._schema_on_200.value.Element.sku
