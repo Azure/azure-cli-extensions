@@ -10,10 +10,12 @@
 
 from azure.cli.core.aaz import *
 
+from ._show import _get_rotation_output
+
 
 @register_command(
     "vmware private-cloud rotate-nsxt-password",
-    confirmation="Any services connected using these credentials will stop working and may cause you to be locked out of your account.\\n\\nCheck if you're using your cloudadmin credentials for any connected services like backup and disaster recovery appliances, VMware HCX, or any vRealize suite products. Verify you're not using cloudadmin credentials for connected services before generating a new password.\\n\\nIf you are using cloudadmin for connected services, learn how you can setup a connection to an external identity source to create and manage new credentials for your connected services: https://docs.microsoft.com/en-us/azure/azure-vmware/configure-identity-source-vcenter\\n\\nPress Y to confirm no services are using my cloudadmin credentials to connect to vCenter",
+    confirmation="Any services connected using these credentials will stop working and may cause you to be locked out of your account.\n\nCheck if you're using your cloudadmin credentials for any connected services like backup and disaster recovery appliances, VMware HCX, or any vRealize suite products. Verify you're not using cloudadmin credentials for connected services before generating a new password.\n\nIf you are using cloudadmin for connected services, learn how you can setup a connection to an external identity source to create and manage new credentials for your connected services: https://docs.microsoft.com/en-us/azure/azure-vmware/configure-identity-source-vcenter\n\nPress Y to confirm no services are using my cloudadmin credentials to connect to vCenter",
 )
 class RotateNsxtPassword(AAZCommand):
     """Rotate the NSX-T Manager password
@@ -33,7 +35,7 @@ class RotateNsxtPassword(AAZCommand):
 
     def _handler(self, command_args):
         super()._handler(command_args)
-        return self.build_lro_poller(self._execute_operations, None)
+        return self.build_lro_poller(self._execute_operations, self._output)
 
     _args_schema = None
 
@@ -72,6 +74,9 @@ class RotateNsxtPassword(AAZCommand):
     @register_callback
     def post_operations(self):
         pass
+
+    def _output(self, *args, **kwargs):
+        return _get_rotation_output(self)
 
     class PrivateCloudsRotateNsxtPassword(AAZHttpOperation):
         CLIENT_TYPE = "MgmtClient"

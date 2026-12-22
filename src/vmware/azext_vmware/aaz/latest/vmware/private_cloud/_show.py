@@ -9,6 +9,21 @@
 # flake8: noqa
 
 from azure.cli.core.aaz import *
+from azure.core.exceptions import HttpResponseError
+from knack.log import get_logger
+
+
+def _get_rotation_output(command):
+    # The 2026-03-01 rotation response is empty; fetch the legacy CLI output separately.
+    try:
+        Show.PrivateCloudsGet(command.ctx, command.ctx.args.private_cloud)()
+    except HttpResponseError as error:
+        get_logger(__name__).warning(
+            "Password rotation succeeded, but the private cloud could not be retrieved (HTTP %s).",
+            error.status_code,
+        )
+        return None
+    return command.deserialize_output(command.ctx.vars.instance, client_flatten=True)
 
 
 @register_command(
@@ -75,6 +90,10 @@ class Show(AAZCommand):
     class PrivateCloudsGet(AAZHttpOperation):
         CLIENT_TYPE = "MgmtClient"
 
+        def __init__(self, ctx, private_cloud_name=None):
+            super().__init__(ctx)
+            self.private_cloud_name = private_cloud_name if private_cloud_name is not None else ctx.args.private_cloud_name
+
         def __call__(self, *args, **kwargs):
             request = self.make_request()
             session = self.client.send_request(request=request, stream=False, **kwargs)
@@ -102,7 +121,7 @@ class Show(AAZCommand):
         def url_parameters(self):
             parameters = {
                 **self.serialize_url_param(
-                    "privateCloudName", self.ctx.args.private_cloud_name,
+                    "privateCloudName", self.private_cloud_name,
                     required=True,
                 ),
                 **self.serialize_url_param(

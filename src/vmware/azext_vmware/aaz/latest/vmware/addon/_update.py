@@ -433,7 +433,7 @@ class _UpdateHelper:
         addon_read.name = AAZStrType(
             flags={"read_only": True},
         )
-        addon_read.properties = AAZObjectType()
+        addon_read.properties = AAZObjectType(flags={"client_flatten": True})
         addon_read.system_data = AAZObjectType(
             serialized_name="systemData",
             flags={"read_only": True},

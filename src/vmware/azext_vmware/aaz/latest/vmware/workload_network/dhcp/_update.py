@@ -421,7 +421,7 @@ class _UpdateHelper:
         workload_network_dhcp_read.name = AAZStrType(
             flags={"read_only": True},
         )
-        workload_network_dhcp_read.properties = AAZObjectType()
+        workload_network_dhcp_read.properties = AAZObjectType(flags={"client_flatten": True})
         workload_network_dhcp_read.system_data = AAZObjectType(
             serialized_name="systemData",
             flags={"read_only": True},

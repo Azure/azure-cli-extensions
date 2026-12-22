@@ -463,7 +463,7 @@ class _UpdateHelper:
         placement_policy_read.name = AAZStrType(
             flags={"read_only": True},
         )
-        placement_policy_read.properties = AAZObjectType()
+        placement_policy_read.properties = AAZObjectType(flags={"client_flatten": True})
         placement_policy_read.system_data = AAZObjectType(
             serialized_name="systemData",
             flags={"read_only": True},
