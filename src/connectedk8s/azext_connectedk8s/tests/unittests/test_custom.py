@@ -1466,8 +1466,10 @@ def test_merge_kubernetes_configurations_does_not_rereport_az_cli_error(monkeypa
     report_error.assert_not_called()
 
 
-def test_merge_kubernetes_configurations_preserves_current_context_on_refresh(
-    tmp_path,
+@pytest.mark.parametrize("current_context", ["proxy", "other"])
+@pytest.mark.parametrize("set_current_context", [False, True])
+def test_merge_kubernetes_configurations_preserves_namespace_on_refresh(
+    tmp_path, current_context, set_current_context,
 ):
     existing_file = tmp_path / "existing.yaml"
     addition_file = tmp_path / "addition.yaml"
@@ -1482,14 +1484,18 @@ def test_merge_kubernetes_configurations_preserves_current_context_on_refresh(
                 "contexts": [
                     {
                         "name": "proxy",
-                        "context": {"cluster": "proxy", "user": "proxy"},
+                        "context": {
+                            "cluster": "proxy",
+                            "user": "proxy",
+                            "namespace": "production",
+                        },
                     },
                     {
                         "name": "other",
                         "context": {"cluster": "other", "user": "other"},
                     },
                 ],
-                "current-context": "other",
+                "current-context": current_context,
                 "kind": "Config",
                 "users": [
                     {"name": "proxy", "user": {"token": "old-token"}},
@@ -1524,11 +1530,21 @@ def test_merge_kubernetes_configurations_preserves_current_context_on_refresh(
         str(existing_file),
         str(addition_file),
         True,
-        set_current_context=False,
+        set_current_context=set_current_context,
     )
 
     merged = custom.yaml.safe_load(existing_file.read_text(encoding="utf-8"))
-    assert merged["current-context"] == "other"
+    assert merged["current-context"] == (
+        "proxy" if set_current_context else current_context
+    )
+    proxy_context = next(
+        context for context in merged["contexts"] if context["name"] == "proxy"
+    )["context"]
+    assert proxy_context == {
+        "cluster": "proxy",
+        "user": "proxy",
+        **({} if set_current_context else {"namespace": "production"}),
+    }
     assert (
         next(user for user in merged["users"] if user["name"] == "proxy")["user"][
             "token"
