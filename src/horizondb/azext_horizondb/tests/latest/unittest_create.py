@@ -15,6 +15,7 @@ from azure.cli.core.azclierror import InvalidArgumentValueError
 from azure.core import PipelineClient
 from azure.core.exceptions import HttpResponseError
 from azure.core.pipeline.policies import ContentDecodePolicy
+from knack.util import CLIError
 
 from azext_horizondb import HorizonDBCommandsLoader
 from azext_horizondb.aaz.latest.horizondb import custom as horizondb_custom
@@ -43,6 +44,8 @@ class HorizonDBCreateTests(TestCase):
         self.requests = []
         self.fail_on = None
         self.cluster = {'name': 'db', 'location': 'eastus2', 'properties': {'provisioningState': 'Succeeded'}}
+        self.cluster['id'] = (f"/subscriptions/{self.args['subscription']}/resourceGroups/rg/"
+                              "providers/Microsoft.HorizonDb/clusters/db")
         self.client = Mock(wraps=PipelineClient('https://management.azure.com'))
         self.client.send_request.side_effect = self.send_request
         self.client.build_lro_polling = Mock(side_effect=self.build_polling)
@@ -62,6 +65,12 @@ class HorizonDBCreateTests(TestCase):
             'end_ip_address': '192.0.2.10',
             'description': 'Office network',
         }
+        self.subnet_id = (f"/subscriptions/{self.args['subscription']}/resourceGroups/network-rg/"
+                          "providers/Microsoft.Network/virtualNetworks/office-vnet/subnets/db-subnet")
+        self.private_endpoint = {'subnet_id': self.subnet_id, 'private_endpoint_name': 'db-pe'}
+        network_cli = patch.object(horizondb_custom, 'get_default_cli')
+        self.network_cli = network_cli.start()
+        self.addCleanup(network_cli.stop)
 
     def send_request(self, request, **_kwargs):
         path = request.url.split('/clusters/')[1].split('?')[0]
@@ -126,6 +135,7 @@ class HorizonDBCreateTests(TestCase):
         })
         self.assertEqual(pool['properties']['nodeCount'], 1)
         self.assertEqual(pool['properties']['highAvailability']['mode'], 'Disabled')
+        self.network_cli.assert_not_called()
 
     def test_omitted_creation_settings_use_runtime_fallbacks_without_schema_defaults(self):
         names = ('version', 'compute_generation', 'compute_processor', 'v_cores', 'node_count',
@@ -290,9 +300,71 @@ class HorizonDBCreateTests(TestCase):
                     self.run_command(
                         microsoft_entra_auth='Enabled', **self.admin, password_auth='Enabled',
                         administrator_login='dbadmin', administrator_login_password=self.secret,
-                        **self.firewall,
+                        **self.firewall, **self.private_endpoint,
                     )
                 self.assertEqual(self.events[-1], ('wait', stage))
+        self.network_cli.assert_not_called()
+
+    def test_private_endpoint_is_created_after_firewall_and_preserves_cluster_output(self):
+        invoke = self.network_cli.return_value.invoke
+
+        def create_endpoint(_):
+            self.events.append(('network', 'private-endpoint'))
+            return 0
+
+        invoke.side_effect = create_endpoint
+        self.command.load_arguments()
+        parser = ArgumentParser()
+        for name in self.private_endpoint:
+            parser.add_argument(*self.command.arguments[name].type.settings['options_list'], dest=name)
+        options = vars(parser.parse_args([
+            '--subnet-id', self.subnet_id, '--private-endpoint-name', 'db-pe',
+        ]))
+        result = self.run_command(**self.firewall, **options)
+
+        self.assertEqual(self.events[-3:], [
+            ('wait', 'db/pools/pool/firewallRules/office'), ('network', 'private-endpoint'), ('GET', 'db'),
+        ])
+        invoke.assert_called_once_with([
+            'network', 'private-endpoint', 'create',
+            '--subscription', self.args['subscription'],
+            '--resource-group', 'rg', '--name', 'db-pe', '--subnet', self.subnet_id,
+            '--private-connection-resource-id', self.cluster['id'],
+            '--connection-name', 'dbconnection', '--group-id', 'pool', '--location', 'eastus2', '--output', 'none',
+        ])
+        self.assertEqual(result['id'], self.cluster['id'])
+
+    def test_private_endpoint_targets_default_pool_when_pool_name_is_omitted(self):
+        del self.args['pool_name']
+        invoke = self.network_cli.return_value.invoke
+        invoke.return_value = 0
+        self.run_command(**self.private_endpoint)
+        args = invoke.call_args.args[0]
+        self.assertEqual(args[args.index('--group-id') + 1], 'defaultpool')
+        self.assertIn(('wait', 'db/pools/defaultpool'), self.events)
+
+    def test_private_endpoint_failure_is_reported_without_final_cluster_read(self):
+        self.network_cli.return_value.invoke.return_value = 1
+        with self.assertRaisesRegex(CLIError, "Failed to create private endpoint 'db-pe'"):
+            self.run_command(**self.private_endpoint)
+        self.assertEqual(self.events[-1], ('wait', 'db/pools/pool'))
+
+    def test_incomplete_private_endpoint_arguments_are_rejected_before_provisioning(self):
+        for name, value in self.private_endpoint.items():
+            for options in ({name: value}, dict(self.private_endpoint, **{name: ''})):
+                with self.subTest(options=options):
+                    with self.assertRaisesRegex(InvalidArgumentValueError,
+                                                'Specify --subnet-id and --private-endpoint-name'):
+                        self.run_command(**options)
+        self.client.send_request.assert_not_called()
+        self.network_cli.assert_not_called()
+
+    def test_subnet_id_requires_a_subnet_resource_before_provisioning(self):
+        for value in ('db-subnet', self.subnet_id.split('/subnets/')[0]):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(InvalidArgumentValueError, '--subnet-id must be the full resource ID'):
+                    self.run_command(subnet_id=value, private_endpoint_name='db-pe')
+        self.client.send_request.assert_not_called()
 
     def test_invalid_inputs_are_rejected_before_provisioning(self):
         cases = [
