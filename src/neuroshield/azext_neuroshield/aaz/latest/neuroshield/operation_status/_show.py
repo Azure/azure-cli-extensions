@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield operation-status show",
+    is_preview=True,
 )
 class Show(AAZCommand):
     """Get the status of an asynchronous NeuroShield operation.

@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield protected-resource finding rollback",
+    is_preview=True,
 )
 class Rollback(AAZCommand):
     """Rolls back succeeded rollbackable mitigations under a finding.

@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield finding list",
+    is_preview=True,
 )
 class List(AAZCommand):
     """List findings across all protected resources under a NeuroShield resource.

@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield update",
+    is_preview=True,
 )
 class Update(AAZCommand):
     """Update a NeuroShield resource.
