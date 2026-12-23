@@ -87,6 +87,30 @@ test('Draft-07 references, enum, scope and readOnly drive existing controls', ()
   assert.equal(e.run(`contextRules('${sid}').action.suggestedValues`), undefined);
 });
 
+test('Draft-07 object tables resolve nested fields, enums, readOnly and required validation', () => {
+  const documentSchema = schema();
+  documentSchema.definitions.sku = {
+    type: 'object', properties: {
+      name: { type: 'string' }, tier: { const: 'Hyperscale', type: 'string', readOnly: true },
+      capacity: { type: 'integer', minimum: 1 }
+    }, required: ['name', 'tier', 'capacity']
+  };
+  documentSchema.definitions.entity.properties.poolSku = { $ref: '#/definitions/sku' };
+  documentSchema.definitions.step.properties.poolSku = { $ref: '#/definitions/sku' };
+  const e = editor(undefined, documentSchema);
+  const row = e.nodes.get('form').innerHTML.split('data-row="D|target-1|poolSku"')[1];
+  assert.match(row, /data-kind="object"/);
+  assert.match(row, /data-prop="capacity"/);
+  assert.match(row, /data-prop="tier"[^>]+disabled/);
+  assert.match(row, /<option value="Hyperscale"/);
+  assert.doesNotMatch(row, /<textarea/);
+  e.run(`DOC.stepInputs['${sid}'].poolSku = { name: 'HS_Gen5', tier: 'Hyperscale' }`);
+  assert.equal(e.run('uploadBlocked()'), true);
+  assert.equal(e.run(`stepIssues('${sid}').some(i => i.f === 'poolSku')`), true);
+  e.run(`DOC.stepInputs['${sid}'].poolSku.capacity = 4`);
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+});
+
 test('Draft-07 conditional selector choices become dropdowns without becoming validation restrictions', () => {
   const documentSchema = schema();
   delete documentSchema.definitions.entity.properties.action.enum;

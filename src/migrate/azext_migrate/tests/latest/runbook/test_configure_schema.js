@@ -53,9 +53,145 @@ function editor(data = {}, clauses = { allOf: rules }, extraFields = {}, entitie
     window: { addEventListener() {} }, navigator: {}, URL, setTimeout() {}, clearTimeout() {}
   }, { codeGeneration: { strings: false, wasm: false } });
   vm.runInContext(script, context);
-  return { run: code => vm.runInContext(code, context), nodes, data, root };
+  return { run: (code, bindings = {}) => {
+    Object.assign(context, bindings);
+    return vm.runInContext(code, context);
+  }, nodes, data, root };
 }
 const exported = e => JSON.parse(e.run('buildInputsJson()')).inputs.stepInputs[sid];
+
+function control(dataset = {}, children = [], value = '') {
+  const node = {
+    dataset, children, value,
+    matches(selector) {
+      return selector === '.cplx' ? 'kind' in dataset :
+        selector === '[data-prop]' ? 'prop' in dataset :
+        selector === 'tr[data-idx]' && 'idx' in dataset;
+    },
+    closest(selector) {
+      for (let n = this; n; n = n.parent) if (n.matches(selector)) return n;
+      return null;
+    },
+    contains(target) {
+      for (let n = target; n; n = n.parent) if (n === this) return true;
+      return false;
+    },
+    querySelectorAll(selector) {
+      return children.flatMap(child => [
+        ...(child.matches(selector) ? [child] : []), ...child.querySelectorAll(selector)
+      ]);
+    },
+    querySelector(selector) { return this.querySelectorAll(selector)[0] || null; }
+  };
+  children.forEach(child => { child.parent = node; });
+  return node;
+}
+
+const diskRule = {
+  type: 'array', scope: 'Entity', isEditable: true,
+  items: { type: 'object', properties: {
+    diskSize: { type: 'integer', required: true },
+    sourceDiskId: { type: 'string' },
+    locked: { type: 'string', isEditable: false },
+    volumes: { type: 'array', items: { type: 'object', properties: {
+      mountPoint: { type: 'string', required: true }, sizeGb: { type: ['integer', 'null'] }
+    } } },
+    consentActions: { type: 'object', properties: { format: { type: 'boolean' } } }
+  } }
+};
+
+test('editing one grid cell preserves nested values, locked properties, unknown siblings and absent keys', () => {
+  const row = { diskSize: 10, volumes: [{ mountPoint: '/data', sizeGb: null }],
+    consentActions: { format: true }, locked: 'keep', extra: { token: 'keep' } };
+  const e = editor({ disks: [row] }, {}, { disks: diskRule });
+  assert.doesNotMatch(e.nodes.get('form').innerHTML, /\[object Object\]/);
+  const size = control({ prop: 'diskSize' }, [], '11');
+  const locked = control({ prop: 'locked' }, [], 'overwrite');
+  const box = control({ kind: 'grid', cplx: `D|${sid}|disks` }, [
+    control({ idx: '0' }, [size, control({ prop: 'sourceDiskId' }), locked])
+  ]);
+  e.run('accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))',
+    { testBox: box, testTarget: size });
+  assert.deepEqual(exported(e).disks, [{ ...row, diskSize: 11 }]);
+  assert.equal(row.diskSize, 10);
+  assert.equal(Object.hasOwn(e.data.disks[0], 'sourceDiskId'), false);
+  e.run('accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))', { testTarget: locked });
+  assert.equal(e.data.disks[0].locked, 'keep');
+});
+
+test('nested workload grid edits and row add/remove preserve inheritance and sibling workloads', () => {
+  const row = { diskSize: 10, volumes: [{ mountPoint: '/data', sizeGb: null }],
+    consentActions: { format: true } };
+  const e = editor({ disks: [row], workloadOverrides: { a: {}, b: { disks: [row] } } },
+    {}, { disks: diskRule });
+  const size = control({ prop: 'sizeGb' }, [], '4');
+  const add = control({ arrAdd: '1' }), remove = control({ arrDel: '0' });
+  const nested = control({ kind: 'grid' }, [control({ idx: '0' }, [size]), add, remove]);
+  const box = control({ kind: 'grid', cplx: `O|${sid}|a|disks` }, [
+    control({ idx: '0' }, [control({ prop: 'volumes' }, [nested])])
+  ]);
+  const update = target => e.run(
+    'accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))',
+    { testBox: box, testTarget: target });
+  update(size);
+  assert.deepEqual(exported(e).workloadOverrides.a.disks[0].volumes, [{ mountPoint: '/data', sizeGb: 4 }]);
+  update(add);
+  assert.deepEqual(exported(e).workloadOverrides.a.disks[0].volumes, [{ mountPoint: '/data', sizeGb: 4 }, {}]);
+  update(remove);
+  assert.deepEqual(exported(e).workloadOverrides.a.disks[0].volumes, [{}]);
+  assert.deepEqual(e.data.disks, [row]);
+  assert.deepEqual(e.data.workloadOverrides.b.disks, [row]);
+  assert.deepEqual(e.data.workloadOverrides.a.disks[0].consentActions, row.consentActions);
+});
+
+test('fixed-property objects render tables and update only the selected typed property', () => {
+  const poolRule = { type: 'object', scope: 'Entity', properties: {
+    name: { type: 'string', required: true }, capacity: { type: 'integer', required: true },
+    family: { type: 'string' }, enabled: { type: 'boolean' },
+    settings: { type: 'object', properties: { label: { type: 'string' } } }
+  } };
+  const original = { name: 'HS_Gen5', capacity: 4, enabled: true };
+  const e = editor({ poolSku: original }, {}, { poolSku: poolRule });
+  assert.match(e.nodes.get('form').innerHTML, /data-kind="object"/);
+  assert.doesNotMatch(e.nodes.get('form').innerHTML, /<textarea/);
+  const capacity = control({ prop: 'capacity' }, [], '8');
+  const enabled = control({ prop: 'enabled' }, [], 'false');
+  const label = control({ prop: 'label' }, [], 'example');
+  const box = control({ kind: 'object', cplx: `D|${sid}|poolSku` }, [
+    capacity, enabled, control({ prop: 'settings' }, [control({ kind: 'object' }, [label])])
+  ]);
+  const update = target => e.run(
+    'accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))',
+    { testBox: box, testTarget: target });
+  update(capacity);
+  update(enabled);
+  assert.deepEqual(exported(e).poolSku, { ...original, capacity: 8, enabled: false });
+  assert.equal(Object.hasOwn(e.data.poolSku, 'family'), false);
+  update(label);
+  assert.deepEqual(exported(e).poolSku.settings, { label: 'example' });
+  capacity.value = '';
+  update(capacity);
+  assert.match(e.run(`fieldError(rulesFor('${sid}').poolSku, DOC.stepInputs['${sid}'].poolSku)`), /capacity: Required/);
+  assert.deepEqual(original, { name: 'HS_Gen5', capacity: 4, enabled: true });
+});
+
+test('nested scalar arrays with empty item properties remain editable lists with named row actions', () => {
+  const rule = { type: 'object', scope: 'Entity', properties: {
+    mountOptions: { type: 'array', items: { type: 'string', properties: {} } }
+  } };
+  const e = editor({ options: { mountOptions: ['nofail'] } }, {}, { options: rule });
+  const html = e.nodes.get('form').innerHTML;
+  assert.match(html, /data-kind="list"/);
+  assert.doesNotMatch(html, /data-kind="grid"/);
+  assert.match(html, /aria-label="Add mountOptions row"/);
+  const item = control({ prop: 'v' }, [], 'ro');
+  const box = control({ kind: 'object', cplx: `D|${sid}|options` }, [
+    control({ prop: 'mountOptions' }, [control({ kind: 'list' }, [control({ idx: '0' }, [item])])])
+  ]);
+  e.run('accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))',
+    { testBox: box, testTarget: item });
+  assert.deepEqual(exported(e).options.mountOptions, ['ro']);
+});
 
 test('bulk removal clears saved and unsaved overrides when conditional fields are hidden', () => {
   for (const saved of [false, true]) {
