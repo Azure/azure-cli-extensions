@@ -4006,7 +4006,8 @@ helps['aks draft'] = """
     short-summary: Commands to build deployment files in a project directory and deploy to an AKS cluster.
     long-summary: >
         Draft uses a verified binary in ~/.aksdraft, not a program on PATH. If it is missing or outdated,
-        the CLI prompts before downloading it. Specify --path to download directly to a chosen directory.
+        the CLI prompts before downloading it. Use --yes or -y to confirm the download without prompting.
+        Specify --path to download directly to a chosen directory. All downloads are verified.
 """
 
 helps['aks draft create'] = """
@@ -4037,6 +4038,8 @@ helps['aks draft create'] = """
     examples:
       - name: Prompt to generate a Dockerfile and deployment files in the current directory.
         text: az aks draft create
+      - name: Allow the CLI to download Draft if needed without prompting for download confirmation.
+        text: az aks draft create --yes
       - name: Generate only the Dockerfile in the current directory.
         text: az aks draft create --dockerfile-only=true
       - name: Generate only the deployment files in the current directory.

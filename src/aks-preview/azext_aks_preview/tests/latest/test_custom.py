@@ -33,6 +33,8 @@ from azext_aks_preview.custom import (
     aks_agentpool_get_bootstrap_data,
     aks_agentpool_upgrade,
     aks_create,
+    aks_draft_create,
+    aks_draft_up,
     aks_get_credentials,
     aks_machine_add,
     aks_machine_update,
@@ -101,6 +103,56 @@ class TestDraftBinary(unittest.TestCase):
             target.write_bytes(b"existing")
             download.return_value.content = b"unexpected response"
             with self.assertRaises(ValidationError):
+                draft._binary_pre_check(directory)
+            self.assertEqual(target.read_bytes(), b"existing")
+
+    def test_yes_downloads_verified_draft_without_prompting_or_forwarding_yes(self):
+        filename = "draft-linux-amd64"
+        data = b"test artifact"
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(Path, "home", return_value=Path(directory)),
+            patch.dict(os.environ, {"PATH": directory}),
+            patch.object(draft, "_get_filename", return_value=filename),
+            patch.dict(draft.CONST_DRAFT_CLI_SHA256, {filename: hashlib.sha256(data).hexdigest()}),
+            patch.object(draft, "prompt_y_n") as consent,
+            patch.object(draft.requests, "get") as download,
+            patch.object(draft, "_run", return_value=True) as run,
+        ):
+            (Path(directory) / filename).write_bytes(data)
+            download.return_value.content = data
+            aks_draft_create(yes=True)
+            target = Path(directory) / ".aksdraft" / filename
+            self.assertEqual(target.read_bytes(), data)
+            consent.assert_not_called()
+            download.assert_called_once()
+            run.assert_called_once_with(str(target), "create", ["--destination=."])
+
+    def test_up_yes_still_rejects_unverified_download(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(Path, "home", return_value=Path(directory)),
+            patch.object(draft, "_get_filename", return_value="draft-linux-amd64"),
+            patch.object(draft, "prompt_y_n") as consent,
+            patch.object(draft.requests, "get") as download,
+            patch.object(draft, "_run") as run,
+        ):
+            download.return_value.content = b"unexpected response"
+            with self.assertRaisesRegex(ValidationError, "SHA-256"):
+                aks_draft_up(yes=True)
+            consent.assert_not_called()
+            run.assert_not_called()
+
+    def test_download_timeout_preserves_existing_installation(self):
+        filename = "draft-windows-amd64.exe"
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(draft, "_get_filename", return_value=filename),
+            patch.object(draft.requests, "get", side_effect=draft.requests.Timeout),
+        ):
+            target = Path(directory) / filename
+            target.write_bytes(b"existing")
+            with self.assertRaisesRegex(ClientRequestError, "Unable to download Draft. Please retry later."):
                 draft._binary_pre_check(directory)
             self.assertEqual(target.read_bytes(), b"existing")
 

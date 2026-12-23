@@ -14,7 +14,7 @@ Pending
 * `az aks create/enable-addons`: Align `ingress-appgw` addon role assignments for Application Gateway resource group and VNet scopes with core `azure-cli` by requesting `Network Contributor` instead of `Contributor`.
 * [BREAKING CHANGE] `az aks create` and `az aks update`: `--attach-acr` resolves registry names only in the cluster resource group. For a different resource group or subscription, pass the full registry resource ID, not a child resource ID.
 * [BREAKING CHANGE] `az aks create`, `az aks update` and `az aks nodepool add`: For `--message-of-the-day`, `--custom-ca-trust-certificates` and file input to `--ssh-key-value`, use regular files without symbolic links or junctions in the path. Inline SSH public keys remain supported.
-* [BREAKING CHANGE] `az aks draft`: Use a verified installation in `~/.aksdraft` instead of searching `PATH`. Accept the download prompt if the installation is missing or outdated, or pass `--path` to download to a directory you choose.
+* [BREAKING CHANGE] `az aks draft`: Use a verified installation in `~/.aksdraft` instead of searching `PATH`. Pass `--yes` or `-y` to confirm a required download without prompting, or use `--path` to download to a directory you choose.
 * `az aks nodepool update`: Apply `--enable-secure-boot` and `--max-unavailable` even when the corresponding profile or upgrade settings are not yet present.
 
 23.0.0b1

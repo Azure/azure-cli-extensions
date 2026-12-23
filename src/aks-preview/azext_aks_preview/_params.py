@@ -3496,6 +3496,14 @@ def load_arguments(self, _):
             arg_type=get_enum_type(credential_formats),
         )
 
+    with self.argument_context("aks draft") as c:
+        c.argument(
+            "yes",
+            options_list=["--yes", "-y"],
+            action="store_true",
+            help="Do not prompt for confirmation before downloading Draft.",
+        )
+
     with self.argument_context("aks pod-identity") as c:
         c.argument("cluster_name", help="The cluster name.")
         c.argument(
