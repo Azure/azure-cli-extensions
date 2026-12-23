@@ -6836,21 +6836,17 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         self.test_resources_count = 0
         aks_name = self.create_random_name("cliakstest", 16)
         vnet_name = self.create_random_name("clivnet", 16)
-        identity_name = self.create_random_name("cliakstest", 16)
         self.kwargs.update(
             {
                 "resource_group": resource_group,
                 "name": aks_name,
                 "location": resource_group_location,
                 "vnet_name": vnet_name,
-                "identity_name": identity_name,
             }
         )
 
         # user-assigned MSI is required for BYO VNet on automatic SKU
-        identity_id = self.cmd(
-            "identity create -g {resource_group} -n {identity_name} --query id -o tsv"
-        ).output.strip()
+        identity_id = self._get_user_assigned_identity(resource_group)
         self.kwargs.update({"identity_id": identity_id})
 
         # create a BYO VNet with 3 subnets: system-node, node, apiserver
@@ -6928,7 +6924,6 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         self.test_resources_count = 0
         aks_name = self.create_random_name("cliakstest", 16)
         vnet_name = self.create_random_name("clivnet", 16)
-        identity_name = self.create_random_name("cliakstest", 16)
         natgw_name = self.create_random_name("clinatgw", 16)
         pip_name = self.create_random_name("clinatpip", 16)
         self.kwargs.update(
@@ -6937,16 +6932,13 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
                 "name": aks_name,
                 "location": resource_group_location,
                 "vnet_name": vnet_name,
-                "identity_name": identity_name,
                 "natgw_name": natgw_name,
                 "pip_name": pip_name,
             }
         )
 
         # user-assigned MSI is required for BYO VNet on automatic SKU
-        identity_id = self.cmd(
-            "identity create -g {resource_group} -n {identity_name} --query id -o tsv"
-        ).output.strip()
+        identity_id = self._get_user_assigned_identity(resource_group)
         self.kwargs.update({"identity_id": identity_id})
 
         # create a BYO VNet with 3 subnets: system-node, node, apiserver
@@ -9187,9 +9179,7 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         })
 
         if user_assigned_identity:
-            uai_cmd = f'identity create -g {resource_group} -n {aks_name}_uai'
-            resp = self.cmd(uai_cmd).get_output_in_json()
-            identity_id = resp["id"]
+            identity_id = self._get_user_assigned_identity(resource_group)
             print("********************")
             print(f"identity_id: {identity_id}")
             print("********************")
