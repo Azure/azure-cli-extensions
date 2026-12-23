@@ -9,6 +9,9 @@
 # flake8: noqa
 
 from azure.cli.core.aaz import *
+from knack.log import get_logger
+
+logger = get_logger(__name__)
 
 
 @register_command(
@@ -66,6 +69,8 @@ class Delete(AAZCommand):
         )
         return cls._args_schema
 
+    _machine_role_assignment_ids = ()
+
     def _execute_operations(self):
         self.pre_operations()
         yield self.TargetsDelete(ctx=self.ctx)()
@@ -73,11 +78,23 @@ class Delete(AAZCommand):
 
     @register_callback
     def pre_operations(self):
-        pass
+        # Look up the machine identity's Target grant while the Target still exists.
+        from urllib.parse import urlparse
+        from azext_workload_orchestration.common import machine_rbac
+        target_id = urlparse(self.TargetsDelete(ctx=self.ctx).url).path
+        self._machine_role_assignment_ids = machine_rbac.find_target_role_assignments(
+            self.ctx.cli_ctx, target_id)
+        if self._machine_role_assignment_ids and self.ctx.args.no_wait:
+            logger.warning(
+                "With --no-wait the machine identity's role assignment on the Target is not removed. "
+                "Remove it after the delete completes: az role assignment delete --ids %s",
+                " ".join(self._machine_role_assignment_ids))
 
     @register_callback
     def post_operations(self):
-        pass
+        # Removed only after the delete has reached the machine, which still needs the grant.
+        from azext_workload_orchestration.common import machine_rbac
+        machine_rbac.remove_role_assignments(self.ctx.cli_ctx, self._machine_role_assignment_ids)
 
     class TargetsDelete(AAZHttpOperation):
         CLIENT_TYPE = "MgmtClient"

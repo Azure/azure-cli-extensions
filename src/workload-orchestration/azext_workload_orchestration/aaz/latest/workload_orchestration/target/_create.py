@@ -24,12 +24,15 @@ class Create(AAZCommand):
         :example: Create a Target Resource
         az workload-orchestration target create -g {rg} -n {target_name} --location {location} --capabilities {capabilities} --description {description} --display-name {display_name} --hierarchy-level {hierarchy_level} --solution-scope {solution_scope} --state {state} --target-specification {target_specification}
 
+        :example: Create a Target bound to an Arc-connected server
+        az workload-orchestration target create -g {rg} -n {target_name} --location {location} --capabilities {capabilities} --description {description} --display-name {display_name} --hierarchy-level {hierarchy_level} --target-specification "@targetspecs.json" --target-location "@machine.json"
+
     """
 
     _aaz_info = {
-        "version": "2025-08-01",
+        "version": "2026-09-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/Microsoft.Edge/targets/{}", "2025-08-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/Microsoft.Edge/targets/{}", "2026-09-01-preview"],
         ]
     }
 
@@ -116,6 +119,11 @@ class Create(AAZCommand):
             help="Specifies that we are using Helm charts for the k8s deployment",
             required=True,
         )
+        _args_schema.target_location = AAZObjectArg(
+            options=["--target-location"],
+            arg_group="Properties",
+            help="Machine the target is bound to, instead of --extended-location. Example: '@machine.json' with {\"name\": \"MACHINE_ARM_ID\", \"type\": \"ArcMachine\"}.",
+        )
 
         _args_schema.service_group = AAZStrArg(
             options=["--service-group"],
@@ -159,13 +167,30 @@ class Create(AAZCommand):
             enum={"CustomLocation": "CustomLocation", "EdgeZone": "EdgeZone"},
         )
 
+        target_location = cls._args_schema.target_location
+        target_location.name = AAZStrArg(
+            options=["name"],
+            help="ARM ID of the machine.",
+            required=True,
+        )
+        target_location.type = AAZStrArg(
+            options=["type"],
+            help="ArcMachine: Arc-connected server. EdgeMachine: Edge machine (SFF drift recovery).",
+            required=True,
+            enum={"ArcMachine": "ArcMachine", "EdgeMachine": "EdgeMachine"},
+        )
+
         tags = cls._args_schema.tags
         tags.Element = AAZStrArg()
         return cls._args_schema
 
+    _machine_principal_id = None
+
     def _execute_operations(self):
         self.pre_operations()
-        yield self.TargetsCreateOrUpdate(ctx=self.ctx)()
+        operation = self.TargetsCreateOrUpdate(ctx=self.ctx)
+        operation.machine_principal_id = self._machine_principal_id
+        yield operation()
         self.post_operations()
 
     @register_callback
@@ -173,6 +198,20 @@ class Create(AAZCommand):
         # Resolve context_id if not provided: CLI config → Azure Resource Graph.
         if not self.ctx.args.context_id:
             self._resolve_context_id()
+        self._grant_machine_subscription_role()
+
+    def _grant_machine_subscription_role(self):
+        """For an Arc machine Target, grant the machine identity its subscription role before the PUT."""
+        from azext_workload_orchestration.common import machine_rbac
+        if not has_value(self.ctx.args.target_location):
+            return
+        machine_id = machine_rbac.get_machine_id(self.ctx.args.target_location.to_serialized_data())
+        if not machine_id:
+            return
+        principal_id = machine_rbac.get_machine_principal_id(self.ctx.cli_ctx, machine_id)
+        machine_rbac.grant_subscription_role(
+            self.ctx.cli_ctx, f"/subscriptions/{self.ctx.subscription_id}", principal_id)
+        self._machine_principal_id = principal_id
 
     def _resolve_context_id(self):
         """Resolve context_id when not passed on the command line.
@@ -287,10 +326,14 @@ class Create(AAZCommand):
 
     class TargetsCreateOrUpdate(AAZHttpOperation):
         CLIENT_TYPE = "MgmtClient"
+        machine_principal_id = None
 
         def __call__(self, *args, **kwargs):
             request = self.make_request()
             session = self.client.send_request(request=request, stream=False, **kwargs)
+            if session.http_response.status_code in [200, 201, 202]:
+                # The RP waits for this grant before completing, so it must precede LRO polling.
+                self._grant_machine_target_role()
             if session.http_response.status_code in [202]:
                 return self.client.build_lro_polling(
                     self.ctx.args.no_wait,
@@ -311,6 +354,15 @@ class Create(AAZCommand):
                 )
 
             return self.on_error(session.http_response)
+
+        def _grant_machine_target_role(self):
+            if not self.machine_principal_id:
+                return
+            from urllib.parse import urlparse
+            from azext_workload_orchestration.common import machine_rbac
+            # Derive the scope from the request URL so it matches the provider namespace actually called.
+            target_id = urlparse(self.url).path
+            machine_rbac.grant_target_role(self.ctx.cli_ctx, target_id, self.machine_principal_id)
 
         @property
         def url(self):
@@ -349,7 +401,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-08-01",
+                    "api-version", "2026-09-01-preview",
                     required=True,
                 ),
             }
@@ -394,6 +446,12 @@ class Create(AAZCommand):
                 properties.set_prop("solutionScope", AAZStrType, ".solution_scope")
                 properties.set_prop("state", AAZStrType, ".state")
                 properties.set_prop("targetSpecification", AAZFreeFormDictType, ".target_specification", typ_kwargs={"flags": {"required": True}})
+                properties.set_prop("targetLocation", AAZObjectType, ".target_location")
+
+            target_location = _builder.get(".properties.targetLocation")
+            if target_location is not None:
+                target_location.set_prop("name", AAZStrType, ".name", typ_kwargs={"flags": {"required": True}})
+                target_location.set_prop("type", AAZStrType, ".type", typ_kwargs={"flags": {"required": True}})
 
             capabilities = _builder.get(".properties.capabilities")
             if capabilities is not None:
@@ -493,6 +551,17 @@ class Create(AAZCommand):
             )
             properties.target_specification = AAZFreeFormDictType(
                 serialized_name="targetSpecification",
+                flags={"required": True},
+            )
+            properties.target_location = AAZObjectType(
+                serialized_name="targetLocation",
+            )
+
+            target_location = cls._schema_on_200_201.properties.target_location
+            target_location.name = AAZStrType(
+                flags={"required": True},
+            )
+            target_location.type = AAZStrType(
                 flags={"required": True},
             )
 
