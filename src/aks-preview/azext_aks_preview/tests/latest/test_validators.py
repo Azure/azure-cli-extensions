@@ -3039,6 +3039,25 @@ class TestAzureMonitorLogsParameters(unittest.TestCase):
 
 
 class TestValidateSshKey(unittest.TestCase):
+    def test_rejects_linked_paths_before_key_generation(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(validators.keys, "generate_ssh_keys") as generate:
+            directory = os.path.realpath(directory)
+            target = os.path.join(directory, "target")
+            os.mkdir(target)
+            symlink_or_skip(target, os.path.join(directory, "alias"), target_is_directory=True)
+            symlink_or_skip(os.path.join(directory, "missing"), os.path.join(directory, "private"))
+            for name in ("alias/new.pub", "alias/subdir/new.pub", "private.pub"):
+                with self.subTest(name=name), self.assertRaises(InvalidArgumentValueError):
+                    validators.validate_ssh_key(SimpleNamespace(
+                        ssh_key_value=os.path.join(directory, name), generate_ssh_keys=True))
+            generate.assert_not_called()
+
+    def test_generate_ssh_keys_allows_missing_directory(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(validators.keys, "generate_ssh_keys") as generate:
+            path = os.path.join(os.path.realpath(directory), "new", "key.pub")
+            validators.validate_ssh_key(SimpleNamespace(ssh_key_value=path, generate_ssh_keys=True))
+            generate.assert_called_once_with(path[:-4], path)
+
     def test_rejects_linked_ssh_files_on_create_and_update(self):
         with tempfile.TemporaryDirectory() as directory:
             target = os.path.join(directory, "key.pub")

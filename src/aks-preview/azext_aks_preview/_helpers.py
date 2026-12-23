@@ -205,6 +205,20 @@ def _open_aks_file(path, flags):
             return fd
 
 
+def validate_ssh_key_path(path):
+    """Check existing key path components before Core creates missing files or reuses a private key."""
+    path = Path(path)
+    for component in reversed((path, *path.parents)):
+        try:
+            info = component.lstat()
+        except OSError as ex:
+            if isinstance(ex, FileNotFoundError) and '..' not in path.relative_to(component).parts:
+                return
+            raise InvalidArgumentValueError(f"Cannot access SSH key path '{path}'.") from ex
+        if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise InvalidArgumentValueError(f"Specify a path without links or reparse points for '{path}'.")
+
+
 def read_aks_file(path):
     """Read a regular input file without following links, including on older CLI cores."""
     from azure.cli.core import util

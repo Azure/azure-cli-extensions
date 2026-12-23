@@ -25,7 +25,7 @@ from azext_aks_preview._consts import (
     CONST_NODEPOOL_MODE_GATEWAY, CONST_OS_DISK_TYPE_MANAGED,
     CONST_OS_SKU_AZURELINUX,
     CONST_OS_SKU_CBLMARINER, CONST_OS_SKU_MARINER)
-from azext_aks_preview._helpers import _fuzzy_match, read_aks_file
+from azext_aks_preview._helpers import _fuzzy_match, read_aks_file, validate_ssh_key_path
 from azure.cli.core import keys
 from azure.cli.core.azclierror import (ArgumentUsageError,
                                        InvalidArgumentValueError,
@@ -74,6 +74,8 @@ def validate_ssh_key(namespace):
                 private_key_filepath = public_key_filepath[:-4]
             else:
                 private_key_filepath = public_key_filepath + '.private'
+            validate_ssh_key_path(public_key_filepath)
+            validate_ssh_key_path(private_key_filepath)
             content = keys.generate_ssh_keys(
                 private_key_filepath, public_key_filepath)
             logger.warning("SSH key files '%s' and '%s' have been generated under ~/.ssh to "
