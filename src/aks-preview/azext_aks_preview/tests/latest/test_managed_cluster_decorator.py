@@ -6624,16 +6624,30 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
             grant.assert_not_called()
         client.begin_create_or_update.assert_not_called()
 
-    def test_automatic_create_rejects_container_storage_v1(self):
-        dec = AKSPreviewManagedClusterCreateDecorator(
-            self.cmd, self.client,
-            {"sku": "automatic", "enable_azure_container_storage": "azureDisk", "container_storage_version": "1"},
-            CUSTOM_MGMT_AKS_PREVIEW,
-        )
-        mc = self.models.ManagedCluster(location="test_location")
-        dec.context.attach_mc(mc)
-        with self.assertRaisesRegex(InvalidArgumentValueError, "user node pool"):
-            dec.set_up_azure_container_storage(mc)
+    def test_automatic_create_rejects_container_storage_v1_before_side_effects(self):
+        from azext_aks_preview.custom import aks_create
+
+        client = Mock()
+        client.get.return_value = None
+        subnet = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/"
+        with patch.object(
+            AKSPreviewManagedClusterCreateDecorator, "process_add_role_assignment_for_vnet_subnet"
+        ) as grant, patch.object(
+            AKSPreviewManagedClusterCreateDecorator, "build_monitoring_addon_profile", return_value=None
+        ) as monitoring, patch.object(
+            AKSPreviewManagedClusterCreateDecorator, "set_up_azure_monitor_profile", side_effect=lambda mc: mc
+        ) as metrics:
+            with self.assertRaisesRegex(InvalidArgumentValueError, "user node pool"):
+                aks_create(
+                    self.cmd, client, "rg", "cluster", None, location="westus3", sku="automatic",
+                    dns_name_prefix="cluster", enable_azure_container_storage="azureDisk", container_storage_version="1",
+                    system_node_subnet_id=subnet + "system", node_subnet_id=subnet + "node",
+                    apiserver_subnet_id=subnet + "api",
+                )
+            grant.assert_not_called()
+            monitoring.assert_not_called()
+            metrics.assert_not_called()
+        client.begin_create_or_update.assert_not_called()
 
     def test_base_create_rejects_hosted_system(self):
         dec = AKSPreviewManagedClusterCreateDecorator(
