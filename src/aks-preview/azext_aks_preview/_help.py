@@ -40,7 +40,7 @@ helps['aks create'] = f"""
                          `--service-principal` is specified.
         - name: --node-vm-size -s
           type: string
-          short-summary: Size of Virtual Machines to create as Kubernetes nodes. If the user does not specify one, server will select a default VM size for her/him.
+          short-summary: VM size for the initial node pool. AKS selects a default if omitted. Ignored with `--sku automatic`.
         - name: --dns-name-prefix -p
           type: string
           short-summary: Prefix for hostnames that are created. If not specified, generate a hostname using the
@@ -48,7 +48,7 @@ helps['aks create'] = f"""
         - name: --node-count -c
           type: int
           short-summary: Number of nodes in the Kubernetes node pool. It is required when --enable-cluster-autoscaler specified. After creating a cluster, you can change the
-                         size of its node pool with `az aks scale`.
+                         size of its node pool with `az aks scale`. Ignored with `--sku automatic`.
         - name: --node-osdisk-size
           type: int
           short-summary: Size in GiB of the OS disk for each node in the node pool. Minimum 30 GiB.
@@ -782,10 +782,10 @@ helps['aks create'] = f"""
               Cannot be used simultaneously with the Istio service mesh add-on (--enable-azure-service-mesh).
         - name: --enable-hosted-system
           type: bool
-          short-summary: (Automatic SKU) Explicitly opt in to a Managed System Pool for the Automatic cluster.
+          short-summary: Explicitly request a Managed System Pool for an Automatic cluster.
           long-summary: |
               Only valid with `--sku automatic`. AKS provisions the Managed System Pool by default.
-              This flag is optional and is implied when
+              AKS manages the pool's VM size and node count. This flag is optional and is implied when
               you supply the bring-your-own VNet subnet trio (`--system-node-subnet-id`,
               `--node-subnet-id`, `--apiserver-subnet-id`).
         - name: --system-node-subnet-id

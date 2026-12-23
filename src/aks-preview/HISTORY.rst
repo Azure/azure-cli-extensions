@@ -11,7 +11,7 @@ To release a new version, please select a new version number (usually plus 1 to 
 
 Pending
 +++++++
-* `az aks create`: Let AKS provision the managed system pool by default for Automatic clusters instead of generating an initial node pool. `--enable-hosted-system` remains optional.
+* `az aks create`: Let AKS provision the managed system pool by default for Automatic clusters. `--enable-hosted-system` remains optional. Initial pool size and count are ignored. Use the three managed system pool subnet options instead of `--vnet-subnet-id`, and enable Azure Container Storage v1 after adding a supported user pool.
 
 23.0.0b1
 ++++++++

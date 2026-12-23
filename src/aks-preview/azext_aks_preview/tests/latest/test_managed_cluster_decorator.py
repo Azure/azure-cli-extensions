@@ -6577,6 +6577,64 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
         self.assertNotIn("agentPoolProfiles", properties)
         self.assertNotIn("hostedSystemProfile", properties)
 
+    @patch.object(AKSPreviewManagedClusterCreateDecorator, "build_monitoring_addon_profile", return_value=None)
+    def test_automatic_create_requests(self, _monitoring):
+        from azext_aks_preview.custom import aks_create
+
+        subnet = "/subscriptions/fakesub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/"
+        byo = {
+            "system_node_subnet_id": subnet + "system",
+            "node_subnet_id": subnet + "node",
+            "apiserver_subnet_id": subnet + "api",
+        }
+        for options in ({}, {"enable_hosted_system": True}, byo):
+            with self.subTest(options=options), patch.object(
+                AKSPreviewManagedClusterCreateDecorator, "check_is_postprocessing_required", return_value=False
+            ):
+                client = Mock()
+                client.get.return_value = None
+                aks_create(self.cmd, client, "rg", "cluster", None, location="westus3", sku="automatic",
+                           dns_name_prefix="cluster", skip_subnet_role_assignment=True, no_wait=True, **options)
+                client.begin_create_or_update.assert_called_once()
+                properties = client.begin_create_or_update.call_args.kwargs["parameters"].as_dict()["properties"]
+                self.assertNotIn("agentPoolProfiles", properties)
+                if not options:
+                    self.assertNotIn("hostedSystemProfile", properties)
+                    continue
+                hosted = properties["hostedSystemProfile"]
+                self.assertTrue(hosted["enabled"])
+                if options == byo:
+                    self.assertEqual(hosted["systemNodeSubnetID"], byo["system_node_subnet_id"])
+                    self.assertEqual(hosted["nodeSubnetID"], byo["node_subnet_id"])
+                    self.assertEqual(properties["apiServerAccessProfile"]["subnetId"], byo["apiserver_subnet_id"])
+
+    def test_automatic_create_rejects_classic_subnet_before_role_assignment(self):
+        from azext_aks_preview.custom import aks_create
+
+        client = Mock()
+        client.get.return_value = None
+        subnet = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/node"
+        with patch.object(
+            AKSPreviewManagedClusterCreateDecorator, "process_add_role_assignment_for_vnet_subnet",
+            side_effect=AssertionError("Unexpected role assignment processing"),
+        ) as grant:
+            with self.assertRaisesRegex(InvalidArgumentValueError, "--system-node-subnet-id"):
+                aks_create(self.cmd, client, "rg", "cluster", None, location="westus3", sku="automatic",
+                           dns_name_prefix="cluster", vnet_subnet_id=subnet, outbound_type="userDefinedRouting")
+            grant.assert_not_called()
+        client.begin_create_or_update.assert_not_called()
+
+    def test_automatic_create_rejects_container_storage_v1(self):
+        dec = AKSPreviewManagedClusterCreateDecorator(
+            self.cmd, self.client,
+            {"sku": "automatic", "enable_azure_container_storage": "azureDisk", "container_storage_version": "1"},
+            CUSTOM_MGMT_AKS_PREVIEW,
+        )
+        mc = self.models.ManagedCluster(location="test_location")
+        dec.context.attach_mc(mc)
+        with self.assertRaisesRegex(InvalidArgumentValueError, "user node pool"):
+            dec.set_up_azure_container_storage(mc)
+
     def test_base_create_rejects_hosted_system(self):
         dec = AKSPreviewManagedClusterCreateDecorator(
             self.cmd,
