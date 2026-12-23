@@ -81,7 +81,7 @@ from azext_aks_preview.managed_cluster_decorator import (
     _is_monitoring_aad_auth,
     _is_private_cluster_on_mc,
 )
-from azext_aks_preview.tests.latest.utils import get_test_data_file_path
+from azext_aks_preview.tests.latest.utils import get_test_data_file_path, symlink_or_skip
 from azure.cli.command_modules.acs._consts import (
     AgentPoolDecoratorMode,
     DecoratorEarlyExitException,
@@ -244,11 +244,10 @@ class AKSPreviewManagedClusterContextTestCase(unittest.TestCase):
         ctx.attach_agentpool_context(agentpool_ctx)
         return agentpool_ctx
 
-    @unittest.skipIf(os.name == "nt", "Requires symlink privileges")
     def test_rejects_linked_cluster_input_files(self):
         with tempfile.TemporaryDirectory() as directory:
             link = os.path.join(directory, "linked")
-            os.symlink(os.path.dirname(get_test_data_file_path("certs.txt")), link, target_is_directory=True)
+            symlink_or_skip(os.path.dirname(get_test_data_file_path("certs.txt")), link, target_is_directory=True)
             ctx = AKSPreviewManagedClusterContext(
                 self.cmd,
                 AKSManagedClusterParamDict({

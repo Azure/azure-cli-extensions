@@ -13,6 +13,7 @@ import azext_aks_preview._validators as validators
 import azext_aks_preview.azurecontainerstorage._consts as acstor_consts
 import azext_aks_preview.azurecontainerstorage._validators as acstor_validator
 from azext_aks_preview._consts import ADDONS
+from azext_aks_preview.tests.latest.utils import symlink_or_skip
 from azure.cli.core.azclierror import (ArgumentUsageError,
                                        InvalidArgumentValueError,
                                        MutuallyExclusiveArgumentError,
@@ -3038,14 +3039,13 @@ class TestAzureMonitorLogsParameters(unittest.TestCase):
 
 
 class TestValidateSshKey(unittest.TestCase):
-    @unittest.skipIf(os.name == "nt", "Requires symlink privileges")
     def test_rejects_linked_ssh_files_on_create_and_update(self):
         with tempfile.TemporaryDirectory() as directory:
             target = os.path.join(directory, "key.pub")
             with open(target, "w", encoding="utf-8") as f:
                 f.write("sample")
             link = os.path.join(directory, "link")
-            os.symlink(target, link)
+            symlink_or_skip(target, link)
             for validator in (validators.validate_ssh_key, validators.validate_ssh_key_for_update):
                 with self.subTest(validator=validator.__name__), self.assertRaises(InvalidArgumentValueError):
                     validator(SimpleNamespace(ssh_key_value=link, generate_ssh_keys=False))

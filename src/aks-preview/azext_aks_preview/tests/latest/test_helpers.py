@@ -5,6 +5,8 @@
 
 import ntpath
 import os
+import stat
+import sys
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -19,6 +21,7 @@ from azext_aks_preview._helpers import (
     get_nodepool_snapshot,
     get_nodepool_snapshot_by_snapshot_id,
     process_message_for_run_command,
+    read_aks_file,
     filter_hard_taints,
     reset_agentpool_to_name_and_mode,
     validate_flexnodes_options,
@@ -40,6 +43,68 @@ from azure.cli.core.azclierror import (
 )
 from azure.core.exceptions import AzureError, HttpResponseError
 from azext_aks_preview.tests.latest.mocks import MockCLI, MockCmd
+from azext_aks_preview.tests.latest.utils import symlink_or_skip
+
+
+class TestReadAksFile(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = os.path.realpath(directory.name)
+        self.path = os.path.join(self.root, "input.txt")
+        with open(self.path, "wb") as output:
+            output.write("first\r\nsecond\r".encode("utf-16"))
+        self.core = SimpleNamespace()
+        core = patch("azure.cli.core.util", self.core)
+        core.start()
+        self.addCleanup(core.stop)
+
+    def test_uses_core_opener_when_available(self):
+        self.core.open_regular_file = Mock(side_effect=os.open)
+        self.assertEqual(read_aks_file(self.path), "first\nsecond\n")
+        self.core.open_regular_file.assert_called_once()
+
+    def test_does_not_retry_when_core_rejects_input(self):
+        self.core.open_regular_file = Mock(side_effect=InvalidArgumentValueError("Rejected by Core"))
+        with self.assertRaisesRegex(InvalidArgumentValueError, "Rejected by Core"):
+            read_aks_file(self.path)
+
+    def test_fallback_decodes_regular_files(self):
+        self.assertEqual(read_aks_file(self.path), "first\nsecond\n")
+        with open(self.path, "wb") as output:
+            output.write("sample\r\n".encode("utf-8-sig"))
+        self.assertEqual(read_aks_file(self.path), "sample\n")
+
+    def test_fallback_rejects_linked_parent(self):
+        link = os.path.join(self.root, "linked")
+        symlink_or_skip(self.root, link, target_is_directory=True)
+        with self.assertRaises(InvalidArgumentValueError):
+            read_aks_file(os.path.join(link, "input.txt"))
+
+    def test_fallback_rejects_changed_file_identity(self):
+        other = os.path.join(self.root, "other.txt")
+        with open(other, "w", encoding="utf-8") as output:
+            output.write("other")
+        with patch("os.fstat", return_value=os.stat(other)), self.assertRaises(InvalidArgumentValueError):
+            read_aks_file(self.path)
+
+    def test_fallback_requires_safe_traversal(self):
+        with patch("sys.platform", "other"), patch("os.supports_dir_fd", set()), \
+                self.assertRaises(InvalidArgumentValueError):
+            read_aks_file(self.path)
+
+    def test_windows_fallback_rejects_junction_before_opening_child(self):
+        winapi = Mock()
+        crt = Mock()
+        crt.open_osfhandle.return_value = 101
+        junction = SimpleNamespace(st_mode=stat.S_IFDIR, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
+        with patch.dict(sys.modules, {"_winapi": winapi, "msvcrt": crt}), \
+                patch("sys.platform", "win32"), patch("os.supports_dir_fd", set()), \
+                patch("os.fstat", return_value=junction), patch("os.close") as close:
+            with self.assertRaises(InvalidArgumentValueError):
+                read_aks_file(self.path)
+            winapi.CreateFile.assert_called_once()
+            close.assert_called_once_with(101)
 
 
 class TestWhich(unittest.TestCase):

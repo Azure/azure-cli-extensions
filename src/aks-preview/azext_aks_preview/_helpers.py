@@ -3,6 +3,7 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 from collections.abc import MutableMapping
+from contextlib import ExitStack
 
 import errno
 import os
@@ -137,37 +138,80 @@ def reset_agentpool_to_name_and_mode(agentpool, mode):
     return agentpool
 
 
+def _open_windows_aks_file(path, flags):
+    """Pin Windows parents until the checked file is open on older CLI cores."""
+    try:
+        import _winapi
+        import msvcrt
+    except ImportError as ex:
+        raise FileOperationError("This runtime cannot safely open Windows files for upload.") from ex
+
+    file_share_read = 0x00000001
+    file_flag_open_reparse_point = 0x00200000
+    file_flag_backup_semantics = 0x02000000
+
+    def open_component(component, expected_type, cleanup):
+        # Deny write and delete sharing so the parent cannot be redirected or renamed.
+        handle = _winapi.CreateFile(str(component), _winapi.GENERIC_READ, file_share_read, _winapi.NULL,
+                                    _winapi.OPEN_EXISTING, file_flag_open_reparse_point | file_flag_backup_semantics,
+                                    _winapi.NULL)
+        try:
+            fd = msvcrt.open_osfhandle(handle, flags)
+        except OSError:
+            _winapi.CloseHandle(handle)
+            raise
+        cleanup.callback(os.close, fd)
+        info = os.fstat(fd)
+        if info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT or not expected_type(info.st_mode):
+            raise InvalidArgumentValueError(f"Specify a regular file without links or reparse points for '{path}'.")
+        return fd
+
+    absolute = Path(os.path.abspath(path))
+    with ExitStack() as target:
+        with ExitStack() as directories:
+            for parent in reversed(absolute.parents):
+                open_component(parent, stat.S_ISDIR, directories)
+            fd = open_component(absolute, stat.S_ISREG, target)
+        target.pop_all()  # Transfer only the checked file descriptor to open().
+        return fd
+
+
+def _open_aks_file(path, flags):
+    """Compatibility opener for CLI versions without open_regular_file."""
+    if sys.platform == 'win32':
+        return _open_windows_aks_file(path, flags)
+    if (os.open not in os.supports_dir_fd or os.stat not in os.supports_dir_fd or
+            os.stat not in os.supports_follow_symlinks or
+            not all(hasattr(os, flag) for flag in ('O_NOFOLLOW', 'O_DIRECTORY', 'O_NONBLOCK'))):
+        raise InvalidArgumentValueError("This platform cannot safely open files for upload.")
+
+    with ExitStack() as directories:
+        parent = None
+        parts = Path(path).parts
+        for part in parts[:-1]:
+            parent = os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, 'O_PATH', os.O_RDONLY),
+                             dir_fd=parent)
+            directories.callback(os.close, parent)
+        name = parts[-1] if parts else path
+        info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode):
+            raise InvalidArgumentValueError(f"Specify a regular file without links for '{path}'.")
+        with ExitStack() as target:
+            fd = os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+            target.callback(os.close, fd)
+            if not os.path.samestat(info, os.fstat(fd)):
+                raise InvalidArgumentValueError(f"File '{path}' changed while opening it.")
+            target.pop_all()
+            return fd
+
+
 def read_aks_file(path):
     """Read a regular input file without following links, including on older CLI cores."""
-    from contextlib import ExitStack
     from azure.cli.core import util
 
-    if hasattr(util, 'open_regular_file'):
-        return util.read_file_content(path, opener=util.open_regular_file)
-
-    def opener(name, flags):
-        if os.open not in os.supports_dir_fd or not hasattr(os, 'O_NOFOLLOW'):
-            return os.open(name, flags)
-        with ExitStack() as directories:
-            parent = None
-            parts = Path(name).parts
-            for part in parts[:-1]:
-                parent = os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, 'O_PATH', os.O_RDONLY),
-                                 dir_fd=parent)
-                directories.callback(os.close, parent)
-            return os.open(parts[-1], flags | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
-
-    path = Path(path)
+    opener = getattr(util, 'open_regular_file', None) or _open_aks_file
     try:
-        for component in reversed((path, *path.parents)):
-            info = component.lstat()
-            if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
-                raise InvalidArgumentValueError(f"Cannot upload '{path}'. Use a path without links or reparse points.")
-        if not stat.S_ISREG(info.st_mode):
-            raise InvalidArgumentValueError(f"Specify a regular file for '{path}'.")
         with open(path, 'rb', opener=opener) as source:
-            if not os.path.samestat(info, os.fstat(source.fileno())):
-                raise InvalidArgumentValueError(f"File '{path}' changed while opening it.")
             data = source.read()
     except OSError as ex:
         raise InvalidArgumentValueError(f"Cannot read '{path}'. Specify a regular file without links.") from ex
