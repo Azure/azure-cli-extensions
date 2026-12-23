@@ -4,6 +4,7 @@
 # --------------------------------------------------------------------------------------------
 
 from azure.cli.core import AzCommandsLoader
+from azure.cli.core.profiles import ResourceType
 
 from azext_acrcssc._help import helps  # pylint: disable=unused-import
 
@@ -16,7 +17,10 @@ class AcrcsscCommandsLoader(AzCommandsLoader):
         acrcssc_custom = CliCommandType(
             operations_tmpl='azext_acrcssc.custom#{}',
             client_factory=cf_acr)
+        # The core ACR credential helpers resolve SDK models from the command's resource type.
         super(AcrcsscCommandsLoader, self).__init__(cli_ctx=cli_ctx,
+                                                    resource_type=ResourceType.MGMT_CONTAINERREGISTRY,
+                                                    operation_group='registries',
                                                     custom_command_type=acrcssc_custom)
 
     def load_command_table(self, args):
