@@ -384,6 +384,9 @@ Released version and adopted API version
     * - 22.0.0b14 ~ 22.0.0b16
       - 2026-08-02-preview
       -
-    * - 22.0.0b17 ~ latest
+    * - 22.0.0b17 ~ 23.0.0b1
       - 2026-09-02-preview
+      -
+    * - 23.0.0b2 ~ latest
+      - 2026-10-02-preview
       -
