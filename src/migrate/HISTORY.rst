@@ -3,11 +3,18 @@
 Release History
 ===============
 
-3.0.0b7
+3.0.0b8
 +++++++++++++++
+Unreleased.
+
+* Fix nested parameter editing to preserve structured values and render named
+  object inputs, allowing fully cleared optional objects to be unset.
 * Add support for Draft-07 conditional schema validation in the HTML editor
   using a standard JSON Schema SDK and read separate schema files when
   present, preserving backward compatibility.
+
+3.0.0b7
++++++++++++++++
 * Support inline conditional input rules in runbook and execution parameter
   editors: const-based conditions select required inputs and exclude fields
   marked false from controls, validation, and saved parameters.
