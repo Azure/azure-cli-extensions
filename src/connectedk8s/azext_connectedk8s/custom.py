@@ -23,7 +23,7 @@ import time
 from base64 import b64decode, b64encode
 from concurrent.futures import ThreadPoolExecutor
 from subprocess import DEVNULL, PIPE, Popen
-from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal
+from typing import TYPE_CHECKING, Any, Callable, Iterable, Literal, overload
 
 import oras.client  # type: ignore[import-untyped]
 import yaml
@@ -43,7 +43,7 @@ from azure.cli.core.azclierror import (
 from azure.cli.core.commands import LongRunningOperation
 from azure.cli.core.commands.client_factory import get_subscription_id
 from azure.cli.core.util import sdk_no_wait
-from azure.core.exceptions import HttpResponseError
+from azure.core.exceptions import HttpResponseError, ResourceNotFoundError
 from azure.mgmt.core.tools import is_valid_resource_id, parse_resource_id
 from Crypto.IO import PEM
 from Crypto.PublicKey import RSA
@@ -367,6 +367,12 @@ def create_connectedk8s(
         is_workload_identity_enabled=(enable_workload_identity or enable_oidc_issuer),
     )
 
+    # Reject unsupported locations before Kubernetes access or diagnostic installation.
+    print(
+        f"Step: {utils.get_utctimestring()}: Checking Connect RP is available in the Location passed in."
+    )
+    utils.validate_connect_rp_location(cmd, location)
+
     # Setting kubeconfig
     kube_config = set_kube_config(kube_config)
 
@@ -460,6 +466,35 @@ def create_connectedk8s(
     is_arm64_cluster = check_arm64_node(node_api_response)
 
     required_node_exists = check_linux_node(node_api_response)
+    ready_linux_node_exists = required_node_exists and check_ready_linux_node(
+        node_api_response
+    )
+
+    print(
+        f"Step: {utils.get_utctimestring()}: Determining Cluster Distribution and Infrastructure"
+    )
+    # Get kubernetes cluster info
+    if distribution == "generic":
+        kubernetes_distro = get_kubernetes_distro(
+            node_api_response, cmd=cmd
+        )  # (cluster heuristics)
+    else:
+        kubernetes_distro = distribution
+
+    if infrastructure == "generic":
+        kubernetes_infra = get_kubernetes_infra(
+            node_api_response
+        )  # (cluster heuristics)
+    else:
+        kubernetes_infra = infrastructure
+
+    # Report cluster info before the pre-onboarding checks so it is recorded when they fail.
+    kubernetes_properties = {
+        "Context.Default.AzureCLI.KubernetesVersion": kubernetes_version,
+        "Context.Default.AzureCLI.KubernetesDistro": kubernetes_distro,
+        "Context.Default.AzureCLI.KubernetesInfra": kubernetes_infra,
+    }
+    utils.add_connectedk8s_telemetry_event(cmd, kubernetes_properties)
 
     # check if this is aks_hci low bandwith scenario
     lowbandwidth = False
@@ -657,6 +692,23 @@ def create_connectedk8s(
             "Arc-Agents onto and connecting to Azure. Learn more at %s",
             "https://aka.ms/ArcK8sSupportedOSArchitecture",
         )
+    elif not ready_linux_node_exists:
+        linux_node_error = (
+            "Linux nodes were found, but none report Kubernetes Ready=True."
+        )
+        utils.report_connectedk8s_warning(
+            cmd,
+            errors.LINUX_NODE_NOT_READY,
+            telemetry_properties=precheckutils.get_post_diagnostic_precheck_telemetry_properties(
+                check_name="LinuxNodeReady",
+                reason=linux_node_error,
+            ),
+            details=linux_node_error,
+        )
+        logger.warning(
+            "Azure Arc agents may not be scheduled until at least one Linux node is Ready. "
+            "Onboarding will continue."
+        )
 
     print(
         f"Step: {utils.get_utctimestring()}: Checking if user can create ClusterRoleBindings"
@@ -680,31 +732,6 @@ def create_connectedk8s(
             details=err_msg,
         )
 
-    print(
-        f"Step: {utils.get_utctimestring()}: Determining Cluster Distribution and Infrastructure"
-    )
-    # Get kubernetes cluster info
-    if distribution == "generic":
-        kubernetes_distro = get_kubernetes_distro(
-            node_api_response, cmd=cmd
-        )  # (cluster heuristics)
-    else:
-        kubernetes_distro = distribution
-
-    if infrastructure == "generic":
-        kubernetes_infra = get_kubernetes_infra(
-            node_api_response
-        )  # (cluster heuristics)
-    else:
-        kubernetes_infra = infrastructure
-
-    kubernetes_properties = {
-        "Context.Default.AzureCLI.KubernetesVersion": kubernetes_version,
-        "Context.Default.AzureCLI.KubernetesDistro": kubernetes_distro,
-        "Context.Default.AzureCLI.KubernetesInfra": kubernetes_infra,
-    }
-    utils.add_connectedk8s_telemetry_event(cmd, kubernetes_properties)
-
     # Checking if it is an AKS cluster
     is_aks_cluster = check_aks_cluster(kube_config, kube_context, cmd=cmd)
     if is_aks_cluster:
@@ -716,11 +743,6 @@ def create_connectedk8s(
             "https://go.microsoft.com/fwlink/?linkid=2144200",
         )
 
-    # Validate location
-    print(
-        f"Step: {utils.get_utctimestring()}: Checking Connect RP is available in the Location passed in."
-    )
-    utils.validate_connect_rp_location(cmd, location)
     resourceClient = cf_resource_groups(cmd.cli_ctx, subscription_id=subscription_id)
 
     # Validate location of private link scope resource. Throws error only if there is a location mismatch
@@ -788,7 +810,7 @@ def create_connectedk8s(
                 "Unable to read ConfigMap",
                 error_message="Unable to read ConfigMap 'azure-clusterconfig' in 'azure-arc' namespace: ",
                 message_for_not_found=not_found_msg,
-                arc_error=errors.CONFIGMAP_READ_FAILED,
+                arc_error=errors.ARC_CLUSTER_CONFIGMAP_READ_FAILED,
                 cmd=cmd,
             )
         configmap_rg_name = configmap.data["AZURE_RESOURCE_GROUP"]
@@ -1361,10 +1383,10 @@ def create_connectedk8s(
             except Exception as e:
                 raise utils.report_connectedk8s_error(
                     cmd,
-                    errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED,
+                    errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED,
                     exception=e,
                     details=(
-                        "Failed to pre-create the onboarding private key secret on "
+                        "Failed to configure Azure Arc authentication on "
                         f"the Kubernetes cluster: {e}"
                     ),
                 ) from e
@@ -1418,7 +1440,11 @@ def create_connectedk8s(
             f"state, with timeout of {consts.Agent_State_Timeout}"
         )
         terminal, connected_cluster = poll_for_agent_state(
-            client, resource_group_name, cluster_name
+            client,
+            resource_group_name,
+            cluster_name,
+            cmd=cmd,
+            operation="create",
         )
         if terminal:
             print(
@@ -1438,10 +1464,31 @@ def poll_for_agent_state(
     cluster_name: str,
     timeout_minutes: int = consts.Agent_State_Timeout,
     interval: int = 5,
+    *,
+    cmd: CLICommand | None = None,
+    operation: Literal["create", "update"] | None = None,
 ) -> tuple[bool, ConnectedCluster]:
     start_time = time.time()
     while True:
-        connected_cluster = client.get(resource_group_name, cluster_name)
+        try:
+            connected_cluster = client.get(resource_group_name, cluster_name)
+        except Exception as e:
+            if cmd is None or operation is None:
+                raise
+
+            operation_error = (
+                errors.CONNECTED_CLUSTER_CREATE_FAILED
+                if operation == "create"
+                else errors.CONNECTED_CLUSTER_UPDATE_FAILED
+            )
+            utils.arm_exception_handler(
+                e,
+                operation_error.fault_type,
+                f"Unable to poll connected cluster resource after {operation}",
+                cmd=cmd,
+                error=operation_error,
+            )
+            raise
         state: str | None = (
             None
             if connected_cluster.arc_agent_profile is None
@@ -2310,6 +2357,29 @@ def check_linux_node(api_response: V1NodeList) -> bool:
     return False
 
 
+def check_ready_linux_node(api_response: V1NodeList) -> bool:
+    try:
+        for item in api_response.items:
+            labels = item.metadata.labels or {}
+            if labels.get("kubernetes.io/os") != "linux":
+                continue
+            conditions = item.status.conditions or [] if item.status else []
+            if any(
+                condition.type == "Ready" and condition.status == "True"
+                for condition in conditions
+            ):
+                return True
+    except Exception as e:  # pylint: disable=broad-except
+        logger.debug("Error occured while checking linux node readiness: %s", e)
+        utils.kubernetes_exception_handler(
+            e,
+            consts.Kubernetes_Node_Type_Fetch_Fault_OS,
+            "Unable to determine linux node readiness",
+            raise_error=False,
+        )
+    return False
+
+
 def check_arm64_node(api_response: V1NodeList) -> bool:
     try:
         for item in api_response.items:
@@ -2578,7 +2648,17 @@ def get_connectedk8s(
     utils.set_connected_cluster_arm_id_telemetry_context(
         cmd, resource_group_name, cluster_name
     )
-    return client.get(resource_group_name, cluster_name)
+    try:
+        return client.get(resource_group_name, cluster_name)
+    except ResourceNotFoundError as ex:
+        raise utils.report_connectedk8s_error(
+            cmd,
+            errors.RESOURCE_NOT_FOUND,
+            exception=ex,
+            user_fault=True,
+            operation="show",
+            details=str(ex),
+        ) from ex
 
 
 @_telemetry_catch_all
@@ -2631,9 +2711,12 @@ def delete_connectedk8s(
         resource_group_name,
         cluster_name,
         operation="delete",
+        return_if_not_found=True,
     )
-    if (cluster_resource.kind is not None) and (
-        cluster_resource.kind.lower() == consts.Provisioned_Cluster_Kind
+    if (
+        cluster_resource is not None
+        and (cluster_resource.kind is not None)
+        and (cluster_resource.kind.lower() == consts.Provisioned_Cluster_Kind)
     ):
         err_msg = (
             "Deleting a Provisioned Cluster is not supported from the Connected Cluster CLI. Please use the "
@@ -2687,11 +2770,12 @@ def delete_connectedk8s(
             cmd, azure_cloud=azure_cloud
         )
 
-        delete_cc_resource(
+        _delete_cc_resource_if_exists(
             cmd,
             client,
             resource_group_name,
             cluster_name,
+            cluster_resource,
             no_wait,
             force=force_delete,
         )
@@ -2715,11 +2799,12 @@ def delete_connectedk8s(
         return
 
     if not release_namespace:
-        delete_cc_resource(
+        _delete_cc_resource_if_exists(
             cmd,
             client,
             resource_group_name,
             cluster_name,
+            cluster_resource,
             no_wait,
             force=force_delete,
         )
@@ -2742,7 +2827,7 @@ def delete_connectedk8s(
             "Unable to read ConfigMap",
             error_message="Unable to read ConfigMap 'azure-clusterconfig' in 'azure-arc' namespace: ",
             message_for_not_found=err_msg,
-            arc_error=errors.CONFIGMAP_READ_FAILED,
+            arc_error=errors.ARC_CLUSTER_CONFIGMAP_READ_FAILED,
             cmd=cmd,
         )
 
@@ -2778,11 +2863,12 @@ def delete_connectedk8s(
                 recommendation=reco_str,
             )
 
-        delete_cc_resource(
+        _delete_cc_resource_if_exists(
             cmd,
             client,
             resource_group_name,
             cluster_name,
+            cluster_resource,
             no_wait,
             force=force_delete,
         )
@@ -2852,6 +2938,7 @@ def put_cc_resource(
     assert False
 
 
+@overload
 def get_cc_resource(
     cmd: CLICommand,
     client: ConnectedClusterOperations,
@@ -2859,7 +2946,33 @@ def get_cc_resource(
     cluster_name: str,
     *,
     operation: Literal["update", "delete"],
+    return_if_not_found: Literal[False] = False,
 ) -> ConnectedCluster:
+    pass
+
+
+@overload
+def get_cc_resource(
+    cmd: CLICommand,
+    client: ConnectedClusterOperations,
+    resource_group_name: str,
+    cluster_name: str,
+    *,
+    operation: Literal["delete"],
+    return_if_not_found: Literal[True],
+) -> ConnectedCluster | None:
+    pass
+
+
+def get_cc_resource(
+    cmd: CLICommand,
+    client: ConnectedClusterOperations,
+    resource_group_name: str,
+    cluster_name: str,
+    *,
+    operation: Literal["update", "delete"],
+    return_if_not_found: bool = False,
+) -> ConnectedCluster | None:
     operation_error = (
         errors.CONNECTED_CLUSTER_UPDATE_FAILED
         if operation == "update"
@@ -2872,9 +2985,17 @@ def get_cc_resource(
             e,
             operation_error.fault_type,
             f"Unable to get connected cluster resource for {operation}",
+            return_if_not_found=return_if_not_found,
             cmd=cmd,
             error=operation_error,
         )
+
+        if return_if_not_found:
+            logger.warning(
+                "Could not find the Azure connected cluster resource. "
+                "Proceeding with local cleanup."
+            )
+            return None
 
     assert False
 
@@ -2904,6 +3025,28 @@ def patch_cc_resource(
     assert False
 
 
+def _delete_cc_resource_if_exists(
+    cmd: CLICommand,
+    client: ConnectedClusterOperations,
+    resource_group_name: str,
+    cluster_name: str,
+    cluster_resource: ConnectedCluster | None,
+    no_wait: bool,
+    force: bool = False,
+) -> None:
+    if cluster_resource is None:
+        return
+
+    delete_cc_resource(
+        cmd,
+        client,
+        resource_group_name,
+        cluster_name,
+        no_wait,
+        force=force,
+    )
+
+
 def delete_cc_resource(
     cmd: CLICommand,
     client: ConnectedClusterOperations,
@@ -2911,7 +3054,7 @@ def delete_cc_resource(
     cluster_name: str,
     no_wait: bool,
     force: bool = False,
-) -> LROPoller[None]:
+) -> LROPoller[None] | None:
     print(f"Step: {utils.get_utctimestring()}: Deleting ARM resource")
     try:
         poller: LROPoller[None]
@@ -2937,9 +3080,17 @@ def delete_cc_resource(
             e,
             consts.Delete_ConnectedCluster_Fault_Type,
             "Unable to delete connected cluster resource",
+            # The resource can be removed between the initial lookup and this delete.
+            return_if_not_found=True,
             cmd=cmd,
             error=errors.CONNECTED_CLUSTER_DELETE_FAILED,
         )
+
+        logger.warning(
+            "The Azure connected cluster resource was already deleted. "
+            "Proceeding with local cleanup."
+        )
+        return None
 
     assert False
 
@@ -3117,6 +3268,12 @@ def update_connected_cluster(
             and auto_upgrade is None
             and container_log_path is None
             and arm_properties_only_ahb_set
+            and enable_oidc_issuer is None
+            and disable_workload_identity is None
+            and enable_workload_identity is None
+            and gateway_resource_id == ""
+            and not disable_gateway
+            and not arc_agentry_configurations
         ):
             return patch_cc_response
 
@@ -3130,6 +3287,7 @@ def update_connected_cluster(
         and enable_workload_identity is None
         and gateway_resource_id == ""
         and not disable_gateway
+        and not arc_agentry_configurations
     ):
         raise utils.report_connectedk8s_error(
             cmd,
@@ -3306,8 +3464,16 @@ def update_connected_cluster(
             self_hosted_issuer == ""
             and kubernetes_distro in consts.Public_Cloud_Distribution_List
         ):
-            raise ValidationError(
-                f"Self hosted issuer is required for {kubernetes_distro} cluster when OIDC issuer is being enabled."
+            err_msg = (
+                f"Self hosted issuer is required for {kubernetes_distro} cluster "
+                "when OIDC issuer is being enabled."
+            )
+            raise utils.report_connectedk8s_error(
+                cmd,
+                errors.INVALID_ARGUMENT_VALUE,
+                exception=ValidationError(err_msg),
+                user_fault=True,
+                details=err_msg,
             )
         oidc_profile = set_oidc_issuer_profile(enable_oidc_issuer, self_hosted_issuer)
 
@@ -3341,7 +3507,11 @@ def update_connected_cluster(
         f"Step: {utils.get_utctimestring()}: Wait for Agent State to reach terminal state, with timeout of {consts.Agent_State_Timeout}"
     )
     terminal_agent_state, connected_cluster = poll_for_agent_state(
-        client, resource_group_name, cluster_name
+        client,
+        resource_group_name,
+        cluster_name,
+        cmd=cmd,
+        operation="update",
     )
     maybe_has = "has" if terminal_agent_state else "has not"
     print(
@@ -3533,7 +3703,7 @@ def upgrade_agents(
                 "Unable to read ConfigMap",
                 error_message="Unable to read ConfigMap 'azure-clusterconfig' in 'azure-arc' namespace: ",
                 message_for_not_found=not_found_msg,
-                arc_error=errors.CONFIGMAP_READ_FAILED,
+                arc_error=errors.ARC_CLUSTER_CONFIGMAP_READ_FAILED,
                 cmd=cmd,
             )
         configmap_rg_name = configmap.data["AZURE_RESOURCE_GROUP"]
@@ -3820,7 +3990,7 @@ def validate_release_namespace(
                 "Unable to read ConfigMap",
                 error_message="Unable to read ConfigMap 'azure-clusterconfig' in 'azure-arc' namespace: ",
                 message_for_not_found=not_found_msg,
-                arc_error=errors.CONFIGMAP_READ_FAILED,
+                arc_error=errors.ARC_CLUSTER_CONFIGMAP_READ_FAILED,
                 cmd=cmd,
             )
         configmap_rg_name = configmap.data["AZURE_RESOURCE_GROUP"]
@@ -3844,18 +4014,20 @@ def validate_release_namespace(
                 )
                 raise ArgumentUsageError(err_msg, recommendation=reco_msg)
         else:
-            telemetry.set_exception(
-                exception=Exception("The corresponding CC resource does not exist"),
-                fault_type=consts.Corresponding_CC_Resource_Deleted_Fault,
-                summary="CC resource corresponding to this cluster has been deleted by the customer",
-            )
             err_msg = "There exist no ConnectedCluster resource corresponding to this kubernetes Cluster."
             reco_msg = (
                 "Please cleanup the helm release first using 'az connectedk8s delete -n "
                 "<connected-cluster-name> -g <resource-group-name>' and re-onboard the cluster using "
                 "'az connectedk8s connect -n <connected-cluster-name> -g <resource-group-name>'"
             )
-            raise ClientRequestError(err_msg, recommendation=reco_msg)
+            raise utils.report_connectedk8s_error(
+                cmd,
+                errors.RESOURCE_NOT_FOUND,
+                exception=Exception(err_msg),
+                user_fault=True,
+                recommendation=reco_msg,
+                details=err_msg,
+            )
     else:
         details = (
             "The azure-arc release namespace couldn't be retrieved, which implies that the kubernetes "
@@ -4513,7 +4685,11 @@ def load_kubernetes_configuration(filename: str) -> dict[str, Any]:
 
 
 def print_or_merge_credentials(
-    path: str, kubeconfig: str, overwrite_existing: bool, context_name: str | None
+    path: str,
+    kubeconfig: str,
+    overwrite_existing: bool,
+    context_name: str | None,
+    set_current_context: bool = True,
 ) -> None:
     """Merge an unencrypted kubeconfig into the file at the specified path, or print it to
     stdout if the path is "-".
@@ -4549,7 +4725,11 @@ def print_or_merge_credentials(
         additional_file.write(kubeconfig)
         additional_file.flush()
         merge_kubernetes_configurations(
-            path, temp_path, overwrite_existing, context_name
+            path,
+            temp_path,
+            overwrite_existing,
+            context_name,
+            set_current_context,
         )
     except yaml.YAMLError as ex:
         logger.warning("Failed to merge credentials to kube config file: %s", ex)
@@ -4563,6 +4743,7 @@ def merge_kubernetes_configurations(
     addition_file: str,
     replace: bool,
     context_name: str | None = None,
+    set_current_context: bool = True,
 ) -> None:
     try:
         existing = load_kubernetes_configuration(existing_file)
@@ -4572,7 +4753,7 @@ def merge_kubernetes_configurations(
     except Exception as ex:
         raise utils.report_connectedk8s_error(
             None,
-            errors.KUBERNETES_CONFIGURATION_LOAD_FAILED,
+            errors.KUBECONFIG_LOAD_FAILED,
             exception=ex,
             details=f"Exception while loading Kubernetes configuration: {ex}",
         ) from ex
@@ -4596,10 +4777,32 @@ def merge_kubernetes_configurations(
     if not existing:
         existing = addition
     else:
+        if not set_current_context:
+            for ctx in addition.get("contexts") or []:
+                if not isinstance(ctx, dict):
+                    continue
+                name = ctx.get("name")
+                context = ctx.get("context")
+                if not name or not isinstance(context, dict):
+                    continue
+                existing_context = next(
+                    (
+                        candidate.get("context")
+                        for candidate in existing.get("contexts") or []
+                        if isinstance(candidate, dict) and candidate.get("name") == name
+                    ),
+                    None,
+                )
+                if (
+                    isinstance(existing_context, dict)
+                    and "namespace" in existing_context
+                ):
+                    context["namespace"] = existing_context.get("namespace")
         handle_merge(existing, addition, "clusters", replace)
         handle_merge(existing, addition, "users", replace)
         handle_merge(existing, addition, "contexts", replace)
-        existing["current-context"] = addition["current-context"]
+        if set_current_context:
+            existing["current-context"] = addition["current-context"]
 
     # check that ~/.kube/config is only read- and writable by its owner
     if platform.system() != "Windows":
@@ -4625,7 +4828,10 @@ def merge_kubernetes_configurations(
             ) from e
 
     current_context = addition.get("current-context", "UNKNOWN")
-    msg = f'Merged "{current_context}" as current context in {existing_file}'
+    if set_current_context:
+        msg = f'Merged "{current_context}" as current context in {existing_file}'
+    else:
+        msg = f'Updated "{current_context}" in {existing_file}'
     print(msg)
 
 
@@ -5021,6 +5227,8 @@ def client_side_proxy(
                 e,
                 consts.Get_Credentials_Failed_Fault_Type,
                 "Unable to list cluster user credentials",
+                cmd=cmd,
+                error=errors.CLUSTER_CREDENTIALS_GET_FAILED,
             )
             raise CLIInternalError(f"Failed to get credentials: {e}") from e
 
@@ -5038,7 +5246,7 @@ def client_side_proxy(
             correlation_id=correlation_id,
         )
 
-    if flag == ProxyStatus.FirstRun:
+    if ProxyStatus.should_hc_token_refresh(flag):
         # Decoding kubeconfig into a string
         try:
             kubeconfig = json.loads(response.text)
@@ -5055,20 +5263,27 @@ def client_side_proxy(
         kubeconfig = b64decode(kubeconfig).decode("utf-8")
 
         try:
-            print_or_merge_credentials(path, kubeconfig, True, context_name)
-            if path != "-":
-                if context_name is None:
-                    kubeconfig_obj = load_kubernetes_configuration(path)
-                    temp_context_name = kubeconfig_obj["current-context"]
-                else:
-                    temp_context_name = context_name
-                msg = (
-                    f"Start sending kubectl requests on '{temp_context_name}' context using kubeconfig "
-                    f"at {path}"
-                )
-                print(msg)
+            print_or_merge_credentials(
+                path,
+                kubeconfig,
+                True,
+                context_name,
+                flag == ProxyStatus.FirstRun,
+            )
+            if flag == ProxyStatus.FirstRun:
+                if path != "-":
+                    if context_name is None:
+                        kubeconfig_obj = load_kubernetes_configuration(path)
+                        temp_context_name = kubeconfig_obj["current-context"]
+                    else:
+                        temp_context_name = context_name
+                    msg = (
+                        f"Start sending kubectl requests on '{temp_context_name}' context using kubeconfig "
+                        f"at {path}"
+                    )
+                    print(msg)
 
-            print("Press Ctrl+C to close proxy.")
+                print("Press Ctrl+C to close proxy.")
 
         except AzCLIError:
             clientproxy_process.terminate()

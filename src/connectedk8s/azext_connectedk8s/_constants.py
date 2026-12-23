@@ -157,6 +157,7 @@ Pls_Resource_Not_Found = "pls-resource-not-found"
 Invalid_Argument_Fault_Type = "argument-validation-error"
 Load_Kubeconfig_Fault_Type = "kubeconfig-load-error"
 Read_ConfigMap_Fault_Type = "configmap-read-error"
+Container_Insights_ConfigMap_Read_Fault_Type = "container-insights-configmap-read-error"
 Create_ConfigMap_Fault_Type = "configmap-create-error"
 Get_ResourceProvider_Fault_Type = "resource-provider-fetch-error"
 Get_ConnectedCluster_Fault_Type = "connected-cluster-fetch-error"
@@ -222,7 +223,6 @@ Custom_Locations_Enable_Failed_Fault_Type = "custom-locations-enable-failed"
 Get_Credentials_Failed_Fault_Type = "failed-to-get-list-cluster-user-credentials"
 Failed_To_Merge_Credentials_Fault_Type = "failed-to-merge-credentials"
 Kubeconfig_Failed_To_Load_Fault_Type = "failed-to-load-kubeconfig-file"
-Failed_To_Load_K8s_Configuration_Fault_Type = "failed-to-load-kubernetes-configuration"
 Failed_To_Inject_Private_Key_Fault_Type = "failed-to-inject-private-key"
 Failed_To_Merge_Kubeconfig_File = "failed-to-merge-kubeconfig-file"
 Download_Helm_Fault_Type = "helm-client-download-error"
@@ -644,7 +644,7 @@ SigningKey_CR_Snapshot = "signingkey_cr_snapshot.txt"
 
 # Connect Precheck Diagnoser constants
 Cluster_Diagnostic_Checks_Job_Registry_Path = (
-    "azurearck8s/helmchart/stable/clusterdiagnosticchecks:1.39.3"
+    "azurearck8s/helmchart/stable/clusterdiagnosticchecks:1.39.6"
 )
 Cluster_Diagnostic_Checks_Helm_Install_Failed_Fault_Type = (
     "Error while installing cluster diagnostic checks helm release"
@@ -716,6 +716,7 @@ Unsupported_Operation_Provisioned_Cluster_Fault_Type = (
 )
 Gateway_ArmId_Is_Invalid_Fault_Type = "invalid-gateway-arm-id"
 Linux_Node_Not_Exists_Fault_Type = Linux_Node_Not_Exists
+Linux_Node_Not_Ready_Fault_Type = "linux-node-not-ready"
 Release_Namespace_Not_Found_Fault_Type = Release_Namespace_Not_Found
 Get_Helm_Values_Failed_Fault_Type = Get_Helm_Values_Failed
 DNS_NXDomain_Fault_Type = "prediagnostics-dns-nxdomain"
@@ -745,7 +746,7 @@ Cluster_Diagnostic_Checks_Job_Log_Save_Failed_Fault_Type = (
     Cluster_Diagnostic_Checks_Job_Log_Save_Failed
 )
 AZ_CLI_ADAL_TO_MSAL_MIGRATE_VERSION = "2.30.0"
-CLIENT_PROXY_VERSION = "1.3.035302"
+CLIENT_PROXY_VERSION = "1.3.036222"
 CLIENT_PROXY_FOLDER = ".clientproxy"
 API_SERVER_PORT = 47011
 CLIENT_PROXY_PORT = 47010
