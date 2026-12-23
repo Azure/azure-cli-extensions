@@ -23,9 +23,9 @@ class Create(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-09-30-preview",
+        "version": "2026-12-31-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/collaborations/{}", "2026-09-30-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/collaborations/{}", "2026-12-31-preview"],
         ]
     }
 
@@ -72,7 +72,7 @@ class Create(AAZCommand):
             help="Gets or sets the resource location for the collaboration.",
         )
         _args_schema.target_resource_configuration = AAZObjectArg(
-            options=["--target-resource-configuration", "--target-config"],
+            options=["--target-config", "--target-resource-configuration"],
             arg_group="Properties",
             help="Create-time configuration for the Azure resources that host the collaboration.",
         )
@@ -243,7 +243,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-09-30-preview",
+                    "api-version", "2026-12-31-preview",
                     required=True,
                 ),
             }
@@ -377,6 +377,13 @@ class Create(AAZCommand):
             properties.target_resource_configuration = AAZObjectType(
                 serialized_name="targetResourceConfiguration",
             )
+            properties.upgrade_info = AAZObjectType(
+                serialized_name="upgradeInfo",
+                flags={"read_only": True},
+            )
+            properties.version = AAZObjectType(
+                flags={"read_only": True},
+            )
             properties.workloads = AAZListType(
                 flags={"read_only": True},
             )
@@ -447,6 +454,29 @@ class Create(AAZCommand):
             )
             i_p_tag_configuration.value = AAZStrType(
                 flags={"required": True},
+            )
+
+            upgrade_info = cls._schema_on_200_201.properties.upgrade_info
+            upgrade_info.phase = AAZStrType(
+                flags={"read_only": True},
+            )
+            upgrade_info.started_at = AAZStrType(
+                serialized_name="startedAt",
+                flags={"read_only": True},
+            )
+            upgrade_info.upgrade_status = AAZStrType(
+                serialized_name="upgradeStatus",
+                flags={"read_only": True},
+            )
+
+            version = cls._schema_on_200_201.properties.version
+            version.analytics_workload_version = AAZStrType(
+                serialized_name="analyticsWorkloadVersion",
+                flags={"read_only": True},
+            )
+            version.consortium_version = AAZStrType(
+                serialized_name="consortiumVersion",
+                flags={"read_only": True},
             )
 
             workloads = cls._schema_on_200_201.properties.workloads
