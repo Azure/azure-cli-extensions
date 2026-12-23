@@ -7,7 +7,6 @@
 
 import os
 import re
-import shutil
 import socket
 import subprocess
 import time
@@ -148,7 +147,7 @@ def _tools(rows, timeout, needs_azurite):
     for kind, executable in (("core-tools", "func"), ("node", "node"),
                              ("dotnet", "dotnet"), ("azurite", "azurite")):
         path = func if kind == "core-tools" else _local.find_tool(kind)[0] if kind == "azurite" else (
-            shutil.which(executable, path=environment["PATH"]))
+            _local.safe_which(executable, environment["PATH"]))
         required = kind in ("core-tools", "node")
         selections[kind] = path
         if kind == "azurite" and not needs_azurite:
@@ -169,7 +168,7 @@ def _tools(rows, timeout, needs_azurite):
                  "No action needed." if version else "Verify the selected executable manually.",
                  path=path, version=version, source=source if kind == "core-tools" else "child-path")
         if kind == "azurite":
-            node = shutil.which("node", path=child_environment["PATH"])
+            node = _local.safe_which("node", child_environment["PATH"])
             _finding(rows, "tools.azurite-node", "unknown" if node else "fail", bool(needs_azurite),
                      "Selected Node for the Azurite launcher; launcher-specific engine support is not certified."
                      if node else "Azurite launcher has no selected Node.",

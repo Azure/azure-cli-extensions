@@ -9,7 +9,6 @@ import copy
 from collections import deque
 import os
 import re
-import shutil
 import subprocess
 import time
 import uuid
@@ -320,7 +319,7 @@ def _execute(report, project, root, workflow, config, restore, timeout, report_p
     environment = _environment(state)
     run_directory = _testing._path(os.path.join(state, "runs", report["invocationId"]))
     os.makedirs(run_directory, mode=0o700)
-    executable = shutil.which("dotnet")
+    executable = _local.safe_which("dotnet")
     if not executable or (os.name == "nt" and not executable.lower().endswith(".exe")):
         raise SdkError("toolchain.unavailable")
     deadline = time.monotonic() + timeout
