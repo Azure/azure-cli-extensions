@@ -579,7 +579,8 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
             parsed = parse_resource_id(registry)
             if (not parsed.get("resource_group") or
                     parsed.get("namespace", "").lower() != "microsoft.containerregistry" or
-                    parsed.get("type", "").lower() != "registries" or parsed.get("children")):
+                    parsed.get("type", "").lower() != "registries" or
+                    parsed.get("child_type_1")):
                 raise InvalidArgumentValueError("Specify a full Azure Container Registry resource ID.")
             return registry
         group = self.get_resource_group_name()

@@ -273,12 +273,16 @@ class AKSPreviewManagedClusterContextTestCase(unittest.TestCase):
                 self.assertEqual(ctx.get_attach_acr(), expected)
 
     def test_attach_acr_rejects_non_registry_ids(self):
-        ctx = AKSPreviewManagedClusterContext(
-            self.cmd, AKSManagedClusterParamDict({"attach_acr": "/subscriptions/sub/resourceGroups/rg"}),
-            self.models, DecoratorMode.UPDATE,
-        )
-        with self.assertRaises(InvalidArgumentValueError):
-            ctx.get_attach_acr()
+        group = "/subscriptions/sub/resourceGroups/rg"
+        registry = group + "/providers/Microsoft.ContainerRegistry/registries/myacr"
+        for value in (group, registry + "/replications/west",
+                      registry + "/providers/Microsoft.Authorization/locks/lock1"):
+            with self.subTest(value=value):
+                ctx = AKSPreviewManagedClusterContext(
+                    self.cmd, AKSManagedClusterParamDict({"attach_acr": value}), self.models, DecoratorMode.UPDATE,
+                )
+                with self.assertRaises(InvalidArgumentValueError):
+                    ctx.get_attach_acr()
 
     def test_validate_pod_identity_with_kubenet(self):
         # custom value
