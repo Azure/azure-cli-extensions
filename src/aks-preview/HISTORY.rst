@@ -9,6 +9,10 @@ If there is no rush to release a new version, please just add a description of t
 
 To release a new version, please select a new version number (usually plus 1 to last patch version, X.Y.Z -> Major.Minor.Patch, more details in `\doc <https://semver.org/>`_), and then add a new section named as the new version number in this file, the content should include the new modifications and everything from the *Pending* section. Finally, update the `VERSION` variable in `setup.py` with this new version number.
 
+Pending
++++++++
+* `az aks rotate-certs`: Add `--rotate-strategy` (preview) to choose how the cluster CA is rotated: `Recreate` (the default) or `Rolling`, which keeps the old CA trusted until every node trusts the new one. `Rolling` requires the `RollingCaRotationPreview` feature.
+
 23.0.0b1
 ++++++++
 * [BREAKING CHANGE] `az aks kollect` and `az aks kanalyze`: Remove the AKS Periscope diagnostics integration because the upstream project is archived.

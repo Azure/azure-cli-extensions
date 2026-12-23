@@ -105,6 +105,24 @@ def transform_mc_objects_with_custom_cas(result):
     return result[0] if singular else result
 
 
+def aks_rotate_certs_confirmation(command_args):
+    """Ask before rotating certificates, with a warning that matches --rotate-strategy."""
+    from azext_aks_preview._consts import CONST_ROTATE_STRATEGY_ROLLING
+    from knack.prompting import NoTTYException, prompt_y_n
+
+    # command_args is the dict of parsed arguments.
+    if command_args.get("rotate_strategy") == CONST_ROTATE_STRATEGY_ROLLING:
+        message = "The rolling cluster CA rotation rolls every node onto the new cluster CA.\n"
+    else:
+        message = "Kubernetes will be unavailable during certificate rotation process.\n"
+    try:
+        return prompt_y_n(message + "Are you sure you want to perform this operation?")
+    except NoTTYException:
+        # A callable confirmation skips knack's own NoTTYException handling.
+        logger.warning("Unable to prompt for confirmation as no tty available. Use --yes.")
+        return False
+
+
 # pylint: disable=too-many-statements
 def load_command_table(self, _):
     managed_clusters_sdk = CliCommandType(
@@ -215,8 +233,7 @@ def load_command_table(self, _):
             "rotate-certs",
             "aks_rotate_certs",
             supports_no_wait=True,
-            confirmation="Kubernetes will be unavailable during certificate rotation process.\n"
-            + "Are you sure you want to perform this operation?",
+            confirmation=aks_rotate_certs_confirmation,
         )
         g.custom_command("stop", "aks_stop", supports_no_wait=True)
         g.command("start", "begin_start", supports_no_wait=True)

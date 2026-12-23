@@ -35,6 +35,7 @@ from azext_aks_preview.custom import (
     aks_operation_show,
     aks_operation_show_latest,
     aks_operation_list,
+    aks_rotate_certs,
     aks_upgrade,
     aks_enable_addons,
     aks_list_vm_skus,
@@ -215,6 +216,41 @@ class TestCustomCommand(unittest.TestCase):
             return_value=None
         )
         self.assertEqual(aks_stop(self.cmd, self.client, "rg", "name", False), None)
+
+    def test_aks_rotate_certs(self):
+        self.client.begin_rotate_cluster_certificates = Mock(return_value=None)
+        aks_rotate_certs(self.cmd, self.client, "rg", "name", no_wait=False)
+        # Without --rotate-strategy no body is sent, so the service applies its default.
+        self.client.begin_rotate_cluster_certificates.assert_called_once_with("rg", "name")
+
+        for strategy in ("Rolling", "Recreate"):
+            self.client.begin_rotate_cluster_certificates.reset_mock()
+            aks_rotate_certs(self.cmd, self.client, "rg", "name", rotate_strategy=strategy, no_wait=False)
+            self.client.begin_rotate_cluster_certificates.assert_called_once_with(
+                "rg", "name", {"rotateStrategy": strategy}
+            )
+
+        self.client.begin_rotate_cluster_certificates.reset_mock()
+        aks_rotate_certs(self.cmd, self.client, "rg", "name", rotate_strategy="Rolling")
+        self.client.begin_rotate_cluster_certificates.assert_called_once_with(
+            "rg", "name", {"rotateStrategy": "Rolling"}, polling=False
+        )
+
+    def test_aks_rotate_certs_confirmation(self):
+        from knack.prompting import NoTTYException
+        from azext_aks_preview.commands import aks_rotate_certs_confirmation
+
+        for strategy, expected in (
+            (None, "Kubernetes will be unavailable"),
+            ("Recreate", "Kubernetes will be unavailable"),
+            ("Rolling", "rolls every node onto the new cluster CA"),
+        ):
+            with patch("knack.prompting.prompt_y_n", return_value=True) as prompt:
+                self.assertTrue(aks_rotate_certs_confirmation({"rotate_strategy": strategy}))
+            self.assertIn(expected, prompt.call_args[0][0])
+
+        with patch("knack.prompting.prompt_y_n", side_effect=NoTTYException()):
+            self.assertFalse(aks_rotate_certs_confirmation({"rotate_strategy": None}))
 
     def test_aks_scale_with_none_agent_pool_profiles(self):
         """Managed System Pool clusters return a useful error instead of len(None)."""
