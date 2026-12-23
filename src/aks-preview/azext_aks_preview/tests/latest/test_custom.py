@@ -1701,5 +1701,65 @@ class TestCreateDataCollectionEndpointNetworkAccess(unittest.TestCase):
         self.assertEqual(body["kind"], "Linux")
 
 
+class TestIngressAppgwAddonRoleAssignment(unittest.TestCase):
+    """`ingress-appgw` addon role assignments must use Network Contributor, matching core azure-cli."""
+
+    def test_assigns_network_contributor_for_appgw_subnet_and_vnet(self):
+        from azext_aks_preview._consts import (
+            CONST_INGRESS_APPGW_ADDON_NAME,
+            CONST_INGRESS_APPGW_APPLICATION_GATEWAY_ID,
+            CONST_INGRESS_APPGW_SUBNET_CIDR,
+            CONST_INGRESS_APPGW_SUBNET_ID,
+        )
+        from azext_aks_preview.addonconfiguration import (
+            add_ingress_appgw_addon_role_assignment,
+        )
+
+        sub = "00000000-0000-0000-0000-000000000000"
+        appgw_id = (
+            f"/subscriptions/{sub}/resourceGroups/appgw-rg"
+            "/providers/Microsoft.Network/applicationGateways/my-appgw"
+        )
+        subnet_id = (
+            f"/subscriptions/{sub}/resourceGroups/net-rg"
+            "/providers/Microsoft.Network/virtualNetworks/my-vnet/subnets/appgw-subnet"
+        )
+        node_subnet_id = (
+            f"/subscriptions/{sub}/resourceGroups/net-rg"
+            "/providers/Microsoft.Network/virtualNetworks/my-vnet/subnets/node-subnet"
+        )
+        result = SimpleNamespace(
+            service_principal_profile=SimpleNamespace(client_id="msi"),
+            addon_profiles={
+                CONST_INGRESS_APPGW_ADDON_NAME: SimpleNamespace(
+                    identity=SimpleNamespace(object_id="11111111-1111-1111-1111-111111111111"),
+                    config={
+                        CONST_INGRESS_APPGW_APPLICATION_GATEWAY_ID: appgw_id,
+                        CONST_INGRESS_APPGW_SUBNET_ID: subnet_id,
+                        CONST_INGRESS_APPGW_SUBNET_CIDR: "10.225.0.0/16",
+                    },
+                )
+            },
+            agent_pool_profiles=[SimpleNamespace(vnet_subnet_id=node_subnet_id)],
+        )
+        cmd = Mock()
+
+        with patch(
+            "azext_aks_preview.addonconfiguration.add_role_assignment",
+            return_value=True,
+        ) as mock_assign:
+            add_ingress_appgw_addon_role_assignment(result, cmd)
+
+        expected_scopes = [
+            f"/subscriptions/{sub}/resourceGroups/appgw-rg",
+            subnet_id,
+            f"/subscriptions/{sub}/resourceGroups/net-rg/providers/Microsoft.Network/virtualNetworks/my-vnet",
+        ]
+        self.assertEqual(mock_assign.call_count, 3)
+        for call, expected_scope in zip(mock_assign.call_args_list, expected_scopes):
+            self.assertEqual(call.args, (cmd, "Network Contributor", "11111111-1111-1111-1111-111111111111", False))
+            self.assertEqual(call.kwargs, {"scope": expected_scope})
+
+
 if __name__ == '__main__':
     unittest.main()
