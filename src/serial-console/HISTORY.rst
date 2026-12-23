@@ -1,5 +1,10 @@
 Release History
 ===============
+1.0.0
++++++++
+* Use the active Azure cloud's ARM endpoint and credentials for Serial Console commands.
+* Remove specialized routing for custom storage accounts with firewall enabled
+
 1.0.0b5
 ++++++
 * Decode binary WebSocket frames before printing serial console output.

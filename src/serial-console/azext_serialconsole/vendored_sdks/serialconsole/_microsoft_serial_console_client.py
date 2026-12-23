@@ -43,13 +43,9 @@ class MicrosoftSerialConsoleClient(MicrosoftSerialConsoleClientOperationsMixin):
             **kwargs  # type: Any
     ):
         # type: (...) -> None
-        
-        if len(kwargs) > 0 and kwargs.get('storage_account_region') is not None:
-            base_url = 'https://{}.management.azure.com'.format(kwargs['storage_account_region'])
+        if base_url is None:
+            raise ValueError("Parameter 'base_url' must not be None.")
 
-        if not base_url:
-            base_url = 'https://management.azure.com'
-            
         self._config = MicrosoftSerialConsoleClientConfiguration(credential, subscription_id, **kwargs)
         self._client = ARMPipelineClient(base_url=base_url, config=self._config, **kwargs)
 
