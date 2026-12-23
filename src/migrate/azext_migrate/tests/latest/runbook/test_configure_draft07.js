@@ -111,6 +111,61 @@ test('Draft-07 object tables resolve nested fields, enums, readOnly and required
   assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
 });
 
+test('cleared Draft-07 objects unset only when optional under the active schema', () => {
+  for (const required of ['optional', 'required', 'conditional']) {
+    const documentSchema = schema();
+    documentSchema.definitions.sku = { type: 'object', properties: {
+      name: { type: 'string' }, capacity: { type: 'integer' }
+    }, required: ['name', 'capacity'] };
+    documentSchema.definitions.entity.properties.poolSku = { $ref: '#/definitions/sku' };
+    documentSchema.definitions.step.properties.poolSku = { $ref: '#/definitions/sku' };
+    if (required === 'required') documentSchema.definitions.entity.required.push('poolSku');
+    if (required === 'conditional') documentSchema.definitions.entity.allOf.push({
+      if: { properties: { action: { const: 'Validate' } }, required: ['action'] },
+      then: { required: ['poolSku'] }
+    });
+    const e = editor(undefined, documentSchema);
+    e.run(`DOC.stepInputs['${sid}'].poolSku = { name: 'sku', capacity: null };
+      {
+        const target = { dataset: { prop: 'name' }, value: '',
+          closest: () => box, contains: other => other === target, querySelector: () => null };
+        const box = { dataset: { kind: 'object', cplx: 'D|${sid}|poolSku' },
+          querySelectorAll: () => [target] };
+        accessor(box.dataset.cplx).set(collectComplex(box, target));
+      }`);
+    assert.deepEqual(JSON.parse(JSON.stringify(e.data.poolSku)),
+      required === 'optional' ? null : { name: null, capacity: null });
+    assert.equal(e.run('uploadBlocked()'), required !== 'optional', e.run('JSON.stringify(allIssues())'));
+  }
+});
+
+test('clearing a nested Draft-07 object omits the optional property without invalid nulls or sibling changes', () => {
+  const documentSchema = schema();
+  const rows = { type: 'array', items: { type: 'object', properties: {
+    id: { type: 'string' },
+    sku: { type: 'object', properties: {
+      name: { type: 'string' }, capacity: { type: 'integer' }
+    }, required: ['name', 'capacity'] }
+  }, required: ['id'], additionalProperties: false } };
+  documentSchema.definitions.entity.properties.rows = rows;
+  documentSchema.definitions.step.properties.rows = rows;
+  const e = editor(undefined, documentSchema);
+  e.run(`DOC.stepInputs['${sid}'].rows = [{ id: 'keep', sku: { name: 'sku' } }];
+    {
+      const target = { dataset: { prop: 'name' }, value: '',
+        closest: () => nested, contains: other => other === target, querySelector: () => null };
+      const property = { dataset: { prop: 'sku' }, closest: () => box,
+        contains: () => true, querySelector: () => nested };
+      const row = { dataset: { idx: '0' }, closest: () => box,
+        contains: () => true, querySelectorAll: () => [property] };
+      const nested = { dataset: { kind: 'object' }, querySelectorAll: () => [target] };
+      const box = { dataset: { kind: 'grid', cplx: 'D|${sid}|rows' }, querySelectorAll: () => [row] };
+      accessor(box.dataset.cplx).set(collectComplex(box, target));
+    }`);
+  assert.deepEqual(JSON.parse(e.run('buildInputsJson()')).inputs.stepInputs[sid].rows, [{ id: 'keep' }]);
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+});
+
 test('Draft-07 conditional selector choices become dropdowns without becoming validation restrictions', () => {
   const documentSchema = schema();
   delete documentSchema.definitions.entity.properties.action.enum;

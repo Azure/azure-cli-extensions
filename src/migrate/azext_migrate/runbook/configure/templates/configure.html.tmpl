@@ -561,7 +561,7 @@ const objectProps = r => r.properties && Object.keys(r.properties).length ? r.pr
 const itemProps = r => objectProps(r.items || {});
 const isGrid = r => fieldType(r) === 'array' && !!itemProps(r);
 const isScalarArray = r => fieldType(r) === 'array' && !itemProps(r);
-const isMap = r => fieldType(r) === 'object' && !objectProps(r);
+const isMap = r => fieldType(r) === 'object' && !r.properties;
 const RX = {};
 const rx = p => (RX[p] || (RX[p] = new RegExp(p)));
 // Schema patterns spell out case-insensitivity as [Aa] classes; collapse those
@@ -949,10 +949,22 @@ function collectProperty(container, box, props, value, target) {
   if (!rule || rule.isEditable === false) return value;
   const nested = control.querySelector('.cplx');
   const original = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
-  return { ...original, [key]: nested
-    ? collectComplex(nested, target, rule, original[key]) : coerce(control.value, rule) };
+  const next = nested ? collectComplex(nested, target, rule, original[key]) : coerce(control.value, rule);
+  const updated = { ...original, [key]: next };
+  if (nested && nested.dataset.kind === 'object' && next === null) delete updated[key];
+  return updated;
 }
-function collectComplex(box, target, rule = ruleForPath(box.dataset.cplx), value) {
+function isClearedObject(rule, value) {
+  const props = objectProps(rule);
+  return !!props && value !== null && typeof value === 'object' && !Array.isArray(value) &&
+    Object.entries(value).every(([key, entry]) => has(props, key) && props[key].isEditable !== false &&
+      (isEmpty(entry) || isClearedObject(props[key], entry)));
+}
+function collectComplex(box, target, rule, value) {
+  if (!rule) {
+    const acc = accessor(box.dataset.cplx);
+    rule = contextRules(acc.sid, acc.kind === 'O' ? acc.eid : null)[acc.f] || {};
+  }
   if (arguments.length < 4) value = complexValue(box.dataset.cplx);
   if (rule.isEditable === false || target.disabled) return value;
   const ownAction = target.closest('.cplx') === box;
@@ -976,7 +988,10 @@ function collectComplex(box, target, rule = ruleForPath(box.dataset.cplx), value
     }
     return rows;
   }
-  if (box.dataset.kind === 'object') return collectProperty(box, box, rule.properties, value, target);
+  if (box.dataset.kind === 'object') {
+    const updated = collectProperty(box, box, rule.properties, value, target);
+    return updated !== value && !rule.required && isClearedObject(rule, updated) ? null : updated;
+  }
   if (box.dataset.kind === 'kv') {
     const o = {};
     box.querySelectorAll('.kv-row').forEach(r => {

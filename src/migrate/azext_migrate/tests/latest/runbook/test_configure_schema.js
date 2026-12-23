@@ -175,6 +175,103 @@ test('fixed-property objects render tables and update only the selected typed pr
   assert.deepEqual(original, { name: 'HS_Gen5', capacity: 4, enabled: true });
 });
 
+test('clearing an optional object unsets it while partial and required objects retain validation', () => {
+  for (const required of [false, true]) {
+    const rule = { type: 'object', scope: 'Entity', required, properties: {
+      name: { type: 'string', required: true }, capacity: { type: 'integer', required: true }
+    } };
+    const original = { name: 'sku', capacity: 4 };
+    const e = editor({ poolSku: original }, {}, { poolSku: rule });
+    const name = control({ prop: 'name' }), capacity = control({ prop: 'capacity' });
+    const box = control({ kind: 'object', cplx: `D|${sid}|poolSku` }, [name, capacity]);
+    const update = target => e.run(
+      'accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))',
+      { testBox: box, testTarget: target });
+    update(name);
+    assert.deepEqual(exported(e).poolSku, { name: null, capacity: 4 });
+    assert.match(e.run(`fieldError(rulesFor('${sid}').poolSku, DOC.stepInputs['${sid}'].poolSku)`), /name: Required/);
+    update(capacity);
+    assert.deepEqual(exported(e).poolSku, required ? { name: null, capacity: null } : null);
+    assert.equal(!!e.run(`fieldError(rulesFor('${sid}').poolSku, DOC.stepInputs['${sid}'].poolSku)`), required);
+    assert.deepEqual(original, { name: 'sku', capacity: 4 });
+  }
+});
+
+test('clearing object cells preserves false, zero, collections, locked data and unknown properties', () => {
+  for (const [property, value] of [
+    [{ type: 'boolean' }, false], [{ type: 'integer' }, 0],
+    [{ type: 'array' }, []], [{ type: 'object' }, {}],
+    [{ type: 'string', isEditable: false }, 'locked'],
+    [{ type: 'string', isEditable: false }, null], [undefined, null]
+  ]) {
+    const rule = { type: 'object', scope: 'Entity', properties: {
+      name: { type: 'string' }, ...(property ? { kept: property } : {})
+    } };
+    const e = editor({ options: { name: 'remove', kept: value } }, {}, { options: rule });
+    const name = control({ prop: 'name' });
+    const box = control({ kind: 'object', cplx: `D|${sid}|options` }, [name]);
+    e.run('accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))',
+      { testBox: box, testTarget: name });
+    assert.deepEqual(exported(e).options, { name: null, kept: value });
+  }
+});
+
+test('clearing nested optional objects preserves array rows and workload inheritance', () => {
+  const row = { diskSize: 10, volumes: [{ mountPoint: '/data', sizeGb: 4 }],
+    consentActions: { format: true }, extra: 'keep' };
+  const e = editor({ disks: [row], workloadOverrides: { a: {}, b: {} } }, {}, { disks: diskRule });
+  const format = control({ prop: 'format' });
+  const box = control({ kind: 'grid', cplx: `O|${sid}|a|disks` }, [
+    control({ idx: '0' }, [control({ prop: 'consentActions' }, [
+      control({ kind: 'object' }, [format])
+    ])])
+  ]);
+  e.run('accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))',
+    { testBox: box, testTarget: format });
+  const { consentActions, ...remaining } = row;
+  assert.deepEqual(exported(e).workloadOverrides.a.disks, [remaining]);
+  assert.deepEqual(e.data.disks, [row]);
+  assert.deepEqual(e.data.workloadOverrides.b, {});
+});
+
+test('clearing all nested named fields unsets an optional parent without retaining empty required children', () => {
+  const rule = { type: 'object', scope: 'Entity', properties: {
+    settings: { type: 'object', required: true, properties: { label: { type: 'string', required: true } } }
+  } };
+  const e = editor({ options: { settings: { label: 'remove' } } }, {}, { options: rule });
+  const label = control({ prop: 'label' });
+  const box = control({ kind: 'object', cplx: `D|${sid}|options` }, [
+    control({ prop: 'settings' }, [control({ kind: 'object' }, [label])])
+  ]);
+  e.run('accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))',
+    { testBox: box, testTarget: label });
+  assert.equal(exported(e).options, null);
+});
+
+test('objects with empty properties retain raw JSON editing and preserve value types', () => {
+  for (const type of ['object', ['object', 'null']]) {
+    const rule = { type, scope: 'Entity', properties: {} };
+    const original = { count: 3, options: { enabled: true }, values: [false, 0], label: 'old' };
+    const e = editor({ options: original }, {}, { options: rule });
+    const html = e.nodes.get('form').innerHTML;
+    assert.match(html, /data-kind="raw"/);
+    assert.doesNotMatch(html, /data-kind="kv"/);
+    const updated = { ...original, label: 'new' };
+    const target = { value: JSON.stringify(updated), closest: () => box };
+    const box = {
+      dataset: { kind: 'raw', cplx: `D|${sid}|options` },
+      querySelector: selector => {
+        assert.equal(selector, 'textarea');
+        return target;
+      }
+    };
+    e.run('accessor(testBox.dataset.cplx).set(collectComplex(testBox, testTarget))',
+      { testBox: box, testTarget: target });
+    assert.deepEqual(exported(e).options, updated);
+    assert.equal(original.label, 'old');
+  }
+});
+
 test('nested scalar arrays with empty item properties remain editable lists with named row actions', () => {
   const rule = { type: 'object', scope: 'Entity', properties: {
     mountOptions: { type: 'array', items: { type: 'string', properties: {} } }
