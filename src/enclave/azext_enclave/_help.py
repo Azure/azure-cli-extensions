@@ -46,9 +46,12 @@ helps['enclave create'] = """
         Also writes a Key Vault key release policy template that allows only this image.
         For --debug images the policy allows a debug enclave; never apply it to a production key.
         Currently, SNP is the implicit and only enabled isolation type.
+        Use --memory-mib to override the IGVM recipe's memory size (minimum 160 MiB). If omitted, the recipe's existing size is used.
     examples:
       - name: Create an image with a supplied application and the packaged startup script.
         text: az enclave create --application ./my-app --output-file ./enclave.igvm
+      - name: Create an image with a 256 MiB guest memory layout.
+        text: az enclave create --application ./my-app --memory-mib 256 --output-file ./enclave.igvm
       - name: Use a different directory for temporary build files.
         text: >
             az enclave create --application ./my-app --output-file ./enclave.igvm --workspace /mnt/build
@@ -74,6 +77,7 @@ helps['enclave launch'] = """
         Returns after OpenVMM resumes the VM.
         A "running" status does not confirm that the application started; launch does not check application readiness.
         If the application does not respond, check com1.log in the reported log paths.
+        Launch reads the guest memory size directly from the IGVM and passes it to OpenVMM.
         Currently, SNP is the implicit and only enabled isolation type.
     examples:
       - name: Launch an image created with enclave create.

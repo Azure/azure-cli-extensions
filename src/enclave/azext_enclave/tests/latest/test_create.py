@@ -63,7 +63,22 @@ class CreateCommandTest(unittest.TestCase):
             init_script=None, app_cmd_line=None, workspace=Path('work'),
             output=Path('image.igvm'), keep_intermediates=False, enable_guest_debug=False,
             force=False, yes=False,
-            isolation_options=builder.SnpBuildOptions(), logger=custom.logger, configuration=load_isolation())
+            isolation_options=builder.SnpBuildOptions(), logger=custom.logger,
+            configuration=load_isolation(), memory_mib=None)
+
+    def test_cli_forwards_create_memory_mib(self) -> None:
+        """Forward an optional guest memory size to the image builder."""
+        with tempfile.TemporaryDirectory() as directory:
+            cli = create_cli(directory)
+            output = io.StringIO()
+            with patch.object(builder, 'build_igvm', return_value=builder.IgvmBuildResult(
+                    Path('image.igvm'), self.measurements)) as build:
+                code = cli.invoke(
+                    ['enclave', 'create', '--application', 'my-app', '--dependency-bundle', 'bundle',
+                     '--memory-mib', '256', '--output-file', 'image.igvm', '--output', 'json'],
+                    out_file=output)
+            self.assertEqual(code, 0, str(cli.result.error))
+            self.assertEqual(build.call_args.kwargs['memory_mib'], 256)
 
     def test_signing_and_workspace_override(self) -> None:
         """Forward caller signing, init-script, and workspace choices without enabling guest debugging."""
@@ -149,6 +164,8 @@ class CreateCommandTest(unittest.TestCase):
         self.assertIsNone(arguments['init_script'].options['default'])
         self.assertIsNone(arguments['app_cmd_line'].options['default'])
         self.assertIsNone(arguments['dependency_bundle'].options['default'])
+        self.assertEqual(arguments['memory_mib'].options_list, ['--memory-mib'])
+        self.assertIsNone(arguments['memory_mib'].options['default'])
         self.assertEqual(arguments['application'].options_list, ['--application'])
         default_init = custom.DEPENDENCIES_DIR / 'initramfs' / 'enclave-init'
         script = default_init.read_bytes()
@@ -962,6 +979,35 @@ class ImageBuilderTest(unittest.TestCase):
         self.inputs.build()
         inspection.assert_called_once()
         self.assertEqual(recipe.read_bytes(), original)
+
+    def test_create_memory_mib_overrides_private_recipe(self) -> None:
+        """Apply the optional size only to the private generation manifest."""
+        recipe = self.inputs.bundle / 'igvm_manifest'
+        original = recipe.read_bytes()
+
+        def inspect(work):
+            config = json.loads((work / 'igvm-manifest.json').read_text(encoding='utf-8'))
+            self.assertEqual(
+                config['guest_configs'][0]['image']['snp_linux_direct']['memory_page_count'], 65536)
+
+        inspection = self.inspect_stage('generate-igvm', inspect)
+        self.inputs.build(memory_mib=256)
+        inspection.assert_called_once()
+        self.assertEqual(recipe.read_bytes(), original)
+
+    def test_create_rejects_invalid_memory_mib_before_building(self) -> None:
+        """Reject invalid memory sizes before creating build workspaces or running tools."""
+        for value in (0, 159, -1):
+            with self.subTest(value=value), self.assertRaisesRegex(builder.IgvmBuildError, 'at least 160 MiB'):
+                self.inputs.build(memory_mib=value)
+            self.assertFalse(self.inputs.workspace.exists())
+            self.assertFalse(self.inputs.output.exists())
+        for value in (True, 1.5):
+            with self.subTest(value=value), self.assertRaisesRegex(builder.IgvmBuildError, 'whole-MiB integer'):
+                self.inputs.build(memory_mib=value)
+            self.assertFalse(self.inputs.workspace.exists())
+            self.assertFalse(self.inputs.output.exists())
+        self.run.assert_not_called()
 
     def test_unimplemented_isolation_rejects_all_snp_operations_before_inputs(self) -> None:
         """Reject unsupported isolation builds and SNP-only options before creating workspaces or running tools."""

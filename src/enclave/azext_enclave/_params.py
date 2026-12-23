@@ -35,6 +35,8 @@ def load_arguments(self, _):
                               '(honoring TMPDIR). Needs space and execution support.')
         context.argument('output_file', options_list=['--output-file'], required=True,
                          help='Destination IGVM filename. Use --force to replace an existing image')
+        context.argument('memory_mib', options_list=['--memory-mib'], type=int, default=None,
+                         help='Guest memory in whole MiB (minimum 160 MiB). Overrides the IGVM recipe; launch reads this layout from the IGVM.')
         context.argument('signing_key',
                          help='Optional unencrypted PEM ECDSA P-384 private key for SNP ID-block signing.')
         context.argument('release_policy_file',

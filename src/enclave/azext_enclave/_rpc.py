@@ -13,6 +13,7 @@ import grpc
 from google.protobuf import empty_pb2
 from knack.util import CLIError
 
+from ._image_memory import validate_memory_mib
 from ._isolation import IsolationConfiguration, IsolationType, load_isolation
 from .rpc import vmservice_pb2 as vm
 
@@ -32,7 +33,8 @@ def validate_launch_configuration(configuration: IsolationConfiguration) -> None
 
 
 def create_request(image: Path, directory: Path, name: str,
-                   configuration: Optional[IsolationConfiguration] = None) -> vm.CreateVMRequest:
+                   configuration: Optional[IsolationConfiguration] = None,
+                   *, memory_mib: int) -> vm.CreateVMRequest:
     """Map isolation-specific boot settings and shared resources/devices to the pinned RPC."""
     configuration = configuration if configuration is not None else load_isolation()
     validate_launch_configuration(configuration)
@@ -47,7 +49,7 @@ def create_request(image: Path, directory: Path, name: str,
         raise ValueError('RPC isolation mapping is not implemented for isolation type: ' + configuration.isolation_type)
     config.disable_vmbus = configuration.runtime.disable_vmbus
     config.disable_hv = configuration.runtime.disable_hv
-    config.memory_config.memory_mb = configuration.defaults.memory_mib
+    config.memory_config.memory_mb = validate_memory_mib(memory_mib)
     config.processor_config.processor_count = configuration.defaults.processor_count
     # COM1 is zero-indexed in RPC and connects to the supervisor's serial listener.
     config.serial_config.ports.add(

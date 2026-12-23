@@ -31,7 +31,8 @@ def create_enclave(cmd: AzCliCommand, output_file: str, application: str, worksp
                    dependency_bundle: Optional[str] = None, init_script: Optional[str] = None,
                    signing_key: Optional[str] = None,
                    keep_intermediates: bool = False, app_cmd_line: Optional[str] = None,
-                   force: bool = False, yes: bool = False, release_policy_file: Optional[str] = None) -> dict:
+                   force: bool = False, yes: bool = False, release_policy_file: Optional[str] = None,
+                   memory_mib: Optional[int] = None) -> dict:
     """Compose an IGVM from trusted dependencies and a caller-supplied application."""
     from ._image_builder import (DEFAULT_INIT_SCRIPT, IgvmBuildError, SnpBuildOptions, build_igvm,
                                  validate_build_configuration)
@@ -79,7 +80,8 @@ def create_enclave(cmd: AzCliCommand, output_file: str, application: str, worksp
             enable_guest_debug=enable_guest_debug,
             isolation_options=isolation_options,
             logger=logger,
-            configuration=configuration)
+            configuration=configuration,
+            memory_mib=memory_mib)
     except IgvmBuildError as error:
         detail = 'Unable to create Enclave image: {}'.format(error)
         if error.workspace is not None:

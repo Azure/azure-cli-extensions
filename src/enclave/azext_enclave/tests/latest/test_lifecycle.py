@@ -47,6 +47,7 @@ class LifecycleTest(LinuxFilesystemTest):
             'host_lock': nullcontext(47),
             'check_private': None,
             'resolve_runtime': self.executable,
+            'resolve_image_memory_mib': 160,
             'new_name': 'demo',
             'archive_path': self.base / 'archives' / 'demo',
             'finalize': {'name': 'demo', 'status': 'destroyed', 'log_disposition': 'archived',
@@ -182,13 +183,14 @@ class LifecycleTest(LinuxFilesystemTest):
         self.assertEqual({entry.name for entry in self.directory.iterdir()},
                          {'instance.json', *_lifecycle.LOG_NAMES})
 
-    def test_launch_uses_manifest_without_changing_instance_schema(self) -> None:
-        """Apply manifest resources and preserve schema 1."""
+    def test_launch_uses_igvm_memory_without_changing_instance_schema(self) -> None:
+        """Use the IGVM-derived memory and preserve schema 1."""
         configuration = load_isolation()
         configuration = replace(configuration, defaults=replace(
-            configuration.defaults, processor_count=2, memory_mib=256))
+            configuration.defaults, processor_count=2, memory_mib=128))
         with self.mock_launch_runtime(), \
-                patch.object(_lifecycle, 'load_isolation', return_value=configuration):
+                patch.object(_lifecycle, 'load_isolation', return_value=configuration), \
+                patch.object(_lifecycle, 'resolve_image_memory_mib', return_value=256):
             result = _lifecycle.launch(str(self.image), 'demo')
         request = self.client.call.call_args_list[0].args[1]
         self.assertEqual(request.config.processor_config.processor_count, 2)

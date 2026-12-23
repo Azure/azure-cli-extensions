@@ -40,7 +40,7 @@ class EnclaveCommandTest(unittest.TestCase):
         expected = {
             'enclave setup': {'yes'},
             'enclave create': {'cmd', 'dependency_bundle', 'application', 'init_script', 'app_cmd_line', 'workspace',
-                               'output_file', 'signing_key', 'keep_intermediates', 'force', 'yes',
+                               'output_file', 'memory_mib', 'signing_key', 'keep_intermediates', 'force', 'yes',
                                'release_policy_file'},
             'enclave launch': {'name_prefix', 'igvm', 'openvmm', 'timeout', 'allow_untested_runtime', 'force', 'yes'},
             'enclave destroy': {'name', 'timeout', 'discard_logs'},

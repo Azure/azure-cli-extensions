@@ -170,6 +170,10 @@ with GNU cpio and gzip installed::
    * - ``--application``
      - Yes
      - Prebuilt static x86-64 ELF binary installed as ``/bin/enclave_app``. Must be supplied by the caller.
+   * - ``--memory-mib``
+     - No
+     - Guest memory in whole MiB (minimum 160 MiB). Overrides the IGVM recipe's ``memory_page_count`` before generation.
+       If omitted, the bundled recipe's existing memory size is used.
    * - ``--dependency-bundle``
      - No
      - Trusted tar/tar.gz archive or bundle directory. Defaults to the packaged dependency archive.
@@ -242,7 +246,8 @@ Launch
 ~~~~~~
 
 Create and resume a VM from the IGVM supplied with ``--igvm``. This can be create's
-output or your own compatible IGVM. Run as root on L1,
+output or your own compatible IGVM. Launch reads the guest memory size directly from
+that IGVM and configures OpenVMM with the matching allocation. Run as root on L1,
 using an optional name prefix. Set ``IGVM`` to your image::
 
     export IGVM="$HOME/images/enclave.igvm"

@@ -27,6 +27,7 @@ from ._instance import (HostBusyError, alive, check_private, cleanup_sockets, ho
                         sync_directory, write_record)
 from ._cleanup import (LOG_NAMES, archive_path, finalize, finalization_error, read_private_record,
                        staging_path)
+from ._image_memory import resolve_image_memory_mib
 from ._isolation import load_isolation
 from ._rpc import VmClient, create_request, validate_launch_configuration
 from ._runtime import resolve_runtime
@@ -141,17 +142,23 @@ def launch(igvm: str, name_prefix: str = 'enclave', openvmm: str = 'openvmm',
     name = new_name(name_prefix)
     configuration = load_isolation()
     validate_launch_configuration(configuration)
-    require_host(timeout)
     image = Path(igvm).expanduser().resolve()
     if not image.is_file():
         raise CLIError('IGVM file not found: {}'.format(image))
+    image_digest = _file_digest(image)
+    try:
+        memory_mib = resolve_image_memory_mib(image)
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        raise CLIError('Unable to read the IGVM memory layout: {}'.format(error)) from error
+    if _file_digest(image) != image_digest:
+        raise CLIError('IGVM changed while its memory layout was being read.')
+    require_host(timeout)
     for required in configuration.character_devices:
         device = Path(required)
         if not device.exists() or not stat.S_ISCHR(device.stat().st_mode):
             raise CLIError('L1 requires the {} character device.'.format(required))
     executable = resolve_runtime(openvmm, allow_untested_runtime)
     executable_digest = _file_digest(executable)
-    image_digest = _file_digest(image)
     directory = instance_path(name)
     deadline = time.monotonic() + timeout
     with _launch_host_lock(force, yes) as host_lock_fd, instance_lock(directory):
@@ -184,7 +191,12 @@ def launch(igvm: str, name_prefix: str = 'enclave', openvmm: str = 'openvmm',
             with VmClient(directory / 'rpc.sock', deadline) as client:
                 client.ready()
                 # CreateVM allocates a paused guest; ResumeVM starts guest execution.
-                client.call('CreateVM', create_request(image, directory, name, configuration))
+                if _file_digest(image) != image_digest:
+                    raise CLIError('IGVM changed before launch.')
+                client.call('CreateVM', create_request(
+                    image, directory, name, configuration, memory_mib=memory_mib))
+                if _file_digest(image) != image_digest:
+                    raise CLIError('IGVM changed during launch.')
                 state['status'] = 'paused'
                 write_record(directory / 'instance.json', state)
                 client.call('ResumeVM')

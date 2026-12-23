@@ -33,7 +33,8 @@ class RpcContractTest(unittest.TestCase):
             pcie=replace(configuration.pcie, segment=1, start_bus=2, end_bus=3,
                          low_mmio_base=0xe0000000, low_mmio_size=0x200000,
                          high_mmio_base=0x200000000, high_mmio_size=0x400000))
-        request = _rpc.create_request(Path('image'), Path('instance'), 'demo', configuration)
+        request = _rpc.create_request(
+            Path('image'), Path('instance'), 'demo', configuration, memory_mib=256)
         config = vm.CreateVMRequest.FromString(request.SerializeToString()).config
         self.assertEqual(config.processor_config.processor_count, 2)
         self.assertEqual(config.memory_config.memory_mb, 256)
@@ -50,13 +51,18 @@ class RpcContractTest(unittest.TestCase):
     def test_request_rejects_unimplemented_isolation_and_boot_modes(self) -> None:
         """Reject isolation and boot modes without an implemented RPC launch path."""
         configuration = load_isolation()
+        for value in (0, 159, -1, True, 1 << 64):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _rpc.create_request(
+                    Path('image'), Path('instance'), 'demo', memory_mib=value)
         for unsupported in (
                 replace(configuration, isolation_type='tdx'),
                 replace(configuration, supported_configuration=replace(
                     configuration.supported_configuration, boot_mode='uefi'))):
             with self.subTest(configuration=unsupported), self.assertRaisesRegex(
                     ValueError, 'RPC launch is not implemented|RPC boot mode is not implemented'):
-                _rpc.create_request(Path('image'), Path('instance'), 'demo', unsupported)
+                _rpc.create_request(
+                    Path('image'), Path('instance'), 'demo', unsupported, memory_mib=160)
 
     def test_unmapped_boot_mode_is_rejected_by_preflight_and_request_mapping(self) -> None:
         """Require a boot personality mapping in both launch preflight and request construction."""
@@ -67,19 +73,22 @@ class RpcContractTest(unittest.TestCase):
             _rpc.validate_launch_configuration(configuration)
         with patch.object(_rpc, 'validate_launch_configuration'):
             with self.assertRaisesRegex(ValueError, 'RPC boot mode is not implemented: uefi'):
-                _rpc.create_request(Path('image'), Path('instance'), 'demo', configuration)
+                _rpc.create_request(
+                    Path('image'), Path('instance'), 'demo', configuration, memory_mib=160)
 
     def test_unmapped_rpc_isolation_never_produces_a_non_confidential_request(self) -> None:
         """Fail on an unmapped isolation type rather than emitting a request with isolation absent."""
         configuration = replace(load_isolation(), isolation_type='tdx')
         with patch.object(_rpc, 'validate_launch_configuration'):
             with self.assertRaisesRegex(ValueError, 'RPC isolation mapping is not implemented'):
-                _rpc.create_request(Path('image'), Path('instance'), 'demo', configuration)
+                _rpc.create_request(
+                    Path('image'), Path('instance'), 'demo', configuration, memory_mib=160)
 
     def test_request_preserves_enclave_configuration(self):
         """Round-trip the request and verify the supported boot, resource, and device configuration."""
         directory = Path('/var/lib/enclave/instances/demo')
-        request = _rpc.create_request(Path('/images/enclave.igvm'), directory, 'demo')
+        request = _rpc.create_request(
+            Path('/images/enclave.igvm'), directory, 'demo', memory_mib=160)
         decoded = vm.CreateVMRequest.FromString(request.SerializeToString())
         config = decoded.config
         self.assertEqual(decoded.log_id, 'demo')
@@ -144,7 +153,8 @@ class RpcContractTest(unittest.TestCase):
             with patch('azext_enclave._rpc.grpc.insecure_channel', return_value=channel):
                 with _rpc.VmClient(Path('unused'), time.monotonic() + 5) as client:
                     client.ready()
-                    client.call('CreateVM', _rpc.create_request(Path('enclave'), Path('instance'), 'demo'))
+                    client.call('CreateVM', _rpc.create_request(
+                        Path('enclave'), Path('instance'), 'demo', memory_mib=160))
                     self.assertEqual(client.call('PropertiesVM').state, vm.Running)
                     with self.assertRaisesRegex(CLIError, 'UNIMPLEMENTED'):
                         client.call('ResumeVM')

@@ -28,6 +28,7 @@ import tarfile
 import tempfile
 from typing import BinaryIO, Dict, List, NamedTuple, Optional, Sequence, Tuple
 from azure.cli.core.util import user_confirmation
+from ._image_memory import memory_mib_from_page_count, memory_page_count_from_mib
 from ._isolation import IsolationConfiguration, IsolationType, load_isolation
 
 
@@ -179,6 +180,7 @@ def _snp_recipe(guest: dict) -> None:
         value = linux.get(field)
         if not isinstance(value, int) or isinstance(value, bool) or value <= 0:
             raise ValueError("IGVM manifest has invalid " + field)
+    memory_mib_from_page_count(linux["memory_page_count"])
 
 
 def _dependencies(bundle: Path, configuration: Optional[IsolationConfiguration] = None) -> Dict[str, Path]:
@@ -252,13 +254,15 @@ def validate_build_configuration(
 
 def _generation_inputs(
     dependencies: Dict[str, Path], initrd: Path, configuration: IsolationConfiguration,
-    enable_guest_debug: bool,
+    enable_guest_debug: bool, memory_page_count_override: Optional[int] = None,
 ) -> Tuple[dict, dict]:
-    """Return a private recipe with the debug override and isolation-specific generator resource paths."""
+    """Return a private recipe with the debug and optional memory overrides."""
     config = _recipe(dependencies["igvm_manifest"], configuration)
     if configuration.isolation_type == IsolationType.SNP:
         guest = config["guest_configs"][0]
         guest["isolation_type"][IsolationType.SNP.value]["enable_debug"] = enable_guest_debug
+        if memory_page_count_override is not None:
+            guest["image"]["snp_linux_direct"]["memory_page_count"] = memory_page_count_override
         resources = {
             "linux_kernel": str(dependencies["kernel"]),
             "linux_initrd": str(initrd),
@@ -567,6 +571,7 @@ def build_igvm(
     application: Path,
     init_script: Optional[Path] = None,
     app_cmd_line: Optional[str] = None,
+    memory_mib: Optional[int] = None,
     output: Path,
     workspace: Optional[Path] = None,
     keep_intermediates: bool = False,
@@ -606,6 +611,8 @@ def build_igvm(
     try:
         if app_cmd_line is not None and init_script is not None:
             raise ValueError("--app-cmd-line cannot be combined with --init-script")
+        requested_memory_page_count = (
+            memory_page_count_from_mib(memory_mib) if memory_mib is not None else None)
         configuration = configuration if configuration is not None else load_isolation()
         isolation_options = validate_build_configuration(
             configuration, isolation_options=isolation_options, enable_guest_debug=enable_guest_debug)
@@ -652,7 +659,8 @@ def build_igvm(
 
         stage = "generate-igvm"
         manifest = work / "igvm-manifest.json"
-        config, resource_config = _generation_inputs(dependencies, initrd, configuration, enable_guest_debug)
+        config, resource_config = _generation_inputs(
+            dependencies, initrd, configuration, enable_guest_debug, requested_memory_page_count)
         manifest.write_text(json.dumps(config, indent=2) + "\n",
                             encoding="utf-8")
         resources = work / "resources.json"
