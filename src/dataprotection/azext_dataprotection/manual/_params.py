@@ -217,7 +217,7 @@ def load_arguments(self, _):
                         "For workload-specific settings, "
                         "refer to the documentation.")
         c.argument('yes', options_list=['--yes', '-y'], action='store_true',
-                   help='Do not prompt for confirmation.')
+                   help='Confirm the displayed backup infrastructure plan without prompting.')
 
     with self.argument_context('dataprotection job show') as c:
         c.argument('resource_group_name', resource_group_name_type)
