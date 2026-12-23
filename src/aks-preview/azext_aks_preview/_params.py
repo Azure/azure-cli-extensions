@@ -1183,7 +1183,6 @@ def load_arguments(self, _):
             "custom_ca_trust_certificates",
             options_list=["--custom-ca-trust-certificates", "--ca-certs"],
             is_preview=True,
-            help="path to file containing list of new line separated CAs",
         )
         # nodepool
         c.argument("crg_id", validator=validate_crg_id, is_preview=True)
@@ -2034,7 +2033,6 @@ def load_arguments(self, _):
             options_list=["--custom-ca-trust-certificates", "--ca-certs"],
             validator=validate_custom_ca_trust_certificates,
             is_preview=True,
-            help="path to file containing list of new line separated CAs",
         )
         c.argument(
             "safeguards_level",
