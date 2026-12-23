@@ -1,0 +1,1804 @@
+interactions:
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - provider show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --namespace --subscription
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Sovereign?api-version=2024-11-01
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Sovereign",
+        "namespace": "Microsoft.Sovereign", "authorizations": [{"applicationId": "99bfead3-8bfe-45e9-8bdf-fc7ccff928a8",
+        "roleDefinitionId": "4a0c5020-3492-4dd0-b410-13027f1fc3ac"}], "resourceTypes":
+        [{"resourceType": "Operations", "locations": ["global"], "apiVersions": ["2026-10-31-preview",
+        "2026-10-15-preview", "2026-07-31-preview", "2026-03-15-preview"], "defaultApiVersion":
+        "2026-10-31-preview", "capabilities": "None"}, {"resourceType": "Locations",
+        "locations": ["global"], "apiVersions": ["2026-10-31-preview", "2026-10-15-preview",
+        "2026-07-31-preview", "2026-03-15-preview"], "defaultApiVersion": "2026-10-31-preview",
+        "capabilities": "None"}, {"resourceType": "checkNameAvailability", "locations":
+        [], "apiVersions": ["2026-10-31-preview", "2026-10-15-preview", "2026-07-31-preview",
+        "2026-03-15-preview"], "defaultApiVersion": "2026-10-31-preview", "capabilities":
+        "None"}, {"resourceType": "Locations/OperationStatuses", "locations": ["North
+        Europe", "Sweden Central", "UK South", "Korea Central"], "apiVersions": ["2026-10-31-preview",
+        "2026-10-15-preview", "2026-07-31-preview", "2026-03-15-preview"], "defaultApiVersion":
+        "2026-10-31-preview", "capabilities": "None"}, {"resourceType": "sovereignViews",
+        "locations": ["Sweden Central", "UK South", "Korea Central"], "apiVersions":
+        ["2026-10-31-preview", "2026-10-15-preview", "2026-07-31-preview", "2026-03-15-preview"],
+        "defaultApiVersion": "2026-10-31-preview", "capabilities": "SystemAssignedResourceIdentity,
+        SupportsTags, SupportsLocation"}, {"resourceType": "Locations/checkNameAvailability",
+        "locations": [], "apiVersions": ["2026-10-31-preview", "2026-10-15-preview",
+        "2026-07-31-preview", "2026-03-15-preview"], "defaultApiVersion": "2026-10-31-preview",
+        "capabilities": "None"}], "registrationState": "Registered", "registrationPolicy":
+        "RegistrationRequired"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1924'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:16 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 14C421B3B64C4E1299D5102300185442 Ref B: PNQ241100402054 Ref C: 2026-12-15T06:13:16Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - group exists
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -n
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: HEAD
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-sovrec-000001?api-version=2024-11-01
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Tue, 15 Dec 2026 06:13:19 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-failure-cause:
+      - gateway
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: B780B80AE14146EA814BCE6A2DCA6CDC Ref B: PNQ241100403052 Ref C: 2026-12-15T06:13:18Z'
+    status:
+      code: 404
+      message: Not Found
+- request:
+    body: '{"location": "koreacentral", "tags": {"purpose": "SovereignCliRecording",
+      "recordingTest": "test_sovereign_recorded_no_wait"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - group create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '126'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --subscription -n --location --tags
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-sovrec-000001?api-version=2024-11-01
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001",
+        "name": "rg-sovrec-000001", "type": "Microsoft.Resources/resourceGroups",
+        "location": "koreacentral", "tags": {"purpose": "SovereignCliRecording", "recordingTest":
+        "test_sovereign_recorded_no_wait"}, "properties": {"provisioningState": "Succeeded"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '343'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:23 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '2999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '199'
+      x-msedge-ref:
+      - 'Ref A: A28DB4860442455F8461672B3451AB2F Ref B: PNQ241100405034 Ref C: 2026-12-15T06:13:20Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: '{"name": "sv-sovrec-000002", "type": "Microsoft.Sovereign/sovereignViews"}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '74'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --subscription -g -n --location --identity --scope --dimension-settings --policy-initiatives
+        --create-policy-assignments --manifest-file --yes --no-wait
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: POST
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Sovereign/locations/koreacentral/checkNameAvailability?api-version=2026-10-31-preview
+  response:
+    body:
+      string: '{"nameAvailable": true}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '23'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:27 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '2999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '199'
+      x-msedge-ref:
+      - 'Ref A: 93A6484E3CFB443391BF3B7706795EC3 Ref B: PNQ241100404031 Ref C: 2026-12-15T06:13:24Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --location --identity --scope --dimension-settings --policy-initiatives
+        --create-policy-assignments --manifest-file --yes --no-wait
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Sovereign?api-version=2021-04-01
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Sovereign",
+        "namespace": "Microsoft.Sovereign", "authorizations": [{"applicationId": "99bfead3-8bfe-45e9-8bdf-fc7ccff928a8",
+        "roleDefinitionId": "4a0c5020-3492-4dd0-b410-13027f1fc3ac"}], "resourceTypes":
+        [{"resourceType": "Operations", "locations": ["global"], "apiVersions": ["2026-10-31-preview",
+        "2026-10-15-preview", "2026-07-31-preview", "2026-03-15-preview"], "defaultApiVersion":
+        "2026-10-31-preview", "capabilities": "None"}, {"resourceType": "Locations",
+        "locations": ["global"], "apiVersions": ["2026-10-31-preview", "2026-10-15-preview",
+        "2026-07-31-preview", "2026-03-15-preview"], "defaultApiVersion": "2026-10-31-preview",
+        "capabilities": "None"}, {"resourceType": "checkNameAvailability", "locations":
+        [], "apiVersions": ["2026-10-31-preview", "2026-10-15-preview", "2026-07-31-preview",
+        "2026-03-15-preview"], "defaultApiVersion": "2026-10-31-preview", "capabilities":
+        "None"}, {"resourceType": "Locations/OperationStatuses", "locations": ["North
+        Europe", "Sweden Central", "UK South", "Korea Central"], "apiVersions": ["2026-10-31-preview",
+        "2026-10-15-preview", "2026-07-31-preview", "2026-03-15-preview"], "defaultApiVersion":
+        "2026-10-31-preview", "capabilities": "None"}, {"resourceType": "sovereignViews",
+        "locations": ["Sweden Central", "UK South", "Korea Central"], "apiVersions":
+        ["2026-10-31-preview", "2026-10-15-preview", "2026-07-31-preview", "2026-03-15-preview"],
+        "defaultApiVersion": "2026-10-31-preview", "capabilities": "SystemAssignedResourceIdentity,
+        SupportsTags, SupportsLocation"}, {"resourceType": "Locations/checkNameAvailability",
+        "locations": [], "apiVersions": ["2026-10-31-preview", "2026-10-15-preview",
+        "2026-07-31-preview", "2026-03-15-preview"], "defaultApiVersion": "2026-10-31-preview",
+        "capabilities": "None"}], "registrationState": "Registered", "registrationPolicy":
+        "RegistrationRequired"}'
+    headers:
+      content-length:
+      - '1924'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:29 GMT
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 1552429B7AD840F683509510518B2F7D Ref B: PNQ241100406023 Ref C: 2026-12-15T06:13:29Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --location --identity --scope --dimension-settings --policy-initiatives
+        --create-policy-assignments --manifest-file --yes --no-wait
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02/versions/1.1.0-preview?api-version=2023-04-01
+  response:
+    body:
+      string: '{"properties": {"displayName": "[Preview]: Enforce Data Residency across
+        Azure Services", "policyType": "BuiltIn", "description": "Help restrict and
+        audit the Azure Regions that Azure Services can be deployed into. Helping
+        to enforce Level 1 - Data Residency Sovereignty Controls detailed here: https://aka.ms/sovereign/controls",
+        "metadata": {"version": "1.1.0-preview", "category": "Sovereignty", "preview":
+        true, "SovereigntyLevel": "Level 1 - Data Residency"}, "version": "1.1.0-preview",
+        "parameters": {"effect": {"type": "String", "metadata": {"displayName": "Effect",
+        "description": "This parameter lets you choose the effect of the policy. If
+        you choose Audit, the policy will only audit resources for compliance. If
+        you choose Deny (default), the policy will deny the creation of non-compliant
+        resources. If you choose Disabled, the policy will not enforce compliance
+        (useful, for example, as a second assignment to ignore a subset of non-compliant
+        resources in a single resource group)."}, "allowedValues": ["Audit", "Deny",
+        "Disabled"], "defaultValue": "Deny"}, "listOfAllowedLocations": {"type": "Array",
+        "metadata": {"description": "The list of locations (Azure Regions) that can
+        be specified when deploying resources and resource groups.", "strongType":
+        "location", "displayName": "Allowed locations (regions)"}}}, "policyDefinitions":
+        [{"policyDefinitionReferenceId": "allowedLocations", "policyDefinitionId":
+        "/providers/Microsoft.Authorization/policyDefinitions/e56962a6-4747-49cd-b67b-bf8b01975c4c",
+        "definitionVersion": "1.*.*", "parameters": {"effect": {"value": "[parameters(''effect'')]"},
+        "listOfAllowedLocations": {"value": "[parameters(''listOfAllowedLocations'')]"}}},
+        {"policyDefinitionReferenceId": "allowedLocationsResourceGroups", "policyDefinitionId":
+        "/providers/Microsoft.Authorization/policyDefinitions/e765b5de-1225-4ba3-bd56-1ac6695af988",
+        "definitionVersion": "1.*.*", "parameters": {"effect": {"value": "[parameters(''effect'')]"},
+        "listOfAllowedLocations": {"value": "[parameters(''listOfAllowedLocations'')]"}}},
+        {"policyDefinitionReferenceId": "allowedLocationsCommunicationsServices",
+        "policyDefinitionId": "/providers/Microsoft.Authorization/policyDefinitions/93c45b74-42a1-4967-b25d-82c4dc630921",
+        "definitionVersion": "1.*.*", "parameters": {"effect": {"value": "[parameters(''effect'')]"},
+        "allowedDataLocations": {"value": "[parameters(''listOfAllowedLocations'')]"}}},
+        {"policyDefinitionReferenceId": "allowedLocationsMaps", "policyDefinitionId":
+        "/providers/Microsoft.Authorization/policyDefinitions/c707daa0-b93b-454d-9e1e-8ac59866316c",
+        "definitionVersion": "1.*.*", "parameters": {"effect": {"value": "[parameters(''effect'')]"},
+        "listOfAllowedLocations": {"value": "[parameters(''listOfAllowedLocations'')]"}}},
+        {"policyDefinitionReferenceId": "storageAccountCrossTenantReplication", "policyDefinitionId":
+        "/providers/Microsoft.Authorization/policyDefinitions/92a89a79-6c52-4a7e-a03f-61306fc49312",
+        "definitionVersion": "1.*.*", "parameters": {"effect": {"value": "[parameters(''effect'')]"}}}]},
+        "id": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02/versions/1.1.0-preview",
+        "type": "Microsoft.Authorization/policySetDefinitions/versions", "name": "1.1.0-preview"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '3246'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:30 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: 9BD48F84C49747CD9FE31EF16FB56DA1 Ref B: PNQ241100402029 Ref C: 2026-12-15T06:13:31Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --location --identity --scope --dimension-settings --policy-initiatives
+        --create-policy-assignments --manifest-file --yes --no-wait
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff?api-version=2024-04-01
+  response:
+    body:
+      string: '{"error": {"code": "PolicyAssignmentNotFound", "message": "The policy
+        assignment ''sv-c523122d0d9145967fff'' is not found."}}'
+    headers:
+      cache-control:
+      - no-store, no-cache
+      content-length:
+      - '123'
+      content-type:
+      - application/json
+      date:
+      - Tue, 15 Dec 2026 06:13:32 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: D5C63A27FB8D42A5A64B7694E24A5FB0 Ref B: PNQ241100405042 Ref C: 2026-12-15T06:13:32Z'
+    status:
+      code: 404
+      message: Not Found
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --location --identity --scope --dimension-settings --policy-initiatives
+        --create-policy-assignments --manifest-file --yes --no-wait
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff?api-version=2024-04-01
+  response:
+    body:
+      string: '{"error": {"code": "PolicyAssignmentNotFound", "message": "The policy
+        assignment ''sv-c523122d0d9145967fff'' is not found."}}'
+    headers:
+      cache-control:
+      - no-store, no-cache
+      content-length:
+      - '123'
+      content-type:
+      - application/json
+      date:
+      - Tue, 15 Dec 2026 06:13:34 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 46032F4FFB34413B8AA9CF9C25BC6FC3 Ref B: PNQ241100403062 Ref C: 2026-12-15T06:13:34Z'
+    status:
+      code: 404
+      message: Not Found
+- request:
+    body: '{"properties": {"policyDefinitionId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+      "definitionVersion": "1.1.*-preview", "displayName": "sv-sovrec-000002 - DataResidency",
+      "enforcementMode": "DoNotEnforce", "parameters": {"effect": {"value": "Audit"},
+      "listOfAllowedLocations": {"value": ["koreacentral"]}}, "metadata": {"sovereignViewResourceId":
+      "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002"}}}'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '549'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --subscription -g -n --location --identity --scope --dimension-settings --policy-initiatives
+        --create-policy-assignments --manifest-file --yes --no-wait
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff?api-version=2024-04-01
+  response:
+    body:
+      string: '{"properties": {"displayName": "sv-sovrec-000002 - DataResidency",
+        "policyDefinitionId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "definitionVersion": "1.1.*-preview", "scope": "/subscriptions/00000000-0000-0000-0000-000000000000",
+        "parameters": {"effect": {"value": "Audit"}, "listOfAllowedLocations": {"value":
+        ["koreacentral"]}}, "metadata": {"sovereignViewResourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "createdBy": "recording@example.invalid", "createdOn": "2026-12-15T06:13:36.8666084Z",
+        "updatedBy": null, "updatedOn": null}, "enforcementMode": "DoNotEnforce"},
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff",
+        "type": "Microsoft.Authorization/policyAssignments", "name": "sv-c523122d0d9145967fff",
+        "systemData": {"createdBy": "recording@example.invalid", "createdByType":
+        "User", "createdAt": "2026-12-15T06:13:36.8043983Z", "lastModifiedBy": "recording@example.invalid",
+        "lastModifiedByType": "User", "lastModifiedAt": "2026-12-15T06:13:36.8043983Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1218'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:36 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '2999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '199'
+      x-msedge-ref:
+      - 'Ref A: A814E77CAE164716960C8CEB5D63A65F Ref B: PNQ241100403036 Ref C: 2026-12-15T06:13:35Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --location --identity --scope --dimension-settings --policy-initiatives
+        --create-policy-assignments --manifest-file --yes --no-wait
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff?api-version=2024-04-01
+  response:
+    body:
+      string: '{"properties": {"displayName": "sv-sovrec-000002 - DataResidency",
+        "policyDefinitionId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "definitionVersion": "1.1.*-preview", "scope": "/subscriptions/00000000-0000-0000-0000-000000000000",
+        "parameters": {"effect": {"value": "Audit"}, "listOfAllowedLocations": {"value":
+        ["koreacentral"]}}, "metadata": {"sovereignViewResourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "createdBy": "recording@example.invalid", "createdOn": "2026-12-15T06:13:36.8666084Z",
+        "updatedBy": null, "updatedOn": null}, "enforcementMode": "DoNotEnforce"},
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff",
+        "type": "Microsoft.Authorization/policyAssignments", "name": "sv-c523122d0d9145967fff",
+        "systemData": {"createdBy": "recording@example.invalid", "createdByType":
+        "User", "createdAt": "2026-12-15T06:13:36.8043983Z", "lastModifiedBy": "recording@example.invalid",
+        "lastModifiedByType": "User", "lastModifiedAt": "2026-12-15T06:13:36.8043983Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1218'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:38 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: DC19173CF94F4E53AA61F0BA311773C8 Ref B: PNQ241100402040 Ref C: 2026-12-15T06:13:38Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"identity": {"type": "SystemAssigned"}, "location": "koreacentral", "properties":
+      {"dimensionSettings": {"dataResidency": {"parameters": {"allowedLocations":
+      ["koreacentral"]}, "resourceEvaluationScope": "ResourceOnly"}}, "policyInitiatives":
+      [{"dimension": "DataResidency", "policyAssignmentIds": ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff"],
+      "policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+      "policyVersion": "1.1.0-preview"}], "scope": {"managementGroups": [], "subscriptions":
+      [{"id": "00000000-0000-0000-0000-000000000000", "name": "CLI recording subscription"}]}}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '726'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - --subscription -g -n --location --identity --scope --dimension-settings --policy-initiatives
+        --create-policy-assignments --manifest-file --yes --no-wait
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002?api-version=2026-10-31-preview
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "name": "sv-sovrec-000002", "type": "microsoft.sovereign/sovereignviews",
+        "location": "koreacentral", "systemData": {"createdBy": "recording@example.invalid",
+        "createdByType": "User", "createdAt": "2026-12-15T06:13:41.4973502Z", "lastModifiedBy":
+        "recording@example.invalid", "lastModifiedByType": "User", "lastModifiedAt":
+        "2026-12-15T06:13:41.4973502Z"}, "identity": {"principalId": "00000000-0000-0000-0000-000000000000",
+        "tenantId": "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"},
+        "properties": {"dimensionSettings": {"dataResidency": {"parameters": {"allowedLocations":
+        ["koreacentral"]}, "resourceEvaluationScope": "ResourceOnly"}}, "policyInitiatives":
+        [{"dimension": "DataResidency", "policyAssignmentIds": ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff"],
+        "policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "policyVersion": "1.1.0-preview"}], "scope": {"managementGroups": [], "subscriptions":
+        [{"id": "00000000-0000-0000-0000-000000000000", "name": "CLI recording subscription"}]},
+        "provisioningState": "Accepted"}}'
+    headers:
+      accept-ranges:
+      - bytes
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.Sovereign/locations/KOREACENTRAL/operationStatuses/00000000-0000-4000-8000-000000000001?api-version=2026-10-31-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '1350'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:46 GMT
+      etag:
+      - '"1b0029af-0000-2600-0000-6b20da9b0000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20261215T061343Z-156c965f54dntjdnhC1PNQ1fpn0000000cfg000000005r8h
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-envoy-upstream-service-time:
+      - '1803'
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-resource-requests:
+      - '99'
+      x-ms-resource-provider-hint:
+      - noPolling
+      x-msedge-ref:
+      - 'Ref A: C237B77265694679BA74EB5487C497B2 Ref B: PNQ241100404031 Ref C: 2026-12-15T06:13:39Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --location --identity --scope --dimension-settings --policy-initiatives
+        --create-policy-assignments --manifest-file --yes --no-wait
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff?api-version=2024-04-01
+  response:
+    body:
+      string: '{"properties": {"displayName": "sv-sovrec-000002 - DataResidency",
+        "policyDefinitionId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "definitionVersion": "1.1.*-preview", "scope": "/subscriptions/00000000-0000-0000-0000-000000000000",
+        "parameters": {"effect": {"value": "Audit"}, "listOfAllowedLocations": {"value":
+        ["koreacentral"]}}, "metadata": {"sovereignViewResourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "createdBy": "recording@example.invalid", "createdOn": "2026-12-15T06:13:36.8666084Z",
+        "updatedBy": null, "updatedOn": null}, "enforcementMode": "DoNotEnforce"},
+        "id": "/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff",
+        "type": "Microsoft.Authorization/policyAssignments", "name": "sv-c523122d0d9145967fff",
+        "systemData": {"createdBy": "recording@example.invalid", "createdByType":
+        "User", "createdAt": "2026-12-15T06:13:36.8043983Z", "lastModifiedBy": "recording@example.invalid",
+        "lastModifiedByType": "User", "lastModifiedAt": "2026-12-15T06:13:36.8043983Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1218'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:48 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: F6CCB0660C584D5E9695FD957AADD20C Ref B: PNQ241100402040 Ref C: 2026-12-15T06:13:48Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --created --interval --timeout
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002?api-version=2026-10-31-preview
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "name": "sv-sovrec-000002", "type": "microsoft.sovereign/sovereignviews",
+        "location": "koreacentral", "systemData": {"createdBy": "recording@example.invalid",
+        "createdByType": "User", "createdAt": "2026-12-15T06:13:41.4973502Z", "lastModifiedBy":
+        "recording@example.invalid", "lastModifiedByType": "User", "lastModifiedAt":
+        "2026-12-15T06:13:41.4973502Z"}, "identity": {"principalId": "00000000-0000-0000-0000-000000000000",
+        "tenantId": "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"},
+        "properties": {"dimensionSettings": {"dataResidency": {"parameters": {"allowedLocations":
+        ["koreacentral"]}, "resourceEvaluationScope": "ResourceOnly"}}, "policyInitiatives":
+        [{"dimension": "DataResidency", "policyAssignmentIds": ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff"],
+        "policyInitiativeId": "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "policyVersion": "1.1.0-preview"}], "scope": {"managementGroups": [], "subscriptions":
+        [{"id": "00000000-0000-0000-0000-000000000000", "name": "CLI recording subscription"}]},
+        "provisioningState": "Accepted"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1350'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:50 GMT
+      etag:
+      - '"1b0029af-0000-2600-0000-6b20da9b0000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-resource-requests:
+      - '99'
+      x-msedge-ref:
+      - 'Ref A: 369E5488245446C59ACDF504D95DA781 Ref B: PNQ241100406062 Ref C: 2026-12-15T06:13:49Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --created --interval --timeout
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002?api-version=2026-10-31-preview
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "name": "sv-sovrec-000002", "type": "microsoft.sovereign/sovereignviews",
+        "location": "koreacentral", "tags": {}, "systemData": {"createdBy": "recording@example.invalid",
+        "createdByType": "User", "createdAt": "2026-12-15T06:13:41.4973502Z", "lastModifiedBy":
+        "recording@example.invalid", "lastModifiedByType": "User", "lastModifiedAt":
+        "2026-12-15T06:13:41.4973502Z"}, "identity": {"principalId": "00000000-0000-0000-0000-000000000000",
+        "tenantId": "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"},
+        "properties": {"provisioningState": "Creating", "scope": {"managementGroups":
+        [], "subscriptions": [{"id": "00000000-0000-0000-0000-000000000000", "name":
+        "CLI recording subscription"}]}, "policyInitiatives": [{"policyInitiativeId":
+        "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "dimension": "DataResidency", "policyVersion": "1.1.0-preview", "policyAssignmentIds":
+        ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff"]}],
+        "dimensionSettings": {"dataResidency": {"resourceEvaluationScope": "ResourceOnly",
+        "parameters": {"allowedLocations": ["koreacentral"]}}}}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1362'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:13:57 GMT
+      etag:
+      - '"3d00b607-0000-2500-0000-6b20daa40000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-resource-requests:
+      - '99'
+      x-msedge-ref:
+      - 'Ref A: C84644523EE249FFA46DAD7E36A69F56 Ref B: PNQ241100404029 Ref C: 2026-12-15T06:13:56Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --created --interval --timeout
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002?api-version=2026-10-31-preview
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "name": "sv-sovrec-000002", "type": "microsoft.sovereign/sovereignviews",
+        "location": "koreacentral", "tags": {}, "systemData": {"createdBy": "recording@example.invalid",
+        "createdByType": "User", "createdAt": "2026-12-15T06:13:41.4973502Z", "lastModifiedBy":
+        "recording@example.invalid", "lastModifiedByType": "User", "lastModifiedAt":
+        "2026-12-15T06:13:41.4973502Z"}, "identity": {"principalId": "00000000-0000-0000-0000-000000000000",
+        "tenantId": "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"},
+        "properties": {"provisioningState": "Creating", "scope": {"managementGroups":
+        [], "subscriptions": [{"id": "00000000-0000-0000-0000-000000000000", "name":
+        "CLI recording subscription"}]}, "policyInitiatives": [{"policyInitiativeId":
+        "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "dimension": "DataResidency", "policyVersion": "1.1.0-preview", "policyAssignmentIds":
+        ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff"]}],
+        "dimensionSettings": {"dataResidency": {"resourceEvaluationScope": "ResourceOnly",
+        "parameters": {"allowedLocations": ["koreacentral"]}}}}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1362'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:03 GMT
+      etag:
+      - '"3d00b607-0000-2500-0000-6b20daa40000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-resource-requests:
+      - '98'
+      x-msedge-ref:
+      - 'Ref A: 7D9293B5AFF2438EBAA36C156CBE204F Ref B: PNQ241100404029 Ref C: 2026-12-15T06:14:03Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --created --interval --timeout
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002?api-version=2026-10-31-preview
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "name": "sv-sovrec-000002", "type": "microsoft.sovereign/sovereignviews",
+        "location": "koreacentral", "tags": {}, "systemData": {"createdBy": "recording@example.invalid",
+        "createdByType": "User", "createdAt": "2026-12-15T06:13:41.4973502Z", "lastModifiedBy":
+        "recording@example.invalid", "lastModifiedByType": "User", "lastModifiedAt":
+        "2026-12-15T06:13:41.4973502Z"}, "identity": {"principalId": "00000000-0000-0000-0000-000000000000",
+        "tenantId": "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"},
+        "properties": {"provisioningState": "Succeeded", "scope": {"managementGroups":
+        [], "subscriptions": [{"id": "00000000-0000-0000-0000-000000000000", "name":
+        "CLI recording subscription"}]}, "policyInitiatives": [{"policyInitiativeId":
+        "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "dimension": "DataResidency", "policyVersion": "1.1.0-preview", "policyAssignmentIds":
+        ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff"]}],
+        "dimensionSettings": {"dataResidency": {"resourceEvaluationScope": "ResourceOnly",
+        "parameters": {"allowedLocations": ["koreacentral"]}}}}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1363'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:10 GMT
+      etag:
+      - '"3d005511-0000-2500-0000-6b20daaf0000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-resource-requests:
+      - '99'
+      x-msedge-ref:
+      - 'Ref A: BCB3E4FE76384E3B8BDA51CAA4A7D20F Ref B: PNQ241100406062 Ref C: 2026-12-15T06:14:10Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002?api-version=2026-10-31-preview
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "name": "sv-sovrec-000002", "type": "microsoft.sovereign/sovereignviews",
+        "location": "koreacentral", "tags": {}, "systemData": {"createdBy": "recording@example.invalid",
+        "createdByType": "User", "createdAt": "2026-12-15T06:13:41.4973502Z", "lastModifiedBy":
+        "recording@example.invalid", "lastModifiedByType": "User", "lastModifiedAt":
+        "2026-12-15T06:13:41.4973502Z"}, "identity": {"principalId": "00000000-0000-0000-0000-000000000000",
+        "tenantId": "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"},
+        "properties": {"provisioningState": "Succeeded", "scope": {"managementGroups":
+        [], "subscriptions": [{"id": "00000000-0000-0000-0000-000000000000", "name":
+        "CLI recording subscription"}]}, "policyInitiatives": [{"policyInitiativeId":
+        "/providers/Microsoft.Authorization/policySetDefinitions/bebfcba2-e789-4da6-9043-726ef3a00d02",
+        "dimension": "DataResidency", "policyVersion": "1.1.0-preview", "policyAssignmentIds":
+        ["/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff"]}],
+        "dimensionSettings": {"dataResidency": {"resourceEvaluationScope": "ResourceOnly",
+        "parameters": {"allowedLocations": ["koreacentral"]}}}}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1363'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:13 GMT
+      etag:
+      - '"3d005511-0000-2500-0000-6b20daaf0000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-resource-requests:
+      - '99'
+      x-msedge-ref:
+      - 'Ref A: 121AEB47B9744839AF68E68AFFEBFF18 Ref B: PNQ241100402029 Ref C: 2026-12-15T06:14:12Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001?api-version=2022-09-01
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001",
+        "name": "rg-sovrec-000001", "type": "Microsoft.Resources/resourceGroups",
+        "location": "koreacentral", "tags": {"purpose": "SovereignCliRecording", "recordingTest":
+        "test_sovereign_recorded_no_wait"}, "properties": {"provisioningState": "Succeeded"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '343'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:15 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: E356F647B35B4C7FB7DB03EA055FB06B Ref B: PNQ241100401054 Ref C: 2026-12-15T06:14:15Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - resource list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-sovrec-000001?api-version=2024-11-01
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001",
+        "name": "rg-sovrec-000001", "type": "Microsoft.Resources/resourceGroups",
+        "location": "koreacentral", "tags": {"purpose": "SovereignCliRecording", "recordingTest":
+        "test_sovereign_recorded_no_wait"}, "properties": {"provisioningState": "Succeeded"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '343'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:16 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 56FB9A07426B4E9991A5C602D1C10315 Ref B: PNQ241100402031 Ref C: 2026-12-15T06:14:16Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - resource list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resources?$filter=resourceGroup%20eq%20%27rg-sovrec-000001%27&$expand=createdTime%2CchangedTime%2CprovisioningState&api-version=2024-11-01
+  response:
+    body:
+      string: '{"value": [{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "name": "sv-sovrec-000002", "type": "Microsoft.Sovereign/sovereignViews",
+        "location": "koreacentral", "identity": {"principalId": "00000000-0000-0000-0000-000000000000",
+        "tenantId": "00000000-0000-0000-0000-000000000000", "type": "SystemAssigned"},
+        "createdTime": "2026-12-15T06:13:41.4805603Z", "changedTime": "2026-12-15T06:13:47.3567799Z",
+        "provisioningState": "Succeeded", "systemData": {"createdBy": "recording@example.invalid",
+        "createdByType": "User", "createdAt": "2026-12-15T06:13:41.4973502Z", "lastModifiedBy":
+        "recording@example.invalid", "lastModifiedByType": "User", "lastModifiedAt":
+        "2026-12-15T06:13:41.4973502Z"}}]}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '800'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:17 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: FBD45C2494B54A9581B4A6585C19C739 Ref B: PNQ241100402031 Ref C: 2026-12-15T06:14:17Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view delete
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '0'
+      ParameterSetName:
+      - --subscription -g -n --yes
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: DELETE
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002?api-version=2026-10-31-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      accept-ranges:
+      - bytes
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.Sovereign/locations/KOREACENTRAL/operationStatuses/00000000-0000-4000-8000-000000000002?api-version=2026-10-31-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '4'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:21 GMT
+      etag:
+      - '"1b00b2af-0000-2600-0000-6b20dabd0000"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/providers/Microsoft.Sovereign/locations/KOREACENTRAL/operationStatuses/00000000-0000-4000-8000-000000000002?api-version=2026-10-31-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-azure-ref:
+      - 20261215T061420Z-156c965f54dntjdnhC1PNQ1fpn0000000cfg000000005ugz
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-envoy-upstream-service-time:
+      - '8'
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-resource-requests:
+      - '99'
+      x-ms-resource-provider-hint:
+      - noPolling
+      x-msedge-ref:
+      - 'Ref A: 6ED47A6E4A63456F896F03EEDF52E763 Ref B: PNQ241100401054 Ref C: 2026-12-15T06:14:19Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --yes
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.Sovereign/locations/KOREACENTRAL/operationStatuses/00000000-0000-4000-8000-000000000002?api-version=2026-10-31-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id": "/providers/Microsoft.Sovereign/locations/KOREACENTRAL/operationStatuses/00000000-0000-4000-8000-000000000002",
+        "name": "00000000-0000-4000-8000-000000000002", "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "status": "Deleting", "startTime": "2026-12-15T06:14:20.8649268Z"}'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Microsoft.Sovereign/locations/koreacentral/operationStatuses/00000000-0000-4000-8000-000000000002?api-version=2026-10-31-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '396'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:23 GMT
+      etag:
+      - '"5600ae33-0000-2600-0000-6b20dabe0000"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/providers/Microsoft.Sovereign/locations/koreacentral/operationStatuses/00000000-0000-4000-8000-000000000002?api-version=2026-10-31-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-resource-provider-hint:
+      - noPolling
+      x-msedge-ref:
+      - 'Ref A: 6C6F3672FF704832BBF1B710782AEF0D Ref B: PNQ241100401054 Ref C: 2026-12-15T06:14:22Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --yes
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.Sovereign/locations/KOREACENTRAL/operationStatuses/00000000-0000-4000-8000-000000000002?api-version=2026-10-31-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id": "/providers/Microsoft.Sovereign/locations/KOREACENTRAL/operationStatuses/00000000-0000-4000-8000-000000000002",
+        "name": "00000000-0000-4000-8000-000000000002", "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "status": "Succeeded", "startTime": "2026-12-15T06:14:20.8649268Z", "endTime":
+        "2026-12-15T06:14:24.3667467Z", "percentComplete": 100.0, "properties": null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '486'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:53 GMT
+      etag:
+      - '"5600c633-0000-2600-0000-6b20dac00000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: AA63D7357B824583A7657CF1C0BB5D29 Ref B: PNQ241100401054 Ref C: 2026-12-15T06:14:53Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --yes
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/providers/Microsoft.Sovereign/locations/KOREACENTRAL/operationStatuses/00000000-0000-4000-8000-000000000002?api-version=2026-10-31-preview&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"id": "/providers/Microsoft.Sovereign/locations/KOREACENTRAL/operationStatuses/00000000-0000-4000-8000-000000000002",
+        "name": "00000000-0000-4000-8000-000000000002", "resourceId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001/providers/Microsoft.Sovereign/sovereignViews/sv-sovrec-000002",
+        "status": "Succeeded", "startTime": "2026-12-15T06:14:20.8649268Z", "endTime":
+        "2026-12-15T06:14:24.3667467Z", "percentComplete": 100.0, "properties": null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '486'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:53 GMT
+      etag:
+      - '"5600c633-0000-2600-0000-6b20dac00000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-msedge-ref:
+      - 'Ref A: 83B113E7B37A450A8B7A07545110AAAA Ref B: PNQ241100401054 Ref C: 2026-12-15T06:14:54Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --yes
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff?api-version=2024-04-01
+  response:
+    body:
+      string: '{"error": {"code": "PolicyAssignmentNotFound", "message": "The policy
+        assignment ''sv-c523122d0d9145967fff'' is not found."}}'
+    headers:
+      cache-control:
+      - no-store, no-cache
+      content-length:
+      - '123'
+      content-type:
+      - application/json
+      date:
+      - Tue, 15 Dec 2026 06:14:55 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: CC2D6FCC5C3D41DEA54AEE2DE6E63D7E Ref B: PNQ241100406034 Ref C: 2026-12-15T06:14:55Z'
+    status:
+      code: 404
+      message: Not Found
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - sovereign sovereign-view delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g -n --yes
+      User-Agent:
+      - python/3.13.17 (Windows-11-10.0.26300-SP0) AZURECLI/2.93.0
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Authorization/policyAssignments/sv-c523122d0d9145967fff?api-version=2024-04-01
+  response:
+    body:
+      string: '{"error": {"code": "PolicyAssignmentNotFound", "message": "The policy
+        assignment ''sv-c523122d0d9145967fff'' is not found."}}'
+    headers:
+      cache-control:
+      - no-store, no-cache
+      content-length:
+      - '123'
+      content-type:
+      - application/json
+      date:
+      - Tue, 15 Dec 2026 06:14:57 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: B0042086616E4BC4A0A8BF6977A8AEB8 Ref B: PNQ241100405031 Ref C: 2026-12-15T06:14:57Z'
+    status:
+      code: 404
+      message: Not Found
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - resource list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-sovrec-000001?api-version=2024-11-01
+  response:
+    body:
+      string: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-sovrec-000001",
+        "name": "rg-sovrec-000001", "type": "Microsoft.Resources/resourceGroups",
+        "location": "koreacentral", "tags": {"purpose": "SovereignCliRecording", "recordingTest":
+        "test_sovereign_recorded_no_wait"}, "properties": {"provisioningState": "Succeeded"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '343'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:58 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: B3AAA89F5CDB479BB552F63460B5FE15 Ref B: PNQ241100405036 Ref C: 2026-12-15T06:14:59Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - resource list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -g
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resources?$filter=resourceGroup%20eq%20%27rg-sovrec-000001%27&$expand=createdTime%2CchangedTime%2CprovisioningState&api-version=2024-11-01
+  response:
+    body:
+      string: '{"value": []}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '13'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Tue, 15 Dec 2026 06:14:59 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 8FD964499AFE4A5DA8AC8482245CFA53 Ref B: PNQ241100405036 Ref C: 2026-12-15T06:14:59Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - group delete
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '0'
+      ParameterSetName:
+      - --subscription -n --yes
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: DELETE
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-sovrec-000001?api-version=2024-11-01
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Tue, 15 Dec 2026 06:15:02 GMT
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/operationresults/00000000-0000-4000-8000-000000000003?api-version=2024-11-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-deletes:
+      - '199'
+      x-ms-ratelimit-remaining-subscription-global-deletes:
+      - '2999'
+      x-msedge-ref:
+      - 'Ref A: 355648DC69C74D678559C7CA35034A47 Ref B: PNQ241100404023 Ref C: 2026-12-15T06:15:01Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - group delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -n --yes
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/operationresults/00000000-0000-4000-8000-000000000003?api-version=2024-11-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Tue, 15 Dec 2026 06:15:03 GMT
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/operationresults/00000000-0000-4000-8000-000000000003?api-version=2024-11-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 65DF115CFA4B44BEAFE2EB943FCBC347 Ref B: PNQ241100404023 Ref C: 2026-12-15T06:15:02Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - group delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -n --yes
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/operationresults/00000000-0000-4000-8000-000000000003?api-version=2024-11-01&t=REDACTED&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Tue, 15 Dec 2026 06:15:19 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 0476596A677B4C97BA2916B2D3FF491F Ref B: PNQ241100404023 Ref C: 2026-12-15T06:15:18Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - group exists
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --subscription -n
+      User-Agent:
+      - AZURECLI/2.93.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: HEAD
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/rg-sovrec-000001?api-version=2024-11-01
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Tue, 15 Dec 2026 06:15:21 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-failure-cause:
+      - gateway
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: F8B7061760684CF79F75EDA97B1883F8 Ref B: PNQ241100401031 Ref C: 2026-12-15T06:15:21Z'
+    status:
+      code: 404
+      message: Not Found
+version: 1

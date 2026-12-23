@@ -3,6 +3,41 @@
 Release History
 ===============
 
+1.2.0
+++++++
+* Target the ``2026-10-15-preview`` management API.
+* Add the optional Preview argument ``--service-managed-failover-mode`` to
+  ``mongocluster create`` and ``mongocluster update``, with known values ``Enabled``
+  and ``Disabled`` and no CLI default.
+* Expose ``properties.serviceManagedFailover.mode`` in cluster show/list and replica
+  list responses when returned by the service.
+* Keep the extension package, command groups, and commands Stable.
+
+1.1.0
+++++++
+* Prepare the extension package for stable release.
+* Target the ``2026-09-01`` stable API instead of ``2026-06-15-preview``,
+  retaining existing capabilities, including planned replica promotion and GeoReplicas.
+* Mark all command groups and commands as Stable.
+
+1.1.0b2
++++++++
+* Keep Microsoft Entra ID authentication and user assignment separate from point-in-time restore.
+* Add customer-managed-key and user-assigned identity options to point-in-time restore.
+* Add storage type and public network access options to point-in-time restore.
+* Add optional resource tags to point-in-time restore.
+* Document existing core networking and REST command paths for Private Link.
+* Preserve the existing native-authentication restore payload when new options are omitted.
+* Expand restore validation, help, and test coverage.
+
+1.1.0b1
++++++++
+* Regenerate the extension with the ``2026-06-15-preview`` API.
+* Return the extension and its command surface to Preview status while using
+  the Preview API.
+* Add the ``Planned`` replica promotion option, which waits for the replica to
+  catch up before switching roles to avoid data loss.
+
 1.0.0
 ++++++
 * Stable release of the Azure DocumentDB extension.

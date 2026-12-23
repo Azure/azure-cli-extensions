@@ -3,6 +3,63 @@
 Release History
 ===============
 
+2.0.1b4
++++++++
+* ``az aimanager namespace modeldeployment update``: Stop automatically sending an
+  ``If-Match`` header, matching the unconditional updates used by AI Manager and namespace
+  update commands.
+
+2.0.1b3
++++++++
+* ``az aimanager get-credentials`` and ``az aimanager namespace get-credentials``: If the
+  kubeconfig uses kubelogin device code authentication, convert it to Azure CLI authentication
+  with ``kubelogin convert-kubeconfig -l azurecli`` when kubelogin is installed, matching
+  ``az aks get-credentials``.
+  
+2.0.1b2
++++++++
+* ``az aimanager create/update``, ``az aimanager namespace create/update`` and ``az aimanager
+  namespace modeldeployment create/update``: ``-o table`` output now uses the same columns as
+  ``show``/``list``, including ``ProvisioningState`` (and ``ModelId`` for model deployments).
+* ``az aimanager namespace modeldeployment create/update``: Without ``--no-wait``, the returned
+  resource now includes the top-level ``modelId`` field, matching ``show``.
+* ``az aimanager modelsource create/update/show/list``: Add ``-o table`` output with ``Name``,
+  ``ProvisioningState``, ``SourceType`` and ``Description`` columns.
+* ``az aimanager model show``: Add ``-o table`` output with the same ``Name``, ``ModelId`` and
+  ``Description`` columns as ``az aimanager model list``.
+
+2.0.1b1
++++++++
+* ``az aimanager create``, ``az aimanager namespace create``, ``az aimanager modelsource
+  create`` and ``az aimanager namespace modeldeployment create``: These commands are now
+  idempotent. Re-running them for an existing resource updates it and returns the resource,
+  instead of failing with an "already exists" error.
+* ``az aimanager namespace``, ``az aimanager modelsource`` and ``az aimanager namespace
+  modeldeployment``: Rename the ``add`` command to ``create`` to follow the Azure CLI command
+  guidelines.
+
+2.0.0b3
++++++++
+* Replace all occurrences of ``Azure AIManager and namespace RBAC Reader`` with ``Azure AIManager RBAC Reader`` across AIManager commands help message.
+
+2.0.0b2
+++++++++
+* Update the vendored SDK to API version ``2026-09-02-preview`` and add ``--cluster-id`` to
+  ``az aimanager create`` for attaching an existing AKS cluster.
+
+2.0.0b1
++++++++
+* Rename ``--aks-custom-headers`` to ``--custom-headers`` across all AIManager commands.
+
+1.5.5b1
+++++++
+* ``az aimanager model calculate-cost``: Always show the ``Feasible`` column in ``-o table``
+  output, rendering an explicit ``True``/``False`` for every SKU. Previously the service
+  omitted ``feasible`` for infeasible plans, so when every SKU was infeasible the column —
+  the most useful one — disappeared entirely. Also add an ``InfeasibilityReason`` column
+  surfacing the per-plan reason code (with the redundant ``InfeasibleCode_`` prefix stripped)
+  for infeasible SKUs.
+
 1.5.4b1
 ++++++
 * ``az aimanager namespace modeldeployment``: Rename the ``--namespace-name`` argument to

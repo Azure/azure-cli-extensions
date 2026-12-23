@@ -11,8 +11,10 @@ The file content is list of all available latest extensions.
 """
 
 import os
+import re
 import string
 import sys
+from urllib.parse import unquote_plus, urlsplit, urlunsplit
 
 import collections
 import datetime
@@ -109,13 +111,32 @@ def get_extensions():
     return extensions
 
 
+def markdown_link(text, url):
+    """Render a link for Learn, or plain text when no destination is available."""
+    if not url or not url.strip():
+        return str(text)
+
+    parts = urlsplit(url.strip())
+    query = '&'.join(
+        parameter for parameter in parts.query.split('&')
+        if unquote_plus(parameter.partition('=')[0]).lower() != 'view'
+    )
+    if parts.hostname in ('learn.microsoft.com', 'docs.microsoft.com'):
+        path = re.sub(r'^/[a-z]{2}-[a-z]{2}(?=/|$)', '', parts.path, flags=re.IGNORECASE) or '/'
+        url = urlunsplit(('', '', path, query, parts.fragment))
+    else:
+        url = urlunsplit(parts._replace(query=query))
+    return f'[{text}]({url})' if url else str(text)
+
+
 def update_extensions_list(output_file):
     with open(TEMPLATE_FILE, 'r') as doc_template:
         template = Template(doc_template.read())
     if template is None:
         raise RuntimeError("Failed to read template file {}".format(TEMPLATE_FILE))
     with open(output_file, 'w') as output:
-        output.write(template.render(extensions=get_extensions(), date=datetime.date.today().strftime("%m/%d/%Y")))
+        output.write(template.render(extensions=get_extensions(), date=datetime.date.today().strftime("%m/%d/%Y"),
+                                     markdown_link=markdown_link))
 
 
 def main():

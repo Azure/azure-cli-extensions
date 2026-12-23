@@ -129,7 +129,7 @@ Command tree from `spec/az migrate runbooks cli - spec.md` (Appendix A) and REST
 | `migrate runbook` | `generate`, `show`, `list`, `update`, `delete`, `wait` | ARM resource `.../migrateProjects/{p}/runbooks/{n}` |
 | `migrate runbook definition` | `show`, `download`, `visualize` | definition document / files / client-side |
 | `migrate runbook definition step` | `add`, `update`, `remove` | sub-objects of definition (read-modify-write) |
-| `migrate runbook definition workstream` | `split`, `merge` | sub-objects of definition |
+| `migrate runbook definition step-group` | `split`, `merge` | sub-objects of definition (display term "step group"; wire/spec.json keys stay `workstreams`/`workstreamId`) |
 | `migrate runbook parameter` | `download`, `upload` | parameters file (SAS blob) |
 | `migrate runbook execution` | `start`, `pause`, `resume`, `cancel`, `show`, `list`, `visualize` | ARM child `.../runbooks/{n}/executions/{id}` |
 | `migrate runbook execution step` | `retry`, `approve`, `complete` | action on a step within an execution |
@@ -226,6 +226,7 @@ src/migrate/
 │   ├── shared/                      # NEW cross-feature access layer (used by EVERY migrate feature group)
 │   │   ├── __init__.py
 │   │   ├── arm_client.py            # ArmClient — generic ARM REST wrapper (send_raw_request)
+│   │   ├── execution_endpoint_client.py # ExecutionEndpointClient — development execution REST client
 │   │   ├── arm_ids.py               # generic ID/URL builders, --ids parsing, api-version join
 │   │   ├── constants.py             # provider namespace, base ID templates, api-version registry
 │   │   ├── errors.py                # ARM error → azclierror mapping
@@ -246,7 +247,7 @@ src/migrate/
 │       │   ├── runbook.py                 # `migrate runbook`                       generate/show/list/update/delete/wait/regenerate
 │       │   ├── definition.py              # `migrate runbook definition`            show/download/visualize
 │       │   ├── definition_step.py         # `migrate runbook definition step`       add/update/remove   (nested subgroup)
-│       │   ├── definition_workstream.py   # `migrate runbook definition workstream` split/merge         (nested subgroup)
+│       │   ├── definition_workstream.py   # `migrate runbook definition step-group` split/merge         (nested subgroup; file/internal names stay "workstream")
 │       │   ├── parameter.py               # `migrate runbook parameter`             download/upload
 │       │   ├── execution.py               # `migrate runbook execution`             start/show/list/pause/resume/cancel/visualize
 │       │   └── execution_step.py          # `migrate runbook execution step`        retry/approve/complete    (nested subgroup)
@@ -412,6 +413,7 @@ per §14).
 | `runbook/validators.py` | Enforce the spec's **Argument constraints** (Azure CLI has no parameter-sets). | `constants`, azclierror |
 | `runbook/transformers.py` | `--output table` transformers (definition, execution status, list). | — |
 | `shared/arm_client.py` | **Single, cross-feature** ARM REST surface: `get/list/put/patch/delete/post_action` via `send_raw_request`; header/body serialization; delegates error mapping to `errors`. | `errors`, `arm_ids`, azcli.util |
+| `shared/execution_endpoint_client.py` | Development-only execution REST client, separate from ARM authentication and transport. | requests, azclierror |
 | `shared/arm_ids.py` | Generic resource-ID/URL builders; join `api-version`; parse `--ids`. | `constants` |
 | `shared/polling.py` | Poll GET until terminal status; back `generate`/`execution start` `--no-wait`; power `wait`; `--watch`. | `arm_client`, `constants` |
 | `shared/errors.py` | Map ARM error bodies + status codes to `azclierror` types with actionable messages. | azclierror, telemetry |
@@ -527,6 +529,11 @@ No global argument context is modified except adding new contexts.
 A single `ArmClient` (in `shared/arm_client.py`) centralizes every ARM interaction (spec Objective +
 Reusability §8). It wraps
 the existing proven `send_raw_request` helpers rather than reinventing them.
+
+Development execution commands use `ExecutionEndpointClient` from
+`shared/execution_endpoint_client.py` when `AZURE_MIGRATE_EXECUTION_ENDPOINT` is set.
+It calls the loopback runner directly without ARM credentials; the ARM client remains
+dedicated to Azure Resource Manager.
 
 ```text
 cmds/*     ──►  ArmClient (shared/)  ──►  send_raw_request(cli_ctx, method, url, body, headers)
@@ -656,8 +663,8 @@ what we explicitly reject:
 **Adopt (layout / view-model ideas):**
 
 - **The intended visualization is a portal-style, workstream-grouped list — not (only) a node-link SVG
-  DAG.** This matches the 4 portal screenshots. The primary view is a grid grouped by workstream with a
-  group header `Workstream: <name> (<count>)`, and a **"Step dependency" text-summary column** rather than
+  DAG.** This matches the 4 portal screenshots. The primary view is a grid grouped by step group with a
+  group header `Step group: <name> (<count>)`, and a **"Step dependency" text-summary column** rather than
   a drawn graph. The SVG DAG (§7.1) becomes secondary/optional; the grouped grid is the default.
 - **Two panels sharing one visual style:** a **Planning** view (definition) and an **Execution** view
   (status). Planning columns: **Steps** (icon + display name + `stepRef` badge), **Configuration status**

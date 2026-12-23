@@ -4,7 +4,6 @@
 # --------------------------------------------------------------------------------------------
 
 import os
-import pty
 import random
 import re
 import semver
@@ -32,7 +31,12 @@ from azure.cli.testsdk import CliTestError, ScenarioTest, live_only
 from azure.cli.testsdk.scenario_tests import AllowLargeResponse
 from azure.core.exceptions import HttpResponseError
 from knack.util import CLIError
-from azext_aks_preview.azurecontainerstorage._consts import (CONST_ACSTOR_EXT_INSTALLATION_NAME, CONST_ACSTOR_K8S_EXTENSION_NAME)
+from azext_aks_preview.azurecontainerstorage._consts import (
+    CONST_ACSTOR_EXT_INSTALLATION_NAME,
+    CONST_ACSTOR_K8S_EXTENSION_NAME,
+    CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAME,
+    CONST_DISTRIBUTED_ACCELERATOR_K8S_EXTENSION_NAME,
+)
 
 from .test_localdns_profile import assert_dns_overrides_equal, vnetDnsOverridesExpected, kubeDnsOverridesExpected, vnetDnsOverridesExpectedDefault, kubeDnsOverridesExpectedDefault
 
@@ -3715,6 +3719,47 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         assert operation_show["error"] is None
         assert operation_show["name"] == operation_id
 
+        # list historical operations on the cluster
+        list_cmd = (
+            "aks operation list "
+            "--resource-group={resource_group} --name={name} "
+            "-o json"
+        )
+        cluster_operations = self.cmd(list_cmd).get_output_in_json()
+        assert isinstance(cluster_operations, list)
+        assert any(op["name"] == operation_id for op in cluster_operations)
+
+        # list active operations on the cluster (filtered client-side)
+        list_cluster_active_cmd = (
+            "aks operation list "
+            "--resource-group={resource_group} --name={name} "
+            "--active-only -o json"
+        )
+        cluster_active_operations = self.cmd(list_cluster_active_cmd).get_output_in_json()
+        assert isinstance(cluster_active_operations, list)
+        assert all(
+            op["status"] not in ["Succeeded", "Failed", "Canceled"]
+            for op in cluster_active_operations
+        )
+
+        # list historical operations on the node pool
+        list_by_nodepool_cmd = (
+            "aks operation list "
+            "--resource-group={resource_group} --name={name} "
+            "--nodepool-name=nodepool1 -o json"
+        )
+        nodepool_operations = self.cmd(list_by_nodepool_cmd).get_output_in_json()
+        assert isinstance(nodepool_operations, list)
+
+        # list active operations on the node pool
+        list_active_cmd = (
+            "aks operation list "
+            "--resource-group={resource_group} --name={name} "
+            "--nodepool-name=nodepool1 --active-only -o json"
+        )
+        active_operations = self.cmd(list_active_cmd).get_output_in_json()
+        assert isinstance(active_operations, list)
+
     @AllowLargeResponse()
     @AKSCustomResourceGroupPreparer(
         random_name_length=17, name_prefix="clitest", location="westus2"
@@ -6783,21 +6828,17 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         self.test_resources_count = 0
         aks_name = self.create_random_name("cliakstest", 16)
         vnet_name = self.create_random_name("clivnet", 16)
-        identity_name = self.create_random_name("cliakstest", 16)
         self.kwargs.update(
             {
                 "resource_group": resource_group,
                 "name": aks_name,
                 "location": resource_group_location,
                 "vnet_name": vnet_name,
-                "identity_name": identity_name,
             }
         )
 
         # user-assigned MSI is required for BYO VNet on automatic SKU
-        identity_id = self.cmd(
-            "identity create -g {resource_group} -n {identity_name} --query id -o tsv"
-        ).output.strip()
+        identity_id = self._get_user_assigned_identity(resource_group)
         self.kwargs.update({"identity_id": identity_id})
 
         # create a BYO VNet with 3 subnets: system-node, node, apiserver
@@ -6875,7 +6916,6 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         self.test_resources_count = 0
         aks_name = self.create_random_name("cliakstest", 16)
         vnet_name = self.create_random_name("clivnet", 16)
-        identity_name = self.create_random_name("cliakstest", 16)
         natgw_name = self.create_random_name("clinatgw", 16)
         pip_name = self.create_random_name("clinatpip", 16)
         self.kwargs.update(
@@ -6884,16 +6924,13 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
                 "name": aks_name,
                 "location": resource_group_location,
                 "vnet_name": vnet_name,
-                "identity_name": identity_name,
                 "natgw_name": natgw_name,
                 "pip_name": pip_name,
             }
         )
 
         # user-assigned MSI is required for BYO VNet on automatic SKU
-        identity_id = self.cmd(
-            "identity create -g {resource_group} -n {identity_name} --query id -o tsv"
-        ).output.strip()
+        identity_id = self._get_user_assigned_identity(resource_group)
         self.kwargs.update({"identity_id": identity_id})
 
         # create a BYO VNet with 3 subnets: system-node, node, apiserver
@@ -8115,7 +8152,7 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
             checks=[self.is_empty()],
         )
 
-    # FIPS mode at the cluster level is gated by EnableFIPSPreview AFEC and requires K8s 1.34+,
+    # FIPS mode at the cluster level is gated by EnableFIPSPreview AFEC and requires K8s 1.35+,
     # so this scenario is live-only until the preview is broadly available.
     @live_only()
     @AllowLargeResponse()
@@ -8128,7 +8165,7 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         self.test_resources_count = 0
         aks_name = self.create_random_name("cliakstest", 16)
         k8s_version = self._get_version_at_least(
-            location=resource_group_location, min_version="1.34.0"
+            location=resource_group_location, min_version="1.35.0"
         )
         self.kwargs.update(
             {
@@ -8168,7 +8205,7 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         self.test_resources_count = 0
         aks_name = self.create_random_name("cliakstest", 16)
         k8s_version = self._get_version_at_least(
-            location=resource_group_location, min_version="1.34.0"
+            location=resource_group_location, min_version="1.35.0"
         )
         self.kwargs.update(
             {
@@ -9134,9 +9171,7 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         })
 
         if user_assigned_identity:
-            uai_cmd = f'identity create -g {resource_group} -n {aks_name}_uai'
-            resp = self.cmd(uai_cmd).get_output_in_json()
-            identity_id = resp["id"]
+            identity_id = self._get_user_assigned_identity(resource_group)
             print("********************")
             print(f"identity_id: {identity_id}")
             print("********************")
@@ -14906,6 +14941,226 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
             ],
         )
 
+    @live_only()
+    @AllowLargeResponse()
+    @AKSCustomResourceGroupPreparer(
+        random_name_length=17,
+        name_prefix="clitest",
+        location="eastus2euap",
+    )
+    def test_aks_update_kms_cmk_versioned_to_versionless_key_id(
+        self, resource_group, resource_group_location
+    ):
+        """Test migrating a CMK-enabled cluster from a versioned key ID (legacy KMS experience)
+        to a versionless key ID (new KMS experience with automatic key version rotation)"""
+        aks_name = self.create_random_name("cliakstest", 16)
+        kv_name = self.create_random_name("cliakstestkv", 16)
+        identity_name = self.create_random_name("cliakstestidentity", 24)
+        k8s_version = self._get_version_at_least(
+            location=resource_group_location, min_version="1.33.0"
+        )
+        self.kwargs.update(
+            {
+                "resource_group": resource_group,
+                "name": aks_name,
+                "kv_name": kv_name,
+                "identity_name": identity_name,
+                "ssh_key_value": self.generate_ssh_keys(),
+                "k8s_version": k8s_version,
+            }
+        )
+
+        # create user-assigned identity
+        identity_id = self._get_user_assigned_identity(resource_group)
+        identity_object_id = self._get_principal_id_of_user_assigned_identity(identity_id)
+        assert identity_id is not None
+        assert identity_object_id is not None
+        self.kwargs.update(
+            {
+                "identity_id": identity_id,
+                "identity_object_id": identity_object_id,
+            }
+        )
+
+        # create key vault and key first
+        create_keyvault = (
+            "keyvault create --resource-group={resource_group} --name={kv_name} --enable-rbac-authorization=false --no-self-perms -o json"
+        )
+        self.cmd(
+            create_keyvault,
+            checks=[self.check("properties.provisioningState", "Succeeded")],
+        )
+
+        # set access policy for test identity
+        test_identity_object_id = self._get_test_identity_object_id()
+        test_identity_access_policy = 'keyvault set-policy --resource-group={resource_group} --name={kv_name} ' \
+                                      '--key-permissions all --object-id ' + test_identity_object_id
+        self.cmd(test_identity_access_policy, checks=[
+            self.check('properties.provisioningState', 'Succeeded')
+        ])
+
+        # create key and extract both the versioned and the versionless key ID
+        create_key = "keyvault key create -n kms --vault-name {kv_name} -o json"
+        key = self.cmd(
+            create_key, checks=[self.check("attributes.enabled", True)]
+        ).get_output_in_json()
+        key_id_versioned = key["key"]["kid"]
+        assert key_id_versioned is not None
+        # Format: https://{vault}.vault.azure.net/keys/{name}/{version}
+        # We want: https://{vault}.vault.azure.net/keys/{name}
+        key_id_versionless = key_id_versioned.rsplit('/', 1)[0]
+        self.kwargs.update(
+            {
+                "key_id_versioned": key_id_versioned,
+                "key_id_versionless": key_id_versionless,
+            }
+        )
+
+        # Get key vault resource ID
+        kv_resource_id = self.cmd(
+            "keyvault show --resource-group={resource_group} --name={kv_name} --query id -o tsv"
+        ).output.strip()
+        self.kwargs.update(
+            {
+                "kv_resource_id": kv_resource_id,
+            }
+        )
+
+        # assign access policy for cluster identity
+        set_policy = (
+            "keyvault set-policy --resource-group={resource_group} --name={kv_name} "
+            "--object-id {identity_object_id} --key-permissions encrypt decrypt -o json"
+        )
+        self.cmd(
+            set_policy, checks=[self.check("properties.provisioningState", "Succeeded")]
+        )
+
+        # the later switch to the versionless key (new KMS experience) reads the key vault via
+        # its resource ID; grant "Key Vault Reader" now so RBAC propagates during cluster create
+        create_role_assignment = (
+            "role assignment create --role 21090545-7ca7-4776-b22c-e363652d74d2 "
+            '--assignee-object-id {identity_object_id} --assignee-principal-type "ServicePrincipal" '
+            "--scope {kv_resource_id}"
+        )
+        self.cmd(create_role_assignment)
+
+        # create cluster with CMK enabled using a versioned key ID (legacy KMS experience).
+        # Newer API versions enable PMK by default, which rejects versioned key IDs, so the
+        # legacy cluster is created through an older API version via `az rest`.
+        with open(self.kwargs["ssh_key_value"].replace("\\\\", "\\")) as f:
+            ssh_key_data = f.read().strip()
+        create_body = {
+            "location": resource_group_location,
+            "identity": {
+                "type": "UserAssigned",
+                "userAssignedIdentities": {identity_id: {}},
+            },
+            "properties": {
+                "kubernetesVersion": k8s_version,
+                "dnsPrefix": aks_name,
+                "agentPoolProfiles": [
+                    {
+                        "name": "nodepool1",
+                        "count": 3,
+                        "vmSize": "Standard_DS2_v2",
+                        "mode": "System",
+                        "osType": "Linux",
+                    }
+                ],
+                "linuxProfile": {
+                    "adminUsername": "azureuser",
+                    "ssh": {"publicKeys": [{"keyData": ssh_key_data}]},
+                },
+                "securityProfile": {
+                    "azureKeyVaultKms": {
+                        "enabled": True,
+                        "keyId": key_id_versioned,
+                        "keyVaultNetworkAccess": "Public",
+                    },
+                    # PMK defaults to on in newer service versions, which rejects versioned key IDs
+                    "kubernetesResourceObjectEncryptionProfile": {
+                        "infrastructureEncryption": "Disabled",
+                    },
+                },
+            },
+        }
+        _, body_file = tempfile.mkstemp(suffix=".json")
+        with open(body_file, "w") as f:
+            json.dump(create_body, f)
+        self.kwargs.update(
+            {
+                "create_url": (
+                    "https://management.azure.com/subscriptions/{}/resourceGroups/{}/providers/"
+                    "Microsoft.ContainerService/managedClusters/{}?api-version=2026-06-02-preview"
+                ).format(self.get_subscription_id(), resource_group, aks_name),
+                "create_body_file": body_file.replace("\\", "\\\\"),
+            }
+        )
+        self.cmd("rest --method put --url {create_url} --body @{create_body_file}")
+        self.cmd(
+            "aks wait --resource-group={resource_group} --name={name} --created "
+            "--interval 30 --timeout 1800",
+            checks=[self.is_empty()],
+        )
+        self.cmd(
+            "aks show --resource-group={resource_group} --name={name} -o json",
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("securityProfile.azureKeyVaultKms.enabled", True),
+                self.check("securityProfile.azureKeyVaultKms.keyId", key_id_versioned),
+                # legacy KMS: PMK (infrastructure encryption) must not be enabled
+                self.check(
+                    "securityProfile.kubernetesResourceObjectEncryptionProfile.infrastructureEncryption != 'Enabled'",
+                    True,
+                ),
+            ],
+        )
+
+        # Enabling CMK triggers an async re-encryption of the cluster's
+        # Kubernetes secrets with the customer key; wait for the cluster's
+        # service-visible provisioningState to settle before switching the key
+        # ID, otherwise the update races the in-flight re-encryption.
+        wait_cmd = (
+            "aks wait --resource-group={resource_group} --name={name} --updated "
+            "--interval 30 --timeout 1800"
+        )
+        self.cmd(wait_cmd, checks=[self.is_empty()])
+
+        # switch to the versionless key ID (new KMS experience)
+        update_cmd = (
+            "aks update --resource-group={resource_group} --name={name} "
+            "--enable-azure-keyvault-kms --azure-keyvault-kms-key-id={key_id_versionless} "
+            "--azure-keyvault-kms-key-vault-network-access=Public "
+            "--azure-keyvault-kms-key-vault-resource-id={kv_resource_id} "
+            "--kms-infrastructure-encryption Enabled "
+            "--aks-custom-headers AKSHTTPCustomFeatures=Microsoft.ContainerService/KMSPMKPreview "
+            "-o json"
+        )
+        self.cmd(
+            update_cmd,
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("securityProfile.azureKeyVaultKms.enabled", True),
+                self.check("securityProfile.azureKeyVaultKms.keyId", key_id_versionless),
+                # versionless key IDs require PMK; the service rejects them when PMK is disabled
+                self.check(
+                    "securityProfile.kubernetesResourceObjectEncryptionProfile.infrastructureEncryption",
+                    "Enabled",
+                ),
+            ],
+        )
+
+        # delete
+        cmd = (
+            "aks delete --resource-group={resource_group} --name={name} --yes --no-wait"
+        )
+        self.cmd(
+            cmd,
+            checks=[
+                self.is_empty(),
+            ],
+        )
+
     @AllowLargeResponse()
     @AKSCustomResourceGroupPreparer(
         random_name_length=17,
@@ -15739,200 +15994,6 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
             update_cmd = f"aks draft update --path={tmp_dir} --destination={tmp_dir} --host=testHost --certificate=testKV"
             self.cmd(update_cmd)
             assert os.path.isfile(f"{tmp_dir}/manifests/service.yaml")
-
-    @live_only()  # because we're downloading a binary, and we're not testing the output of any ARM requests.
-    @AKSCustomResourceGroupPreparer(
-        random_name_length=17, name_prefix="clitest", location="centraluseuap"
-    )
-    def test_aks_kollect(self, resource_group, resource_group_location):
-        aks_name = self.create_random_name("cliakstest", 16)
-        stg_acct_name = self.create_random_name("cliaksteststg", 24)
-        self.kwargs.update(
-            {
-                "resource_group": resource_group,
-                "location": resource_group_location,
-                "aks_name": aks_name,
-                "stg_acct_name": stg_acct_name,
-                "ssh_key_value": self.generate_ssh_keys(),
-            }
-        )
-
-        create_aks_cmd = "aks create --resource-group={resource_group} --name={aks_name} --location={location} --ssh-key-value={ssh_key_value} -o json"
-        self.cmd(create_aks_cmd, checks=[self.check("provisioningState", "Succeeded")])
-
-        create_stg_cmd = "storage account create --resource-group={resource_group} --name={stg_acct_name} --location={location} -o json"
-        self.cmd(create_stg_cmd, checks=[self.check("provisioningState", "Succeeded")])
-
-        # Install kubectl (required by the 'kollect' command).
-        try:
-            subprocess.call(["az", "aks", "install-cli"])
-        except subprocess.CalledProcessError as err:
-            raise CliTestError(f"Failed to install kubectl with error: '{err}'")
-
-        self.assert_kollect_deploys_periscope(resource_group, aks_name, stg_acct_name)
-
-    @live_only()  # because we're downloading a binary, and we're not testing the output of any ARM requests.
-    @AKSCustomResourceGroupPreparer(
-        random_name_length=17, name_prefix="clitest", location="centraluseuap"
-    )
-    def test_aks_kollect_with_managed_aad(
-        self, resource_group, resource_group_location
-    ):
-        aks_name = self.create_random_name("cliakstest", 16)
-        stg_acct_name = self.create_random_name("cliaksteststg", 24)
-        self.kwargs.update(
-            {
-                "resource_group": resource_group,
-                "location": resource_group_location,
-                "aks_name": aks_name,
-                "stg_acct_name": stg_acct_name,
-                "ssh_key_value": self.generate_ssh_keys(),
-            }
-        )
-
-        # Initially create with local accounts enabled (the default), so that we can use the admin account
-        # to grant the necessary k8s permissions to the AD user (the service principal).
-        create_aks_cmd = (
-            "aks create --resource-group={resource_group} --name={aks_name} "
-            "--location={location} --ssh-key-value={ssh_key_value} "
-            "--vm-set-type VirtualMachineScaleSets -c 1 "
-            "--enable-aad --aad-admin-group-object-ids 00000000-0000-0000-0000-000000000001 "
-            "-o json"
-        )
-        self.cmd(
-            create_aks_cmd,
-            checks=[
-                self.check("provisioningState", "Succeeded"),
-                self.check("aadProfile.managed", True),
-                self.check(
-                    "aadProfile.adminGroupObjectIDs[0]",
-                    "00000000-0000-0000-0000-000000000001",
-                ),
-                self.check("disableLocalAccounts", False),
-            ],
-        )
-
-        # Get the object ID of the service principal
-        sp_oid = self._get_test_identity_object_id()
-        print(f"objectid of service principal is {sp_oid}")
-
-        if not self._verify_kubectl_installation():
-            # Install kubectl (for setting up service principal permissions, and required by the 'kollect' command).
-            try:
-                subprocess.call(["az", "aks", "install-cli"])
-            except subprocess.CalledProcessError as err:
-                raise CliTestError(f"Failed to install kubectl with error: '{err}'")
-
-        # Grant the service principal cluster-admin access using the admin account
-        # (it'd be nice if `az aks command invoke` had an --admin option, but it appears not to, so we have to download admin credentials)
-        fd, admin_kubeconfig_path = tempfile.mkstemp()
-        self.kwargs.update({"kubeconfig_path": admin_kubeconfig_path})
-        try:
-            get_credential_cmd = "aks get-credentials --resource-group={resource_group} --name={aks_name} --admin -f {kubeconfig_path}"
-            self.cmd(get_credential_cmd)
-            create_rolebinding_output = subprocess.check_output(
-                [
-                    "kubectl",
-                    "create",
-                    "clusterrolebinding",
-                    "--kubeconfig",
-                    admin_kubeconfig_path,
-                    "--clusterrole",
-                    "cluster-admin",
-                    "--user",
-                    sp_oid,
-                    "test-clusterrolebinding",
-                ]
-            )
-            print(f"Output of create rolebinding:\n{create_rolebinding_output}")
-        except subprocess.CalledProcessError as err:
-            raise CliTestError(
-                f"Failed to create admin clusterrolebinding for {sp_oid}: '{err}'"
-            )
-        finally:
-            os.close(fd)
-            os.remove(admin_kubeconfig_path)
-
-        # Now the current user has the required permissions, we can disable admin access to the cluster
-        disable_admin_cmd = "aks update --resource-group={resource_group} --name={aks_name} --disable-local-accounts"
-        self.cmd(disable_admin_cmd, checks=[self.check("disableLocalAccounts", True)])
-
-        # Create the storage account to which to upload Periscope output
-        create_stg_cmd = "storage account create --resource-group={resource_group} --name={stg_acct_name} --location={location} -o json"
-        self.cmd(create_stg_cmd, checks=[self.check("provisioningState", "Succeeded")])
-
-        self.assert_kollect_deploys_periscope(resource_group, aks_name, stg_acct_name)
-
-    def assert_kollect_deploys_periscope(self, resource_group, aks_name, stg_acct_name):
-        # The kollect command is interactive, with two prompts requiring 'y|n' followed by newline.
-        # The prompting library used by the CLI checks for the presence of a TTY, so just passing these as input is not
-        # sufficient and will raise an exception; we also need to attach a pseudo-TTY to the process.
-        ptyInFd, ptyOutFd = pty.openpty()
-        try:
-            with os.fdopen(ptyInFd, "w", closefd=False) as ptyIn:
-                kollect_cmd = [
-                    "az",
-                    "aks",
-                    "kollect",
-                    "--resource-group",
-                    resource_group,
-                    "--name",
-                    aks_name,
-                    "--storage-account",
-                    stg_acct_name,
-                ]
-
-                # For this test, the first input should be 'y' (to confirm), and the second should be 'n' (to see analysis results).
-                # Write these to our PTY (they will be buffered until the command attempts to read them).
-                kollect_stdin_responses = ["y\n", "n\n"]
-                ptyIn.write("".join(kollect_stdin_responses))
-
-                kollect_output = subprocess.check_output(
-                    kollect_cmd, stdin=ptyOutFd, stderr=subprocess.STDOUT, text=True
-                )
-        except subprocess.CalledProcessError as err:
-            raise CliTestError(
-                f"Failed to kollect with exit code {err.returncode}. Output:\n{err.output}"
-            )
-        finally:
-            os.close(ptyOutFd)
-            os.close(ptyInFd)
-
-        # Check expected output of kollect command
-        for pattern in [
-            f"This will deploy a daemon set to your cluster to collect logs and diagnostic information and save them to the storage account {stg_acct_name}",
-            f"Your logs are being uploaded to storage account {stg_acct_name}",
-            f"You can run 'az aks kanalyze -g {resource_group} -n {aks_name}' anytime to check the analysis results",
-        ]:
-            if pattern not in kollect_output:
-                raise CliTestError(
-                    f"Output from kollect did not contain '{pattern}'. Output:\n{kollect_output}"
-                )
-
-        # Invoke kubectl to get the daemonsets deployed to the cluster
-        k_get_daemonset_cmd = [
-            "az",
-            "aks",
-            "command",
-            "invoke",
-            "--resource-group",
-            resource_group,
-            "--name",
-            aks_name,
-            "--command",
-            "kubectl get daemonset -n aks-periscope -o name",
-        ]
-        k_get_daemonset_output = subprocess.check_output(k_get_daemonset_cmd, text=True)
-
-        # Check expected output of 'kubectl get daemonset' command
-        for pattern in [
-            "daemonset.apps/aks-periscope",
-            "daemonset.apps/aks-periscope-win",
-        ]:
-            if pattern not in k_get_daemonset_output:
-                raise CliTestError(
-                    f"Output from 'kubectl get daemonset' did not contain '{pattern}'. Output:\n{k_get_daemonset_output}"
-                )
 
     @AllowLargeResponse()
     @AKSCustomResourceGroupPreparer(
@@ -16990,6 +17051,153 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
                 break
 
         assert  not acs_extension_found, "Azure Container Storage v2 still exists after disable operation"
+
+        # delete
+        cmd = 'aks delete --resource-group={resource_group} --name={name} --yes --no-wait'
+        self.cmd(cmd, checks=[
+            self.is_empty(),
+        ])
+
+    @live_only()
+    @AllowLargeResponse(99999)
+    @AKSCustomResourceGroupPreparer(
+        random_name_length=17, name_prefix="clitest", location="uksouth"
+    )
+    def test_aks_create_with_azurecontainerstorage_distributedaccelerator(self, resource_group, resource_group_location):
+
+        # reset the count so in replay mode the random names will start with 0
+        self.test_resources_count = 0
+        # kwargs for string formatting
+        aks_name = self.create_random_name("cliakstest", 16)
+
+        node_vm_size = "Standard_D4s_v4"
+        self.kwargs.update(
+            {
+                "resource_group": resource_group,
+                "name": aks_name,
+                "location": resource_group_location,
+                "resource_type": "Microsoft.ContainerService/ManagedClusters",
+                "ssh_key_value": self.generate_ssh_keys(),
+                "node_vm_size": node_vm_size,
+            }
+        )
+
+        # add k8s-extension extension for azurecontainerstorage operations.
+        self.cmd("extension add --name k8s-extension")
+
+        create_cmd = (
+            "aks create --resource-group={resource_group} --name={name} --location={location} "
+            "--ssh-key-value={ssh_key_value} --node-vm-size={node_vm_size} "
+            "--node-count 3 --enable-managed-identity "
+            "--enable-azure-container-storage distributedAccelerator --output=json"
+        )
+
+        self.cmd(
+            create_cmd,
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+            ],
+        )
+
+        # Verify that the distributed accelerator extension is installed
+        extension_list_cmd = "k8s-extension list --resource-group={resource_group} --cluster-name={name} --cluster-type managedClusters"
+        extensions = self.cmd(extension_list_cmd).get_output_in_json()
+
+        # Check if distributed accelerator extension exists
+        dacs_extension_found = False
+        for extension in extensions:
+            if extension.get("name") == CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAME:
+                dacs_extension_found = True
+                # Additional checks on the extension properties
+                assert extension.get("provisioningState") == "Succeeded", "Extension provisioning failed"
+                assert extension.get("extensionType") == CONST_DISTRIBUTED_ACCELERATOR_K8S_EXTENSION_NAME, "Wrong extension type"
+                break
+
+        assert dacs_extension_found, "Distributed accelerator extension not found"
+
+        # delete
+        cmd = (
+            "aks delete --resource-group={resource_group} --name={name} --yes --no-wait"
+        )
+        self.cmd(
+            cmd,
+            checks=[
+                self.is_empty(),
+            ],
+        )
+
+    @live_only()
+    @AllowLargeResponse(99999)
+    @AKSCustomResourceGroupPreparer(random_name_length=17, name_prefix='clitest', location='ukwest')
+    def test_aks_update_with_azurecontainerstorage_distributedaccelerator(self, resource_group, resource_group_location):
+
+        aks_name = self.create_random_name('cliakstest', 16)
+        node_vm_size = 'Standard_D4s_v4'
+        self.kwargs.update({
+            'resource_group': resource_group,
+            'name': aks_name,
+            'location': resource_group_location,
+            'ssh_key_value': self.generate_ssh_keys(),
+            'node_vm_size': node_vm_size,
+        })
+
+        # add k8s-extension extension for azurecontainerstorage operations.
+        self.cmd('extension add --name k8s-extension')
+
+        # create: without enable-azure-container-storage
+        create_cmd = 'aks create --resource-group={resource_group} --name={name} --location={location} --ssh-key-value={ssh_key_value} --node-vm-size={node_vm_size} --node-count 3 --enable-managed-identity --output=json'
+        self.cmd(create_cmd, checks=[
+            self.check('provisioningState', 'Succeeded'),
+        ])
+
+        # update: enable distributed accelerator
+        update_cmd = 'aks update --resource-group={resource_group} --name={name} --yes --output=json ' \
+                     '--enable-azure-container-storage distributedAccelerator'
+
+        self.cmd(update_cmd, checks=[
+            self.check('provisioningState', 'Succeeded'),
+        ])
+
+        # Verify that the distributed accelerator extension is installed
+        extension_list_cmd = "k8s-extension list --resource-group={resource_group} --cluster-name={name} --cluster-type managedClusters"
+        extensions = self.cmd(extension_list_cmd).get_output_in_json()
+
+        # Check if distributed accelerator extension exists
+        dacs_extension_found = False
+        for extension in extensions:
+            if extension.get("name") == CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAME:
+                dacs_extension_found = True
+                # Additional checks on the extension properties
+                assert extension.get("provisioningState") == "Succeeded", "Extension provisioning failed"
+                assert extension.get("extensionType") == CONST_DISTRIBUTED_ACCELERATOR_K8S_EXTENSION_NAME, "Wrong extension type"
+                break
+
+        assert dacs_extension_found, "Distributed accelerator extension not found"
+
+        # Sleep for 5 mins before next operation,
+        # since update operations take
+        # some time to finish.
+        time.sleep(10 * 60)
+
+        # update: disable distributed accelerator
+        update_cmd = 'aks update --resource-group={resource_group} --name={name} --yes --output=json ' \
+                     '--disable-azure-container-storage distributedAccelerator'
+        self.cmd(update_cmd, checks=[
+            self.check('provisioningState', 'Succeeded'),
+        ])
+
+        # Verify that the distributed accelerator extension doesn't exist anymore
+        extension_list_cmd = "k8s-extension list --resource-group={resource_group} --cluster-name={name} --cluster-type managedClusters"
+        extensions = self.cmd(extension_list_cmd).get_output_in_json()
+
+        # Check if distributed accelerator extension still exists
+        dacs_extension_found = False
+        for extension in extensions:
+            if extension.get("name") == CONST_DISTRIBUTED_ACCELERATOR_EXT_INSTALLATION_NAME:
+                dacs_extension_found = True
+                break
+
+        assert not dacs_extension_found, "Distributed accelerator extension still exists after disable operation"
 
         # delete
         cmd = 'aks delete --resource-group={resource_group} --name={name} --yes --no-wait'
@@ -22571,6 +22779,192 @@ spec:
 
     @AllowLargeResponse()
     @AKSCustomResourceGroupPreparer(
+        random_name_length=17, name_prefix="clitest", location="westus2"
+    )
+    def test_aks_nodepool_scale_vmss_with_patch_api(
+        self, resource_group, resource_group_location
+    ):
+        """Scale a VMSS node pool using the preview PATCH agent pool API (--use-patch-api)."""
+        aks_name = self.create_random_name("cliakstest", 16)
+        self.kwargs.update(
+            {
+                "resource_group": resource_group,
+                "name": aks_name,
+                "location": resource_group_location,
+                "ssh_key_value": self.generate_ssh_keys(),
+            }
+        )
+
+        # create a single-node VMSS cluster
+        create_cmd = (
+            "aks create --resource-group={resource_group} --name={name} --location={location} -c 1 "
+            "--node-vm-size Standard_DS2_v2 "
+            "--ssh-key-value={ssh_key_value}"
+        )
+        self.cmd(
+            create_cmd,
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+            ],
+        )
+
+        # scale the VMSS pool up via the PATCH agent pool API
+        self.cmd(
+            "aks nodepool scale --resource-group={resource_group} --cluster-name={name} "
+            "--name=nodepool1 -c 2 --use-patch-api",
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("count", 2),
+            ],
+        )
+
+        # scale the VMSS pool back down via the PATCH agent pool API
+        self.cmd(
+            "aks nodepool scale --resource-group={resource_group} --cluster-name={name} "
+            "--name=nodepool1 -c 1 --use-patch-api",
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("count", 1),
+            ],
+        )
+
+        # delete
+        self.cmd(
+            "aks delete -g {resource_group} -n {name} --yes --no-wait",
+            checks=[self.is_empty()],
+        )
+
+    @AllowLargeResponse()
+    @AKSCustomResourceGroupPreparer(
+        random_name_length=17, name_prefix="clitest", location="westus2"
+    )
+    def test_aks_nodepool_scale_vms_with_patch_api(
+        self, resource_group, resource_group_location
+    ):
+        """Scale a VirtualMachines node pool using the preview PATCH agent pool API (--use-patch-api)."""
+        aks_name = self.create_random_name("cliakstest", 16)
+        self.kwargs.update(
+            {
+                "resource_group": resource_group,
+                "name": aks_name,
+                "location": resource_group_location,
+                "ssh_key_value": self.generate_ssh_keys(),
+            }
+        )
+
+        # create a VirtualMachines node pool cluster with two nodes
+        create_cmd = (
+            "aks create --resource-group={resource_group} --name={name} --location={location} "
+            "--vm-set-type=VirtualMachines --vm-sizes=Standard_D2s_v5 --node-count=2 "
+            "--ssh-key-value={ssh_key_value} "
+            "--aks-custom-headers=AKSHTTPCustomFeatures=Microsoft.ContainerService/VMsAgentPoolPreview"
+        )
+        self.cmd(
+            create_cmd,
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("agentPoolProfiles[0].type", "VirtualMachines"),
+                self.check("agentPoolProfiles[0].virtualMachinesProfile.scale.manual[0].count", "2"),
+            ],
+        )
+
+        # scale the VirtualMachines pool up via the PATCH agent pool API
+        self.cmd(
+            "aks nodepool scale --resource-group={resource_group} --cluster-name={name} "
+            "--name=nodepool1 -c 3 --use-patch-api",
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("virtualMachinesProfile.scale.manual[0].count", "3"),
+            ],
+        )
+
+        # scale the VirtualMachines pool back down via the PATCH agent pool API
+        self.cmd(
+            "aks nodepool scale --resource-group={resource_group} --cluster-name={name} "
+            "--name=nodepool1 -c 2 --use-patch-api",
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("virtualMachinesProfile.scale.manual[0].count", "2"),
+            ],
+        )
+
+        # delete
+        self.cmd(
+            "aks delete -g {resource_group} -n {name} --yes --no-wait",
+            checks=[self.is_empty()],
+        )
+
+    @AllowLargeResponse()
+    @AKSCustomResourceGroupPreparer(
+        random_name_length=17, name_prefix="clitest", location="westus2"
+    )
+    def test_aks_nodepool_manual_scale_update_with_patch_api(
+        self, resource_group, resource_group_location
+    ):
+        """Add, update, and delete VirtualMachines node pool manual scale profiles via the preview PATCH agent pool API (--use-patch-api)."""
+        aks_name = self.create_random_name("cliakstest", 16)
+        self.kwargs.update(
+            {
+                "resource_group": resource_group,
+                "name": aks_name,
+                "location": resource_group_location,
+                "ssh_key_value": self.generate_ssh_keys(),
+            }
+        )
+
+        # create a VirtualMachines node pool cluster with two nodes
+        create_cmd = (
+            "aks create --resource-group={resource_group} --name={name} --location={location} "
+            "--vm-set-type=VirtualMachines --vm-sizes=Standard_D2s_v5 --node-count=2 "
+            "--ssh-key-value={ssh_key_value} "
+            "--aks-custom-headers=AKSHTTPCustomFeatures=Microsoft.ContainerService/VMsAgentPoolPreview"
+        )
+        self.cmd(
+            create_cmd,
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("agentPoolProfiles[0].type", "VirtualMachines"),
+                self.check("agentPoolProfiles[0].virtualMachinesProfile.scale.manual[0].count", "2"),
+            ],
+        )
+
+        # add a second manual scale profile via the PATCH agent pool API
+        self.cmd(
+            "aks nodepool manual-scale add --resource-group={resource_group} --cluster-name={name} "
+            "--name=nodepool1 --vm-sizes=Standard_D4s_v5 --node-count=2 --use-patch-api",
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("virtualMachinesProfile.scale.manual[1].size", "Standard_D4s_v5"),
+                self.check("virtualMachinesProfile.scale.manual[1].count", "2"),
+            ],
+        )
+
+        # update the second manual scale profile via the PATCH agent pool API
+        self.cmd(
+            "aks nodepool manual-scale update --resource-group={resource_group} --cluster-name={name} "
+            "--name=nodepool1 --current-vm-sizes=Standard_D4s_v5 --vm-sizes=Standard_D8s_v5 --node-count=5 --use-patch-api",
+            checks=[
+                self.check("provisioningState", "Succeeded"),
+                self.check("virtualMachinesProfile.scale.manual[1].size", "Standard_D8s_v5"),
+                self.check("virtualMachinesProfile.scale.manual[1].count", "5"),
+            ],
+        )
+
+        # delete the second manual scale profile via the PATCH agent pool API
+        np = self.cmd(
+            "aks nodepool manual-scale delete --resource-group={resource_group} --cluster-name={name} "
+            "--name=nodepool1 --current-vm-sizes=Standard_D8s_v5 --use-patch-api",
+        ).get_output_in_json()
+        assert len(np["virtualMachinesProfile"]["scale"]["manual"]) == 1
+
+        # delete
+        self.cmd(
+            "aks delete -g {resource_group} -n {name} --yes --no-wait",
+            checks=[self.is_empty()],
+        )
+
+    @AllowLargeResponse()
+    @AKSCustomResourceGroupPreparer(
         random_name_length=17, name_prefix="clitest", location="uksouth"
     )
     def test_aks_create_with_app_routing_enabled(
@@ -22989,7 +23383,7 @@ spec:
 
         create_cmd = (
             "aks create --resource-group={resource_group} --name={aks_name} --location={location} "
-            "--ssh-key-value={ssh_key_value} "
+            "--ssh-key-value={ssh_key_value} --kms-infrastructure-encryption Enabled "
         )
         self.cmd(
             create_cmd,
@@ -23000,13 +23394,26 @@ spec:
 
         # enable app routing with keyvault secrets provider addon enabled
         enable_app_routing_cmd = "aks approuting enable --enable-kv --attach-kv {keyvault_id} --resource-group={resource_group} --name={aks_name}"
-        self.cmd(
+        app_routing_result = self.cmd(
             enable_app_routing_cmd,
             checks=[
-                self.check("provisioningState", "Succeeded"),
                 self.check("ingressProfile.webAppRouting.enabled", True),
                 self.check("addonProfiles.azureKeyvaultSecretsProvider.enabled", True),
             ],
+        )
+        # An independent extension-addon rollout can start after the app-routing LRO completes.
+        if app_routing_result.get_output_in_json()["provisioningState"] == "Updating":
+            self.cmd(
+                "aks wait --resource-group={resource_group} --name={aks_name} "
+                "--updated --interval 10 --timeout 1800"
+            )
+            app_routing_result = self.cmd(
+                "aks show --resource-group={resource_group} --name={aks_name}"
+            )
+        app_routing_result.assert_with_checks(
+            self.check("provisioningState", "Succeeded"),
+            self.check("ingressProfile.webAppRouting.enabled", True),
+            self.check("addonProfiles.azureKeyvaultSecretsProvider.enabled", True),
         )
 
         # delete cluster
@@ -25005,9 +25412,9 @@ spec:
             "ManagedBastion",
             checks=[
                 self.check("provisioningState", "Succeeded"),
-                self.check("networkProfile.bastionProfile.enabled", True),
-                self.check("networkProfile.bastionProfile.sku", "Standard"),
-                self.check("networkProfile.bastionProfile.scaleUnits", 2),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.enabled", True),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.sku", "Standard"),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.scaleUnits", 2),
             ],
         )
 
@@ -25021,9 +25428,9 @@ spec:
             update_cmd,
             checks=[
                 self.check("provisioningState", "Succeeded"),
-                self.check("networkProfile.bastionProfile.enabled", True),
-                self.check("networkProfile.bastionProfile.sku", "Premium"),
-                self.check("networkProfile.bastionProfile.scaleUnits", 4),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.enabled", True),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.sku", "Premium"),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.scaleUnits", 4),
             ],
         )
 
@@ -25036,7 +25443,7 @@ spec:
             disable_cmd,
             checks=[
                 self.check("provisioningState", "Succeeded"),
-                self.check("networkProfile.bastionProfile.enabled", False),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.enabled", False),
             ],
         )
 
@@ -25099,10 +25506,10 @@ spec:
             "ManagedBastion",
             checks=[
                 self.check("provisioningState", "Succeeded"),
-                self.check("networkProfile.bastionProfile.enabled", True),
-                self.check("networkProfile.bastionProfile.sku", "Standard"),
-                self.check("networkProfile.bastionProfile.scaleUnits", 2),
-                self.check("networkProfile.bastionProfile.publicIpAddressId", pip_id)
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.enabled", True),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.sku", "Standard"),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.scaleUnits", 2),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.publicIpAddressId", pip_id)
             ],
         )
 
@@ -25115,7 +25522,7 @@ spec:
             disable_cmd,
             checks=[
                 self.check("provisioningState", "Succeeded"),
-                self.check("networkProfile.bastionProfile.enabled", False),
+                self.check("networkProfile.clusterApiConnectivityProfile.bastion.enabled", False),
             ],
         )
 

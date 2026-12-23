@@ -34,6 +34,7 @@ from azure.cli.core.azclierror import (
     UnknownError,
     ValidationError,
 )
+from azure.cli.core.util import get_safe_executable_path
 from azure.core.exceptions import AzureError
 from knack.log import get_logger
 from knack.prompting import NoTTYException, prompt_y_n
@@ -136,16 +137,20 @@ def reset_agentpool_to_name_and_mode(agentpool, mode):
 
 
 def which(binary):
-    path_var = os.getenv('PATH')
-    if platform.system() == 'Windows':
-        binary = binary + '.exe'
-        parts = path_var.split(';')
-    else:
-        parts = path_var.split(':')
+    """Validate an explicit executable path or search trusted directories."""
+    if not os.path.dirname(binary):
+        return get_safe_executable_path(binary)
 
-    for part in parts:
-        bin_path = os.path.join(part, binary)
-        if os.path.exists(bin_path) and os.path.isfile(bin_path) and os.access(bin_path, os.X_OK):
+    is_windows = platform.system() == 'Windows'
+    binaries = [binary]
+    if is_windows and not os.path.splitext(binary)[1]:
+        extensions = os.getenv('PATHEXT') or '.COM;.EXE;.BAT;.CMD'
+        binaries = [binary + extension for extension in extensions.split(';') if extension]
+
+    for executable in binaries:
+        # Preserve the invocation name for executables that dispatch by argv[0].
+        bin_path = os.path.join(os.path.realpath(os.path.dirname(executable)), os.path.basename(executable))
+        if os.path.isfile(bin_path) and os.access(bin_path, os.X_OK):
             return bin_path
 
     return None

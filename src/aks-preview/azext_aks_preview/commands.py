@@ -7,6 +7,7 @@ from azure.cli.core.commands import CliCommandType
 
 from azext_aks_preview._client_factory import (
     cf_agent_pools,
+    cf_upgrade_insights,
     cf_managed_namespaces,
     cf_maintenance_configurations,
     cf_maintenance_windows,
@@ -34,6 +35,7 @@ from azext_aks_preview._format import (
     aks_machine_list_table_format,
     aks_machine_show_table_format,
     aks_operation_show_table_format,
+    aks_operation_list_table_format,
     aks_list_nodepool_snapshot_table_format,
     aks_list_snapshot_table_format,
     aks_list_table_format,
@@ -58,6 +60,8 @@ from azext_aks_preview._format import (
     aks_alert_config_list_table_format,
     aks_alert_config_show_table_format,
 )
+
+from azext_aks_preview.upgrade_insights import aks_upgrade_insights_table_format
 
 from knack.log import get_logger
 
@@ -222,9 +226,6 @@ def load_command_table(self, _):
             "aks_get_versions",
             table_transformer=aks_versions_table_format,
         )
-        # aks-preview only
-        g.custom_command("kollect", "aks_kollect")
-        g.custom_command("kanalyze", "aks_kanalyze")
         g.custom_command(
             "operation-abort", "aks_operation_abort", supports_no_wait=True
         )
@@ -300,6 +301,27 @@ def load_command_table(self, _):
         g.custom_command("list", "aks_namespace_list", table_transformer=aks_namespace_list_table_format)
         g.custom_command("delete", "aks_namespace_delete", supports_no_wait=True)
         g.custom_command("get-credentials", "aks_namespace_get_credentials")
+
+    insights_custom = CliCommandType(operations_tmpl="azext_aks_preview.upgrade_insights#{}")
+    with self.command_group(
+        "aks upgrade-insights", custom_command_type=insights_custom,
+        client_factory=cf_upgrade_insights, is_preview=True,
+    ) as g:
+        g.custom_command("create", "aks_upgrade_insights_create",
+                         table_transformer=aks_upgrade_insights_table_format)
+        g.custom_show_command("show", "aks_upgrade_insights_show",
+                              table_transformer=aks_upgrade_insights_table_format)
+        g.custom_command("list", "aks_upgrade_insights_list",
+                         table_transformer=aks_upgrade_insights_table_format)
+
+    with self.command_group(
+        "aks nodepool upgrade-insights", custom_command_type=insights_custom,
+        client_factory=cf_upgrade_insights, is_preview=True,
+    ) as g:
+        g.custom_command("create", "aks_nodepool_upgrade_insights_create",
+                         table_transformer=aks_upgrade_insights_table_format)
+        g.custom_show_command("show", "aks_nodepool_upgrade_insights_show",
+                              table_transformer=aks_upgrade_insights_table_format)
 
     # AKS agent pool commands
     with self.command_group(
@@ -379,6 +401,9 @@ def load_command_table(self, _):
         )
         g.custom_command(
             "show-latest", "aks_operation_show_latest", table_transformer=aks_operation_show_table_format
+        )
+        g.custom_command(
+            "list", "aks_operation_list", table_transformer=aks_operation_list_table_format
         )
 
     # AKS draft commands

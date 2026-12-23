@@ -18,17 +18,17 @@ class List(AAZCommand):
     """List all the Network Bootstrap Device resources in a given subscription.
 
     :example: List the Bootstrap Device for Subscription
-        az networkfabric bootstrapdevice list --subscription <subscriptionId>
+        az networkfabric bootstrapdevice list --subscription "<subscriptionId>"
 
     :example: List the Bootstrap Device for Resource Group
-        az networkfabric bootstrapdevice list --resource-group example-rg
+        az networkfabric bootstrapdevice list --resource-group "example-rg"
     """
 
     _aaz_info = {
-        "version": "2026-01-15-preview",
+        "version": "2026-07-15-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.managednetworkfabric/networkbootstrapdevices", "2026-01-15-preview"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkbootstrapdevices", "2026-01-15-preview"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.managednetworkfabric/networkbootstrapdevices", "2026-07-15-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.managednetworkfabric/networkbootstrapdevices", "2026-07-15-preview"],
         ]
     }
 
@@ -115,7 +115,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-01-15-preview",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }
@@ -389,7 +389,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-01-15-preview",
+                    "api-version", "2026-07-15-preview",
                     required=True,
                 ),
             }

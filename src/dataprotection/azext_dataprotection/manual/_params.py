@@ -44,6 +44,7 @@ from azext_dataprotection.manual.enums import (
     get_persistent_volume_restore_mode_values,
     get_conflict_policy_values,
     get_all_backup_strategies,
+    get_backup_solution_type_values,
 )
 
 vault_name_type = CLIArgumentType(help='Name of the backup vault.', options_list=['--vault-name', '-v'], type=str)
@@ -112,13 +113,17 @@ def load_arguments(self, _):
         c.argument('resource_selectors', type=str, nargs='+',
                    help='List of source volume names (or selectors expected by the service) within the selected '
                         'Elastic SAN volume group to be backed up. Use this parameter for DatasourceType AzureElasticSAN.')
+        c.argument('backup_solution_type', arg_type=get_enum_type(get_backup_solution_type_values()),
+                   help='Type of backup to be taken (logical or physical). '
+                        'Use this parameter for DatasourceType AzureDatabaseForPostgreSQLFlexibleServer.')
 
     with self.argument_context('dataprotection backup-instance initialize') as c:
         c.argument('datasource_type', arg_type=get_enum_type(get_datasource_types()), help="Specify the datasource type of the resource to be backed up")
         c.argument('datasource_id', type=str, help="ARM Id of the resource to be backed up")
         c.argument('datasource_location', options_list=['--datasource-location', '-l'], arg_type=get_location_type(self.cli_ctx))
         c.argument('friendly_name', type=str, help="User-defined friendly name for the backup instance")
-        c.argument('backup_configuration', type=validate_file_or_dict, help="Backup configuration for backup. Use this parameter to configure protection for AzureKubernetesService.")
+        c.argument('backup_configuration', type=validate_file_or_dict, help="Backup configuration for backup. Use this parameter to configure protection for AzureKubernetesService, "
+                   "or to select the backup solution type (logical or physical) for AzureDatabaseForPostgreSQLFlexibleServer.")
         c.argument('policy_id', type=str, help="Id of the backup policy the datasource will be associated")
         c.argument('secret_store_type', arg_type=get_enum_type(get_secret_store_type_values()), help="Specify the secret store type to use for authentication")
         c.argument('secret_store_uri', type=str, help="specify the secret store uri to use for authentication")
@@ -318,8 +323,9 @@ def load_arguments(self, _):
                    options_list=['--resource-modifier-reference', '--resource-modifier'],
                    help='Key value mapping for resource modifier reference')
         c.argument('resource_identifiers', type=str, nargs='+',
-                   help='List of source volume identifiers (volume names or ARM IDs) to restore. '
-                        'Use this parameter for DatasourceType AzureElasticSAN.')
+                   help='List of resource identifiers to restore. For DatasourceType AzureElasticSAN, provide source '
+                        'volume identifiers (volume names or ARM IDs). For DatasourceType AzureCosmosDB, provide '
+                        'database or database/container names.')
         c.argument('resource_name_overrides', type=validate_file_or_dict,
                    options_list=['--resource-name-overrides', '--name-overrides'],
                    help='Map of source volume names to target volume names to restore into. Keys must match selected '
@@ -368,7 +374,7 @@ def load_arguments(self, _):
         c.argument('container_list', type=str, nargs='+', help="specify the list of containers to restore.")
         c.argument('from_prefix_pattern', type=str, nargs='+', help="specify the prefix pattern for start range.")
         c.argument('to_prefix_pattern', type=str, nargs='+', help="specify the prefix pattern for end range.")
-        c.argument('restore_configuration', type=validate_file_or_dict, help="Restore configuration for restore. Use this parameter to restore with AzureKubernetesService or AzureElasticSAN.")
+        c.argument('restore_configuration', type=validate_file_or_dict, help="Restore configuration for restore. Use this parameter to restore with AzureKubernetesService, AzureElasticSAN or AzureCosmosDB.")
         c.argument('vaulted_blob_prefix_pattern', options_list=['--vaulted-blob-prefix-pattern', '--vaulted-blob-prefix'],
                    type=validate_file_or_dict, help="Specify the prefix pattern for vaulted blobs.")
         c.argument('use_system_assigned_identity', options_list=['--mi-system-assigned', '--use-system-identity', '--use-system-assigned-identity'], arg_type=get_three_state_flag(), help="Use system assigned identity")

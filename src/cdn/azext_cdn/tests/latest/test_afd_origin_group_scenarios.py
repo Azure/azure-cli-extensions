@@ -113,6 +113,7 @@ class CdnAfdOriginGroupScenarioTest(CdnAfdScenarioMixin, ScenarioTest):
                                          "--sample-size 4 --successful-samples-required 3 "
                                          "--additional-latency-in-milliseconds 50",
                                          checks=checks)
+        self.afd_origin_group_show_cmd(resource_group, profile_name, origin_group_name, checks=checks)
         list_checks = [JMESPathCheck('length(@)', 1),
                        JMESPathCheck('@[0].name', origin_group_name)]
         self.afd_origin_group_list_cmd(resource_group, profile_name, checks=list_checks)
