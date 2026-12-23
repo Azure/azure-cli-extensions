@@ -19,13 +19,19 @@ class Create(AAZCommand):
     """Create a new Kubernetes cluster agent pool or update the properties of the existing one.
 
     :example: Create or update agent pool of the Kubernetes cluster
-        az networkcloud kubernetescluster agentpool create --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --admin-username "azureuser" --ssh-key-values 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgt5SjWU= admin@vm' --count 3 --mode "System" --vm-sku-name "NC-XXXXX" --agent-options hugepages-count=96 hugepages-size="1G" --attached-network-configuration l2-networks="[{networkId:'/subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.NetworkCloud/l2Networks/l2NetworkName',pluginType:'DPDK'}]" l3-networks="[{networkId:'/subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.NetworkCloud/l3Networks/l3NetworkName,pluginType:'SRIOV',ipamEnabled:'False'}]" trunked-networks="[{networkId:'/subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.NetworkCloud/trunkedNetworks/trunkedNetworkName',pluginType:'MACVLAN'}]" --labels="[{key:'kubernetes.label',value:'true'}]" --taints="[{key:'kubernetes.taint',value:'true'}]" --upgrade-settings max-surge="1" --availability-zones="['zone1','zone2']"
+        az networkcloud kubernetescluster agentpool create --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --admin-username "azureuser" --ssh-key-values "$SSH_PUBLIC_KEY" --count "3" --mode "System" --vm-sku-name "NC-XXXXX" --agent-options hugepages-count="96" hugepages-size="1G" --attached-network-configuration l2-networks="[{networkId:'/subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.NetworkCloud/l2Networks/l2NetworkName',pluginType:'DPDK'}]" l3-networks="[{networkId:'/subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.NetworkCloud/l3Networks/l3NetworkName',pluginType:'SRIOV',ipamEnabled:'False'}]" trunked-networks="[{networkId:'/subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.NetworkCloud/trunkedNetworks/trunkedNetworkName',pluginType:'MACVLAN'}]" --labels="[{key:'kubernetes.label',value:'true'}]" --taints="[{key:'kubernetes.taint',value:'true'}]" --upgrade-settings max-surge="1" --availability-zones="['zone1','zone2']" --location "eastus" --extended-location name="/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/resourceGroupName/providers/Microsoft.ExtendedLocation/customLocations/clusterExtendedLocationName" type="CustomLocation" --tags environment="development"
+
+    :example: Generate missing SSH keys for administrator access
+        az networkcloud kubernetescluster agentpool create --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --count "3" --mode "System" --vm-sku-name "NC-XXXXX" --location "eastus" --generate-ssh-keys
+
+    :example: Read administrator SSH keys from a public key file
+        az networkcloud kubernetescluster agentpool create --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --count "3" --mode "System" --vm-sku-name "NC-XXXXX" --location "eastus" --ssh-dest-key-path "$HOME/.ssh/id_rsa.pub"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}/agentpools/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}/agentpools/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -293,6 +299,11 @@ class Create(AAZCommand):
                 minimum=60,
             ),
         )
+        upgrade_settings.drain_timeout_mode = AAZStrArg(
+            options=["drain-timeout-mode"],
+            help="The mode for determining whether an agent pool upgrade waits indefinitely for a node drain to complete. If not specified, the service uses Timeout.",
+            enum={"Indefinite": "Indefinite", "Timeout": "Timeout"},
+        )
         upgrade_settings.max_surge = AAZStrArg(
             options=["max-surge"],
             help="The maximum number or percentage of nodes that are surged during upgrade. This can either be set to an integer (e.g. '5') or a percentage (e.g. '50%'). If a percentage is specified, it is the percentage of the total agent pool size at the time of the upgrade. For percentages, fractional nodes are rounded up. If not specified, the default is 1.",
@@ -415,7 +426,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -536,6 +547,7 @@ class Create(AAZCommand):
             upgrade_settings = _builder.get(".properties.upgradeSettings")
             if upgrade_settings is not None:
                 upgrade_settings.set_prop("drainTimeout", AAZIntType, ".drain_timeout")
+                upgrade_settings.set_prop("drainTimeoutMode", AAZStrType, ".drain_timeout_mode")
                 upgrade_settings.set_prop("maxSurge", AAZStrType, ".max_surge")
                 upgrade_settings.set_prop("maxUnavailable", AAZStrType, ".max_unavailable")
 
@@ -733,6 +745,9 @@ class Create(AAZCommand):
             upgrade_settings = cls._schema_on_200_201.properties.upgrade_settings
             upgrade_settings.drain_timeout = AAZIntType(
                 serialized_name="drainTimeout",
+            )
+            upgrade_settings.drain_timeout_mode = AAZStrType(
+                serialized_name="drainTimeoutMode",
             )
             upgrade_settings.max_surge = AAZStrType(
                 serialized_name="maxSurge",

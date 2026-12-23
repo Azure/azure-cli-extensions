@@ -20,7 +20,7 @@ class Wait(AAZWaitCommand):
 
     _aaz_info = {
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}/metricsconfigurations/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}/metricsconfigurations/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -54,6 +54,7 @@ class Wait(AAZWaitCommand):
             help="The name of the metrics configuration for the cluster.",
             required=True,
             id_part="child_name_1",
+            enum={"default": "default"},
             fmt=AAZStrArgFormat(
                 pattern="^default$",
             ),
@@ -132,7 +133,7 @@ class Wait(AAZWaitCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

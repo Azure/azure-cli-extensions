@@ -1,0 +1,599 @@
+interactions:
+- request:
+    body: '{"location": "eastus", "properties": {"scope": "WorkloadClusterAggregate",
+      "scopeReferences": ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001"]},
+      "tags": {"tag1": "tag1"}, "extendedLocation": {"name": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl",
+      "type": "CustomLocation"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --location --extended-location
+        --scope --scope-references --tags
+      User-Agent: &id001
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '523'
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","location":"eastus","name":"cli-test-capacity-000001","properties":{"capabilityInfo":{"supportedAccelerators":["Nvidia-A100"],"supportedVmTypes":["NC_G48_224_v1"]},"capacityInfo":{"cpu":{"availableVcpuCount":128,"totalVcpuCount":256,"usedVcpuCount":128},"gpu":[{"availableGpuCount":4,"gpuMode":"DDA","gpuType":"Nvidia-A100","totalGpuCount":8,"usedGpuCount":4}],"memory":{"availableMemoryBytes":1099511627776,"totalMemoryBytes":2199023255552,"usedMemoryBytes":1099511627776},"storage":[{"availableStorageBytes":10995116277760,"totalStorageBytes":21990232555520,"type":"LocalNVMe","usedStorageBytes":10995116277760}]},"provisioningState":"Accepted","scope":"WorkloadClusterAggregate","scopeReferences":["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001"]},"tags":{"tag1":"tag1"},"type":"Microsoft.NetworkCloud/edgeClusters/capacityProfiles","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1643'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+      retry-after:
+      - '1'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --location --extended-location
+        --scope --scope-references --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001","name":"00000000-0000-0000-0000-000000000001","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","status":"InProgress","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '493'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --location --extended-location
+        --scope --scope-references --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001","name":"00000000-0000-0000-0000-000000000001","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","status":"Succeeded","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '492'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --location --extended-location
+        --scope --scope-references --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","location":"eastus","name":"cli-test-capacity-000001","properties":{"capabilityInfo":{"supportedAccelerators":["Nvidia-A100"],"supportedVmTypes":["NC_G48_224_v1"]},"capacityInfo":{"cpu":{"availableVcpuCount":128,"totalVcpuCount":256,"usedVcpuCount":128},"gpu":[{"availableGpuCount":4,"gpuMode":"DDA","gpuType":"Nvidia-A100","totalGpuCount":8,"usedGpuCount":4}],"memory":{"availableMemoryBytes":1099511627776,"totalMemoryBytes":2199023255552,"usedMemoryBytes":1099511627776},"storage":[{"availableStorageBytes":10995116277760,"totalStorageBytes":21990232555520,"type":"LocalNVMe","usedStorageBytes":10995116277760}]},"provisioningState":"Succeeded","scope":"WorkloadClusterAggregate","scopeReferences":["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001"]},"tags":{"tag1":"tag1"},"type":"Microsoft.NetworkCloud/edgeClusters/capacityProfiles","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1644'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --created --interval --timeout
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","location":"eastus","name":"cli-test-capacity-000001","properties":{"capabilityInfo":{"supportedAccelerators":["Nvidia-A100"],"supportedVmTypes":["NC_G48_224_v1"]},"capacityInfo":{"cpu":{"availableVcpuCount":128,"totalVcpuCount":256,"usedVcpuCount":128},"gpu":[{"availableGpuCount":4,"gpuMode":"DDA","gpuType":"Nvidia-A100","totalGpuCount":8,"usedGpuCount":4}],"memory":{"availableMemoryBytes":1099511627776,"totalMemoryBytes":2199023255552,"usedMemoryBytes":1099511627776},"storage":[{"availableStorageBytes":10995116277760,"totalStorageBytes":21990232555520,"type":"LocalNVMe","usedStorageBytes":10995116277760}]},"provisioningState":"Succeeded","scope":"WorkloadClusterAggregate","scopeReferences":["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001"]},"tags":{"tag1":"tag1"},"type":"Microsoft.NetworkCloud/edgeClusters/capacityProfiles","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1644'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"tags": {"tag1": "tag1", "tag2": "tag2update"}, "properties": {"scope":
+      "WorkloadClusterAggregate", "scopeReferences": ["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001"]}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --capacity-profile-name --scope --scope-references
+        --tags
+      User-Agent: *id001
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '293'
+    method: PATCH
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+      retry-after:
+      - '1'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --capacity-profile-name --scope --scope-references
+        --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002","name":"00000000-0000-0000-0000-000000000002","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","status":"InProgress","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '493'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --capacity-profile-name --scope --scope-references
+        --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002","name":"00000000-0000-0000-0000-000000000002","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","status":"Succeeded","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '492'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --capacity-profile-name --scope --scope-references
+        --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","location":"eastus","name":"cli-test-capacity-000001","properties":{"capabilityInfo":{"supportedAccelerators":["Nvidia-A100"],"supportedVmTypes":["NC_G48_224_v1"]},"capacityInfo":{"cpu":{"availableVcpuCount":128,"totalVcpuCount":256,"usedVcpuCount":128},"gpu":[{"availableGpuCount":4,"gpuMode":"DDA","gpuType":"Nvidia-A100","totalGpuCount":8,"usedGpuCount":4}],"memory":{"availableMemoryBytes":1099511627776,"totalMemoryBytes":2199023255552,"usedMemoryBytes":1099511627776},"storage":[{"availableStorageBytes":10995116277760,"totalStorageBytes":21990232555520,"type":"LocalNVMe","usedStorageBytes":10995116277760}]},"provisioningState":"Succeeded","scope":"WorkloadClusterAggregate","scopeReferences":["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001"]},"tags":{"tag1":"tag1","tag2":"tag2update"},"type":"Microsoft.NetworkCloud/edgeClusters/capacityProfiles","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1664'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --updated --interval --timeout
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","location":"eastus","name":"cli-test-capacity-000001","properties":{"capabilityInfo":{"supportedAccelerators":["Nvidia-A100"],"supportedVmTypes":["NC_G48_224_v1"]},"capacityInfo":{"cpu":{"availableVcpuCount":128,"totalVcpuCount":256,"usedVcpuCount":128},"gpu":[{"availableGpuCount":4,"gpuMode":"DDA","gpuType":"Nvidia-A100","totalGpuCount":8,"usedGpuCount":4}],"memory":{"availableMemoryBytes":1099511627776,"totalMemoryBytes":2199023255552,"usedMemoryBytes":1099511627776},"storage":[{"availableStorageBytes":10995116277760,"totalStorageBytes":21990232555520,"type":"LocalNVMe","usedStorageBytes":10995116277760}]},"provisioningState":"Succeeded","scope":"WorkloadClusterAggregate","scopeReferences":["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001"]},"tags":{"tag1":"tag1","tag2":"tag2update"},"type":"Microsoft.NetworkCloud/edgeClusters/capacityProfiles","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1664'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","location":"eastus","name":"cli-test-capacity-000001","properties":{"capabilityInfo":{"supportedAccelerators":["Nvidia-A100"],"supportedVmTypes":["NC_G48_224_v1"]},"capacityInfo":{"cpu":{"availableVcpuCount":128,"totalVcpuCount":256,"usedVcpuCount":128},"gpu":[{"availableGpuCount":4,"gpuMode":"DDA","gpuType":"Nvidia-A100","totalGpuCount":8,"usedGpuCount":4}],"memory":{"availableMemoryBytes":1099511627776,"totalMemoryBytes":2199023255552,"usedMemoryBytes":1099511627776},"storage":[{"availableStorageBytes":10995116277760,"totalStorageBytes":21990232555520,"type":"LocalNVMe","usedStorageBytes":10995116277760}]},"provisioningState":"Succeeded","scope":"WorkloadClusterAggregate","scopeReferences":["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001"]},"tags":{"tag1":"tag1","tag2":"tag2update"},"type":"Microsoft.NetworkCloud/edgeClusters/capacityProfiles","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1664'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"value":[{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","location":"eastus","name":"cli-test-capacity-000001","properties":{"capabilityInfo":{"supportedAccelerators":["Nvidia-A100"],"supportedVmTypes":["NC_G48_224_v1"]},"capacityInfo":{"cpu":{"availableVcpuCount":128,"totalVcpuCount":256,"usedVcpuCount":128},"gpu":[{"availableGpuCount":4,"gpuMode":"DDA","gpuType":"Nvidia-A100","totalGpuCount":8,"usedGpuCount":4}],"memory":{"availableMemoryBytes":1099511627776,"totalMemoryBytes":2199023255552,"usedMemoryBytes":1099511627776},"storage":[{"availableStorageBytes":10995116277760,"totalStorageBytes":21990232555520,"type":"LocalNVMe","usedStorageBytes":10995116277760}]},"provisioningState":"Succeeded","scope":"WorkloadClusterAggregate","scopeReferences":["/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001"]},"tags":{"tag1":"tag1","tag2":"tag2update"},"type":"Microsoft.NetworkCloud/edgeClusters/capacityProfiles","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}]}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '1676'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --yes
+      User-Agent: *id001
+    method: DELETE
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+      retry-after:
+      - '1'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --yes
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003","name":"00000000-0000-0000-0000-000000000003","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","status":"InProgress","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '493'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --yes
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003","name":"00000000-0000-0000-0000-000000000003","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","status":"Succeeded","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '492'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --yes
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003","name":"00000000-0000-0000-0000-000000000003","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001","status":"Succeeded","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '492'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster capacityprofile wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --name --deleted --interval --timeout
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/capacityProfiles/cli-test-capacity-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"error":{"code":"ResourceNotFound","message":"The requested resource
+        was not found."}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '87'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 404
+      message: Not Found
+version: 1

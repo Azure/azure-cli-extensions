@@ -18,6 +18,7 @@ from ._format import (
     transform_rack_sku_table_output,
     transform_resource_table_output,
 )
+from ._help import helps
 
 
 def load_command_table(self, _):  # pylint: disable=unused-argument
@@ -328,3 +329,7 @@ def load_command_table(self, _):  # pylint: disable=unused-argument
         self.command_table["networkcloud volume list"] = List(
             loader=self, table_transformer=transform_resource_table_output
         )
+
+    for command_name, command in self.command_table.items():
+        if command_name.endswith(" wait") and command_name in helps:
+            command.help = helps[command_name]

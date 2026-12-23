@@ -1,0 +1,660 @@
+interactions:
+- request:
+    body: '{"extendedLocation": {"name": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl",
+      "type": "CustomLocation"}, "kind": "Nexus", "location": "eastus", "properties":
+      {"clusterId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/clusters/cli-test-cluster",
+      "networkFabricId": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkFabric/networkFabrics/cli-test-fabric"},
+      "tags": {"tag1": "tag1"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --location --extended-location --kind --cluster-id
+        --network-fabric-id --tags
+      User-Agent: &id001
+      - AZURECLI/2.75.0 azsdk-python-core/1.35.0 Python/3.12.11 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.35)
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '661'
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","kind":"Nexus","location":"eastus","name":"cli-test-edgecluster-000001","properties":{"arcDetails":{"connectedClusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.Kubernetes/connectedClusters/connectedClusterName","fabricExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/fabricExtendedLocationName","managementExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/managementExtendedLocationName"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/clusters/cli-test-cluster","detailedStatus":"Running","detailedStatusMessage":"The
+        edge cluster is running.","managedCredentials":["Console","StorageAppliance"],"managementVersionDetails":{"managementUpdateAvailabilityStatus":"Current","managementUpdateStatus":"Succeeded","managementUpdateStatusMessage":"The
+        management software is current.","managementVersion":"3.1.0","managementVersionTimeUtc":"2026-08-01T12:00:00Z"},"networkFabricId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkFabric/networkFabrics/cli-test-fabric","provisioningState":"Accepted","runtimeVersionDetails":{"availableRuntimeUpgradeVersions":[{"controlImpact":"False","expectedDuration":"PT1H","impactDescription":"The
+        runtime upgrade does not interrupt workloads.","supportExpiryDate":"2027-09-30T23:59:59Z","targetClusterVersion":"4.0.0","workloadImpact":"False"}],"runtimeUpdateStatus":"Succeeded","runtimeUpdateStatusMessage":"The
+        runtime software is current.","runtimeVersion":"3.1.0","runtimeVersionTimeUtc":"2026-08-01T12:00:00Z","supportExpiryDateUtc":"2027-08-01T12:00:00Z"}},"tags":{"tag1":"tag1"},"type":"Microsoft.NetworkCloud/edgeClusters","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '2687'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+      retry-after:
+      - '1'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --location --extended-location --kind --cluster-id
+        --network-fabric-id --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001","name":"00000000-0000-0000-0000-000000000001","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"InProgress","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '451'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --location --extended-location --kind --cluster-id
+        --network-fabric-id --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001","name":"00000000-0000-0000-0000-000000000001","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"Succeeded","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '450'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --location --extended-location --kind --cluster-id
+        --network-fabric-id --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","kind":"Nexus","location":"eastus","name":"cli-test-edgecluster-000001","properties":{"arcDetails":{"connectedClusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.Kubernetes/connectedClusters/connectedClusterName","fabricExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/fabricExtendedLocationName","managementExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/managementExtendedLocationName"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/clusters/cli-test-cluster","detailedStatus":"Running","detailedStatusMessage":"The
+        edge cluster is running.","managedCredentials":["Console","StorageAppliance"],"managementVersionDetails":{"managementUpdateAvailabilityStatus":"Current","managementUpdateStatus":"Succeeded","managementUpdateStatusMessage":"The
+        management software is current.","managementVersion":"3.1.0","managementVersionTimeUtc":"2026-08-01T12:00:00Z"},"networkFabricId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkFabric/networkFabrics/cli-test-fabric","provisioningState":"Succeeded","runtimeVersionDetails":{"availableRuntimeUpgradeVersions":[{"controlImpact":"False","expectedDuration":"PT1H","impactDescription":"The
+        runtime upgrade does not interrupt workloads.","supportExpiryDate":"2027-09-30T23:59:59Z","targetClusterVersion":"4.0.0","workloadImpact":"False"}],"runtimeUpdateStatus":"Succeeded","runtimeUpdateStatusMessage":"The
+        runtime software is current.","runtimeVersion":"3.1.0","runtimeVersionTimeUtc":"2026-08-01T12:00:00Z","supportExpiryDateUtc":"2027-08-01T12:00:00Z"}},"tags":{"tag1":"tag1"},"type":"Microsoft.NetworkCloud/edgeClusters","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '2688'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --created --interval --timeout
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","kind":"Nexus","location":"eastus","name":"cli-test-edgecluster-000001","properties":{"arcDetails":{"connectedClusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.Kubernetes/connectedClusters/connectedClusterName","fabricExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/fabricExtendedLocationName","managementExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/managementExtendedLocationName"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/clusters/cli-test-cluster","detailedStatus":"Running","detailedStatusMessage":"The
+        edge cluster is running.","managedCredentials":["Console","StorageAppliance"],"managementVersionDetails":{"managementUpdateAvailabilityStatus":"Current","managementUpdateStatus":"Succeeded","managementUpdateStatusMessage":"The
+        management software is current.","managementVersion":"3.1.0","managementVersionTimeUtc":"2026-08-01T12:00:00Z"},"networkFabricId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkFabric/networkFabrics/cli-test-fabric","provisioningState":"Succeeded","runtimeVersionDetails":{"availableRuntimeUpgradeVersions":[{"controlImpact":"False","expectedDuration":"PT1H","impactDescription":"The
+        runtime upgrade does not interrupt workloads.","supportExpiryDate":"2027-09-30T23:59:59Z","targetClusterVersion":"4.0.0","workloadImpact":"False"}],"runtimeUpdateStatus":"Succeeded","runtimeUpdateStatusMessage":"The
+        runtime software is current.","runtimeVersion":"3.1.0","runtimeVersionTimeUtc":"2026-08-01T12:00:00Z","supportExpiryDateUtc":"2027-08-01T12:00:00Z"}},"tags":{"tag1":"tag1"},"type":"Microsoft.NetworkCloud/edgeClusters","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '2688'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"tags": {"tag1": "tag1", "tag2": "tag2update"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --tags
+      User-Agent: *id001
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '48'
+    method: PATCH
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+      retry-after:
+      - '1'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002","name":"00000000-0000-0000-0000-000000000002","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"InProgress","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '451'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002","name":"00000000-0000-0000-0000-000000000002","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"Succeeded","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '450'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --tags
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","kind":"Nexus","location":"eastus","name":"cli-test-edgecluster-000001","properties":{"arcDetails":{"connectedClusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.Kubernetes/connectedClusters/connectedClusterName","fabricExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/fabricExtendedLocationName","managementExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/managementExtendedLocationName"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/clusters/cli-test-cluster","detailedStatus":"Running","detailedStatusMessage":"The
+        edge cluster is running.","managedCredentials":["Console","StorageAppliance"],"managementVersionDetails":{"managementUpdateAvailabilityStatus":"Current","managementUpdateStatus":"Succeeded","managementUpdateStatusMessage":"The
+        management software is current.","managementVersion":"3.1.0","managementVersionTimeUtc":"2026-08-01T12:00:00Z"},"networkFabricId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkFabric/networkFabrics/cli-test-fabric","provisioningState":"Succeeded","runtimeVersionDetails":{"availableRuntimeUpgradeVersions":[{"controlImpact":"False","expectedDuration":"PT1H","impactDescription":"The
+        runtime upgrade does not interrupt workloads.","supportExpiryDate":"2027-09-30T23:59:59Z","targetClusterVersion":"4.0.0","workloadImpact":"False"}],"runtimeUpdateStatus":"Succeeded","runtimeUpdateStatusMessage":"The
+        runtime software is current.","runtimeVersion":"3.1.0","runtimeVersionTimeUtc":"2026-08-01T12:00:00Z","supportExpiryDateUtc":"2027-08-01T12:00:00Z"}},"tags":{"tag1":"tag1","tag2":"tag2update"},"type":"Microsoft.NetworkCloud/edgeClusters","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '2708'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --updated --interval --timeout
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","kind":"Nexus","location":"eastus","name":"cli-test-edgecluster-000001","properties":{"arcDetails":{"connectedClusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.Kubernetes/connectedClusters/connectedClusterName","fabricExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/fabricExtendedLocationName","managementExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/managementExtendedLocationName"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/clusters/cli-test-cluster","detailedStatus":"Running","detailedStatusMessage":"The
+        edge cluster is running.","managedCredentials":["Console","StorageAppliance"],"managementVersionDetails":{"managementUpdateAvailabilityStatus":"Current","managementUpdateStatus":"Succeeded","managementUpdateStatusMessage":"The
+        management software is current.","managementVersion":"3.1.0","managementVersionTimeUtc":"2026-08-01T12:00:00Z"},"networkFabricId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkFabric/networkFabrics/cli-test-fabric","provisioningState":"Succeeded","runtimeVersionDetails":{"availableRuntimeUpgradeVersions":[{"controlImpact":"False","expectedDuration":"PT1H","impactDescription":"The
+        runtime upgrade does not interrupt workloads.","supportExpiryDate":"2027-09-30T23:59:59Z","targetClusterVersion":"4.0.0","workloadImpact":"False"}],"runtimeUpdateStatus":"Succeeded","runtimeUpdateStatusMessage":"The
+        runtime software is current.","runtimeVersion":"3.1.0","runtimeVersionTimeUtc":"2026-08-01T12:00:00Z","supportExpiryDateUtc":"2027-08-01T12:00:00Z"}},"tags":{"tag1":"tag1","tag2":"tag2update"},"type":"Microsoft.NetworkCloud/edgeClusters","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '2708'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","kind":"Nexus","location":"eastus","name":"cli-test-edgecluster-000001","properties":{"arcDetails":{"connectedClusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.Kubernetes/connectedClusters/connectedClusterName","fabricExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/fabricExtendedLocationName","managementExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/managementExtendedLocationName"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/clusters/cli-test-cluster","detailedStatus":"Running","detailedStatusMessage":"The
+        edge cluster is running.","managedCredentials":["Console","StorageAppliance"],"managementVersionDetails":{"managementUpdateAvailabilityStatus":"Current","managementUpdateStatus":"Succeeded","managementUpdateStatusMessage":"The
+        management software is current.","managementVersion":"3.1.0","managementVersionTimeUtc":"2026-08-01T12:00:00Z"},"networkFabricId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkFabric/networkFabrics/cli-test-fabric","provisioningState":"Succeeded","runtimeVersionDetails":{"availableRuntimeUpgradeVersions":[{"controlImpact":"False","expectedDuration":"PT1H","impactDescription":"The
+        runtime upgrade does not interrupt workloads.","supportExpiryDate":"2027-09-30T23:59:59Z","targetClusterVersion":"4.0.0","workloadImpact":"False"}],"runtimeUpdateStatus":"Succeeded","runtimeUpdateStatusMessage":"The
+        runtime software is current.","runtimeVersion":"3.1.0","runtimeVersionTimeUtc":"2026-08-01T12:00:00Z","supportExpiryDateUtc":"2027-08-01T12:00:00Z"}},"tags":{"tag1":"tag1","tag2":"tag2update"},"type":"Microsoft.NetworkCloud/edgeClusters","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '2708'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"value":[{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","kind":"Nexus","location":"eastus","name":"cli-test-edgecluster-000001","properties":{"arcDetails":{"connectedClusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.Kubernetes/connectedClusters/connectedClusterName","fabricExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/fabricExtendedLocationName","managementExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/managementExtendedLocationName"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/clusters/cli-test-cluster","detailedStatus":"Running","detailedStatusMessage":"The
+        edge cluster is running.","managedCredentials":["Console","StorageAppliance"],"managementVersionDetails":{"managementUpdateAvailabilityStatus":"Current","managementUpdateStatus":"Succeeded","managementUpdateStatusMessage":"The
+        management software is current.","managementVersion":"3.1.0","managementVersionTimeUtc":"2026-08-01T12:00:00Z"},"networkFabricId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkFabric/networkFabrics/cli-test-fabric","provisioningState":"Succeeded","runtimeVersionDetails":{"availableRuntimeUpgradeVersions":[{"controlImpact":"False","expectedDuration":"PT1H","impactDescription":"The
+        runtime upgrade does not interrupt workloads.","supportExpiryDate":"2027-09-30T23:59:59Z","targetClusterVersion":"4.0.0","workloadImpact":"False"}],"runtimeUpdateStatus":"Succeeded","runtimeUpdateStatusMessage":"The
+        runtime software is current.","runtimeVersion":"3.1.0","runtimeVersionTimeUtc":"2026-08-01T12:00:00Z","supportExpiryDateUtc":"2027-08-01T12:00:00Z"}},"tags":{"tag1":"tag1","tag2":"tag2update"},"type":"Microsoft.NetworkCloud/edgeClusters","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}]}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '2720'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster list
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - ''
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/edgeClusters?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"value":[{"extendedLocation":{"name":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/cli-test-edgecluster-cl","type":"CustomLocation"},"etag":"\"00000000-0000-0000-0000-000000000000\"","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","kind":"Nexus","location":"eastus","name":"cli-test-edgecluster-000001","properties":{"arcDetails":{"connectedClusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.Kubernetes/connectedClusters/connectedClusterName","fabricExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/fabricExtendedLocationName","managementExtendedLocationId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.ExtendedLocation/customLocations/managementExtendedLocationName"},"clusterId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/clusters/cli-test-cluster","detailedStatus":"Running","detailedStatusMessage":"The
+        edge cluster is running.","managedCredentials":["Console","StorageAppliance"],"managementVersionDetails":{"managementUpdateAvailabilityStatus":"Current","managementUpdateStatus":"Succeeded","managementUpdateStatusMessage":"The
+        management software is current.","managementVersion":"3.1.0","managementVersionTimeUtc":"2026-08-01T12:00:00Z"},"networkFabricId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkFabric/networkFabrics/cli-test-fabric","provisioningState":"Succeeded","runtimeVersionDetails":{"availableRuntimeUpgradeVersions":[{"controlImpact":"False","expectedDuration":"PT1H","impactDescription":"The
+        runtime upgrade does not interrupt workloads.","supportExpiryDate":"2027-09-30T23:59:59Z","targetClusterVersion":"4.0.0","workloadImpact":"False"}],"runtimeUpdateStatus":"Succeeded","runtimeUpdateStatusMessage":"The
+        runtime software is current.","runtimeVersion":"3.1.0","runtimeVersionTimeUtc":"2026-08-01T12:00:00Z","supportExpiryDateUtc":"2027-08-01T12:00:00Z"}},"tags":{"tag1":"tag1","tag2":"tag2update"},"type":"Microsoft.NetworkCloud/edgeClusters","systemData":{"createdBy":"REDACTED","createdByType":"User","createdAt":"2026-12-07T21:37:00Z","lastModifiedBy":"REDACTED","lastModifiedByType":"User","lastModifiedAt":"2026-12-07T21:37:00Z"}}]}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '2720'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --yes
+      User-Agent: *id001
+    method: DELETE
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: ''
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '0'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+      retry-after:
+      - '1'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --yes
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003","name":"00000000-0000-0000-0000-000000000003","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"InProgress","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '451'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --yes
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003","name":"00000000-0000-0000-0000-000000000003","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"Succeeded","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '450'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --yes
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000003","name":"00000000-0000-0000-0000-000000000003","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"Succeeded","startTime":"2026-12-07T21:37:00Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '450'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - networkcloud edgecluster wait
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - --resource-group --name --deleted --interval --timeout
+      User-Agent: *id001
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"error":{"code":"ResourceNotFound","message":"The requested resource
+        was not found."}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '87'
+      date:
+      - Mon, 07 Dec 2026 21:37:00 GMT
+      x-ms-request-id:
+      - 00000000-0000-0000-0000-000000000000
+      content-type:
+      - application/json; charset=utf-8
+    status:
+      code: 404
+      message: Not Found
+version: 1

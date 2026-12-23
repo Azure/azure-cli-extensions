@@ -19,16 +19,22 @@ class Update(AAZCommand):
     """Update the properties of the provided Kubernetes cluster agent pool, or update the tags associated with the Kubernetes cluster agent pool. Properties and tag updates can be done independently.
 
     :example: Patch agent pool of the Kubernetes cluster
-        az networkcloud kubernetescluster agentpool update --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --count 3 --upgrade-settings max-surge="1"
+        az networkcloud kubernetescluster agentpool update --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --count "3" --upgrade-settings max-surge="1" --tags environment="development"
 
     :example: Update Agent pool administrator credentials
-        az networkcloud kubernetescluster agentpool update --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --ssh-key-values 'ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgt5SjWU= admin@vm'
+        az networkcloud kubernetescluster agentpool update --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --ssh-key-values "$SSH_PUBLIC_KEY"
+
+    :example: Generate missing SSH keys for administrator access
+        az networkcloud kubernetescluster agentpool update --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --generate-ssh-keys
+
+    :example: Read administrator SSH keys from a public key file
+        az networkcloud kubernetescluster agentpool update --name "poolName" --kubernetes-cluster-name "kubernetesClusterName" --resource-group "resourceGroupName" --ssh-dest-key-path "$HOME/.ssh/id_rsa.pub"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}/agentpools/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}/agentpools/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -136,6 +142,11 @@ class Update(AAZCommand):
                 minimum=60,
             ),
         )
+        upgrade_settings.drain_timeout_mode = AAZStrArg(
+            options=["drain-timeout-mode"],
+            help="The mode for determining whether an agent pool upgrade waits indefinitely for a node drain to complete. If not specified, the service uses Timeout.",
+            enum={"Indefinite": "Indefinite", "Timeout": "Timeout"},
+        )
         upgrade_settings.max_surge = AAZStrArg(
             options=["max-surge"],
             help="The maximum number or percentage of nodes that are surged during upgrade. This can either be set to an integer (e.g. '5') or a percentage (e.g. '50%'). If a percentage is specified, it is the percentage of the total agent pool size at the time of the upgrade. For percentages, fractional nodes are rounded up. If not specified, the default is 1.",
@@ -232,7 +243,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -287,6 +298,7 @@ class Update(AAZCommand):
             upgrade_settings = _builder.get(".properties.upgradeSettings")
             if upgrade_settings is not None:
                 upgrade_settings.set_prop("drainTimeout", AAZIntType, ".drain_timeout")
+                upgrade_settings.set_prop("drainTimeoutMode", AAZStrType, ".drain_timeout_mode")
                 upgrade_settings.set_prop("maxSurge", AAZStrType, ".max_surge")
                 upgrade_settings.set_prop("maxUnavailable", AAZStrType, ".max_unavailable")
 
@@ -484,6 +496,9 @@ class Update(AAZCommand):
             upgrade_settings = cls._schema_on_200.properties.upgrade_settings
             upgrade_settings.drain_timeout = AAZIntType(
                 serialized_name="drainTimeout",
+            )
+            upgrade_settings.drain_timeout_mode = AAZStrType(
+                serialized_name="drainTimeoutMode",
             )
             upgrade_settings.max_surge = AAZStrType(
                 serialized_name="maxSurge",

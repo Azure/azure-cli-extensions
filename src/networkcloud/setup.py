@@ -10,7 +10,7 @@ from setuptools import setup, find_packages
 
 
 # HISTORY.rst entry.
-VERSION = '6.0.0b2'
+VERSION = '6.0.0b3'
 
 # The full list of classifiers is available at
 # https://pypi.python.org/pypi?%3Aaction=list_classifiers
@@ -23,6 +23,9 @@ CLASSIFIERS = [
     'Programming Language :: Python :: 3.7',
     'Programming Language :: Python :: 3.8',
     'Programming Language :: Python :: 3.9',
+    'Programming Language :: Python :: 3.10',
+    'Programming Language :: Python :: 3.11',
+    'Programming Language :: Python :: 3.12',
     'License :: OSI Approved :: MIT License',
 ]
 
@@ -36,7 +39,7 @@ with open('HISTORY.rst', 'r', encoding='utf-8') as f:
 setup(
     name='networkcloud',
     version=VERSION,
-    description='Support for Azure Operator Nexus network cloud commands based on 2026-08-01-preview API version.',
+    description='Support for Azure Operator Nexus network cloud commands based on 2027-02-01-preview API version.',
     long_description=README + '\n\n' + HISTORY,
     license='MIT',
     author='Microsoft Corporation',

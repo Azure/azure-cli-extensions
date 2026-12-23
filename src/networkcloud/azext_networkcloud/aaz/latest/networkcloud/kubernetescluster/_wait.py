@@ -20,7 +20,7 @@ class Wait(AAZWaitCommand):
 
     _aaz_info = {
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -119,7 +119,7 @@ class Wait(AAZWaitCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -432,6 +432,9 @@ class Wait(AAZWaitCommand):
             upgrade_settings = cls._schema_on_200.properties.initial_agent_pool_configurations.Element.upgrade_settings
             upgrade_settings.drain_timeout = AAZIntType(
                 serialized_name="drainTimeout",
+            )
+            upgrade_settings.drain_timeout_mode = AAZStrType(
+                serialized_name="drainTimeoutMode",
             )
             upgrade_settings.max_surge = AAZStrType(
                 serialized_name="maxSurge",
