@@ -18,6 +18,7 @@ from azure.mgmt.network import NetworkManagementClient
 from azure.mgmt.network.models import Delegation, Subnet
 from knack.log import get_logger
 
+from .._breaking_change import warn_virtual_nodes_delete
 from ..vendored_sdks.models import Extension, PatchExtension, Scope, ScopeCluster
 from .DefaultExtension import DefaultExtension, user_confirmation_factory
 
@@ -127,6 +128,7 @@ class VirtualNodes(DefaultExtension):
         )
 
     def Delete(self, cmd, client, resource_group_name, cluster_name, name, cluster_type, cluster_rp, yes):
+        warn_virtual_nodes_delete(cmd.cli_ctx, logger)
         user_confirmation_factory(cmd, yes)
 
 
