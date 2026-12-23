@@ -25,11 +25,14 @@ from azext_aks_preview._consts import (
 from azext_aks_preview.agentpool_decorator import AKSPreviewAgentPoolModels
 from azext_aks_preview.aks_draft import commands as draft
 from azext_aks_preview.managed_cluster_decorator import (
+    AKSPreviewManagedClusterContext,
     AKSPreviewManagedClusterModels,
+    AKSPreviewManagedClusterUpdateDecorator,
 )
 from azext_aks_preview.custom import (
     aks_agentpool_get_bootstrap_data,
     aks_agentpool_upgrade,
+    aks_create,
     aks_get_credentials,
     aks_machine_add,
     aks_machine_update,
@@ -38,6 +41,7 @@ from azext_aks_preview.custom import (
     aks_operation_show,
     aks_operation_show_latest,
     aks_operation_list,
+    aks_update,
     aks_upgrade,
     aks_enable_addons,
     aks_list_vm_skus,
@@ -46,6 +50,7 @@ from azext_aks_preview.custom import (
     create_data_collection_endpoint,
 )
 from azext_aks_preview.tests.latest.mocks import MockCLI, MockClient, MockCmd
+from azext_aks_preview.tests.latest.utils import get_test_data_file_path, symlink_or_skip
 from azure.cli.command_modules.acs._consts import AgentPoolDecoratorMode
 from azure.cli.core.azclierror import (
     ClientRequestError,
@@ -237,6 +242,65 @@ class TestCustomCommand(unittest.TestCase):
         self.cmd = MockCmd(self.cli_ctx)
         self.models = AKSPreviewManagedClusterModels(self.cmd, CUSTOM_MGMT_AKS_PREVIEW)
         self.client = MockClient()
+
+    def test_create_rejects_child_acr_before_subnet_role_assignment(self):
+        providers = "/subscriptions/sub/resourceGroups/rg/providers/"
+        self.cli_ctx.data["subscription_id"] = "sub"
+        client = Mock()
+        client.get.return_value = None
+        with (
+            patch("azure.cli.command_modules.acs.managed_cluster_decorator.subnet_role_assignment_exists",
+                  return_value=False),
+            patch.object(AKSPreviewManagedClusterContext, "get_user_assigned_identity_object_id", return_value="id"),
+            patch("azext_aks_preview.managed_cluster_decorator.add_role_assignment") as grant_subnet,
+            patch("azure.cli.command_modules.acs.managed_cluster_decorator.ensure_aks_acr") as grant_acr,
+            self.assertRaises(InvalidArgumentValueError),
+        ):
+            aks_create(
+                self.cmd, client, "rg", "cluster", ssh_key_value=None, no_ssh_key=True, location="westus",
+                assign_identity=providers + "Microsoft.ManagedIdentity/userAssignedIdentities/identity",
+                vnet_subnet_id=providers + "Microsoft.Network/virtualNetworks/vnet/subnets/net",
+                attach_acr=providers + "Microsoft.ContainerRegistry/registries/myacr/replications/west",
+            )
+        grant_subnet.assert_not_called()
+        grant_acr.assert_not_called()
+        client.begin_create_or_update.assert_not_called()
+
+    def _acr_update_client(self):
+        self.cli_ctx.data["subscription_id"] = "sub"
+        client = Mock()
+        client.get.return_value = self.models.ManagedCluster(
+            location="westus",
+            agent_pool_profiles=[self.models.ManagedClusterAgentPoolProfile(name="nodepool1")],
+            network_profile=self.models.ContainerServiceNetworkProfile(load_balancer_sku="standard"),
+            service_principal_profile=self.models.ManagedClusterServicePrincipalProfile(client_id="principal"),
+        )
+        return client
+
+    def test_update_rejects_linked_ca_before_acr_role_assignment(self):
+        client = self._acr_update_client()
+        with tempfile.TemporaryDirectory() as directory:
+            link = os.path.join(directory, "certs.txt")
+            symlink_or_skip(get_test_data_file_path("certs.txt"), link)
+            with (
+                patch("azure.cli.command_modules.acs.managed_cluster_decorator.ensure_aks_acr") as grant_acr,
+                self.assertRaises(InvalidArgumentValueError),
+            ):
+                aks_update(self.cmd, client, "rg", "cluster", attach_acr="myacr", custom_ca_trust_certificates=link)
+        grant_acr.assert_not_called()
+        client.begin_create_or_update.assert_not_called()
+
+    def test_update_reuses_checked_ca_after_acr_role_assignment(self):
+        client = self._acr_update_client()
+        with (
+            patch("azext_aks_preview.managed_cluster_decorator.read_aks_file", return_value="first\n\nsecond") as read,
+            patch("azure.cli.command_modules.acs.managed_cluster_decorator.ensure_aks_acr") as grant_acr,
+            patch.object(AKSPreviewManagedClusterUpdateDecorator, "update_mc") as update,
+        ):
+            aks_update(self.cmd, client, "rg", "cluster", attach_acr="myacr", custom_ca_trust_certificates="certs.txt")
+        read.assert_called_once_with("certs.txt")
+        grant_acr.assert_called_once()
+        self.assertEqual(update.call_args.args[0].security_profile.custom_ca_trust_certificates, [b"first", b"second"])
 
     def test_aks_stop(self):
         # public cluster: call begin_stop

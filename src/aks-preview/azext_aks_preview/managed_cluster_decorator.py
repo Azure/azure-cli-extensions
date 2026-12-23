@@ -570,6 +570,11 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
             self.__external_functions = SimpleNamespace(**external_functions)
         return self.__external_functions
 
+    def validate_inputs_before_role_assignments(self) -> None:
+        """The base profile builders can grant subnet or registry roles before consuming these inputs."""
+        self.get_attach_acr()
+        self.get_custom_ca_trust_certificates()
+
     def get_attach_acr(self) -> Optional[str]:
         # Older CLI versions return a bare name and look it up subscription-wide.
         registry = super().get_attach_acr()
@@ -2957,10 +2962,10 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
         return self._get_disable_keda(enable_validation=True)
 
     def get_custom_ca_trust_certificates(self) -> Union[List[bytes], None]:
-        """Obtain the value of custom ca trust certificates.
-
-        :return: List[str] or None
-        """
+        """Reuse the checked certificates across preflight, base and preview profile construction."""
+        certs = self.get_intermediate("custom_ca_trust_certificates")
+        if certs is not None:
+            return certs
         custom_ca_certs_file_path = self.raw_param.get("custom_ca_trust_certificates")
         if not custom_ca_certs_file_path:
             return None
@@ -2972,6 +2977,7 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
             raise InvalidArgumentValueError(
                 f"Only up to 10 new-line separated CAs can be passed, got {len(certs)} instead."
             )
+        self.set_intermediate("custom_ca_trust_certificates", certs)
         return certs
 
     def _get_enable_run_command(self, enable_validation: bool = False) -> bool:
@@ -6395,7 +6401,7 @@ class AKSPreviewManagedClusterCreateDecorator(AKSManagedClusterCreateDecorator):
 
         :return: the ManagedCluster object
         """
-        # DO NOT MOVE: keep this on top, construct the default ManagedCluster profile
+        self.context.validate_inputs_before_role_assignments()
         mc = self.construct_mc_profile_default(bypass_restore_defaults=True)
 
         # set up pod identity profile
@@ -9890,7 +9896,7 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
 
         :return: the ManagedCluster object
         """
-        # DO NOT MOVE: keep this on top, fetch and update the default ManagedCluster profile
+        self.context.validate_inputs_before_role_assignments()
         mc = self.update_mc_profile_default()
 
         # update pod identity profile
