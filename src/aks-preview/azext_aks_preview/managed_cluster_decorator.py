@@ -4761,6 +4761,11 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
                     "first, add a supported user node pool, then enable storage with 'az aks update'."
                 )
 
+        for option in ("enable_fips_image", "enable_encryption_at_host"):
+            if self.raw_param.get(option):
+                logger.warning("--%s is ignored because --sku automatic does not create an initial node pool.",
+                               option.replace("_", "-"))
+
     def get_enable_hosted_system(self) -> bool:
         """Obtain the value of enable_hosted_system.
 

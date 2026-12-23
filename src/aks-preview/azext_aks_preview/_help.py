@@ -375,7 +375,7 @@ helps['aks create'] = f"""
           long-summary: The restriction level of permissions allowed on the cluster's managed node resource group, supported values are Unrestricted, and ReadOnly (recommended ReadOnly).
         - name: --sku
           type: string
-          short-summary: Specify SKU name for managed clusters. '--sku base' enables a base managed cluster. '--sku automatic' enables an automatic managed cluster.
+          short-summary: Choose 'base' or 'automatic'. With '--sku automatic', AKS manages the system pool and ignores initial node pool settings such as '--node-vm-size' and '--node-count'.
         - name: --tier
           type: string
           short-summary: Specify SKU tier for managed clusters. '--tier standard' enables a standard managed cluster service with a financially backed SLA. '--tier free' does not have a financially backed SLA.

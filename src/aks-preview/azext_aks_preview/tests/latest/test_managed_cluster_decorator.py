@@ -6553,6 +6553,19 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
         self.assertIsNone(dec_mc_1.agent_pool_profiles)
         construct_agentpool_profile.assert_not_called()
 
+    def test_automatic_create_warns_for_ignored_security_options(self):
+        for option in ("enable_fips_image", "enable_encryption_at_host"):
+            with self.subTest(option=option):
+                dec = AKSPreviewManagedClusterCreateDecorator(
+                    self.cmd, self.client, {"sku": "automatic", option: True}, CUSTOM_MGMT_AKS_PREVIEW
+                )
+                mc = self.models.ManagedCluster(location="test_location")
+                dec.context.attach_mc(mc)
+                with self.assertLogs("cli", "WARNING") as logs:
+                    dec.set_up_agentpool_profile(mc)
+                self.assertIn("--" + option.replace("_", "-"), " ".join(logs.output))
+                self.assertIsNone(mc.agent_pool_profiles)
+
     def test_automatic_create_leaves_system_pool_to_rp(self):
         dec = AKSPreviewManagedClusterCreateDecorator(
             self.cmd,

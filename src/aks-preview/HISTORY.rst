@@ -12,7 +12,7 @@ To release a new version, please select a new version number (usually plus 1 to 
 Pending
 +++++++
 * `az aks create/enable-addons`: Align `ingress-appgw` addon role assignments for Application Gateway resource group and VNet scopes with core `azure-cli` by requesting `Network Contributor` instead of `Contributor`.
-* `az aks create`: Let AKS provision the managed system pool by default for Automatic clusters. `--enable-hosted-system` remains optional. Initial pool size and count are ignored. Use the three managed system pool subnet options instead of `--vnet-subnet-id`, and enable Azure Container Storage v1 after adding a supported user pool.
+* `az aks create`: Let AKS provision the managed system pool by default for Automatic clusters. `--enable-hosted-system` remains optional. Initial pool settings such as `--node-vm-size` and `--node-count` are ignored. The CLI warns if you specify `--enable-fips-image` or `--enable-encryption-at-host`. Use the three managed system pool subnet options instead of `--vnet-subnet-id`, and enable Azure Container Storage v1 after adding a supported user pool.
 
 23.0.0b1
 ++++++++
