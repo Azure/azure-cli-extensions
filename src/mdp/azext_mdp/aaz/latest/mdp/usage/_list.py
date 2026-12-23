@@ -13,7 +13,6 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "mdp usage list",
-    is_preview=True,
 )
 class List(AAZCommand):
     """List quota resources in given location
@@ -23,9 +22,9 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2024-04-04-preview",
+        "version": "2026-06-02",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.devopsinfrastructure/locations/{}/usages", "2024-04-04-preview"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.devopsinfrastructure/locations/{}/usages", "2026-06-02"],
         ]
     }
 
@@ -113,7 +112,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2024-04-04-preview",
+                    "api-version", "2026-06-02",
                     required=True,
                 ),
             }
@@ -167,7 +166,9 @@ class List(AAZCommand):
             _element.limit = AAZIntType(
                 flags={"required": True},
             )
-            _element.name = AAZObjectType()
+            _element.name = AAZObjectType(
+                flags={"read_only": True},
+            )
             _element.unit = AAZStrType(
                 flags={"required": True},
             )

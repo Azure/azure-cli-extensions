@@ -22,9 +22,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2024-10-19",
+        "version": "2026-06-02",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.devopsinfrastructure/pools/{}", "2024-10-19"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.devopsinfrastructure/pools/{}", "2026-06-02"],
         ]
     }
 
@@ -72,6 +72,7 @@ class Update(AAZCommand):
             options=["--devcenter-project-id", "--devcenter-project-resource-id"],
             arg_group="Properties",
             help="The resource id of the DevCenter Project the pool belongs to.",
+            nullable=True,
         )
         _args_schema.fabric_profile = AAZObjectArg(
             options=["--fabric-profile"],
@@ -91,6 +92,12 @@ class Update(AAZCommand):
             options=["--organization-profile"],
             arg_group="Properties",
             help="Defines the organization in which the pool will be used.",
+        )
+        _args_schema.runtime_configuration = AAZObjectArg(
+            options=["--runtime-configuration"],
+            arg_group="Properties",
+            help="The runtime configuration of the pool.",
+            nullable=True,
         )
 
         agent_profile = cls._args_schema.agent_profile
@@ -125,6 +132,24 @@ class Update(AAZCommand):
             nullable=True,
         )
 
+        resource_predictions = cls._args_schema.agent_profile.resource_predictions
+        resource_predictions.timezone = AAZStrArg(
+            options=["timezone", "timeZone"],
+            help="Time zone of the predictive pool provisioning.",
+        )
+        resource_predictions.days_data = AAZListArg(
+            options=["days-data"],
+            help="Resource predictions data per every day in a week.",
+        )
+
+        days_data = cls._args_schema.agent_profile.resource_predictions.days_data
+        days_data.Element = AAZDictArg(
+            help="key value pairs with time and predicted count",
+        )
+
+        _element = cls._args_schema.agent_profile.resource_predictions.days_data.Element
+        _element.Element = AAZIntArg()
+
         resource_predictions_profile = cls._args_schema.agent_profile.resource_predictions_profile
         resource_predictions_profile.automatic = AAZObjectArg(
             options=["automatic"],
@@ -141,25 +166,6 @@ class Update(AAZCommand):
             nullable=True,
             enum={"Balanced": "Balanced", "BestPerformance": "BestPerformance", "MoreCostEffective": "MoreCostEffective", "MorePerformance": "MorePerformance", "MostCostEffective": "MostCostEffective"},
         )
-
-        resource_predictions = cls._args_schema.agent_profile.resource_predictions
-        resource_predictions.timezone = AAZStrArg(
-            options=["timezone", "timeZone"],
-            help="Time zone of the predictive pool provisioning.",
-        )
-
-        resource_predictions.days_data = AAZListArg(
-            options=["days-data"],
-            help="Resource predictions data per every day in a week.",
-        )
-
-        days_data = cls._args_schema.agent_profile.resource_predictions.days_data
-        days_data.Element = AAZDictArg(
-            help="key value pairs with time and predicted count"
-        )
-
-        _element = cls._args_schema.agent_profile.resource_predictions.days_data.Element
-        _element.Element = AAZIntArg()
 
         fabric_profile = cls._args_schema.fabric_profile
         fabric_profile.vmss = AAZObjectArg(
@@ -207,6 +213,32 @@ class Update(AAZCommand):
             help="The percentage of the buffer to be allocated to this image.",
             nullable=True,
         )
+        _element.ephemeral_type = AAZStrArg(
+            options=["ephemeral-type"],
+            help="The ephemeral type of the image.",
+            nullable=True,
+            enum={"Automatic": "Automatic", "CacheDisk": "CacheDisk", "ResourceDisk": "ResourceDisk"},
+        )
+        _element.provisioning_script_entry_point = AAZStrArg(
+            options=["provisioning-script-entry-point"],
+            help="The provisioning script entry point for this image.",
+            nullable=True,
+        )
+        _element.provisioning_script_managed_identity_client_id = AAZStrArg(
+            options=["provisioning-script-managed-identity-client-id"],
+            help="The managed identity client ID used to access provisioning script content for this image.",
+            nullable=True,
+        )
+        _element.provisioning_script_should_restart = AAZBoolArg(
+            options=["provisioning-script-should-restart"],
+            help="Determines whether the machine should be restarted after provisioning script execution for this image.",
+            nullable=True,
+        )
+        _element.provisioning_script_storage_account_resource_id = AAZResourceIdArg(
+            options=["provisioning-script-storage-account-resource-id"],
+            help="The ARM resource ID of the storage account hosting provisioning scripts for this image.",
+            nullable=True,
+        )
         _element.resource_id = AAZStrArg(
             options=["resource-id"],
             help="The resource id of the image.",
@@ -224,9 +256,15 @@ class Update(AAZCommand):
         )
 
         network_profile = cls._args_schema.fabric_profile.vmss.network_profile
+        network_profile.static_ip_address_count = AAZIntArg(
+            options=["static-ip-address-count"],
+            help="The number of static public IP addresses for outgoing connections assigned to the pool.",
+            nullable=True,
+        )
         network_profile.subnet_id = AAZStrArg(
             options=["subnet-id"],
             help="The subnet id on which to put all machines created in the pool.",
+            nullable=True,
         )
 
         os_profile = cls._args_schema.fabric_profile.vmss.os_profile
@@ -248,6 +286,12 @@ class Update(AAZCommand):
             help="Where to store certificates on the machine.",
             nullable=True,
         )
+        secrets_management_settings.certificate_store_name = AAZStrArg(
+            options=["certificate-store-name"],
+            help="Name of the certificate store to use on the machine, currently 'My' and 'Root' are supported.",
+            nullable=True,
+            enum={"My": "My", "Root": "Root"},
+        )
         secrets_management_settings.key_exportable = AAZBoolArg(
             options=["key-exportable"],
             help="Defines if the key of the certificates should be exportable.",
@@ -263,9 +307,36 @@ class Update(AAZCommand):
         )
 
         sku = cls._args_schema.fabric_profile.vmss.sku
+        sku.linux_nvme_path = AAZStrArg(
+            options=["linux-nvme-path"],
+            help="The mount path for the NVMe striped volume on Linux (e.g., '/mnt/azure_nvme_temp'). Defaults to '/mnt/azure_nvme_temp' when not specified.",
+            nullable=True,
+        )
         sku.name = AAZStrArg(
             options=["name"],
             help="The Azure SKU name of the machines in the pool.",
+        )
+        sku.vm_sizes = AAZListArg(
+            options=["vm-sizes"],
+            help="Specifies VM sizes for instance-mix allocation.",
+            nullable=True,
+        )
+        sku.windows_nvme_drive = AAZStrArg(
+            options=["windows-nvme-drive"],
+            help="The drive letter for the NVMe striped volume on Windows (e.g., 'N'). Defaults to 'N' when not specified.",
+            nullable=True,
+        )
+
+        vm_sizes = cls._args_schema.fabric_profile.vmss.sku.vm_sizes
+        vm_sizes.Element = AAZObjectArg(
+            nullable=True,
+        )
+
+        _element = cls._args_schema.fabric_profile.vmss.sku.vm_sizes.Element
+        _element.name = AAZStrArg(
+            options=["name"],
+            help="Specifies the name of the VM Size.",
+            nullable=True,
         )
 
         storage_profile = cls._args_schema.fabric_profile.vmss.storage_profile
@@ -319,6 +390,16 @@ class Update(AAZCommand):
         )
 
         azure_dev_ops = cls._args_schema.organization_profile.azure_dev_ops
+        azure_dev_ops.alias = AAZStrArg(
+            options=["alias"],
+            help="An alias to reference the Azure DevOps pool name.",
+            nullable=True,
+        )
+        azure_dev_ops.description = AAZStrArg(
+            options=["description"],
+            help="An extra description to add to the Azure DevOps pool.",
+            nullable=True,
+        )
         azure_dev_ops.organizations = AAZListArg(
             options=["organizations"],
             help="The list of Azure DevOps organizations the pool should be present in.",
@@ -328,6 +409,11 @@ class Update(AAZCommand):
             help="The type of permission which determines which accounts are admins on the Azure DevOps pool.",
             nullable=True,
         )
+        azure_dev_ops.update_description = AAZBoolArg(
+            options=["update-description"],
+            help="Determines whether the service updates the Azure DevOps pool description.",
+            nullable=True,
+        )
 
         organizations = cls._args_schema.organization_profile.azure_dev_ops.organizations
         organizations.Element = AAZObjectArg(
@@ -335,6 +421,16 @@ class Update(AAZCommand):
         )
 
         _element = cls._args_schema.organization_profile.azure_dev_ops.organizations.Element
+        _element.alias = AAZStrArg(
+            options=["alias"],
+            help="An alias to reference the Azure DevOps pool name.",
+            nullable=True,
+        )
+        _element.open_access = AAZBoolArg(
+            options=["open-access"],
+            help="Determines if the pool should have open access to all projects in this organization.",
+            nullable=True,
+        )
         _element.parallelism = AAZIntArg(
             options=["parallelism"],
             help="How many machines can be created at maximum in this organization out of the maximumConcurrency of the pool.",
@@ -406,6 +502,13 @@ class Update(AAZCommand):
 
         repositories = cls._args_schema.organization_profile.git_hub.organizations.Element.repositories
         repositories.Element = AAZStrArg(
+            nullable=True,
+        )
+
+        runtime_configuration = cls._args_schema.runtime_configuration
+        runtime_configuration.work_folder = AAZStrArg(
+            options=["work-folder"],
+            help="The target work folder of the task agent on the machine.",
             nullable=True,
         )
 
@@ -527,7 +630,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2024-10-19",
+                    "api-version", "2026-06-02",
                     required=True,
                 ),
             }
@@ -626,7 +729,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2024-10-19",
+                    "api-version", "2026-06-02",
                     required=True,
                 ),
             }
@@ -684,7 +787,7 @@ class Update(AAZCommand):
                 value=instance,
                 typ=AAZObjectType
             )
-            _builder.set_prop("identity", AAZObjectType, ".identity")
+            _builder.set_prop("identity", AAZIdentityObjectType, ".identity")
             _builder.set_prop("properties", AAZObjectType, typ_kwargs={"flags": {"client_flatten": True}})
             _builder.set_prop("tags", AAZDictType, ".tags")
 
@@ -700,10 +803,11 @@ class Update(AAZCommand):
             properties = _builder.get(".properties")
             if properties is not None:
                 properties.set_prop("agentProfile", AAZObjectType, ".agent_profile", typ_kwargs={"flags": {"required": True}})
-                properties.set_prop("devCenterProjectResourceId", AAZStrType, ".devcenter_project_resource_id", typ_kwargs={"flags": {"required": True}})
+                properties.set_prop("devCenterProjectResourceId", AAZStrType, ".devcenter_project_resource_id")
                 properties.set_prop("fabricProfile", AAZObjectType, ".fabric_profile", typ_kwargs={"flags": {"required": True}})
                 properties.set_prop("maximumConcurrency", AAZIntType, ".maximum_concurrency", typ_kwargs={"flags": {"required": True}})
                 properties.set_prop("organizationProfile", AAZObjectType, ".organization_profile", typ_kwargs={"flags": {"required": True}})
+                properties.set_prop("runtimeConfiguration", AAZObjectType, ".runtime_configuration")
 
             agent_profile = _builder.get(".properties.agentProfile")
             if agent_profile is not None:
@@ -713,6 +817,19 @@ class Update(AAZCommand):
                 agent_profile.set_prop("resourcePredictionsProfile", AAZObjectType, ".resource_predictions_profile")
                 agent_profile.discriminate_by("kind", "Stateful")
                 agent_profile.discriminate_by("kind", "Stateless")
+
+            resource_predictions = _builder.get(".properties.agentProfile.resourcePredictions")
+            if resource_predictions is not None:
+                resource_predictions.set_prop("timeZone", AAZStrType, ".timezone")
+                resource_predictions.set_prop("daysData", AAZListType, ".days_data")
+
+            days_data = _builder.get(".properties.agentProfile.resourcePredictions.daysData")
+            if days_data is not None:
+                days_data.set_elements(AAZDictType, ".")
+
+            _elements = _builder.get(".properties.agentProfile.resourcePredictions.daysData[]")
+            if _elements is not None:
+                _elements.set_elements(AAZIntType, ".")
 
             resource_predictions_profile = _builder.get(".properties.agentProfile.resourcePredictionsProfile")
             if resource_predictions_profile is not None:
@@ -729,19 +846,6 @@ class Update(AAZCommand):
             if disc_stateful is not None:
                 disc_stateful.set_prop("gracePeriodTimeSpan", AAZStrType, ".stateful.grace_period_time_span")
                 disc_stateful.set_prop("maxAgentLifetime", AAZStrType, ".stateful.max_agent_lifetime")
-            
-            resource_predictions = _builder.get(".properties.agentProfile.resourcePredictions")
-            if resource_predictions is not None:
-                resource_predictions.set_prop("timeZone", AAZStrType, ".timezone")
-                resource_predictions.set_prop("daysData", AAZListType, ".days_data")
-           
-            days_data = _builder.get(".properties.agentProfile.resourcePredictions.daysData")
-            if days_data is not None:
-                days_data.set_elements(AAZDictType, ".")
-
-            _elements = _builder.get(".properties.agentProfile.resourcePredictions.daysData[]")
-            if _elements is not None:
-                _elements.set_elements(AAZIntType, ".")
 
             fabric_profile = _builder.get(".properties.fabricProfile")
             if fabric_profile is not None:
@@ -764,6 +868,11 @@ class Update(AAZCommand):
             if _elements is not None:
                 _elements.set_prop("aliases", AAZListType, ".aliases")
                 _elements.set_prop("buffer", AAZStrType, ".buffer")
+                _elements.set_prop("ephemeralType", AAZStrType, ".ephemeral_type")
+                _elements.set_prop("provisioningScriptEntryPoint", AAZStrType, ".provisioning_script_entry_point")
+                _elements.set_prop("provisioningScriptManagedIdentityClientId", AAZStrType, ".provisioning_script_managed_identity_client_id")
+                _elements.set_prop("provisioningScriptShouldRestart", AAZBoolType, ".provisioning_script_should_restart")
+                _elements.set_prop("provisioningScriptStorageAccountResourceId", AAZStrType, ".provisioning_script_storage_account_resource_id")
                 _elements.set_prop("resourceId", AAZStrType, ".resource_id")
                 _elements.set_prop("wellKnownImageName", AAZStrType, ".well_known_image_name")
 
@@ -773,7 +882,8 @@ class Update(AAZCommand):
 
             network_profile = _builder.get(".properties.fabricProfile{kind:Vmss}.networkProfile")
             if network_profile is not None:
-                network_profile.set_prop("subnetId", AAZStrType, ".subnet_id", typ_kwargs={"flags": {"required": True}})
+                network_profile.set_prop("staticIpAddressCount", AAZIntType, ".static_ip_address_count")
+                network_profile.set_prop("subnetId", AAZStrType, ".subnet_id")
 
             os_profile = _builder.get(".properties.fabricProfile{kind:Vmss}.osProfile")
             if os_profile is not None:
@@ -783,6 +893,7 @@ class Update(AAZCommand):
             secrets_management_settings = _builder.get(".properties.fabricProfile{kind:Vmss}.osProfile.secretsManagementSettings")
             if secrets_management_settings is not None:
                 secrets_management_settings.set_prop("certificateStoreLocation", AAZStrType, ".certificate_store_location")
+                secrets_management_settings.set_prop("certificateStoreName", AAZStrType, ".certificate_store_name")
                 secrets_management_settings.set_prop("keyExportable", AAZBoolType, ".key_exportable", typ_kwargs={"flags": {"required": True}})
                 secrets_management_settings.set_prop("observedCertificates", AAZListType, ".observed_certificates", typ_kwargs={"flags": {"required": True}})
 
@@ -792,7 +903,18 @@ class Update(AAZCommand):
 
             sku = _builder.get(".properties.fabricProfile{kind:Vmss}.sku")
             if sku is not None:
+                sku.set_prop("linuxNvmePath", AAZStrType, ".linux_nvme_path")
                 sku.set_prop("name", AAZStrType, ".name", typ_kwargs={"flags": {"required": True}})
+                sku.set_prop("vmSizes", AAZListType, ".vm_sizes")
+                sku.set_prop("windowsNvmeDrive", AAZStrType, ".windows_nvme_drive")
+
+            vm_sizes = _builder.get(".properties.fabricProfile{kind:Vmss}.sku.vmSizes")
+            if vm_sizes is not None:
+                vm_sizes.set_elements(AAZObjectType, ".")
+
+            _elements = _builder.get(".properties.fabricProfile{kind:Vmss}.sku.vmSizes[]")
+            if _elements is not None:
+                _elements.set_prop("name", AAZStrType, ".name")
 
             storage_profile = _builder.get(".properties.fabricProfile{kind:Vmss}.storageProfile")
             if storage_profile is not None:
@@ -819,8 +941,11 @@ class Update(AAZCommand):
 
             disc_azure_dev_ops = _builder.get(".properties.organizationProfile{kind:AzureDevOps}")
             if disc_azure_dev_ops is not None:
+                disc_azure_dev_ops.set_prop("alias", AAZStrType, ".azure_dev_ops.alias")
+                disc_azure_dev_ops.set_prop("description", AAZStrType, ".azure_dev_ops.description")
                 disc_azure_dev_ops.set_prop("organizations", AAZListType, ".azure_dev_ops.organizations", typ_kwargs={"flags": {"required": True}})
                 disc_azure_dev_ops.set_prop("permissionProfile", AAZObjectType, ".azure_dev_ops.permission_profile")
+                disc_azure_dev_ops.set_prop("updateDescription", AAZBoolType, ".azure_dev_ops.update_description")
 
             organizations = _builder.get(".properties.organizationProfile{kind:AzureDevOps}.organizations")
             if organizations is not None:
@@ -828,6 +953,8 @@ class Update(AAZCommand):
 
             _elements = _builder.get(".properties.organizationProfile{kind:AzureDevOps}.organizations[]")
             if _elements is not None:
+                _elements.set_prop("alias", AAZStrType, ".alias")
+                _elements.set_prop("openAccess", AAZBoolType, ".open_access")
                 _elements.set_prop("parallelism", AAZIntType, ".parallelism")
                 _elements.set_prop("projects", AAZListType, ".projects")
                 _elements.set_prop("url", AAZStrType, ".url", typ_kwargs={"flags": {"required": True}})
@@ -866,6 +993,10 @@ class Update(AAZCommand):
             repositories = _builder.get(".properties.organizationProfile{kind:GitHub}.organizations[].repositories")
             if repositories is not None:
                 repositories.set_elements(AAZStrType, ".")
+
+            runtime_configuration = _builder.get(".properties.runtimeConfiguration")
+            if runtime_configuration is not None:
+                runtime_configuration.set_prop("workFolder", AAZStrType, ".work_folder")
 
             tags = _builder.get(".tags")
             if tags is not None:
@@ -906,7 +1037,7 @@ class _UpdateHelper:
         pool_read.id = AAZStrType(
             flags={"read_only": True},
         )
-        pool_read.identity = AAZObjectType()
+        pool_read.identity = AAZIdentityObjectType()
         pool_read.location = AAZStrType(
             flags={"required": True},
         )
@@ -963,7 +1094,6 @@ class _UpdateHelper:
         )
         properties.dev_center_project_resource_id = AAZStrType(
             serialized_name="devCenterProjectResourceId",
-            flags={"required": True},
         )
         properties.fabric_profile = AAZObjectType(
             serialized_name="fabricProfile",
@@ -980,6 +1110,9 @@ class _UpdateHelper:
         properties.provisioning_state = AAZStrType(
             serialized_name="provisioningState",
         )
+        properties.runtime_configuration = AAZObjectType(
+            serialized_name="runtimeConfiguration",
+        )
 
         agent_profile = _schema_pool_read.properties.agent_profile
         agent_profile.kind = AAZStrType(
@@ -991,6 +1124,20 @@ class _UpdateHelper:
         agent_profile.resource_predictions_profile = AAZObjectType(
             serialized_name="resourcePredictionsProfile",
         )
+
+        resource_predictions = _schema_pool_read.properties.agent_profile.resource_predictions
+        resource_predictions.timezone = AAZStrType(
+            serialized_name="timeZone",
+        )
+        resource_predictions.days_data = AAZListType(
+            serialized_name="daysData",
+        )
+
+        days_data = _schema_pool_read.properties.agent_profile.resource_predictions.days_data
+        days_data.Element = AAZDictType()
+
+        _element = _schema_pool_read.properties.agent_profile.resource_predictions.days_data.Element
+        _element.Element = AAZIntType()
 
         resource_predictions_profile = _schema_pool_read.properties.agent_profile.resource_predictions_profile
         resource_predictions_profile.kind = AAZStrType(
@@ -1009,21 +1156,6 @@ class _UpdateHelper:
         disc_stateful.max_agent_lifetime = AAZStrType(
             serialized_name="maxAgentLifetime",
         )
-
-        resource_predictions = _schema_pool_read.properties.agent_profile.resource_predictions
-        resource_predictions.timezone = AAZStrType(
-            serialized_name="timeZone",
-        )
-
-        resource_predictions.days_data = AAZListType(
-            serialized_name="daysData",
-        )
-
-        days_data = _schema_pool_read.properties.agent_profile.resource_predictions.days_data
-        days_data.Element = AAZDictType()
-
-        _element = _schema_pool_read.properties.agent_profile.resource_predictions.days_data.Element
-        _element.Element = AAZIntType()
 
         fabric_profile = _schema_pool_read.properties.fabric_profile
         fabric_profile.kind = AAZStrType(
@@ -1053,6 +1185,25 @@ class _UpdateHelper:
         _element = _schema_pool_read.properties.fabric_profile.discriminate_by("kind", "Vmss").images.Element
         _element.aliases = AAZListType()
         _element.buffer = AAZStrType()
+        _element.ephemeral_type = AAZStrType(
+            serialized_name="ephemeralType",
+        )
+        _element.is_ephemeral = AAZBoolType(
+            serialized_name="isEphemeral",
+            flags={"read_only": True},
+        )
+        _element.provisioning_script_entry_point = AAZStrType(
+            serialized_name="provisioningScriptEntryPoint",
+        )
+        _element.provisioning_script_managed_identity_client_id = AAZStrType(
+            serialized_name="provisioningScriptManagedIdentityClientId",
+        )
+        _element.provisioning_script_should_restart = AAZBoolType(
+            serialized_name="provisioningScriptShouldRestart",
+        )
+        _element.provisioning_script_storage_account_resource_id = AAZStrType(
+            serialized_name="provisioningScriptStorageAccountResourceId",
+        )
         _element.resource_id = AAZStrType(
             serialized_name="resourceId",
         )
@@ -1064,10 +1215,19 @@ class _UpdateHelper:
         aliases.Element = AAZStrType()
 
         network_profile = _schema_pool_read.properties.fabric_profile.discriminate_by("kind", "Vmss").network_profile
+        network_profile.ip_addresses = AAZListType(
+            serialized_name="ipAddresses",
+            flags={"read_only": True},
+        )
+        network_profile.static_ip_address_count = AAZIntType(
+            serialized_name="staticIpAddressCount",
+        )
         network_profile.subnet_id = AAZStrType(
             serialized_name="subnetId",
-            flags={"required": True},
         )
+
+        ip_addresses = _schema_pool_read.properties.fabric_profile.discriminate_by("kind", "Vmss").network_profile.ip_addresses
+        ip_addresses.Element = AAZStrType()
 
         os_profile = _schema_pool_read.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile
         os_profile.logon_type = AAZStrType(
@@ -1080,6 +1240,9 @@ class _UpdateHelper:
         secrets_management_settings = _schema_pool_read.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile.secrets_management_settings
         secrets_management_settings.certificate_store_location = AAZStrType(
             serialized_name="certificateStoreLocation",
+        )
+        secrets_management_settings.certificate_store_name = AAZStrType(
+            serialized_name="certificateStoreName",
         )
         secrets_management_settings.key_exportable = AAZBoolType(
             serialized_name="keyExportable",
@@ -1094,9 +1257,24 @@ class _UpdateHelper:
         observed_certificates.Element = AAZStrType()
 
         sku = _schema_pool_read.properties.fabric_profile.discriminate_by("kind", "Vmss").sku
+        sku.linux_nvme_path = AAZStrType(
+            serialized_name="linuxNvmePath",
+        )
         sku.name = AAZStrType(
             flags={"required": True},
         )
+        sku.vm_sizes = AAZListType(
+            serialized_name="vmSizes",
+        )
+        sku.windows_nvme_drive = AAZStrType(
+            serialized_name="windowsNvmeDrive",
+        )
+
+        vm_sizes = _schema_pool_read.properties.fabric_profile.discriminate_by("kind", "Vmss").sku.vm_sizes
+        vm_sizes.Element = AAZObjectType()
+
+        _element = _schema_pool_read.properties.fabric_profile.discriminate_by("kind", "Vmss").sku.vm_sizes.Element
+        _element.name = AAZStrType()
 
         storage_profile = _schema_pool_read.properties.fabric_profile.discriminate_by("kind", "Vmss").storage_profile
         storage_profile.data_disks = AAZListType(
@@ -1127,17 +1305,26 @@ class _UpdateHelper:
         )
 
         disc_azure_dev_ops = _schema_pool_read.properties.organization_profile.discriminate_by("kind", "AzureDevOps")
+        disc_azure_dev_ops.alias = AAZStrType()
+        disc_azure_dev_ops.description = AAZStrType()
         disc_azure_dev_ops.organizations = AAZListType(
             flags={"required": True},
         )
         disc_azure_dev_ops.permission_profile = AAZObjectType(
             serialized_name="permissionProfile",
         )
+        disc_azure_dev_ops.update_description = AAZBoolType(
+            serialized_name="updateDescription",
+        )
 
         organizations = _schema_pool_read.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations
         organizations.Element = AAZObjectType()
 
         _element = _schema_pool_read.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations.Element
+        _element.alias = AAZStrType()
+        _element.open_access = AAZBoolType(
+            serialized_name="openAccess",
+        )
         _element.parallelism = AAZIntType()
         _element.projects = AAZListType()
         _element.url = AAZStrType(
@@ -1176,6 +1363,11 @@ class _UpdateHelper:
 
         repositories = _schema_pool_read.properties.organization_profile.discriminate_by("kind", "GitHub").organizations.Element.repositories
         repositories.Element = AAZStrType()
+
+        runtime_configuration = _schema_pool_read.properties.runtime_configuration
+        runtime_configuration.work_folder = AAZStrType(
+            serialized_name="workFolder",
+        )
 
         system_data = _schema_pool_read.system_data
         system_data.created_at = AAZStrType(
