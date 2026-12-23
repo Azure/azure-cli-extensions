@@ -1495,6 +1495,12 @@ class AKSPreviewAgentPoolContextCommonTestCase(unittest.TestCase):
         malformed_values = [
             ({"publicIPAddressConfiguration": []}, "publicIPAddressConfiguration"),
             ({"publicIPAddressConfiguration": {"ipTags": {}}}, "ipTags"),
+            ({"publicIPAddressConfiguration": {
+                "ipTags": [{"ipTagType": "RoutingPreference", "tag": "Internet"}],
+                "publicIPPrefixID": (
+                    "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/publicIPPrefixes/prefix"
+                ),
+            }}, "ipTags and publicIPPrefixID.*index 0"),
             ({"publicIPAddressConfiguration": {"ipTags": ["Internet"]}}, "ipTags"),
         ]
 

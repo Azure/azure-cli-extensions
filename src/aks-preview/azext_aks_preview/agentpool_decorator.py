@@ -1062,6 +1062,11 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
                     )
                 ip_tags = public_ip_config.get("ipTags")
                 if ip_tags is not None:
+                    if public_ip_config.get("publicIPPrefixID") is not None:
+                        raise InvalidArgumentValueError(
+                            "--secondary-network-interfaces: ipTags and publicIPPrefixID are mutually "
+                            f"exclusive in publicIPAddressConfiguration at index {idx}."
+                        )
                     if not isinstance(ip_tags, list):
                         raise InvalidArgumentValueError(
                             "--secondary-network-interfaces: ipTags in "
