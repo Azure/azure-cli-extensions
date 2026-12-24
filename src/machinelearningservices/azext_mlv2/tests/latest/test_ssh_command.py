@@ -24,23 +24,42 @@ from azext_mlv2.manual.custom import _ssh_command, compute, job
 
 
 ENDPOINT = "wss://node-0.eastus.instances.azureml.ms"
+NODE_HOST = "ssh-0.eastus.nodes.azureml.ms"
+# The command line of the public cloud.
+CLI_CMD = SimpleNamespace(cli_ctx=SimpleNamespace(cloud=SimpleNamespace(name="AzureCloud")))
 VALID_ENDPOINTS = [
     ENDPOINT,
-    "ws://localhost:8080",
-    "wss://proxy.example:443",
-    "wss://proxy.example:00443",
-    "wss://proxy.example:65535",
-    "wss://proxy.example.",
-    "WSS://PROXY.EXAMPLE/service-prefix/node_0",
+    f"wss://{NODE_HOST}",
+    f"wss://{NODE_HOST}:443",
+    f"wss://{NODE_HOST}:00443",
+    f"wss://{NODE_HOST}:65535",
+    f"wss://{NODE_HOST}.",
+    "WSS://SSH-0.EASTUS.NODES.AZUREML.MS/service-prefix/node_0",
+    f"wss://{NODE_HOST}/",
+    f"wss://{NODE_HOST}/service-prefix/node_0.1~test",
+    f"wss://{NODE_HOST}/run%20files/%25id/%E2%82%AC",
+    "wss://xn--caf-dma.eastus.instances.azureml.ms",
+    "wss://caf\u00e9.eastus.instances.azureml.ms",
+    "wss://cafe\u0301.eastus.instances.azureml.ms",
+    "wss://instance.eastus.instances.azureml.net",
+]
+# Valid URLs whose host isn't an Azure Machine Learning SSH proxy of the public cloud.
+UNTRUSTED_ENDPOINTS = [
+    "wss://proxy.example",
+    "wss://proxy.example:443/nbip",
+    "wss://localhost",
     "wss://127.0.0.1:8443",
     "wss://[::1]:443",
     "wss://[2001:db8::1]/service/node-0",
-    "wss://proxy.example/",
-    "wss://proxy.example/service-prefix/node_0.1~test",
-    "wss://proxy.example/run%20files/%25id/%E2%82%AC",
     "wss://xn--caf-dma.example",
     "wss://caf\u00e9.example",
-    "wss://cafe\u0301.example",
+    "wss://azureml.ms",
+    "wss://eastus.api.azureml.ms",
+    "wss://attacker-nodes.azureml.ms",
+    "wss://attackernodes.azureml.ms",
+    f"wss://{NODE_HOST}.proxy.example",
+    "wss://ssh-0.chinaeast2.nodes.ml.azure.cn",
+    "wss://ssh-0.master.nodes.azureml-test.ms",
 ]
 INVALID_ENDPOINTS = [
     None,
@@ -59,6 +78,8 @@ INVALID_ENDPOINTS = [
     "proxy.example:443",
     "//proxy.example",
     "http://proxy.example",
+    "ws://localhost:8080",
+    f"ws://{NODE_HOST}",
     "file:///local/path",
     "ssh://proxy.example",
     "wss://",
@@ -233,6 +254,36 @@ def test_invalid_endpoint_is_rejected(endpoint):
     subprocess.check_output.assert_not_called()
 
 
+@pytest.mark.parametrize("endpoint", UNTRUSTED_ENDPOINTS)
+def test_untrusted_endpoint_is_rejected(endpoint):
+    with pytest.raises(ValidationException, match="SSH ProxyEndpoint host .* isn't trusted"):
+        _ssh_command.get_ssh_command(_services(endpoint), 0, None)
+    subprocess.Popen.assert_not_called()
+    subprocess.check_output.assert_not_called()
+
+
+@pytest.mark.parametrize("cloud_name,trusted,untrusted", [
+    ("AzureCloud", f"wss://{NODE_HOST}", "wss://ssh-0.chinaeast2.nodes.ml.azure.cn"),
+    ("AzureChinaCloud", "wss://ssh-0.chinaeast2.nodes.ml.azure.cn", f"wss://{NODE_HOST}"),
+    ("AzureUSGovernment", "wss://instance.usgovvirginia.instances.ml.azure.us", ENDPOINT),
+])
+def test_endpoint_must_be_on_the_azure_ml_domain_of_the_cloud(cloud_name, trusted, untrusted, target_platform):
+    command = _ssh_command.get_ssh_command(_services(trusted), 0, None, cloud_name=cloud_name)
+    assert _proxy_arguments(command, target_platform)[2] == trusted
+    with pytest.raises(ValidationException, match="isn't trusted"):
+        _ssh_command.get_ssh_command(_services(untrusted), 0, None, cloud_name=cloud_name)
+
+
+def test_test_environment_endpoint_requires_opt_in(monkeypatch):
+    endpoint = "wss://ssh-0.master.nodes.azureml-test.ms"
+    monkeypatch.delenv("AZUREML_ALLOW_TEST_ENVIRONMENT_URLS", raising=False)
+    with pytest.raises(ValidationException, match="isn't trusted"):
+        _ssh_command.get_ssh_command(_services(endpoint), 0, None)
+
+    monkeypatch.setenv("AZUREML_ALLOW_TEST_ENVIRONMENT_URLS", "true")
+    assert _ssh_command.get_ssh_command(_services(endpoint), 0, None)[-1] == "azureuser@" + endpoint
+
+
 @pytest.mark.parametrize("character", CONTROL_CHARACTERS)
 @pytest.mark.parametrize("position", ["prefix", "host", "path", "suffix"])
 def test_raw_controls_are_rejected_before_url_parsing(character, position):
@@ -248,8 +299,8 @@ def test_raw_controls_are_rejected_before_url_parsing(character, position):
 
 @pytest.mark.parametrize("node_index", [0, 1, 27])
 @pytest.mark.parametrize("endpoint", [
-    "wss://node-<nodeIndex>.example:443/service",
-    "wss://proxy.example/nodes/<nodeIndex>",
+    "wss://ssh-<nodeIndex>.eastus.nodes.azureml.ms:443/service",
+    f"wss://{NODE_HOST}/nodes/<nodeIndex>",
     ENDPOINT,
 ])
 def test_node_substitution_is_preserved(endpoint, node_index, target_platform):
@@ -261,7 +312,9 @@ def test_node_substitution_is_preserved(endpoint, node_index, target_platform):
 
 def test_substitution_cannot_introduce_invalid_endpoint():
     with pytest.raises(ValidationException, match="ProxyEndpoint"):
-        _ssh_command.get_ssh_command(_services("wss://node-<nodeIndex>.example"), "0;unexpected", None)
+        _ssh_command.get_ssh_command(
+            _services("wss://ssh-<nodeIndex>.eastus.nodes.azureml.ms"), "0;unexpected", None
+        )
 
 
 @pytest.mark.parametrize("architecture,system_directory", [("32bit", "SysNative"), ("64bit", "System32")])
@@ -408,11 +461,11 @@ def _set_caller_endpoint(caller, endpoint):
         )
 
 
-@pytest.mark.parametrize("endpoint", INVALID_ENDPOINTS)
+@pytest.mark.parametrize("endpoint", INVALID_ENDPOINTS + UNTRUSTED_ENDPOINTS)
 def test_callers_reject_invalid_endpoint_before_any_process(caller, endpoint):
     _set_caller_endpoint(caller, endpoint)
     with pytest.raises((CLIError, JobException, ValidationException)):
-        caller.invoke(SimpleNamespace(cli_ctx=Mock()), "group", "workspace", "name")
+        caller.invoke(CLI_CMD, "group", "workspace", "name")
     caller.dependencies.assert_not_called()
     caller.launch.assert_not_called()
     subprocess.Popen.assert_not_called()
@@ -425,7 +478,7 @@ def test_callers_launch_argv_without_shell(caller, target_platform, tmp_path):
     key.write_text("test-only key placeholder", encoding="utf-8")
     endpoint = ENDPOINT if caller.module is job else ENDPOINT.replace("wss://", "https://") + "/tree/"
     _set_caller_endpoint(caller, endpoint)
-    caller.invoke(SimpleNamespace(cli_ctx=Mock()), "group", "workspace", "name", private_key_file_path=str(key))
+    caller.invoke(CLI_CMD, "group", "workspace", "name", private_key_file_path=str(key))
 
     caller.dependencies.assert_called_once_with()
     caller.launch.assert_called_once()
@@ -442,16 +495,34 @@ def test_callers_launch_argv_without_shell(caller, target_platform, tmp_path):
     subprocess.Popen.assert_not_called()
 
 
+def test_callers_trust_the_azure_ml_domain_of_the_cli_cloud(caller, target_platform):
+    china_cmd = SimpleNamespace(cli_ctx=SimpleNamespace(cloud=SimpleNamespace(name="AzureChinaCloud")))
+    china_endpoint = "wss://instance.chinaeast2.instances.ml.azure.cn"
+
+    def endpoint_for(caller, endpoint):
+        return endpoint if caller.module is job else endpoint.replace("wss://", "https://") + "/tree/"
+
+    _set_caller_endpoint(caller, endpoint_for(caller, china_endpoint))
+    caller.invoke(china_cmd, "group", "workspace", "name")
+    assert _proxy_arguments(caller.launch.call_args.args[0], target_platform)[2] == china_endpoint
+
+    caller.launch.reset_mock()
+    _set_caller_endpoint(caller, endpoint_for(caller, ENDPOINT))
+    with pytest.raises((CLIError, ValidationException), match="isn't trusted"):
+        caller.invoke(china_cmd, "group", "workspace", "name")
+    caller.launch.assert_not_called()
+
+
 def test_job_caller_forwards_node_selection(monkeypatch, target_platform):
     client = Mock()
-    client.jobs.show_services.return_value = _services("wss://node-<nodeIndex>.example")
+    client.jobs.show_services.return_value = _services("wss://ssh-<nodeIndex>.eastus.nodes.azureml.ms")
     monkeypatch.setattr(job, "get_ml_client", Mock(return_value=(client, False)))
     monkeypatch.setattr(job, "has_ssh_dependencies_installed", Mock(return_value=True))
     launch = Mock(return_value=0)
     monkeypatch.setattr(job.subprocess, "call", launch)
-    job.ml_job_connect_ssh(SimpleNamespace(cli_ctx=Mock()), "group", "workspace", "name", node_index=7)
+    job.ml_job_connect_ssh(CLI_CMD, "group", "workspace", "name", node_index=7)
     client.jobs.show_services.assert_called_once_with("name", 7)
-    assert _proxy_arguments(launch.call_args.args[0], target_platform)[2] == "wss://node-7.example"
+    assert _proxy_arguments(launch.call_args.args[0], target_platform)[2] == "wss://ssh-7.eastus.nodes.azureml.ms"
 
 
 def test_job_caller_forwards_ssh_arguments(monkeypatch, target_platform):
@@ -464,7 +535,7 @@ def test_job_caller_forwards_ssh_arguments(monkeypatch, target_platform):
     ssh_args = ["-N", "-L", "8080:localhost:80", "-o", "IdentityFile=path with spaces"]
 
     job.ml_job_connect_ssh(
-        SimpleNamespace(cli_ctx=Mock()), "group", "workspace", "name", ssh_args=ssh_args,
+        CLI_CMD, "group", "workspace", "name", ssh_args=ssh_args,
     )
 
     command = launch.call_args.args[0]
@@ -514,7 +585,7 @@ def test_job_cli_forwards_repeatable_ssh_arguments(monkeypatch, tmp_path):
 def test_invalid_endpoint_message_applies_to_both_callers(caller):
     _set_caller_endpoint(caller, "not-a-websocket-url")
     with pytest.raises((CLIError, ValidationException), match="SSH ProxyEndpoint") as error:
-        caller.invoke(SimpleNamespace(cli_ctx=Mock()), "group", "workspace", "name")
+        caller.invoke(CLI_CMD, "group", "workspace", "name")
     assert "JobService" not in str(error.value)
     caller.dependencies.assert_not_called()
     caller.launch.assert_not_called()
@@ -523,7 +594,7 @@ def test_invalid_endpoint_message_applies_to_both_callers(caller):
 def test_declining_dependencies_does_not_launch_ssh(caller, target_platform):
     _set_caller_endpoint(caller, ENDPOINT)
     caller.dependencies.return_value = False
-    caller.invoke(SimpleNamespace(cli_ctx=Mock()), "group", "workspace", "name")
+    caller.invoke(CLI_CMD, "group", "workspace", "name")
     caller.dependencies.assert_called_once_with()
     caller.launch.assert_not_called()
 
@@ -531,7 +602,7 @@ def test_declining_dependencies_does_not_launch_ssh(caller, target_platform):
 def test_missing_key_does_not_launch_process(caller, tmp_path):
     with pytest.raises((CLIError, ValidationException), match="There is no file on target path"):
         caller.invoke(
-            SimpleNamespace(cli_ctx=Mock()), "group", "workspace", "name",
+            CLI_CMD, "group", "workspace", "name",
             private_key_file_path=str(tmp_path / "missing key"),
         )
     caller.dependencies.assert_not_called()

@@ -313,7 +313,9 @@ def ml_job_connect_ssh(
                 error_type=ValidationErrorType.FILE_OR_FOLDER_NOT_FOUND,
             )
         services_dict = ml_client.jobs.show_services(name, node_index)
-        ssh_command = get_ssh_command(services_dict, node_index, private_key_file_path, ssh_args=ssh_args)
+        ssh_command = get_ssh_command(
+            services_dict, node_index, private_key_file_path, ssh_args=ssh_args, cloud_name=cmd.cli_ctx.cloud.name
+        )
         if not has_ssh_dependencies_installed():
             return
 
