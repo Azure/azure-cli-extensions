@@ -287,7 +287,7 @@ def ml_compute_connect_ssh(cmd, resource_group_name, workspace_name, name, priva
             "ssh": ServiceInstance(type="SSH", status="Running", properties={"ProxyEndpoint": proxyEndpoint})
         }
         ssh_command = get_ssh_command(
-            services_dict, 0, private_key_file_path, connector_args=["--is-compute"]
+            services_dict, 0, private_key_file_path, connector_args=["--is-compute"], cloud_name=cmd.cli_ctx.cloud.name
         )
         if not has_ssh_dependencies_installed():
             return

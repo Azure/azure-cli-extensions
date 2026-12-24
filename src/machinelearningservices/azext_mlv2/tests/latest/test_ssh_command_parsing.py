@@ -37,7 +37,7 @@ def native_proxy_command(monkeypatch):
         connector.write_text("import json, sys\nprint(json.dumps(sys.argv[1:]))\n", encoding="utf-8")
         config = root / "empty.conf"
         config.touch()
-        endpoint = "wss://proxy.example:443/run%20files"
+        endpoint = "wss://ssh-0.eastus.nodes.azureml.ms:443/run%20files"
         arguments = [
             "--is-compute", "argument with spaces", "O'Brien", 'quoted"value',
             "literal $HOME", "100%h", "%USERPROFILE%", "\u00e9", "", "trailing\\",
