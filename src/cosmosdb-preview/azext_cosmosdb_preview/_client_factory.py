@@ -132,3 +132,11 @@ def cf_softdeleted_sql_databases(cli_ctx, _):
 
 def cf_softdeleted_sql_containers(cli_ctx, _):
     return cf_cosmosdb_preview(cli_ctx).soft_deleted_sql_containers
+
+
+def cf_softdeleted_tables(cli_ctx, _):
+    from knack.util import CLIError
+    operations = getattr(cf_cosmosdb_preview(cli_ctx), 'soft_deleted_tables', None)
+    if operations is None:
+        raise CLIError('The Cosmos DB management SDK bundled with this extension does not support soft-deleted tables.')
+    return operations

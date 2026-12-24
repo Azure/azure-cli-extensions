@@ -566,6 +566,11 @@ def load_arguments(self, _):
         c.argument('restore_location', options_list=['--restore-location', '-r'], help="The region of the restore.", required=True)
         c.argument('restore_timestamp_in_utc', options_list=['--restore-timestamp', '-t'], help="The timestamp of the restore", required=True)
 
+    with self.argument_context('cosmosdb table softdeleted-table') as c:
+        c.argument('location', options_list=['--location', '-l'], help='Location of the Cosmos DB account.')
+        c.argument('account_name', options_list=['--account-name', '-a'], help='Name of the Cosmos DB account.')
+        c.argument('table_name', options_list=['--name', '-n'], help='Name of the soft-deleted table.')
+
     # Restorable Tables
     with self.argument_context('cosmosdb table restorable-table') as c:
         c.argument('location', options_list=['--location', '-l'], help="Location", required=True)
