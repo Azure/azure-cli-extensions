@@ -6638,11 +6638,27 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
         client.begin_create_or_update.assert_not_called()
 
     def test_automatic_create_rejects_container_storage_v1_before_side_effects(self):
+        self._assert_automatic_create_rejected_before_side_effects(
+            "user node pool", byo_vnet=True, enable_azure_container_storage="azureDisk", container_storage_version="1"
+        )
+
+    def test_automatic_create_rejects_lustre_before_side_effects(self):
+        for byo_vnet in (False, True):
+            with self.subTest(byo_vnet=byo_vnet):
+                self._assert_automatic_create_rejected_before_side_effects(
+                    "Azure Managed Lustre.*supported user node pool.*az aks update",
+                    byo_vnet=byo_vnet, enable_azure_managed_lustre=True,
+                )
+
+    def _assert_automatic_create_rejected_before_side_effects(self, message, byo_vnet, **options):
         from azext_aks_preview.custom import aks_create
 
         client = Mock()
         client.get.return_value = None
-        subnet = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/"
+        if byo_vnet:
+            subnet = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/"
+            options.update(system_node_subnet_id=subnet + "system", node_subnet_id=subnet + "node",
+                           apiserver_subnet_id=subnet + "api")
         with patch.object(
             AKSPreviewManagedClusterCreateDecorator, "process_add_role_assignment_for_vnet_subnet"
         ) as grant, patch.object(
@@ -6650,12 +6666,10 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
         ) as monitoring, patch.object(
             AKSPreviewManagedClusterCreateDecorator, "set_up_azure_monitor_profile", side_effect=lambda mc: mc
         ) as metrics:
-            with self.assertRaisesRegex(InvalidArgumentValueError, "user node pool"):
+            with self.assertRaisesRegex(InvalidArgumentValueError, message):
                 aks_create(
                     self.cmd, client, "rg", "cluster", None, location="westus3", sku="automatic",
-                    dns_name_prefix="cluster", enable_azure_container_storage="azureDisk", container_storage_version="1",
-                    system_node_subnet_id=subnet + "system", node_subnet_id=subnet + "node",
-                    apiserver_subnet_id=subnet + "api",
+                    dns_name_prefix="cluster", **options,
                 )
             grant.assert_not_called()
             monitoring.assert_not_called()

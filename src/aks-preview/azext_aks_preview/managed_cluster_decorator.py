@@ -4751,6 +4751,12 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
                 "--system-node-subnet-id, --node-subnet-id and --apiserver-subnet-id together."
             )
 
+        if self.raw_param.get("enable_azure_managed_lustre"):
+            raise InvalidArgumentValueError(
+                "Azure Managed Lustre requires an initial node pool. Create the Automatic cluster "
+                "first, add a supported user node pool, then run 'az aks update --enable-azure-managed-lustre'."
+            )
+
         storage = self.raw_param.get("enable_azure_container_storage")
         if storage and self.raw_param.get("container_storage_version") == CONST_ACSTOR_VERSION_V1:
             from azext_aks_preview.azurecontainerstorage._helpers import is_distributed_accelerator_requested
