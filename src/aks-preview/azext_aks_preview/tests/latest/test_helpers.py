@@ -94,7 +94,7 @@ class TestReadAksFile(unittest.TestCase):
             read_aks_file(self.path)
 
     def test_windows_fallback_rejects_junction_before_opening_child(self):
-        winapi = Mock()
+        winapi = Mock(GENERIC_READ=0x80000000)
         crt = Mock()
         crt.open_osfhandle.return_value = 101
         junction = SimpleNamespace(st_mode=stat.S_IFDIR, st_file_attributes=stat.FILE_ATTRIBUTE_REPARSE_POINT)
@@ -104,6 +104,8 @@ class TestReadAksFile(unittest.TestCase):
             with self.assertRaises(InvalidArgumentValueError):
                 read_aks_file(self.path)
             winapi.CreateFile.assert_called_once()
+            access = winapi.CreateFile.call_args.args[1]
+            self.assertFalse(access & (winapi.GENERIC_READ | 0x01), "Cannot require directory listing")
             close.assert_called_once_with(101)
 
 
