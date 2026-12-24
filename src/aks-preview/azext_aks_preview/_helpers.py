@@ -2,6 +2,8 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
+from collections.abc import MutableMapping
+
 import errno
 import os
 import platform
@@ -32,6 +34,7 @@ from azure.cli.core.azclierror import (
     UnknownError,
     ValidationError,
 )
+from azure.cli.core.util import get_safe_executable_path
 from azure.core.exceptions import AzureError
 from knack.log import get_logger
 from knack.prompting import NoTTYException, prompt_y_n
@@ -93,17 +96,61 @@ def validate_flexnodes_options(
         )
 
 
-def which(binary):
-    path_var = os.getenv('PATH')
-    if platform.system() == 'Windows':
-        binary = binary + '.exe'
-        parts = path_var.split(';')
-    else:
-        parts = path_var.split(':')
+def _reset_mapping_fields(model, preserved_fields):
+    model.clear()
+    for field, value in preserved_fields.items():
+        model[field] = value
+    for attr in list(getattr(model, "__dict__", {})):
+        if not attr.startswith("_"):
+            setattr(model, attr, preserved_fields.get(attr))
 
-    for part in parts:
-        bin_path = os.path.join(part, binary)
-        if os.path.exists(bin_path) and os.path.isfile(bin_path) and os.access(bin_path, os.X_OK):
+
+def reset_agentpool_to_name_and_mode(agentpool, mode):
+    """Remove all agent pool fields except the resource name and pool mode."""
+    if isinstance(agentpool, MutableMapping):
+        name = agentpool["name"]
+        properties = agentpool.get("properties")
+        if isinstance(properties, MutableMapping):
+            _reset_mapping_fields(properties, {"mode": mode})
+            preserved_fields = {"name": name, "properties": properties}
+        else:
+            preserved_fields = {"name": name, "mode": mode}
+        _reset_mapping_fields(agentpool, preserved_fields)
+        return agentpool
+
+    properties = getattr(agentpool, "properties", None)
+    if isinstance(properties, MutableMapping):
+        properties.clear()
+        properties["mode"] = mode
+        preserved_attributes = ("name", "properties")
+    else:
+        agentpool.mode = mode
+        preserved_attributes = ("name", "mode")
+    for attr in list(vars(agentpool)):
+        if (
+            attr not in preserved_attributes
+            and not attr.startswith("_")
+            and hasattr(agentpool, attr)
+        ):
+            setattr(agentpool, attr, None)
+    return agentpool
+
+
+def which(binary):
+    """Validate an explicit executable path or search trusted directories."""
+    if not os.path.dirname(binary):
+        return get_safe_executable_path(binary)
+
+    is_windows = platform.system() == 'Windows'
+    binaries = [binary]
+    if is_windows and not os.path.splitext(binary)[1]:
+        extensions = os.getenv('PATHEXT') or '.COM;.EXE;.BAT;.CMD'
+        binaries = [binary + extension for extension in extensions.split(';') if extension]
+
+    for executable in binaries:
+        # Preserve the invocation name for executables that dispatch by argv[0].
+        bin_path = os.path.join(os.path.realpath(os.path.dirname(executable)), os.path.basename(executable))
+        if os.path.isfile(bin_path) and os.access(bin_path, os.X_OK):
             return bin_path
 
     return None

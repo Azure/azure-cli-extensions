@@ -20,7 +20,7 @@ class Wait(AAZWaitCommand):
 
     _aaz_info = {
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.dataprotection/backupvaults/{}/backupinstances/{}", "2025-07-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.dataprotection/backupvaults/{}/backupinstances/{}", "2026-07-01"],
         ]
     }
 
@@ -131,7 +131,7 @@ class Wait(AAZWaitCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-07-01",
+                    "api-version", "2026-07-01",
                     required=True,
                 ),
             }
@@ -351,6 +351,13 @@ class Wait(AAZWaitCommand):
             containers_list = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "AdlsBlobBackupDatasourceParameters").containers_list
             containers_list.Element = AAZStrType()
 
+            disc_adls_blob_backup_datasource_parameters_for_auto_protection = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "AdlsBlobBackupDatasourceParametersForAutoProtection")
+            disc_adls_blob_backup_datasource_parameters_for_auto_protection.auto_protection_settings = AAZObjectType(
+                serialized_name="autoProtectionSettings",
+                flags={"required": True},
+            )
+            _WaitHelper._build_schema_blob_backup_rule_based_auto_protection_settings_read(disc_adls_blob_backup_datasource_parameters_for_auto_protection.auto_protection_settings)
+
             disc_blob_backup_datasource_parameters = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "BlobBackupDatasourceParameters")
             disc_blob_backup_datasource_parameters.containers_list = AAZListType(
                 serialized_name="containersList",
@@ -359,6 +366,22 @@ class Wait(AAZWaitCommand):
 
             containers_list = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "BlobBackupDatasourceParameters").containers_list
             containers_list.Element = AAZStrType()
+
+            disc_blob_backup_datasource_parameters_for_auto_protection = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "BlobBackupDatasourceParametersForAutoProtection")
+            disc_blob_backup_datasource_parameters_for_auto_protection.auto_protection_settings = AAZObjectType(
+                serialized_name="autoProtectionSettings",
+                flags={"required": True},
+            )
+            _WaitHelper._build_schema_blob_backup_rule_based_auto_protection_settings_read(disc_blob_backup_datasource_parameters_for_auto_protection.auto_protection_settings)
+
+            disc_generic_backup_datasource_parameters = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "GenericBackupDatasourceParameters")
+            disc_generic_backup_datasource_parameters.resource_selectors = AAZListType(
+                serialized_name="resourceSelectors",
+                flags={"required": True},
+            )
+
+            resource_selectors = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "GenericBackupDatasourceParameters").resource_selectors
+            resource_selectors.Element = AAZStrType()
 
             disc_kubernetes_cluster_backup_datasource_parameters = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "KubernetesClusterBackupDatasourceParameters")
             disc_kubernetes_cluster_backup_datasource_parameters.backup_hook_references = AAZListType(
@@ -415,6 +438,11 @@ class Wait(AAZWaitCommand):
 
             label_selectors = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "KubernetesClusterBackupDatasourceParameters").label_selectors
             label_selectors.Element = AAZStrType()
+
+            disc_postgre_sql_flexible_server_backup_datasource_parameters = cls._schema_on_200.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "PostgreSqlFlexibleServerBackupDatasourceParameters")
+            disc_postgre_sql_flexible_server_backup_datasource_parameters.backup_solution_type = AAZStrType(
+                serialized_name="backupSolutionType",
+            )
 
             data_store_parameters_list = cls._schema_on_200.properties.policy_info.policy_parameters.data_store_parameters_list
             data_store_parameters_list.Element = AAZObjectType()
@@ -506,6 +534,50 @@ class _WaitHelper:
                     "DefaultResourceProperties",
                 )
             )
+
+    _schema_blob_backup_rule_based_auto_protection_settings_read = None
+
+    @classmethod
+    def _build_schema_blob_backup_rule_based_auto_protection_settings_read(cls, _schema):
+        if cls._schema_blob_backup_rule_based_auto_protection_settings_read is not None:
+            _schema.enabled = cls._schema_blob_backup_rule_based_auto_protection_settings_read.enabled
+            _schema.object_type = cls._schema_blob_backup_rule_based_auto_protection_settings_read.object_type
+            _schema.rules = cls._schema_blob_backup_rule_based_auto_protection_settings_read.rules
+            return
+
+        cls._schema_blob_backup_rule_based_auto_protection_settings_read = _schema_blob_backup_rule_based_auto_protection_settings_read = AAZObjectType()
+
+        blob_backup_rule_based_auto_protection_settings_read = _schema_blob_backup_rule_based_auto_protection_settings_read
+        blob_backup_rule_based_auto_protection_settings_read.enabled = AAZBoolType(
+            flags={"required": True},
+        )
+        blob_backup_rule_based_auto_protection_settings_read.object_type = AAZStrType(
+            serialized_name="objectType",
+            flags={"required": True},
+        )
+        blob_backup_rule_based_auto_protection_settings_read.rules = AAZListType()
+
+        rules = _schema_blob_backup_rule_based_auto_protection_settings_read.rules
+        rules.Element = AAZObjectType()
+
+        _element = _schema_blob_backup_rule_based_auto_protection_settings_read.rules.Element
+        _element.mode = AAZStrType(
+            flags={"required": True},
+        )
+        _element.object_type = AAZStrType(
+            serialized_name="objectType",
+            flags={"required": True},
+        )
+        _element.pattern = AAZStrType(
+            flags={"required": True},
+        )
+        _element.type = AAZStrType(
+            flags={"required": True},
+        )
+
+        _schema.enabled = cls._schema_blob_backup_rule_based_auto_protection_settings_read.enabled
+        _schema.object_type = cls._schema_blob_backup_rule_based_auto_protection_settings_read.object_type
+        _schema.rules = cls._schema_blob_backup_rule_based_auto_protection_settings_read.rules
 
     _schema_inner_error_read = None
 

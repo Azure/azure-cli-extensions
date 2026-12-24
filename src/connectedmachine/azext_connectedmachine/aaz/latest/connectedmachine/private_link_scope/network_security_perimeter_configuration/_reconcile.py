@@ -22,9 +22,9 @@ class Reconcile(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-06-16-preview",
+        "version": "2026-09-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/privatelinkscopes/{}/networksecurityperimeterconfigurations/{}/reconcile", "2026-06-16-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/privatelinkscopes/{}/networksecurityperimeterconfigurations/{}/reconcile", "2026-09-01"],
         ]
     }
 
@@ -82,6 +82,7 @@ class Reconcile(AAZCommand):
         pass
 
     def _output(self, *args, **kwargs):
+        # the reconcile LRO can finish without a response body
         if not hasattr(self.ctx.vars, "instance"):
             return None
         result = self.deserialize_output(self.ctx.vars.instance, client_flatten=True)
@@ -155,7 +156,7 @@ class Reconcile(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-16-preview",
+                    "api-version", "2026-09-01",
                     required=True,
                 ),
             }

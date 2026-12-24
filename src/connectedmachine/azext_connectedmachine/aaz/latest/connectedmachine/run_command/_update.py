@@ -23,9 +23,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-06-16-preview",
+        "version": "2026-09-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/machines/{}/runcommands/{}", "2026-06-16-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/machines/{}/runcommands/{}", "2026-09-01"],
         ]
     }
 
@@ -82,7 +82,7 @@ class Update(AAZCommand):
             nullable=True,
         )
         _args_schema.error_blob_managed_identity = AAZObjectArg(
-            options=["--error-blob-id", "--error-blob-managed-identity"],
+            options=["--error-blob-id", "--error-blob-identity", "--error-blob-managed-identity"],
             arg_group="Properties",
             help="User-assigned managed identity that has access to errorBlobUri storage blob. Use an empty object in case of system-assigned identity. Make sure managed identity has been given access to blob's container with 'Storage Blob Data Contributor' role assignment. In case of user-assigned identity, make sure you add it under VM's identity. For more info on managed identity and Run Command, refer https://aka.ms/ManagedIdentity and https://aka.ms/RunCommandManaged",
             nullable=True,
@@ -95,7 +95,7 @@ class Update(AAZCommand):
             nullable=True,
         )
         _args_schema.output_blob_managed_identity = AAZObjectArg(
-            options=["--output-blob-id", "--output-blob-managed-identity"],
+            options=["--output-blob-id", "--output-blob-identity", "--output-blob-managed-identity"],
             arg_group="Properties",
             help="User-assigned managed identity that has access to outputBlobUri storage blob. Use an empty object in case of system-assigned identity. Make sure managed identity has been given access to blob's container with 'Storage Blob Data Contributor' role assignment. In case of user-assigned identity, make sure you add it under VM's identity. For more info on managed identity and Run Command, refer https://aka.ms/ManagedIdentity and https://aka.ms/RunCommandManaged",
             nullable=True,
@@ -119,16 +119,25 @@ class Update(AAZCommand):
             help="The parameters used by the script.",
             nullable=True,
         )
-        _args_schema.run_as_password = AAZStrArg(
+        _args_schema.run_as_password = AAZPasswordArg(
             options=["--run-as-password"],
             arg_group="Properties",
             help="Specifies the user account password on the machine when executing the run command.",
             nullable=True,
+            blank=AAZPromptPasswordInput(
+                msg="Password:",
+            ),
         )
         _args_schema.run_as_user = AAZStrArg(
             options=["--run-as-user"],
             arg_group="Properties",
             help="Specifies the user account on the machine when executing the run command.",
+            nullable=True,
+        )
+        _args_schema.source = AAZObjectArg(
+            options=["--source"],
+            arg_group="Properties",
+            help="The source of the run command script.",
             nullable=True,
         )
         _args_schema.timeout_in_seconds = AAZIntArg(
@@ -149,6 +158,29 @@ class Update(AAZCommand):
             nullable=True,
         )
         cls._build_args_runcommandinputparameter_create_or_update_update(protected_parameters.Element)
+
+        source = cls._args_schema.source
+        source.command_id = AAZStrArg(
+            options=["command-id"],
+            help="Specifies the commandId of predefined built-in script.",
+            nullable=True,
+        )
+        source.script = AAZStrArg(
+            options=["script"],
+            help="Specifies the script content to be executed on the machine.",
+            nullable=True,
+        )
+        source.script_uri = AAZStrArg(
+            options=["script-uri"],
+            help="Specifies the script download location. It can be either SAS URI of an Azure storage blob with read access or public URI.",
+            nullable=True,
+        )
+        source.script_uri_managed_identity = AAZObjectArg(
+            options=["script-uri-managed-identity"],
+            help="User-assigned managed identity that has access to scriptUri in case of Azure storage blob. Use an empty object in case of system-assigned identity. Make sure the Azure storage blob exists, and managed identity has been given access to blob's container with 'Storage Blob Data Reader' role assignment. In case of user-assigned identity, make sure you add it under VM's identity. For more info on managed identity and Run Command, refer https://aka.ms/ManagedIdentity and https://aka.ms/RunCommandManaged.",
+            nullable=True,
+        )
+        cls._build_args_runcommandmanagedidentity_create_or_update_update(source.script_uri_managed_identity)
 
         # define Arg Group "Resource"
 
@@ -187,7 +219,7 @@ class Update(AAZCommand):
             nullable=True,
         )
         _args_schema.script_uri_managed_identity = AAZObjectArg(
-            options=["--script-uri-id", "--script-uri-managed-id", "--script-uri-managed-identity"],
+            options=["--script-uri-id", "--script-uri-managed-identity"],
             arg_group="Source",
             help="User-assigned managed identity that has access to scriptUri in case of Azure storage blob. Use an empty object in case of system-assigned identity. Make sure the Azure storage blob exists, and managed identity has been given access to blob's container with 'Storage Blob Data Reader' role assignment. In case of user-assigned identity, make sure you add it under VM's identity. For more info on managed identity and Run Command, refer https://aka.ms/ManagedIdentity and https://aka.ms/RunCommandManaged.",
             nullable=True,
@@ -261,7 +293,12 @@ class Update(AAZCommand):
 
     @register_callback
     def pre_operations(self):
-        pass
+        args = self.ctx.args
+        # --source (3.0.0 syntax) feeds the flattened Source args the request body is built from
+        if has_value(args.source):
+            for key in ("command_id", "script", "script_uri", "script_uri_managed_identity"):
+                if has_value(args.source[key]) and not has_value(args[key]):
+                    args[key] = args.source[key].to_serialized_data()
 
     @register_callback
     def post_operations(self):
@@ -331,7 +368,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-16-preview",
+                    "api-version", "2026-09-01",
                     required=True,
                 ),
             }
@@ -573,7 +610,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-16-preview",
+                    "api-version", "2026-09-01",
                     required=True,
                 ),
             }

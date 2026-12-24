@@ -19,9 +19,9 @@ class ValidateForUpdate(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-03-01",
+        "version": "2026-07-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.dataprotection/backupvaults/{}/backupinstances/{}/validateformodifybackup", "2026-03-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.dataprotection/backupvaults/{}/backupinstances/{}/validateformodifybackup", "2026-07-01"],
         ]
     }
 
@@ -259,8 +259,14 @@ class ValidateForUpdate(AAZCommand):
         _element.blob_backup_datasource_parameters_for_auto_protection = AAZObjectArg(
             options=["blob-backup-datasource-parameters-for-auto-protection"],
         )
+        _element.generic_backup_datasource_parameters = AAZObjectArg(
+            options=["generic-backup-datasource-parameters"],
+        )
         _element.kubernetes_cluster_backup_datasource_parameters = AAZObjectArg(
             options=["kubernetes-cluster-backup-datasource-parameters"],
+        )
+        _element.postgre_sql_flexible_server_backup_datasource_parameters = AAZObjectArg(
+            options=["postgre-sql-flexible-server-backup-datasource-parameters"],
         )
 
         adls_blob_backup_datasource_parameters = cls._args_schema.backup_instance.policy_info.policy_parameters.backup_datasource_parameters_list.Element.adls_blob_backup_datasource_parameters
@@ -298,6 +304,16 @@ class ValidateForUpdate(AAZCommand):
             required=True,
         )
         cls._build_args_blob_backup_rule_based_auto_protection_settings_create(blob_backup_datasource_parameters_for_auto_protection.auto_protection_settings)
+
+        generic_backup_datasource_parameters = cls._args_schema.backup_instance.policy_info.policy_parameters.backup_datasource_parameters_list.Element.generic_backup_datasource_parameters
+        generic_backup_datasource_parameters.resource_selectors = AAZListArg(
+            options=["resource-selectors"],
+            help="List of resource selectors to be backed up during configuration of backup",
+            required=True,
+        )
+
+        resource_selectors = cls._args_schema.backup_instance.policy_info.policy_parameters.backup_datasource_parameters_list.Element.generic_backup_datasource_parameters.resource_selectors
+        resource_selectors.Element = AAZStrArg()
 
         kubernetes_cluster_backup_datasource_parameters = cls._args_schema.backup_instance.policy_info.policy_parameters.backup_datasource_parameters_list.Element.kubernetes_cluster_backup_datasource_parameters
         kubernetes_cluster_backup_datasource_parameters.backup_hook_references = AAZListArg(
@@ -371,6 +387,13 @@ class ValidateForUpdate(AAZCommand):
 
         label_selectors = cls._args_schema.backup_instance.policy_info.policy_parameters.backup_datasource_parameters_list.Element.kubernetes_cluster_backup_datasource_parameters.label_selectors
         label_selectors.Element = AAZStrArg()
+
+        postgre_sql_flexible_server_backup_datasource_parameters = cls._args_schema.backup_instance.policy_info.policy_parameters.backup_datasource_parameters_list.Element.postgre_sql_flexible_server_backup_datasource_parameters
+        postgre_sql_flexible_server_backup_datasource_parameters.backup_solution_type = AAZStrArg(
+            options=["backup-solution-type"],
+            help="Type of backup taken, Logical/Physical",
+            enum={"LogicalBackup": "LogicalBackup", "PhysicalBackup": "PhysicalBackup"},
+        )
 
         data_store_parameters_list = cls._args_schema.backup_instance.policy_info.policy_parameters.data_store_parameters_list
         data_store_parameters_list.Element = AAZObjectArg()
@@ -538,7 +561,7 @@ class ValidateForUpdate(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-03-01",
+                    "api-version", "2026-07-01",
                     required=True,
                 ),
             }
@@ -636,12 +659,16 @@ class ValidateForUpdate(AAZCommand):
                 _elements.set_const("objectType", "AdlsBlobBackupDatasourceParametersForAutoProtection", AAZStrType, ".adls_blob_backup_datasource_parameters_for_auto_protection", typ_kwargs={"flags": {"required": True}})
                 _elements.set_const("objectType", "BlobBackupDatasourceParameters", AAZStrType, ".blob_backup_datasource_parameters", typ_kwargs={"flags": {"required": True}})
                 _elements.set_const("objectType", "BlobBackupDatasourceParametersForAutoProtection", AAZStrType, ".blob_backup_datasource_parameters_for_auto_protection", typ_kwargs={"flags": {"required": True}})
+                _elements.set_const("objectType", "GenericBackupDatasourceParameters", AAZStrType, ".generic_backup_datasource_parameters", typ_kwargs={"flags": {"required": True}})
                 _elements.set_const("objectType", "KubernetesClusterBackupDatasourceParameters", AAZStrType, ".kubernetes_cluster_backup_datasource_parameters", typ_kwargs={"flags": {"required": True}})
+                _elements.set_const("objectType", "PostgreSqlFlexibleServerBackupDatasourceParameters", AAZStrType, ".postgre_sql_flexible_server_backup_datasource_parameters", typ_kwargs={"flags": {"required": True}})
                 _elements.discriminate_by("objectType", "AdlsBlobBackupDatasourceParameters")
                 _elements.discriminate_by("objectType", "AdlsBlobBackupDatasourceParametersForAutoProtection")
                 _elements.discriminate_by("objectType", "BlobBackupDatasourceParameters")
                 _elements.discriminate_by("objectType", "BlobBackupDatasourceParametersForAutoProtection")
+                _elements.discriminate_by("objectType", "GenericBackupDatasourceParameters")
                 _elements.discriminate_by("objectType", "KubernetesClusterBackupDatasourceParameters")
+                _elements.discriminate_by("objectType", "PostgreSqlFlexibleServerBackupDatasourceParameters")
 
             disc_adls_blob_backup_datasource_parameters = _builder.get(".backupInstance.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:AdlsBlobBackupDatasourceParameters}")
             if disc_adls_blob_backup_datasource_parameters is not None:
@@ -666,6 +693,14 @@ class ValidateForUpdate(AAZCommand):
             disc_blob_backup_datasource_parameters_for_auto_protection = _builder.get(".backupInstance.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:BlobBackupDatasourceParametersForAutoProtection}")
             if disc_blob_backup_datasource_parameters_for_auto_protection is not None:
                 _ValidateForUpdateHelper._build_schema_blob_backup_rule_based_auto_protection_settings_create(disc_blob_backup_datasource_parameters_for_auto_protection.set_prop("autoProtectionSettings", AAZObjectType, ".blob_backup_datasource_parameters_for_auto_protection.auto_protection_settings", typ_kwargs={"flags": {"required": True}}))
+
+            disc_generic_backup_datasource_parameters = _builder.get(".backupInstance.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:GenericBackupDatasourceParameters}")
+            if disc_generic_backup_datasource_parameters is not None:
+                disc_generic_backup_datasource_parameters.set_prop("resourceSelectors", AAZListType, ".generic_backup_datasource_parameters.resource_selectors", typ_kwargs={"flags": {"required": True}})
+
+            resource_selectors = _builder.get(".backupInstance.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:GenericBackupDatasourceParameters}.resourceSelectors")
+            if resource_selectors is not None:
+                resource_selectors.set_elements(AAZStrType, ".")
 
             disc_kubernetes_cluster_backup_datasource_parameters = _builder.get(".backupInstance.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:KubernetesClusterBackupDatasourceParameters}")
             if disc_kubernetes_cluster_backup_datasource_parameters is not None:
@@ -711,6 +746,10 @@ class ValidateForUpdate(AAZCommand):
             label_selectors = _builder.get(".backupInstance.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:KubernetesClusterBackupDatasourceParameters}.labelSelectors")
             if label_selectors is not None:
                 label_selectors.set_elements(AAZStrType, ".")
+
+            disc_postgre_sql_flexible_server_backup_datasource_parameters = _builder.get(".backupInstance.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:PostgreSqlFlexibleServerBackupDatasourceParameters}")
+            if disc_postgre_sql_flexible_server_backup_datasource_parameters is not None:
+                disc_postgre_sql_flexible_server_backup_datasource_parameters.set_prop("backupSolutionType", AAZStrType, ".postgre_sql_flexible_server_backup_datasource_parameters.backup_solution_type")
 
             data_store_parameters_list = _builder.get(".backupInstance.policyInfo.policyParameters.dataStoreParametersList")
             if data_store_parameters_list is not None:

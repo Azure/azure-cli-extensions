@@ -7,6 +7,7 @@ from azure.cli.core.commands import CliCommandType
 
 from azext_aks_preview._client_factory import (
     cf_agent_pools,
+    cf_upgrade_insights,
     cf_managed_namespaces,
     cf_maintenance_configurations,
     cf_maintenance_windows,
@@ -20,6 +21,7 @@ from azext_aks_preview._client_factory import (
     cf_jwt_authenticators,
     cf_vm_skus,
     cf_prepared_image_specifications,
+    cf_alert_configurations,
 )
 
 from azext_aks_preview._format import (
@@ -33,6 +35,7 @@ from azext_aks_preview._format import (
     aks_machine_list_table_format,
     aks_machine_show_table_format,
     aks_operation_show_table_format,
+    aks_operation_list_table_format,
     aks_list_nodepool_snapshot_table_format,
     aks_list_snapshot_table_format,
     aks_list_table_format,
@@ -54,7 +57,11 @@ from azext_aks_preview._format import (
     aks_jwtauthenticator_list_table_format,
     aks_jwtauthenticator_show_table_format,
     aks_list_vm_skus_table_format,
+    aks_alert_config_list_table_format,
+    aks_alert_config_show_table_format,
 )
+
+from azext_aks_preview.upgrade_insights import aks_upgrade_insights_table_format
 
 from knack.log import get_logger
 
@@ -173,6 +180,12 @@ def load_command_table(self, _):
         client_factory=cf_prepared_image_specifications,
     )
 
+    alert_configurations_sdk = CliCommandType(
+        operations_tmpl="azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks."
+        "operations._operations#AlertConfigurationsOperations.{}",
+        client_factory=cf_alert_configurations,
+    )
+
     # AKS managed cluster commands
     with self.command_group(
         "aks",
@@ -213,13 +226,9 @@ def load_command_table(self, _):
             "aks_get_versions",
             table_transformer=aks_versions_table_format,
         )
-        # aks-preview only
-        g.custom_command("kollect", "aks_kollect")
-        g.custom_command("kanalyze", "aks_kanalyze")
         g.custom_command(
             "operation-abort", "aks_operation_abort", supports_no_wait=True
         )
-        g.custom_command("bastion", "aks_bastion")
 
     # AKS maintenance configuration commands
     with self.command_group(
@@ -292,6 +301,27 @@ def load_command_table(self, _):
         g.custom_command("list", "aks_namespace_list", table_transformer=aks_namespace_list_table_format)
         g.custom_command("delete", "aks_namespace_delete", supports_no_wait=True)
         g.custom_command("get-credentials", "aks_namespace_get_credentials")
+
+    insights_custom = CliCommandType(operations_tmpl="azext_aks_preview.upgrade_insights#{}")
+    with self.command_group(
+        "aks upgrade-insights", custom_command_type=insights_custom,
+        client_factory=cf_upgrade_insights, is_preview=True,
+    ) as g:
+        g.custom_command("create", "aks_upgrade_insights_create",
+                         table_transformer=aks_upgrade_insights_table_format)
+        g.custom_show_command("show", "aks_upgrade_insights_show",
+                              table_transformer=aks_upgrade_insights_table_format)
+        g.custom_command("list", "aks_upgrade_insights_list",
+                         table_transformer=aks_upgrade_insights_table_format)
+
+    with self.command_group(
+        "aks nodepool upgrade-insights", custom_command_type=insights_custom,
+        client_factory=cf_upgrade_insights, is_preview=True,
+    ) as g:
+        g.custom_command("create", "aks_nodepool_upgrade_insights_create",
+                         table_transformer=aks_upgrade_insights_table_format)
+        g.custom_show_command("show", "aks_nodepool_upgrade_insights_show",
+                              table_transformer=aks_upgrade_insights_table_format)
 
     # AKS agent pool commands
     with self.command_group(
@@ -371,6 +401,9 @@ def load_command_table(self, _):
         )
         g.custom_command(
             "show-latest", "aks_operation_show_latest", table_transformer=aks_operation_show_table_format
+        )
+        g.custom_command(
+            "list", "aks_operation_list", table_transformer=aks_operation_list_table_format
         )
 
     # AKS draft commands
@@ -619,6 +652,15 @@ def load_command_table(self, _):
         g.custom_show_command("show", "aks_identity_binding_show")
         g.custom_command("list", "aks_identity_binding_list")
 
+    # AKS bastion
+    with self.command_group(
+        "aks bastion", managed_clusters_sdk, client_factory=cf_managed_clusters
+    ) as g:
+        g.custom_command("enable", "aks_bastion_enable", supports_no_wait=True)
+        g.custom_command("disable", "aks_bastion_disable", supports_no_wait=True)
+        g.custom_command("update", "aks_bastion_update", supports_no_wait=True)
+        g.custom_command("tunnel", "aks_bastion_tunnel")
+
     # AKS jwt authenticator commands
     with self.command_group(
         "aks jwtauthenticator", jwt_authenticators_sdk, client_factory=cf_jwt_authenticators,
@@ -647,6 +689,36 @@ def load_command_table(self, _):
             "show",
             "aks_jwtauthenticator_show",
             table_transformer=aks_jwtauthenticator_show_table_format
+        )
+
+    # AKS alert configuration commands
+    with self.command_group(
+        "aks alert-config", alert_configurations_sdk, client_factory=cf_alert_configurations,
+    ) as g:
+        g.custom_command(
+            "add",
+            "aks_alert_config_add",
+            supports_no_wait=True
+        )
+        g.custom_command(
+            "update",
+            "aks_alert_config_update",
+            supports_no_wait=True
+        )
+        g.custom_command(
+            "delete",
+            "aks_alert_config_delete",
+            supports_no_wait=True, confirmation=True
+        )
+        g.custom_command(
+            "list",
+            "aks_alert_config_list",
+            table_transformer=aks_alert_config_list_table_format
+        )
+        g.custom_show_command(
+            "show",
+            "aks_alert_config_show",
+            table_transformer=aks_alert_config_show_table_format
         )
 
     # AKS list-vm-skus command

@@ -9,7 +9,6 @@ import json
 from pathlib import Path
 from abc import abstractmethod
 from typing import Optional
-from .onboarding_nfd_base_handler import OnboardingNFDBaseCLIHandler
 from knack.log import get_logger
 from azext_aosm.build_processors.arm_processor import BaseArmBuildProcessor
 from azext_aosm.build_processors.vhd_processor import VHDProcessor
@@ -34,6 +33,7 @@ from azext_aosm.common.constants import (
     VNF_MANIFEST_TEMPLATE_FILENAME,
     BASE_FOLDER_NAME
 )
+from .onboarding_nfd_base_handler import OnboardingNFDBaseCLIHandler
 
 logger = get_logger(__name__)
 
@@ -55,12 +55,12 @@ class OnboardingVNFCLIHandler(OnboardingNFDBaseCLIHandler):
         return VNF_OUTPUT_FOLDER_FILENAME
 
     def _get_input_config(
-        self, input_config_dict: Optional[dict] = None
+        self, input_config: Optional[dict] = None
     ) -> OnboardingNFDBaseInputConfig:
         """Get the configuration for the command."""
-        if input_config_dict is None:
-            input_config_dict = {}
-        return self.input_config(**input_config_dict)
+        if input_config is None:
+            input_config = {}
+        return self.input_config(**input_config)
 
     def _get_params_config(
         self, config_file: Path

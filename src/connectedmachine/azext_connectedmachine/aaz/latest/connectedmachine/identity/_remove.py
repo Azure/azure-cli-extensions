@@ -17,14 +17,14 @@ from azure.cli.core.aaz import *
 class Remove(AAZCommand):
     """Remove the user or system managed identities.
 
-    :example: Sample command for connectedmachine identity remove
-        az connectedmachine identity remove --resource-group myResourceGroup --machine-name myMachine --user-assigned /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/myResourceGroup/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myIdentity
+    :example: Sample command for identity remove
+        az connectedmachine identity remove --resource-group myResourceGroup --machine-name myMachine
     """
 
     _aaz_info = {
-        "version": "2026-06-16-preview",
+        "version": "2026-09-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/machines/{}", "2026-06-16-preview", "identity"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/machines/{}", "2026-09-01", "identity"],
         ]
     }
 
@@ -175,7 +175,7 @@ class Remove(AAZCommand):
                     "$expand", self.ctx.args.expand,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-06-16-preview",
+                    "api-version", "2026-09-01",
                     required=True,
                 ),
             }
@@ -866,14 +866,14 @@ class Remove(AAZCommand):
             properties.protected_settings = AAZDictType(
                 serialized_name="protectedSettings",
             )
-            _RemoveHelper._build_schema_record_unknown_read(properties.protected_settings)
+            _RemoveHelper._build_schema_record_unknown__read(properties.protected_settings)
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
             properties.publisher = AAZStrType()
             properties.settings = AAZDictType()
-            _RemoveHelper._build_schema_record_unknown_read(properties.settings)
+            _RemoveHelper._build_schema_record_unknown__read(properties.settings)
             properties.type = AAZStrType()
             properties.type_handler_version = AAZStrType(
                 serialized_name="typeHandlerVersion",
@@ -932,7 +932,7 @@ class Remove(AAZCommand):
                     "$expand", self.ctx.args.expand,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-06-16-preview",
+                    "api-version", "2026-09-01",
                     required=True,
                 ),
             }
@@ -1635,14 +1635,14 @@ class Remove(AAZCommand):
             properties.protected_settings = AAZDictType(
                 serialized_name="protectedSettings",
             )
-            _RemoveHelper._build_schema_record_unknown_read(properties.protected_settings)
+            _RemoveHelper._build_schema_record_unknown__read(properties.protected_settings)
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
             properties.publisher = AAZStrType()
             properties.settings = AAZDictType()
-            _RemoveHelper._build_schema_record_unknown_read(properties.settings)
+            _RemoveHelper._build_schema_record_unknown__read(properties.settings)
             properties.type = AAZStrType()
             properties.type_handler_version = AAZStrType(
                 serialized_name="typeHandlerVersion",
@@ -1886,20 +1886,20 @@ class _RemoveHelper:
 
         _schema.Element = cls._schema_record_string__read.Element
 
-    _schema_record_unknown_read = None
+    _schema_record_unknown__read = None
 
     @classmethod
-    def _build_schema_record_unknown_read(cls, _schema):
-        if cls._schema_record_unknown_read is not None:
-            _schema.Element = cls._schema_record_unknown_read.Element
+    def _build_schema_record_unknown__read(cls, _schema):
+        if cls._schema_record_unknown__read is not None:
+            _schema.Element = cls._schema_record_unknown__read.Element
             return
 
-        cls._schema_record_unknown_read = _schema_record_unknown_read = AAZDictType()
+        cls._schema_record_unknown__read = _schema_record_unknown__read = AAZDictType()
 
-        record_unknown_read = _schema_record_unknown_read
-        record_unknown_read.Element = AAZAnyType()
+        record_unknown__read = _schema_record_unknown__read
+        record_unknown__read.Element = AAZAnyType()
 
-        _schema.Element = cls._schema_record_unknown_read.Element
+        _schema.Element = cls._schema_record_unknown__read.Element
 
     _schema_servicestatus_read = None
 

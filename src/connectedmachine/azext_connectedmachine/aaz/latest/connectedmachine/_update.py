@@ -22,9 +22,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-06-16-preview",
+        "version": "2026-09-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/machines/{}", "2026-06-16-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/machines/{}", "2026-09-01"],
         ]
     }
 
@@ -66,6 +66,8 @@ class Update(AAZCommand):
             enum={"instanceView": "instanceView"},
         )
 
+        # define Arg Group "Identity"
+
         # define Arg Group "Properties"
 
         _args_schema = cls._args_schema
@@ -98,7 +100,7 @@ class Update(AAZCommand):
             arg_group="Properties",
             help="Specifies the identity key store a machine is using.",
             nullable=True,
-            enum={"Default": "Default", "TPM": "TPM"},
+            enum={"Default": "Default", "TPM": "TPM", "TpmTransition": "TpmTransition"},
         )
         _args_schema.license_profile = AAZObjectArg(
             options=["--license-profile"],
@@ -398,12 +400,6 @@ class Update(AAZCommand):
         # define Arg Group "Resource"
 
         _args_schema = cls._args_schema
-        _args_schema.identity = AAZObjectArg(
-            options=["--identity"],
-            arg_group="Resource",
-            help="Identity for the resource.",
-            nullable=True,
-        )
         _args_schema.kind = AAZStrArg(
             options=["--kind"],
             arg_group="Resource",
@@ -417,17 +413,24 @@ class Update(AAZCommand):
             help="Resource tags.",
             nullable=True,
         )
-
-        identity = cls._args_schema.identity
-        identity.type = AAZStrArg(
-            options=["type"],
-            help="The identity type.",
-            enum={"None": "None", "SystemAssigned": "SystemAssigned", "SystemAssigned,UserAssigned": "SystemAssigned,UserAssigned", "UserAssigned": "UserAssigned"},
+        _args_schema.identity = AAZObjectArg(
+            options=["--identity"],
+            arg_group="Resource",
+            help="Identity for the resource.",
+            nullable=True,
         )
 
         tags = cls._args_schema.tags
         tags.Element = AAZStrArg(
             nullable=True,
+        )
+
+        identity = cls._args_schema.identity
+        identity.type = AAZStrArg(
+            options=["type"],
+            help="The identity type.",
+            nullable=True,
+            enum={"None": "None", "SystemAssigned": "SystemAssigned", "SystemAssigned,UserAssigned": "SystemAssigned,UserAssigned", "UserAssigned": "UserAssigned"},
         )
         return cls._args_schema
 
@@ -577,7 +580,7 @@ class Update(AAZCommand):
                     "$expand", self.ctx.args.expand,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-06-16-preview",
+                    "api-version", "2026-09-01",
                     required=True,
                 ),
             }
@@ -1334,7 +1337,7 @@ class Update(AAZCommand):
                     "$expand", self.ctx.args.expand,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-06-16-preview",
+                    "api-version", "2026-09-01",
                     required=True,
                 ),
             }
@@ -2070,7 +2073,7 @@ class Update(AAZCommand):
 
             identity = _builder.get(".identity")
             if identity is not None:
-                identity.set_prop("type", AAZStrType, ".type", typ_kwargs={"flags": {"required": True}})
+                identity.set_prop("type", AAZStrType, ".type")
 
             properties = _builder.get(".properties")
             if properties is not None:

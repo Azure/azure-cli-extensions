@@ -129,6 +129,12 @@ aks create:
     enable_azure_monitor_logs:
       rule_exclusions:
         - option_length_too_long
+    enable_prometheus_metrics_scraping:
+      rule_exclusions:
+        - option_length_too_long
+    disable_prometheus_metrics_scraping:
+      rule_exclusions:
+        - option_length_too_long
     enable_opentelemetry_metrics:
       rule_exclusions:
         - option_length_too_long
@@ -202,6 +208,9 @@ aks create:
       rule_exclusions:
         - option_length_too_long
     enable_on_demand_monitor:
+      rule_exclusions:
+        - option_length_too_long
+    enable_node_hardening:
       rule_exclusions:
         - option_length_too_long
 aks update:
@@ -323,6 +332,12 @@ aks update:
     enable_azure_monitor_logs:
       rule_exclusions:
         - option_length_too_long
+    enable_prometheus_metrics_scraping:
+      rule_exclusions:
+        - option_length_too_long
+    disable_prometheus_metrics_scraping:
+      rule_exclusions:
+        - option_length_too_long
     enable_msi_auth_for_monitoring:
       rule_exclusions:
         - option_length_too_long
@@ -431,6 +446,12 @@ aks update:
     disable_on_demand_monitor:
       rule_exclusions:
         - option_length_too_long
+    enable_node_hardening:
+      rule_exclusions:
+        - option_length_too_long
+    disable_node_hardening:
+      rule_exclusions:
+        - option_length_too_long
 aks delete:
   parameters:
     ignore_pod_disruption_budget:
@@ -524,6 +545,9 @@ aks nodepool add:
         - option_length_too_long
 aks nodepool update:
   parameters:
+    node_public_ip_prefix_ids:
+      rule_exclusions:
+        - option_length_too_long
     enable_artifact_streaming:
       rule_exclusions:
         - option_length_too_long
@@ -568,6 +592,9 @@ aks identity-binding create:
         - option_length_too_long
 aks machine add:
   parameters:
+    capacity_reservation_group:
+      rule_exclusions:
+        - option_length_too_long
     node_public_ip_prefix_id:
       rule_exclusions:
         - option_length_too_long

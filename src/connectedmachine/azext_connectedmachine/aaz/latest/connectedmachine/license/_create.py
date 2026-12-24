@@ -22,9 +22,9 @@ class Create(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-06-16-preview",
+        "version": "2026-09-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/licenses/{}", "2026-06-16-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.hybridcompute/licenses/{}", "2026-09-01"],
         ]
     }
 
@@ -55,6 +55,21 @@ class Create(AAZCommand):
         )
         _args_schema.resource_group = AAZResourceGroupNameArg(
             required=True,
+        )
+
+        # define Arg Group "Properties"
+
+        _args_schema = cls._args_schema
+        _args_schema.license_type = AAZStrArg(
+            options=["--license-type"],
+            arg_group="Properties",
+            help="The type of the license resource.",
+            enum={"ESU": "ESU"},
+        )
+        _args_schema.tenant_id = AAZStrArg(
+            options=["--tenant-id"],
+            arg_group="Properties",
+            help="Describes the tenant id.",
         )
 
         # define Arg Group "LicenseDetails"
@@ -107,21 +122,6 @@ class Create(AAZCommand):
             options=["program-year"],
             help="Describes the program year the volume license is for.",
             enum={"Year 1": "Year 1", "Year 2": "Year 2", "Year 3": "Year 3"},
-        )
-
-        # define Arg Group "Properties"
-
-        _args_schema = cls._args_schema
-        _args_schema.license_type = AAZStrArg(
-            options=["--license-type"],
-            arg_group="Properties",
-            help="The type of the license resource.",
-            enum={"ESU": "ESU"},
-        )
-        _args_schema.tenant_id = AAZStrArg(
-            options=["--tenant-id"],
-            arg_group="Properties",
-            help="Describes the tenant id.",
         )
 
         # define Arg Group "Resource"
@@ -226,7 +226,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-16-preview",
+                    "api-version", "2026-09-01",
                     required=True,
                 ),
             }
