@@ -26,7 +26,6 @@ from azure.cli.core.azclierror import (
 from azure.cli.core.commands import AzCliCommand
 from azure.cli.core.profiles import ResourceType
 from azure.cli.core.util import (
-    read_file_content,
     sdk_no_wait,
     shell_safe_json_parse,
 )
@@ -60,6 +59,7 @@ from azext_aks_preview._helpers import (
     get_nodepool_snapshot_by_snapshot_id,
     filter_hard_taints,
     process_dns_overrides,
+    read_aks_file,
     validate_flexnodes_options,
     reset_agentpool_to_name_and_mode,
 )
@@ -233,12 +233,7 @@ class AKSPreviewAgentPoolContext(AKSAgentPoolContext):
         message_of_the_day_file_path = self.raw_param.get("message_of_the_day")
 
         if message_of_the_day_file_path:
-            if not os.path.isfile(message_of_the_day_file_path):
-                raise InvalidArgumentValueError(
-                    f"{message_of_the_day_file_path} is not valid file, or not accessable."
-                )
-            message_of_the_day = read_file_content(
-                message_of_the_day_file_path)
+            message_of_the_day = read_aks_file(message_of_the_day_file_path)
             message_of_the_day = base64.b64encode(
                 bytes(message_of_the_day, 'ascii')).decode('ascii')
 
@@ -2198,7 +2193,7 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
 
         if self.context.get_enable_secure_boot():
             if agentpool.security_profile is None:
-                agentpool.secure_boot = self.models.AgentPoolSecurityProfile()  # pylint: disable=no-member
+                agentpool.security_profile = self.models.AgentPoolSecurityProfile()  # pylint: disable=no-member
             agentpool.security_profile.enable_secure_boot = True
 
         if self.context.get_disable_secure_boot():
@@ -2567,6 +2562,7 @@ class AKSPreviewAgentPoolUpdateDecorator(AKSAgentPoolUpdateDecorator):
         max_unavailable = self.context.get_max_unavailable()
         if max_unavailable:
             upgrade_settings.max_unavailable = max_unavailable
+            agentpool.upgrade_settings = upgrade_settings
 
         return agentpool
 

@@ -303,10 +303,15 @@ CONST_AZURE_KEYVAULT_NETWORK_ACCESS_PRIVATE = "Private"
 # value, i.e. the feature cannot be turned off once it has been turned on.
 CONST_KMS_INFRASTRUCTURE_ENCRYPTION_ENABLED = "Enabled"
 
-# refer https://api.github.com/repos/Azure/draft/releases/latest
-# tag_name gives latest version released.
-# Moving away from 1:n release to avoid unwanted breaking changes with auto upgrades.
+# Update the SHA-256 digests with the pinned release from https://github.com/Azure/draft/releases.
 CONST_DRAFT_CLI_VERSION = "v0.0.22"
+CONST_DRAFT_CLI_SHA256 = {
+    "draft-darwin-amd64": "f494bb6a0dc8120bfa520e8deb23f0c82c56ebcbaffe0e8748b8309a5e1ea5b4",
+    "draft-darwin-arm64": "dda7f72069234e173646841c49bbb1e9280985aa4a73769284fd94c9e65bab73",
+    "draft-linux-amd64": "c33d30aad09ef6f4fcf9834b9dc20eeb32c537485e42f823725823e6c31ccb70",
+    "draft-linux-arm64": "213806dcca16e0081ef7242d5758a890e33a48647b586d68cc2abdaf81350dc2",
+    "draft-windows-amd64.exe": "4212c383b02b986d39d81c6de041779b26b188b1ca43f2585f62effd227e96ea",
+}
 
 CONST_CUSTOM_CA_TEST_CERT = (
     "-----BEGIN CERTIFICATE-----\n"

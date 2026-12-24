@@ -81,7 +81,7 @@ from azext_aks_preview.managed_cluster_decorator import (
     _is_monitoring_aad_auth,
     _is_private_cluster_on_mc,
 )
-from azext_aks_preview.tests.latest.utils import get_test_data_file_path
+from azext_aks_preview.tests.latest.utils import get_test_data_file_path, symlink_or_skip
 from azure.cli.command_modules.acs._consts import (
     AgentPoolDecoratorMode,
     DecoratorEarlyExitException,
@@ -243,6 +243,46 @@ class AKSPreviewManagedClusterContextTestCase(unittest.TestCase):
         )
         ctx.attach_agentpool_context(agentpool_ctx)
         return agentpool_ctx
+
+    def test_rejects_linked_cluster_input_files(self):
+        with tempfile.TemporaryDirectory() as directory:
+            link = os.path.join(directory, "linked")
+            symlink_or_skip(os.path.dirname(get_test_data_file_path("certs.txt")), link, target_is_directory=True)
+            ctx = AKSPreviewManagedClusterContext(
+                self.cmd,
+                AKSManagedClusterParamDict({
+                    "custom_ca_trust_certificates": os.path.join(link, "certs.txt"),
+                    "message_of_the_day": os.path.join(link, "motd.txt"),
+                }),
+                self.models, DecoratorMode.CREATE,
+            )
+            pool = self.create_attach_agentpool_context(ctx)
+            for getter in (ctx.get_custom_ca_trust_certificates, pool.get_message_of_the_day):
+                with self.subTest(option=getter.__name__), self.assertRaises(InvalidArgumentValueError):
+                    getter()
+
+    def test_attach_acr_scopes_names_and_preserves_explicit_ids(self):
+        explicit_id = "/subscriptions/sub/resourceGroups/other/providers/Microsoft.ContainerRegistry/registries/myacr"
+        for value, expected in (("myacr", explicit_id.replace("/other/", "/rg/")), (explicit_id, explicit_id)):
+            with self.subTest(value=value):
+                ctx = AKSPreviewManagedClusterContext(
+                    self.cmd, AKSManagedClusterParamDict({"attach_acr": value, "resource_group_name": "rg"}),
+                    self.models, DecoratorMode.UPDATE,
+                )
+                ctx.set_intermediate("subscription_id", "sub")
+                self.assertEqual(ctx.get_attach_acr(), expected)
+
+    def test_attach_acr_rejects_non_registry_ids(self):
+        group = "/subscriptions/sub/resourceGroups/rg"
+        registry = group + "/providers/Microsoft.ContainerRegistry/registries/myacr"
+        for value in (group, registry + "/replications/west",
+                      registry + "/providers/Microsoft.Authorization/locks/lock1"):
+            with self.subTest(value=value):
+                ctx = AKSPreviewManagedClusterContext(
+                    self.cmd, AKSManagedClusterParamDict({"attach_acr": value}), self.models, DecoratorMode.UPDATE,
+                )
+                with self.assertRaises(InvalidArgumentValueError):
+                    ctx.get_attach_acr()
 
     def test_validate_pod_identity_with_kubenet(self):
         # custom value

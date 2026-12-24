@@ -13,6 +13,7 @@ import azext_aks_preview._validators as validators
 import azext_aks_preview.azurecontainerstorage._consts as acstor_consts
 import azext_aks_preview.azurecontainerstorage._validators as acstor_validator
 from azext_aks_preview._consts import ADDONS
+from azext_aks_preview.tests.latest.utils import symlink_or_skip
 from azure.cli.core.azclierror import (ArgumentUsageError,
                                        InvalidArgumentValueError,
                                        MutuallyExclusiveArgumentError,
@@ -3038,6 +3039,36 @@ class TestAzureMonitorLogsParameters(unittest.TestCase):
 
 
 class TestValidateSshKey(unittest.TestCase):
+    def test_rejects_linked_paths_before_key_generation(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(validators.keys, "generate_ssh_keys") as generate:
+            directory = os.path.realpath(directory)
+            target = os.path.join(directory, "target")
+            os.mkdir(target)
+            symlink_or_skip(target, os.path.join(directory, "alias"), target_is_directory=True)
+            symlink_or_skip(os.path.join(directory, "missing"), os.path.join(directory, "private"))
+            for name in ("alias/new.pub", "alias/subdir/new.pub", "private.pub"):
+                with self.subTest(name=name), self.assertRaises(InvalidArgumentValueError):
+                    validators.validate_ssh_key(SimpleNamespace(
+                        ssh_key_value=os.path.join(directory, name), generate_ssh_keys=True))
+            generate.assert_not_called()
+
+    def test_generate_ssh_keys_allows_missing_directory(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(validators.keys, "generate_ssh_keys") as generate:
+            path = os.path.join(os.path.realpath(directory), "new", "key.pub")
+            validators.validate_ssh_key(SimpleNamespace(ssh_key_value=path, generate_ssh_keys=True))
+            generate.assert_called_once_with(path[:-4], path)
+
+    def test_rejects_linked_ssh_files_on_create_and_update(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = os.path.join(directory, "key.pub")
+            with open(target, "w", encoding="utf-8") as f:
+                f.write("sample")
+            link = os.path.join(directory, "link")
+            symlink_or_skip(target, link)
+            for validator in (validators.validate_ssh_key, validators.validate_ssh_key_for_update):
+                with self.subTest(validator=validator.__name__), self.assertRaises(InvalidArgumentValueError):
+                    validator(SimpleNamespace(ssh_key_value=link, generate_ssh_keys=False))
+
     def test_skip_for_automatic_sku(self):
         # Default ssh_key_value (expanded like the CLI does) should be treated as
         # "not explicitly provided" and skipped without error.

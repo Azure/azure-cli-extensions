@@ -75,6 +75,7 @@ from azext_aks_preview._helpers import (
     get_cluster_snapshot_by_snapshot_id,
     get_monitoring_addon_key,
     filter_hard_taints,
+    read_aks_file,
     reset_agentpool_to_name_and_mode,
 )
 from azext_aks_preview._loadbalancer import create_load_balancer_profile
@@ -164,7 +165,7 @@ from azure.cli.core.util import sdk_no_wait
 from azure.cli.core.commands import LongRunningOperation
 from azure.cli.core.commands import AzCliCommand
 from azure.cli.core.profiles import ResourceType
-from azure.cli.core.util import get_file_json, read_file_content
+from azure.cli.core.util import get_file_json
 from azure.core import MatchConditions
 from azure.core.exceptions import AzureError
 from azure.mgmt.containerservice.models import KubernetesSupportPlan
@@ -568,6 +569,32 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
             external_functions["enable_aks_backup"] = enable_aks_backup
             self.__external_functions = SimpleNamespace(**external_functions)
         return self.__external_functions
+
+    def validate_inputs_before_role_assignments(self) -> None:
+        """The base profile builders can grant subnet or registry roles before consuming these inputs."""
+        self.get_attach_acr()
+        self.get_custom_ca_trust_certificates()
+
+    def get_attach_acr(self) -> Optional[str]:
+        # Older CLI versions return a bare name and look it up subscription-wide.
+        registry = super().get_attach_acr()
+        if not registry:
+            return registry
+        if is_valid_resource_id(registry):
+            parsed = parse_resource_id(registry)
+            if (not parsed.get("resource_group") or
+                    parsed.get("namespace", "").lower() != "microsoft.containerregistry" or
+                    parsed.get("type", "").lower() != "registries" or
+                    parsed.get("child_type_1")):
+                raise InvalidArgumentValueError("Specify a full Azure Container Registry resource ID.")
+            return registry
+        group = self.get_resource_group_name()
+        if not group or not registry.isascii() or not registry.isalnum():
+            raise InvalidArgumentValueError(
+                "Specify a registry name in the cluster resource group or a full registry resource ID for --attach-acr."
+            )
+        return resource_id(subscription=self.get_subscription_id(), resource_group=group,
+                           namespace="Microsoft.ContainerRegistry", type="registries", name=registry)
 
     def get_oidc_issuer_profile(self) -> ManagedClusterOIDCIssuerProfile:
         """Obtain the value of oidc_issuer_profile based on the user input.
@@ -2935,25 +2962,22 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
         return self._get_disable_keda(enable_validation=True)
 
     def get_custom_ca_trust_certificates(self) -> Union[List[bytes], None]:
-        """Obtain the value of custom ca trust certificates.
-
-        :return: List[str] or None
-        """
+        """Reuse the checked certificates across preflight, base and preview profile construction."""
+        certs = self.get_intermediate("custom_ca_trust_certificates")
+        if certs is not None:
+            return certs
         custom_ca_certs_file_path = self.raw_param.get("custom_ca_trust_certificates")
         if not custom_ca_certs_file_path:
             return None
-        if not os.path.isfile(custom_ca_certs_file_path):
-            raise InvalidArgumentValueError(
-                f"{custom_ca_certs_file_path} is not valid file, or not accessible."
-            )
         # CAs are supposed to be separated with a new line, we filter out empty strings (e.g. some stray new line).
         # We only allow up to 10 CAs
-        file_content = read_file_content(custom_ca_certs_file_path).split(os.linesep + os.linesep)
+        file_content = read_aks_file(custom_ca_certs_file_path).split("\n\n")
         certs = [str.encode(x) for x in file_content if len(x) > 1]
         if len(certs) > 10:
             raise InvalidArgumentValueError(
                 f"Only up to 10 new-line separated CAs can be passed, got {len(certs)} instead."
             )
+        self.set_intermediate("custom_ca_trust_certificates", certs)
         return certs
 
     def _get_enable_run_command(self, enable_validation: bool = False) -> bool:
@@ -6377,7 +6401,7 @@ class AKSPreviewManagedClusterCreateDecorator(AKSManagedClusterCreateDecorator):
 
         :return: the ManagedCluster object
         """
-        # DO NOT MOVE: keep this on top, construct the default ManagedCluster profile
+        self.context.validate_inputs_before_role_assignments()
         mc = self.construct_mc_profile_default(bypass_restore_defaults=True)
 
         # set up pod identity profile
@@ -9872,7 +9896,7 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
 
         :return: the ManagedCluster object
         """
-        # DO NOT MOVE: keep this on top, fetch and update the default ManagedCluster profile
+        self.context.validate_inputs_before_role_assignments()
         mc = self.update_mc_profile_default()
 
         # update pod identity profile

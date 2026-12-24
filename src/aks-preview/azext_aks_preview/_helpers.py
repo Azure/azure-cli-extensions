@@ -3,6 +3,7 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 from collections.abc import MutableMapping
+from contextlib import ExitStack
 
 import errno
 import os
@@ -11,6 +12,7 @@ import re
 import stat
 import sys
 import tempfile
+from pathlib import Path
 from typing import Dict, List, Mapping, TypeVar
 
 import yaml
@@ -134,6 +136,110 @@ def reset_agentpool_to_name_and_mode(agentpool, mode):
         ):
             setattr(agentpool, attr, None)
     return agentpool
+
+
+def _open_windows_aks_file(path, flags):
+    """Pin Windows parents until the checked file is open on older CLI cores."""
+    try:
+        import _winapi
+        import msvcrt
+    except ImportError as ex:
+        raise FileOperationError("This runtime cannot safely open Windows files for upload.") from ex
+
+    file_traverse = 0x00000020
+    file_read_attributes = 0x00000080
+    file_share_read = 0x00000001
+    file_flag_open_reparse_point = 0x00200000
+    file_flag_backup_semantics = 0x02000000
+
+    def open_component(component, access, expected_type, cleanup):
+        # Deny write and delete sharing so the parent cannot be redirected or renamed.
+        handle = _winapi.CreateFile(str(component), access, file_share_read, _winapi.NULL,
+                                    _winapi.OPEN_EXISTING, file_flag_open_reparse_point | file_flag_backup_semantics,
+                                    _winapi.NULL)
+        try:
+            fd = msvcrt.open_osfhandle(handle, flags)
+        except OSError:
+            _winapi.CloseHandle(handle)
+            raise
+        cleanup.callback(os.close, fd)
+        info = os.fstat(fd)
+        if info.st_file_attributes & stat.FILE_ATTRIBUTE_REPARSE_POINT or not expected_type(info.st_mode):
+            raise InvalidArgumentValueError(f"Specify a regular file without links or reparse points for '{path}'.")
+        return fd
+
+    absolute = Path(os.path.abspath(path))
+    with ExitStack() as target:
+        with ExitStack() as directories:
+            # Pin parents without requiring permission to list their contents.
+            for parent in reversed(absolute.parents):
+                open_component(parent, file_traverse | file_read_attributes, stat.S_ISDIR, directories)
+            fd = open_component(absolute, _winapi.GENERIC_READ, stat.S_ISREG, target)
+        target.pop_all()  # Transfer only the checked file descriptor to open().
+        return fd
+
+
+def _open_aks_file(path, flags):
+    """Compatibility opener for CLI versions without open_regular_file."""
+    if sys.platform == 'win32':
+        return _open_windows_aks_file(path, flags)
+    if (os.open not in os.supports_dir_fd or os.stat not in os.supports_dir_fd or
+            os.stat not in os.supports_follow_symlinks or
+            not all(hasattr(os, flag) for flag in ('O_NOFOLLOW', 'O_DIRECTORY', 'O_NONBLOCK'))):
+        raise InvalidArgumentValueError("This platform cannot safely open files for upload.")
+
+    with ExitStack() as directories:
+        parent = None
+        parts = Path(path).parts
+        for part in parts[:-1]:
+            parent = os.open(part, os.O_DIRECTORY | os.O_NOFOLLOW | getattr(os, 'O_PATH', os.O_RDONLY),
+                             dir_fd=parent)
+            directories.callback(os.close, parent)
+        name = parts[-1] if parts else path
+        info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode):
+            raise InvalidArgumentValueError(f"Specify a regular file without links for '{path}'.")
+        with ExitStack() as target:
+            fd = os.open(name, flags | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=parent)
+            target.callback(os.close, fd)
+            if not os.path.samestat(info, os.fstat(fd)):
+                raise InvalidArgumentValueError(f"File '{path}' changed while opening it.")
+            target.pop_all()
+            return fd
+
+
+def validate_ssh_key_path(path):
+    """Check existing key path components before Core creates missing files or reuses a private key."""
+    path = Path(path)
+    for component in reversed((path, *path.parents)):
+        try:
+            info = component.lstat()
+        except OSError as ex:
+            if isinstance(ex, FileNotFoundError) and '..' not in path.relative_to(component).parts:
+                return
+            raise InvalidArgumentValueError(f"Cannot access SSH key path '{path}'.") from ex
+        if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+            raise InvalidArgumentValueError(f"Specify a path without links or reparse points for '{path}'.")
+
+
+def read_aks_file(path):
+    """Read a regular input file without following links, including on older CLI cores."""
+    from azure.cli.core import util
+
+    opener = getattr(util, 'open_regular_file', None) or _open_aks_file
+    try:
+        with open(path, 'rb', opener=opener) as source:
+            data = source.read()
+    except OSError as ex:
+        raise InvalidArgumentValueError(f"Cannot read '{path}'. Specify a regular file without links.") from ex
+
+    # Match core's BOM and universal-newline handling.
+    for encoding in ('utf-8-sig', 'utf-16', 'utf-16le', 'utf-16be'):
+        try:
+            return data.decode(encoding).replace('\r\n', '\n').replace('\r', '\n')
+        except UnicodeError:
+            continue
+    raise InvalidArgumentValueError(f"Cannot decode '{path}'. Specify a text file.")
 
 
 def which(binary):

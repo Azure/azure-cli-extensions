@@ -25,7 +25,7 @@ from azext_aks_preview._consts import (
     CONST_NODEPOOL_MODE_GATEWAY, CONST_OS_DISK_TYPE_MANAGED,
     CONST_OS_SKU_AZURELINUX,
     CONST_OS_SKU_CBLMARINER, CONST_OS_SKU_MARINER)
-from azext_aks_preview._helpers import _fuzzy_match
+from azext_aks_preview._helpers import _fuzzy_match, read_aks_file, validate_ssh_key_path
 from azure.cli.core import keys
 from azure.cli.core.azclierror import (ArgumentUsageError,
                                        InvalidArgumentValueError,
@@ -62,10 +62,9 @@ def validate_ssh_key(namespace):
     string_or_file = (namespace.ssh_key_value or
                       os.path.join(os.path.expanduser('~'), '.ssh', 'id_rsa.pub'))
     content = string_or_file
-    if os.path.exists(string_or_file):
+    if os.path.lexists(string_or_file):
         logger.info('Use existing SSH public key file: %s', string_or_file)
-        with open(string_or_file, 'r', encoding="utf-8") as f:
-            content = f.read()
+        content = read_aks_file(string_or_file)
     elif not keys.is_valid_ssh_rsa_public_key(content):
         if namespace.generate_ssh_keys:
             # figure out appropriate file names:
@@ -75,6 +74,8 @@ def validate_ssh_key(namespace):
                 private_key_filepath = public_key_filepath[:-4]
             else:
                 private_key_filepath = public_key_filepath + '.private'
+            validate_ssh_key_path(public_key_filepath)
+            validate_ssh_key_path(private_key_filepath)
             content = keys.generate_ssh_keys(
                 private_key_filepath, public_key_filepath)
             logger.warning("SSH key files '%s' and '%s' have been generated under ~/.ssh to "
@@ -93,10 +94,9 @@ def validate_ssh_key_for_update(namespace):
     if not string_or_file:
         return
     content = string_or_file
-    if os.path.exists(string_or_file):
+    if os.path.lexists(string_or_file):
         logger.info('Use existing SSH public key file: %s', string_or_file)
-        with open(string_or_file, 'r', encoding="utf-8") as f:
-            content = f.read()
+        content = read_aks_file(string_or_file)
     elif not keys.is_valid_ssh_rsa_public_key(content):
         raise InvalidArgumentValueError('An RSA key file or key value must be supplied to SSH Key Value')
     namespace.ssh_key_value = content
