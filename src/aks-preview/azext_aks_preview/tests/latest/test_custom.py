@@ -66,6 +66,17 @@ from knack.util import CLIError
 
 
 class TestDraftBinary(unittest.TestCase):
+    def test_linux_aarch64_selects_arm64_download(self):
+        with patch.object(draft.platform, "system", return_value="Linux"), \
+                patch.object(draft.platform, "machine", return_value="aarch64"):
+            self.assertEqual(draft._get_filename(), "draft-linux-arm64")
+
+    def test_unsupported_architecture_reports_platform(self):
+        with patch.object(draft.platform, "system", return_value="Linux"), \
+                patch.object(draft.platform, "machine", return_value="riscv64"):
+            with self.assertRaisesRegex(ValidationError, r"^Draft is not available for linux on riscv64\.$"):
+                draft._get_filename()
+
     def test_declining_download_never_starts_a_process(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(Path, "home", return_value=Path(directory)), \
                 patch.dict(os.environ, {"PATH": directory}), patch.object(draft, "prompt_y_n", return_value=False), \
@@ -109,6 +120,11 @@ class TestDraftBinary(unittest.TestCase):
     def test_yes_downloads_verified_draft_without_prompting_or_forwarding_yes(self):
         filename = "draft-linux-amd64"
         data = b"test artifact"
+
+        def check_at_launch(path, *_):
+            self.assertEqual(Path(path).read_bytes(), data)
+            return True
+
         with (
             tempfile.TemporaryDirectory() as directory,
             patch.object(Path, "home", return_value=Path(directory)),
@@ -117,13 +133,15 @@ class TestDraftBinary(unittest.TestCase):
             patch.dict(draft.CONST_DRAFT_CLI_SHA256, {filename: hashlib.sha256(data).hexdigest()}),
             patch.object(draft, "prompt_y_n") as consent,
             patch.object(draft.requests, "get") as download,
-            patch.object(draft, "_run", return_value=True) as run,
+            patch.object(draft, "_run", side_effect=check_at_launch) as run,
         ):
             (Path(directory) / filename).write_bytes(data)
+            target = Path(directory) / ".aksdraft" / filename
+            target.parent.mkdir()
+            target.write_bytes(b"stale artifact")
+            target.chmod(0o755)
             download.return_value.content = data
             aks_draft_create(yes=True)
-            target = Path(directory) / ".aksdraft" / filename
-            self.assertEqual(target.read_bytes(), data)
             consent.assert_not_called()
             download.assert_called_once()
             run.assert_called_once_with(str(target), "create", ["--destination=."])
