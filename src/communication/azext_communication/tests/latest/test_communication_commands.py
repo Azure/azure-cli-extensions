@@ -7,6 +7,10 @@
 # pylint: disable=too-many-lines
 
 import json
+import unittest
+import warnings
+from pathlib import Path
+
 from .recording_processors import BodyReplacerProcessor, URIIdentityReplacer
 
 from azure.cli.testsdk import (
@@ -50,3 +54,14 @@ class CommunicationClientTest(ScenarioTest):
         self.cmd('communication identity remove -n {resource_name} -g {rg} --system-assigned', checks={
             self.check('type', "UserAssigned")
         })
+
+
+class CommunicationSyntaxWarningTest(unittest.TestCase):
+
+    def test_communication_modules_compile_without_warnings(self):
+        package = Path(__file__).parents[2]
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            for path in sorted(package.rglob('*.py')):
+                with self.subTest(module=path.relative_to(package).as_posix()):
+                    compile(path.read_text(encoding='utf-8'), str(path), 'exec')
