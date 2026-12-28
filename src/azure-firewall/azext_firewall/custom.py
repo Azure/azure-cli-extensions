@@ -755,6 +755,8 @@ class ThreatIntelAllowListCreate(_AzureFirewallUpdate):
         args_schema.zones._registered = False
         args_schema.tags._registered = False
         args_schema.create_afc_control_plane._registered = False
+        args_schema.tcp_idle_timeout._registered = False
+        args_schema.ai_security_add_on._registered = False
         return args_schema
 
     def pre_instance_update(self, instance):
@@ -811,6 +813,8 @@ class ThreatIntelAllowListUpdate(_AzureFirewallUpdate):
         args_schema.zones._registered = False
         args_schema.tags._registered = False
         args_schema.create_afc_control_plane._registered = False
+        args_schema.tcp_idle_timeout._registered = False
+        args_schema.ai_security_add_on._registered = False
         return args_schema
 
     def pre_instance_update(self, instance):
@@ -874,6 +878,8 @@ class ThreatIntelAllowListDelete(_AzureFirewallUpdate):
         args_schema.zones._registered = False
         args_schema.tags._registered = False
         args_schema.create_afc_control_plane._registered = False
+        args_schema.tcp_idle_timeout._registered = False
+        args_schema.ai_security_add_on._registered = False
         return args_schema
 
     def pre_instance_update(self, instance):

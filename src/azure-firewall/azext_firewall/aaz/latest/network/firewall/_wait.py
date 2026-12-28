@@ -20,7 +20,7 @@ class Wait(AAZWaitCommand):
 
     _aaz_info = {
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.network/azurefirewalls/{}", "2025-09-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.network/azurefirewalls/{}", "2026-05-01"],
         ]
     }
 
@@ -116,7 +116,7 @@ class Wait(AAZWaitCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01",
+                    "api-version", "2026-05-01",
                     required=True,
                 ),
             }
@@ -181,6 +181,9 @@ class Wait(AAZWaitCommand):
                 serialized_name="afcConfiguration",
                 flags={"read_only": True},
             )
+            properties.ai_security_add_on = AAZBoolType(
+                serialized_name="aiSecurityAddOn",
+            )
             properties.application_rule_collections = AAZListType(
                 serialized_name="applicationRuleCollections",
             )
@@ -216,6 +219,9 @@ class Wait(AAZWaitCommand):
                 flags={"read_only": True},
             )
             properties.sku = AAZObjectType()
+            properties.tcp_idle_timeout_in_minutes = AAZIntType(
+                serialized_name="tcpIdleTimeoutInMinutes",
+            )
             properties.threat_intel_mode = AAZStrType(
                 serialized_name="threatIntelMode",
             )

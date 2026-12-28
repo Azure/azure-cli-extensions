@@ -3,6 +3,12 @@
 Release History
 ===============
 
+2.5.0
+++++++
+* Bump API version to `2026-05-01` for `az network firewall` create/update/show/list/delete/wait.
+* `az network firewall create/update` : Add `--tcp-idle-timeout` to configure the TCP idle timeout of the Azure Firewall in minutes (valid values 4-64).
+* `az network firewall create/update` : Add `--ai-security-add-on` to enable the AI security add-on of the Azure Firewall.
+
 2.4.0
 ++++++
 * `az network firewall policy kube-selector-group` : Add new command group (`create`/`show`/`list`/`update`/`delete`/`wait`) to manage Kubernetes selector groups of a firewall policy, with `--pod-selector` and `--namespace-selector` supporting `matchLabels` and `matchExpressions`.

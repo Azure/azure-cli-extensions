@@ -68,6 +68,60 @@ class AzureFirewallScenario(ScenarioTest):
             self.check('autoscaleConfiguration.maxCapacity', 6),
         ])
 
+    @ResourceGroupPreparer(name_prefix='cli_test_az_firewall_tcp_idle_timeout')
+    def test_azure_firewall_tcp_idle_timeout(self, resource_group):
+        self.kwargs.update({
+            'pubip': 'pubip',
+            'vnet': 'vnet',
+            'firewall': 'firewall'
+        })
+
+        self.cmd('network public-ip create -g {rg} -n {pubip} --allocation-method Static --sku Standard')
+        self.cmd('network vnet create -g {rg} -n {vnet} --address-prefix 10.0.0.0/16')
+        self.cmd('network vnet subnet create -g {rg} --vnet-name {vnet} -n AzureFirewallSubnet --address-prefixes 10.0.1.0/26 --default-outbound false')
+        self.cmd('network firewall create -g {rg} -n {firewall} --vnet-name {vnet} --public-ip {pubip} --tcp-idle-timeout 15', checks=[
+            self.check('tcpIdleTimeoutInMinutes', 15)
+        ])
+        self.cmd('network firewall update -g {rg} -n {firewall} --tcp-idle-timeout 30', checks=[
+            self.check('tcpIdleTimeoutInMinutes', 30)
+        ])
+        self.cmd('network firewall show -g {rg} -n {firewall}', checks=[
+            self.check('tcpIdleTimeoutInMinutes', 30)
+        ])
+
+    # The AI security add-on is only available in some regions (recorded in eastus2euap) and
+    # requires the Premium SKU, which needs a Premium firewall policy.
+    @ResourceGroupPreparer(name_prefix='cli_test_az_firewall_ai_security_add_on', location='eastus2euap')
+    def test_azure_firewall_ai_security_add_on(self, resource_group, resource_group_location):
+        self.kwargs.update({
+            'pubip': 'pubip',
+            'vnet': 'vnet',
+            'firewall': 'firewall',
+            'policy': 'policy',
+            'location': resource_group_location
+        })
+
+        self.cmd('network firewall policy create -g {rg} -n {policy} -l {location} --sku Premium')
+        self.cmd('network public-ip create -g {rg} -n {pubip} --allocation-method Static --sku Standard')
+        self.cmd('network vnet create -g {rg} -n {vnet} --address-prefix 10.0.0.0/16')
+        self.cmd('network vnet subnet create -g {rg} --vnet-name {vnet} -n AzureFirewallSubnet --address-prefixes 10.0.1.0/26 --default-outbound false')
+        # enable on create
+        self.cmd('network firewall create -g {rg} -n {firewall} --vnet-name {vnet} --public-ip {pubip} --tier Premium --firewall-policy {policy} --ai-security-add-on true', checks=[
+            self.check('aiSecurityAddOn', True)
+        ])
+        # unrelated update preserves the setting
+        self.cmd('network firewall update -g {rg} -n {firewall} --tags env=test', checks=[
+            self.check('tags.env', 'test'),
+            self.check('aiSecurityAddOn', True)
+        ])
+        # explicit disable
+        self.cmd('network firewall update -g {rg} -n {firewall} --ai-security-add-on false', checks=[
+            self.check('aiSecurityAddOn', False)
+        ])
+        self.cmd('network firewall show -g {rg} -n {firewall}', checks=[
+            self.check('aiSecurityAddOn', False)
+        ])
+
     @ResourceGroupPreparer(name_prefix='cli_test_az_firewall_extended_location')
     def test_azure_firewall_extended_location(self, resource_group):
         self.kwargs.update({

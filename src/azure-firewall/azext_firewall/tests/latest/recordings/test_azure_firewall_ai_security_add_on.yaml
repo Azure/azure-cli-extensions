@@ -1,0 +1,1539 @@
+interactions:
+- request:
+    body: '{"location": "eastus2euap", "properties": {"sku": {"tier": "Premium"}}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall policy create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '71'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n -l --sku
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy?api-version=2025-09-01
+  response:
+    body:
+      string: "{\r\n  \"properties\": {\r\n    \"size\": \"0.001310349 MB\",\r\n    \"sku\":
+        {\r\n      \"tier\": \"Premium\"\r\n    },\r\n    \"childPolicies\": [],\r\n
+        \   \"ruleCollectionGroups\": [],\r\n    \"kubeSelectorGroups\": [],\r\n    \"firewalls\":
+        [],\r\n    \"threatIntelMode\": \"Alert\",\r\n    \"provisioningState\": \"Updating\"\r\n
+        \ },\r\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy\",\r\n
+        \ \"name\": \"policy\",\r\n  \"type\": \"Microsoft.Network/FirewallPolicies\",\r\n
+        \ \"etag\": \"80e52118-9d36-4a65-bbae-7ca373193e55\",\r\n  \"location\": \"eastus2euap\"\r\n}"
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/nfvOperations/b26ff938-38e2-4fa3-b002-9cdae9846a38?api-version=2025-09-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '616'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:27:42 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/eastus2euap/3f126ebd-8c2d-498e-903d-8fdfe85d1fe4
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 0CA51659B0CF4CB0AD4E0AD0F4A5DC3E Ref B: SN4AA2022403053 Ref C: 2026-12-16T22:27:41Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall policy create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n -l --sku
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/nfvOperations/b26ff938-38e2-4fa3-b002-9cdae9846a38?api-version=2025-09-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: "{\r\n  \"status\": \"InProgress\"\r\n}"
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '30'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:27:43 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/southcentralus/7af16a68-7dac-403e-a409-807d11d88ede
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 683BF23FA2F340EE8F2C3D26C3A065AC Ref B: SN4AA2022403053 Ref C: 2026-12-16T22:27:44Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall policy create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n -l --sku
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/nfvOperations/b26ff938-38e2-4fa3-b002-9cdae9846a38?api-version=2025-09-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: "{\r\n  \"status\": \"Succeeded\"\r\n}"
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '29'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:27:54 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/southcentralus/9ce5f850-ac73-48d0-b7ed-b173bcf206d8
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-msedge-ref:
+      - 'Ref A: 9640ECEED0EC4D76A1498DEB4DBCCA0F Ref B: SN4AA2022403053 Ref C: 2026-12-16T22:27:54Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall policy create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n -l --sku
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy?api-version=2025-09-01
+  response:
+    body:
+      string: "{\r\n  \"properties\": {\r\n    \"size\": \"0.001310349 MB\",\r\n    \"sku\":
+        {\r\n      \"tier\": \"Premium\"\r\n    },\r\n    \"childPolicies\": [],\r\n
+        \   \"ruleCollectionGroups\": [],\r\n    \"kubeSelectorGroups\": [],\r\n    \"firewalls\":
+        [],\r\n    \"threatIntelMode\": \"Alert\",\r\n    \"provisioningState\": \"Succeeded\"\r\n
+        \ },\r\n  \"id\": \"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy\",\r\n
+        \ \"name\": \"policy\",\r\n  \"type\": \"Microsoft.Network/FirewallPolicies\",\r\n
+        \ \"etag\": \"80e52118-9d36-4a65-bbae-7ca373193e55\",\r\n  \"location\": \"eastus2euap\"\r\n}"
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '617'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:27:55 GMT
+      etag:
+      - '"80e52118-9d36-4a65-bbae-7ca373193e55"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: FA14D0D02FB0452DBDFC1921F9953AA2 Ref B: SN4AA2022403053 Ref C: 2026-12-16T22:27:55Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network public-ip create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --allocation-method --sku
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/cli_test_az_firewall_ai_security_add_on000001?api-version=2024-11-01
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001","name":"cli_test_az_firewall_ai_security_add_on000001","type":"Microsoft.Resources/resourceGroups","location":"eastus2euap","tags":{"product":"azurecli","cause":"automation","test":"test_azure_firewall_ai_security_add_on","date":"2026-12-16T22:27:37Z","module":"azure-firewall","Created":"2026-12-16T22:27:38.7255138Z"},"properties":{"provisioningState":"Succeeded"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '488'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:27:56 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 3E51DC16C70A471A851B3923EEE2E9AD Ref B: SN4AA2022401051 Ref C: 2026-12-16T22:27:57Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"location": "eastus2euap", "properties": {"idleTimeoutInMinutes": 4, "publicIPAllocationMethod":
+      "Static"}, "sku": {"name": "Standard"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network public-ip create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '137'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n --allocation-method --sku
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/publicIPAddresses/pubip?api-version=2025-09-01
+  response:
+    body:
+      string: '{"name":"pubip","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/publicIPAddresses/pubip","etag":"W/\"94fa0461-44e6-4f08-8d47-b7071bf0f529\"","location":"eastus2euap","properties":{"provisioningState":"Updating","resourceGuid":"d7cdbeca-caa1-420e-8a8f-157af1b83879","publicIPAddressVersion":"IPv4","publicIPAllocationMethod":"Static","idleTimeoutInMinutes":4,"ipTags":[{"ipTagType":"FirstPartyUsage","tag":"/NonProd"}],"ddosSettings":{"protectionMode":"VirtualNetworkInherited"}},"type":"Microsoft.Network/publicIPAddresses","sku":{"name":"Standard","tier":"Regional"}}'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/4b519fbe-4363-4105-9225-cd47dd6be41e?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '667'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:27:57 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - a89fdf02-2e45-4656-b082-30cbd2b8dbd5
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/eastus2euap/355c2a3f-855e-42da-8b32-1e0bb4abfb8c
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+      x-ms-throttle-levels:
+      - operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.3,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 17A013DBFC904951B36A42A4C393C5C7 Ref B: SN4AA2022403053 Ref C: 2026-12-16T22:27:57Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network public-ip create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --allocation-method --sku
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/4b519fbe-4363-4105-9225-cd47dd6be41e?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"status":"Succeeded"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '22'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:27:58 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - ab97d35e-5864-440d-aeae-402fe7b29fa0
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/southcentralus/bf00505c-104f-439b-afb0-ba633e8706fd
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-ms-throttle-levels:
+      - operationConcurrencyPct=0.7, subscriptionReadRatePct=0.5, etc
+      x-msedge-ref:
+      - 'Ref A: 764399782C6B408FB90A3BB4E60074B4 Ref B: SN4AA2022403053 Ref C: 2026-12-16T22:27:58Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network public-ip create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --allocation-method --sku
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/publicIPAddresses/pubip?api-version=2025-09-01
+  response:
+    body:
+      string: '{"name":"pubip","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/publicIPAddresses/pubip","etag":"W/\"00abf27d-81cf-47a0-8c56-c818844b3409\"","location":"eastus2euap","properties":{"provisioningState":"Succeeded","resourceGuid":"d7cdbeca-caa1-420e-8a8f-157af1b83879","ipAddress":"52.225.152.190","publicIPAddressVersion":"IPv4","publicIPAllocationMethod":"Static","idleTimeoutInMinutes":4,"ipTags":[{"ipTagType":"FirstPartyUsage","tag":"/NonProd"}],"ddosSettings":{"protectionMode":"VirtualNetworkInherited"}},"type":"Microsoft.Network/publicIPAddresses","sku":{"name":"Standard","tier":"Regional"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '697'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:27:58 GMT
+      etag:
+      - W/"00abf27d-81cf-47a0-8c56-c818844b3409"
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - d75633c7-230d-4e24-9af1-a2b26370c826
+      x-ms-throttle-levels:
+      - operationRatePct=0.2, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.5,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: C9D7BAEF059D43E1B724406B3D23E244 Ref B: SN4AA2022403053 Ref C: 2026-12-16T22:27:59Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network vnet create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --address-prefix
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/cli_test_az_firewall_ai_security_add_on000001?api-version=2024-11-01
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001","name":"cli_test_az_firewall_ai_security_add_on000001","type":"Microsoft.Resources/resourceGroups","location":"eastus2euap","tags":{"product":"azurecli","cause":"automation","test":"test_azure_firewall_ai_security_add_on","date":"2026-12-16T22:27:37Z","module":"azure-firewall","Created":"2026-12-16T22:27:38.7255138Z"},"properties":{"provisioningState":"Succeeded"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '488'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:27:59 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 60742AC90D9140669426DBA4DE33B21C Ref B: SN4AA2022403049 Ref C: 2026-12-16T22:28:00Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"location": "eastus2euap", "properties": {"addressSpace": {"addressPrefixes":
+      ["10.0.0.0/16"]}, "enableDdosProtection": false, "enableVmProtection": false}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network vnet create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '157'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n --address-prefix
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/virtualNetworks/vnet?api-version=2025-07-01
+  response:
+    body:
+      string: '{"name":"vnet","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/virtualNetworks/vnet","etag":"W/\"78301c3b-7db9-457d-a8b8-24f540f6f5a1\"","type":"Microsoft.Network/virtualNetworks","location":"eastus2euap","properties":{"provisioningState":"Updating","resourceGuid":"36e1ebbf-ec70-40c9-8364-e7297e700b32","addressSpace":{"addressPrefixes":["10.0.0.0/16"]},"privateEndpointVNetPolicies":"Disabled","subnets":[],"virtualNetworkPeerings":[],"enableDdosProtection":false}}'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/516cf611-8152-4a82-9594-20ce12b82dff?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '566'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:01 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - c410d087-1f86-49ed-8652-23695656d1f6
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/eastus2euap/6f508be6-dc6b-4f5a-82ce-3e6894cee1c9
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+      x-ms-throttle-levels:
+      - operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.2,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 85C891B8139E4862A07AE86E06C45CA7 Ref B: SN4AA2022403031 Ref C: 2026-12-16T22:28:00Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network vnet create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --address-prefix
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/516cf611-8152-4a82-9594-20ce12b82dff?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"status":"Succeeded"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '22'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:01 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 9737a07b-5a12-4305-a1ba-a321de321ff3
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/southcentralus/92cc5b1f-3163-4456-8b7b-daf9c5a61055
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-ms-throttle-levels:
+      - operationRatePct=0.1, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.3,
+        etc
+      x-msedge-ref:
+      - 'Ref A: D24BE35F3C19460FB532FBB8B6787EB0 Ref B: SN4AA2022403031 Ref C: 2026-12-16T22:28:01Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network vnet create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --address-prefix
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/virtualNetworks/vnet?api-version=2025-07-01
+  response:
+    body:
+      string: '{"name":"vnet","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/virtualNetworks/vnet","etag":"W/\"57b10a07-d5af-4042-b64a-318ce5068052\"","type":"Microsoft.Network/virtualNetworks","location":"eastus2euap","properties":{"provisioningState":"Succeeded","resourceGuid":"36e1ebbf-ec70-40c9-8364-e7297e700b32","addressSpace":{"addressPrefixes":["10.0.0.0/16"]},"privateEndpointVNetPolicies":"Disabled","subnets":[],"virtualNetworkPeerings":[],"enableDdosProtection":false}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '567'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:02 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 5264ba8f-f61a-4388-abd2-49ccb9a8af33
+      x-ms-throttle-levels:
+      - operationRatePct=0.1, operationConcurrencyPct=2.5, subscriptionReadRatePct=0.3,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 68869D18B13B44EEB475F375612249C9 Ref B: SN4AA2022403031 Ref C: 2026-12-16T22:28:02Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"name": "AzureFirewallSubnet", "properties": {"addressPrefix": "10.0.1.0/26",
+      "defaultOutboundAccess": false, "privateEndpointNetworkPolicies": "Disabled",
+      "privateLinkServiceNetworkPolicies": "Enabled"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network vnet subnet create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '205'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g --vnet-name -n --address-prefixes --default-outbound
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/virtualNetworks/vnet/subnets/AzureFirewallSubnet?api-version=2024-07-01
+  response:
+    body:
+      string: '{"name":"AzureFirewallSubnet","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/virtualNetworks/vnet/subnets/AzureFirewallSubnet","etag":"W/\"9dfbe610-f0a0-4c8d-9b63-3c1cc3d7556e\"","properties":{"provisioningState":"Updating","addressPrefix":"10.0.1.0/26","delegations":[],"privateEndpointNetworkPolicies":"Disabled","privateLinkServiceNetworkPolicies":"Enabled","defaultOutboundAccess":false},"type":"Microsoft.Network/virtualNetworks/subnets"}'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/61d6d515-4f90-4a39-9728-25f8708d4f5a?api-version=2024-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '543'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:03 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 4a155d9c-5c89-42e0-a408-906eca90a921
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/eastus2euap/606a60a1-29bc-4498-b08e-2b43fa787574
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+      x-ms-throttle-levels:
+      - operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.2,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 69885C339C444C908D1C37C34246F6B3 Ref B: SN4AA2022402039 Ref C: 2026-12-16T22:28:03Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network vnet subnet create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --vnet-name -n --address-prefixes --default-outbound
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/61d6d515-4f90-4a39-9728-25f8708d4f5a?api-version=2024-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"status":"Succeeded"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '22'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:04 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - edf24b9d-aec6-4a3c-b182-d7f2f75a55f7
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/southcentralus/5614b082-5ecb-4d6b-bbce-3e6e6beed102
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-ms-throttle-levels:
+      - operationRatePct=0.2, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.3,
+        etc
+      x-msedge-ref:
+      - 'Ref A: 3300BEFD40F54CD28B639093A02D4C00 Ref B: SN4AA2022402039 Ref C: 2026-12-16T22:28:04Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network vnet subnet create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --vnet-name -n --address-prefixes --default-outbound
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/virtualNetworks/vnet/subnets/AzureFirewallSubnet?api-version=2024-07-01
+  response:
+    body:
+      string: '{"name":"AzureFirewallSubnet","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/virtualNetworks/vnet/subnets/AzureFirewallSubnet","etag":"W/\"d783268d-06b8-43bd-9c91-3f5d457d71bc\"","properties":{"provisioningState":"Succeeded","addressPrefix":"10.0.1.0/26","delegations":[],"privateEndpointNetworkPolicies":"Disabled","privateLinkServiceNetworkPolicies":"Enabled","defaultOutboundAccess":false},"type":"Microsoft.Network/virtualNetworks/subnets"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '544'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:04 GMT
+      etag:
+      - W/"d783268d-06b8-43bd-9c91-3f5d457d71bc"
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - e02ed3a8-3865-4874-b4ed-913345e8f22c
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/eastus2euap/e9fe1c0b-f674-4d02-9046-ab8c7cb72560
+      x-ms-throttle-levels:
+      - operationConcurrencyPct=0.7, subscriptionReadRatePct=0.3, etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 8E269AB21E1945438A25C720E5822F9F Ref B: SN4AA2022402039 Ref C: 2026-12-16T22:28:04Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --vnet-name --public-ip --tier --firewall-policy --ai-security-add-on
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourcegroups/cli_test_az_firewall_ai_security_add_on000001?api-version=2024-11-01
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001","name":"cli_test_az_firewall_ai_security_add_on000001","type":"Microsoft.Resources/resourceGroups","location":"eastus2euap","tags":{"product":"azurecli","cause":"automation","test":"test_azure_firewall_ai_security_add_on","date":"2026-12-16T22:27:37Z","module":"azure-firewall","Created":"2026-12-16T22:27:38.7255138Z"},"properties":{"provisioningState":"Succeeded"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '488'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:05 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 5665213548394E3B9EF49EC03B699DC5 Ref B: SN4AA2022402033 Ref C: 2026-12-16T22:28:06Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"location": "eastus2euap", "properties": {"additionalProperties": {},
+      "aiSecurityAddOn": true, "firewallPolicy": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},
+      "sku": {"tier": "Premium"}}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '318'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n --vnet-name --public-ip --tier --firewall-policy --ai-security-add-on
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall?api-version=2026-05-01
+  response:
+    body:
+      string: '{"name":"firewall","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall","etag":"W/\"21faaa44-1819-448a-8455-e7eed5bc46e1\"","type":"Microsoft.Network/azureFirewalls","location":"eastus2euap","properties":{"provisioningState":"Updating","sku":{"name":"AZFW_VNet","tier":"Premium"},"threatIntelMode":"Alert","additionalProperties":{},"ipConfigurations":[],"networkRuleCollections":[],"applicationRuleCollections":[],"natRuleCollections":[],"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},"aiSecurityAddOn":true}}'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/3328ec4b-00c0-422e-8ab2-3d38af9afbac?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '772'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:08 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 13d126f5-b07b-4826-a598-afc1562e921a
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/eastus2euap/5a225734-f082-42a5-8126-2a39085d50e1
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+      x-ms-throttle-levels:
+      - operationRatePct=0.1, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.3,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: ABC52C7AA28049DAB9981CD387E316D9 Ref B: SN4AA2022402027 Ref C: 2026-12-16T22:28:06Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --vnet-name --public-ip --tier --firewall-policy --ai-security-add-on
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/3328ec4b-00c0-422e-8ab2-3d38af9afbac?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"status":"Succeeded"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '22'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:09 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 6d41ba05-05a8-44b7-81b2-91a1b4d621a8
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/southcentralus/dff64398-746e-4114-9f20-82ee33425278
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-ms-throttle-levels:
+      - operationRatePct=0.3, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.4,
+        etc
+      x-msedge-ref:
+      - 'Ref A: D7D679B0C89240689507693C7099D0B7 Ref B: SN4AA2022402027 Ref C: 2026-12-16T22:28:09Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --vnet-name --public-ip --tier --firewall-policy --ai-security-add-on
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall?api-version=2026-05-01
+  response:
+    body:
+      string: '{"name":"firewall","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall","etag":"W/\"d33e536f-8e6e-4b75-9bbe-7c29d7dd3d22\"","type":"Microsoft.Network/azureFirewalls","location":"eastus2euap","properties":{"provisioningState":"Succeeded","sku":{"name":"AZFW_VNet","tier":"Premium"},"threatIntelMode":"Alert","additionalProperties":{},"ipConfigurations":[],"networkRuleCollections":[],"applicationRuleCollections":[],"natRuleCollections":[],"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},"aiSecurityAddOn":true}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '773'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:09 GMT
+      etag:
+      - W/"d33e536f-8e6e-4b75-9bbe-7c29d7dd3d22"
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - a50d3386-0c6c-4905-9e33-4c840c739fd9
+      x-ms-throttle-levels:
+      - operationRatePct=0.2, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.4,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: CCD6EF98546E456B90049806771F8F43 Ref B: SN4AA2022402027 Ref C: 2026-12-16T22:28:10Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --tags
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall?api-version=2026-05-01
+  response:
+    body:
+      string: '{"name":"firewall","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall","etag":"W/\"d33e536f-8e6e-4b75-9bbe-7c29d7dd3d22\"","type":"Microsoft.Network/azureFirewalls","location":"eastus2euap","properties":{"provisioningState":"Succeeded","sku":{"name":"AZFW_VNet","tier":"Premium"},"threatIntelMode":"Alert","additionalProperties":{},"ipConfigurations":[],"networkRuleCollections":[],"applicationRuleCollections":[],"natRuleCollections":[],"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},"aiSecurityAddOn":true}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '773'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:10 GMT
+      etag:
+      - W/"d33e536f-8e6e-4b75-9bbe-7c29d7dd3d22"
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 4c7be6c0-3a25-499f-b588-d5ecb3ee95ab
+      x-ms-throttle-levels:
+      - operationRatePct=0.3, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.4,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 938AE75086294BBA8DC67E5CDD6BB6C8 Ref B: SN4AA2022401031 Ref C: 2026-12-16T22:28:11Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall",
+      "location": "eastus2euap", "properties": {"additionalProperties": {}, "aiSecurityAddOn":
+      true, "applicationRuleCollections": [], "firewallPolicy": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},
+      "ipConfigurations": [], "natRuleCollections": [], "networkRuleCollections":
+      [], "sku": {"name": "AZFW_VNet", "tier": "Premium"}, "threatIntelMode": "Alert"},
+      "tags": {"env": "test"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall update
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '680'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n --tags
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall?api-version=2026-05-01
+  response:
+    body:
+      string: '{"name":"firewall","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall","etag":"W/\"ab165fd9-66f6-4238-9328-886f386fb300\"","type":"Microsoft.Network/azureFirewalls","location":"eastus2euap","tags":{"env":"test"},"properties":{"provisioningState":"Updating","sku":{"name":"AZFW_VNet","tier":"Premium"},"threatIntelMode":"Alert","additionalProperties":{},"ipConfigurations":[],"networkRuleCollections":[],"applicationRuleCollections":[],"natRuleCollections":[],"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},"aiSecurityAddOn":true}}'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/47f57511-fd26-4bdc-a7b2-1ddc05b7724f?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '794'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:12 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 7699f920-7c96-4dd3-9b3c-266825ed00a1
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/eastus2euap/96530ba3-4037-4e9f-95e0-847882405f8d
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+      x-ms-throttle-levels:
+      - operationRatePct=0.2, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.3,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 9E5EAA36C78F4E458907A939B99E16F8 Ref B: SN4AA2022401031 Ref C: 2026-12-16T22:28:11Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --tags
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/47f57511-fd26-4bdc-a7b2-1ddc05b7724f?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"status":"Succeeded"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '22'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:12 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 088e3dad-c9e3-48b6-b745-bdcd1b234a14
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/southcentralus/e264c6a1-5cef-4f90-9baf-42098decebbd
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-ms-throttle-levels:
+      - operationRatePct=0.3, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.5,
+        etc
+      x-msedge-ref:
+      - 'Ref A: 5F7C4F77E5D74B9483A4FF6BE15E452A Ref B: SN4AA2022401031 Ref C: 2026-12-16T22:28:12Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --tags
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall?api-version=2026-05-01
+  response:
+    body:
+      string: '{"name":"firewall","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall","etag":"W/\"90e5e151-c026-46d1-b540-7cc07b15af0c\"","type":"Microsoft.Network/azureFirewalls","location":"eastus2euap","tags":{"env":"test"},"properties":{"provisioningState":"Succeeded","sku":{"name":"AZFW_VNet","tier":"Premium"},"threatIntelMode":"Alert","additionalProperties":{},"ipConfigurations":[],"networkRuleCollections":[],"applicationRuleCollections":[],"natRuleCollections":[],"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},"aiSecurityAddOn":true}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '795'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:12 GMT
+      etag:
+      - W/"90e5e151-c026-46d1-b540-7cc07b15af0c"
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 9a526d8c-079c-4d97-bb61-e330d7b2ed58
+      x-ms-throttle-levels:
+      - operationRatePct=0.5, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.5,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: FF7A98615CA648909B9D16D0863C575D Ref B: SN4AA2022401031 Ref C: 2026-12-16T22:28:13Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --ai-security-add-on
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall?api-version=2026-05-01
+  response:
+    body:
+      string: '{"name":"firewall","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall","etag":"W/\"90e5e151-c026-46d1-b540-7cc07b15af0c\"","type":"Microsoft.Network/azureFirewalls","location":"eastus2euap","tags":{"env":"test"},"properties":{"provisioningState":"Succeeded","sku":{"name":"AZFW_VNet","tier":"Premium"},"threatIntelMode":"Alert","additionalProperties":{},"ipConfigurations":[],"networkRuleCollections":[],"applicationRuleCollections":[],"natRuleCollections":[],"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},"aiSecurityAddOn":true}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '795'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:13 GMT
+      etag:
+      - W/"90e5e151-c026-46d1-b540-7cc07b15af0c"
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 2bbea2cd-6d1a-442c-bd5b-0e98f3a5190a
+      x-ms-throttle-levels:
+      - operationRatePct=0.7, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.5,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: E2E37784138A463F8701AC1F4B6966CA Ref B: SN4AA2022401017 Ref C: 2026-12-16T22:28:14Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall",
+      "location": "eastus2euap", "properties": {"additionalProperties": {}, "aiSecurityAddOn":
+      false, "applicationRuleCollections": [], "firewallPolicy": {"id": "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},
+      "ipConfigurations": [], "natRuleCollections": [], "networkRuleCollections":
+      [], "sku": {"name": "AZFW_VNet", "tier": "Premium"}, "threatIntelMode": "Alert"},
+      "tags": {"env": "test"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall update
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '681'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g -n --ai-security-add-on
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall?api-version=2026-05-01
+  response:
+    body:
+      string: '{"name":"firewall","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall","etag":"W/\"44eb9096-8f82-4130-91ce-d48a545f8a22\"","type":"Microsoft.Network/azureFirewalls","location":"eastus2euap","tags":{"env":"test"},"properties":{"provisioningState":"Updating","sku":{"name":"AZFW_VNet","tier":"Premium"},"threatIntelMode":"Alert","additionalProperties":{},"ipConfigurations":[],"networkRuleCollections":[],"applicationRuleCollections":[],"natRuleCollections":[],"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},"aiSecurityAddOn":false}}'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/b1b71970-7df2-4331-8c4c-6a042e6fb4fc?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+      cache-control:
+      - no-cache
+      content-length:
+      - '795'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:14 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 07742709-53c2-4b0f-b67f-83cfd230a1f3
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/eastus2euap/a56a324f-b56c-4a0e-8dca-4f8ad719602d
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '799'
+      x-ms-throttle-levels:
+      - operationRatePct=0.3, operationConcurrencyPct=0.3, subscriptionWriteRatePct=0.3,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: BB969C153C88428096D1258922D88421 Ref B: SN4AA2022401017 Ref C: 2026-12-16T22:28:14Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --ai-security-add-on
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.Network/locations/eastus2euap/operations/b1b71970-7df2-4331-8c4c-6a042e6fb4fc?api-version=2025-07-01&t=0&c=REDACTED&s=REDACTED&h=REDACTED
+  response:
+    body:
+      string: '{"status":"Succeeded"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '22'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:15 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 3480b234-2cfe-4927-b47a-a8fa722827bb
+      x-ms-operation-identifier:
+      - tenantId=00000000-0000-0000-0000-000000000000,objectId=00000000-0000-0000-0000-000000000000/southcentralus/9f287b37-54cf-49e4-9316-bc83569f0988
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '16499'
+      x-ms-throttle-levels:
+      - operationRatePct=0.4, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.5,
+        etc
+      x-msedge-ref:
+      - 'Ref A: 41DE3022273947FC84C3B497F6FAE283 Ref B: SN4AA2022401017 Ref C: 2026-12-16T22:28:15Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n --ai-security-add-on
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall?api-version=2026-05-01
+  response:
+    body:
+      string: '{"name":"firewall","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall","etag":"W/\"b79a5eec-b69c-491e-aa5b-fd7c0658ee08\"","type":"Microsoft.Network/azureFirewalls","location":"eastus2euap","tags":{"env":"test"},"properties":{"provisioningState":"Succeeded","sku":{"name":"AZFW_VNet","tier":"Premium"},"threatIntelMode":"Alert","additionalProperties":{},"ipConfigurations":[],"networkRuleCollections":[],"applicationRuleCollections":[],"natRuleCollections":[],"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},"aiSecurityAddOn":false}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '796'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:15 GMT
+      etag:
+      - W/"b79a5eec-b69c-491e-aa5b-fd7c0658ee08"
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 477e183d-39e1-4922-85b1-06c5edfbdbea
+      x-ms-throttle-levels:
+      - operationRatePct=0.9, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.6,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: C6A4C1E972734844B2971301E5D4058A Ref B: SN4AA2022401017 Ref C: 2026-12-16T22:28:16Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - network firewall show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g -n
+      User-Agent:
+      - AZURECLI/2.94.1 azsdk-python-core/1.39.0 Python/3.13.14 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall?api-version=2026-05-01
+  response:
+    body:
+      string: '{"name":"firewall","id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/azureFirewalls/firewall","etag":"W/\"b79a5eec-b69c-491e-aa5b-fd7c0658ee08\"","type":"Microsoft.Network/azureFirewalls","location":"eastus2euap","tags":{"env":"test"},"properties":{"provisioningState":"Succeeded","sku":{"name":"AZFW_VNet","tier":"Premium"},"threatIntelMode":"Alert","additionalProperties":{},"ipConfigurations":[],"networkRuleCollections":[],"applicationRuleCollections":[],"natRuleCollections":[],"firewallPolicy":{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/cli_test_az_firewall_ai_security_add_on000001/providers/Microsoft.Network/firewallPolicies/policy"},"aiSecurityAddOn":false}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '796'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 16 Dec 2026 22:28:16 GMT
+      etag:
+      - W/"b79a5eec-b69c-491e-aa5b-fd7c0658ee08"
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-arm-service-request-id:
+      - 181d3d6a-7bfa-4210-9345-58cb35415b6e
+      x-ms-throttle-levels:
+      - operationRatePct=1.0, operationConcurrencyPct=0.7, subscriptionReadRatePct=0.6,
+        etc
+      x-ms-throttling-version:
+      - v2
+      x-msedge-ref:
+      - 'Ref A: 78ED30A9A43E42CD9147C06C45EC14FC Ref B: SN4AA2022401021 Ref C: 2026-12-16T22:28:17Z'
+    status:
+      code: 200
+      message: OK
+version: 1

@@ -19,9 +19,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-09-01",
+        "version": "2026-05-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.network/azurefirewalls/{}", "2025-09-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.network/azurefirewalls/{}", "2026-05-01"],
         ]
     }
 
@@ -169,6 +169,22 @@ class Update(AAZCommand):
             arg_group="Properties",
             help="The additional properties used to further config this azure firewall.",
             nullable=True,
+        )
+        _args_schema.ai_security_add_on = AAZBoolArg(
+            options=["--ai-security-add-on"],
+            arg_group="Properties",
+            help="Indicates whether the AI security add-on is enabled for the Azure Firewall.",
+            nullable=True,
+        )
+        _args_schema.tcp_idle_timeout = AAZIntArg(
+            options=["--tcp-idle-timeout"],
+            arg_group="Properties",
+            help="The TCP idle timeout for the Azure Firewall, in minutes. Valid values range from 4 to 64, inclusive.",
+            nullable=True,
+            fmt=AAZIntArgFormat(
+                maximum=64,
+                minimum=4,
+            ),
         )
 
         additional_properties = cls._args_schema.additional_properties
@@ -337,7 +353,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01",
+                    "api-version", "2026-05-01",
                     required=True,
                 ),
             }
@@ -439,7 +455,7 @@ class Update(AAZCommand):
                     "createAfcControlPlane", self.ctx.args.create_afc_control_plane,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2025-09-01",
+                    "api-version", "2026-05-01",
                     required=True,
                 ),
             }
@@ -510,10 +526,12 @@ class Update(AAZCommand):
             properties = _builder.get(".properties")
             if properties is not None:
                 properties.set_prop("additionalProperties", AAZDictType, ".additional_properties")
+                properties.set_prop("aiSecurityAddOn", AAZBoolType, ".ai_security_add_on")
                 properties.set_prop("autoscaleConfiguration", AAZObjectType)
                 properties.set_prop("firewallPolicy", AAZObjectType)
                 properties.set_prop("hubIPAddresses", AAZObjectType)
                 properties.set_prop("sku", AAZObjectType)
+                properties.set_prop("tcpIdleTimeoutInMinutes", AAZIntType, ".tcp_idle_timeout")
                 properties.set_prop("threatIntelMode", AAZStrType, ".threat_intel_mode")
                 properties.set_prop("virtualHub", AAZObjectType)
 
@@ -711,6 +729,9 @@ class _UpdateHelper:
             serialized_name="afcConfiguration",
             flags={"read_only": True},
         )
+        properties.ai_security_add_on = AAZBoolType(
+            serialized_name="aiSecurityAddOn",
+        )
         properties.application_rule_collections = AAZListType(
             serialized_name="applicationRuleCollections",
         )
@@ -746,6 +767,9 @@ class _UpdateHelper:
             flags={"read_only": True},
         )
         properties.sku = AAZObjectType()
+        properties.tcp_idle_timeout_in_minutes = AAZIntType(
+            serialized_name="tcpIdleTimeoutInMinutes",
+        )
         properties.threat_intel_mode = AAZStrType(
             serialized_name="threatIntelMode",
         )
