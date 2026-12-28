@@ -18,6 +18,10 @@ from azext_cosmosdb_preview.vendored_sdks.azure_mgmt_cosmosdb.models import (
     AuthenticationMethodLdapProperties,
     MongoRoleDefinitionCreateUpdateParameters,
     MongoUserDefinitionCreateUpdateParameters,
+    Permission,
+    Privilege,
+    PrivilegeResource,
+    Role,
     DatabaseAccountKind,
     ContinuousBackupRestoreLocation,
     DatabaseAccountUpdateParameters,
@@ -56,6 +60,8 @@ from azext_cosmosdb_preview.vendored_sdks.azure_mgmt_cosmosdb.models import (
     ManagedServiceIdentity,
     AnalyticalStorageConfiguration,
     ManagedServiceIdentityUserAssignedIdentity,
+    BaseCosmosDataTransferDataSourceSink,
+    DataTransferDataSourceSink,
     CosmosCassandraDataTransferDataSourceSink,
     CosmosSqlDataTransferDataSourceSink,
     CosmosMongoDataTransferDataSourceSink,
@@ -119,6 +125,9 @@ DEFAULT_INDEXING_POLICY = """{
 
 
 logger = get_logger(__name__)
+
+# The generated SDK registers these types only on the intermediate base class, so responses lose their database and container names.
+DataTransferDataSourceSink.__mapping__.update(BaseCosmosDataTransferDataSourceSink.__mapping__)
 
 
 def _handle_exists_exception(cloud_error):
@@ -719,6 +728,41 @@ def get_service_properties(service_kind,
     return properties
 
 
+def _convert_mongo_privileges(privileges):
+    """Convert privileges from the user-provided (PascalCase) body into SDK model objects."""
+    if not privileges:
+        return privileges
+    converted = []
+    for privilege in privileges:
+        resource = privilege.get('Resource')
+        privilege_resource = None
+        if resource is not None:
+            privilege_resource = PrivilegeResource(db=resource.get('Db'), collection=resource.get('Collection'))
+        converted.append(Privilege(resource=privilege_resource, actions=privilege.get('Actions')))
+    return converted
+
+
+def _convert_mongo_roles(roles):
+    """Convert roles from the user-provided (PascalCase) body into SDK model objects."""
+    if not roles:
+        return roles
+    return [Role(db=role.get('Db'), role=role.get('Role')) for role in roles]
+
+
+def _convert_permissions(permissions):
+    """Convert permissions from the user-provided body into SDK model objects, ignoring key case."""
+    if not permissions:
+        return permissions
+    converted = []
+    for permission in permissions:
+        values = {key.lower(): value for key, value in permission.items()}
+        converted.append(Permission(
+            id=values.get('id'),
+            data_actions=values.get('dataactions'),
+            not_data_actions=values.get('notdataactions')))
+    return converted
+
+
 def cli_cosmosdb_mongo_role_definition_create(client,
                                               resource_group_name,
                                               account_name,
@@ -728,8 +772,8 @@ def cli_cosmosdb_mongo_role_definition_create(client,
         role_name=mongo_role_definition_body['RoleName'],
         type=mongo_role_definition_body['Type'],
         database_name=mongo_role_definition_body['DatabaseName'],
-        privileges=mongo_role_definition_body['Privileges'],
-        roles=mongo_role_definition_body['Roles'])
+        privileges=_convert_mongo_privileges(mongo_role_definition_body['Privileges']),
+        roles=_convert_mongo_roles(mongo_role_definition_body['Roles']))
 
     return client.begin_create_update_mongo_role_definition(
         resource_group_name=resource_group_name,
@@ -756,8 +800,8 @@ def cli_cosmosdb_mongo_role_definition_update(client,
         role_name=mongo_role_definition.role_name,
         type=mongo_role_definition_body['Type'],
         database_name=mongo_role_definition_body['DatabaseName'],
-        privileges=mongo_role_definition_body['Privileges'],
-        roles=mongo_role_definition_body['Roles'])
+        privileges=_convert_mongo_privileges(mongo_role_definition_body['Privileges']),
+        roles=_convert_mongo_roles(mongo_role_definition_body['Roles']))
 
     return client.begin_create_update_mongo_role_definition(
         resource_group_name=resource_group_name,
@@ -793,7 +837,7 @@ def cli_cosmosdb_mongo_user_definition_create(client,
         database_name=mongo_user_definition_body['DatabaseName'],
         custom_data=mongo_user_definition_body['CustomData'],
         mechanisms=mongo_user_definition_body['Mechanisms'],
-        roles=mongo_user_definition_body['Roles'])
+        roles=_convert_mongo_roles(mongo_user_definition_body['Roles']))
 
     return client.begin_create_update_mongo_user_definition(
         resource_group_name=resource_group_name,
@@ -820,7 +864,7 @@ def cli_cosmosdb_mongo_user_definition_update(client,
             database_name=mongo_user_definition_body['DatabaseName'],
             custom_data=mongo_user_definition_body['CustomData'],
             mechanisms=mongo_user_definition_body['Mechanisms'],
-            roles=mongo_user_definition_body['Roles'])
+            roles=_convert_mongo_roles(mongo_user_definition_body['Roles']))
 
         return client.begin_create_update_mongo_user_definition(
             resource_group_name=resource_group_name,
@@ -1691,7 +1735,7 @@ def cosmosdb_data_transfer_copy_job(client,
     job_create_properties['destination'] = destination
 
     if worker_count > 0:
-        job_create_properties['worker_count'] = worker_count
+        job_create_properties['workerCount'] = worker_count
 
     job_create_parameters = {}
     job_create_parameters['properties'] = job_create_properties
@@ -1792,7 +1836,7 @@ def cosmosdb_copy_job(client,
     job_create_properties['destination'] = destination
 
     if worker_count > 0:
-        job_create_properties['worker_count'] = worker_count
+        job_create_properties['workerCount'] = worker_count
 
     job_create_properties['mode'] = mode
 
@@ -1806,6 +1850,31 @@ def cosmosdb_copy_job(client,
                          account_name=host_account_name,
                          job_name=job_name,
                          job_create_parameters=job_create_parameters)
+
+
+# The generated operations read the client positionally, so they cannot be bound directly as commands.
+def cosmosdb_copy_job_list(client, resource_group_name, account_name):
+    return client.list_by_database_account(resource_group_name, account_name)
+
+
+def cosmosdb_copy_job_show(client, resource_group_name, account_name, job_name):
+    return client.get(resource_group_name, account_name, job_name)
+
+
+def cosmosdb_copy_job_pause(client, resource_group_name, account_name, job_name):
+    return client.pause(resource_group_name, account_name, job_name)
+
+
+def cosmosdb_copy_job_resume(client, resource_group_name, account_name, job_name):
+    return client.resume(resource_group_name, account_name, job_name)
+
+
+def cosmosdb_copy_job_cancel(client, resource_group_name, account_name, job_name):
+    return client.cancel(resource_group_name, account_name, job_name)
+
+
+def cosmosdb_copy_job_complete(client, resource_group_name, account_name, job_name):
+    return client.complete(resource_group_name, account_name, job_name)
 
 
 def cli_begin_list_sql_container_partition_merge(client,
@@ -2866,8 +2935,8 @@ def cli_cosmosdb_table_role_definition_create(client,
     '''Creates an Azure Cosmos DB Table Role Definition '''
     table_role_definition_create_resource = TableRoleDefinitionResource(
         role_name=table_role_definition_body['RoleName'],
-        type_properties_type=table_role_definition_body['Type'],
-        permissions=table_role_definition_body['Permissions'],
+        type=table_role_definition_body['Type'],
+        permissions=_convert_permissions(table_role_definition_body['Permissions']),
         assignable_scopes=table_role_definition_body['AssignableScopes'])
 
     return client.begin_create_update_table_role_definition(resource_group_name, account_name, table_role_definition_body['Id'], table_role_definition_create_resource)
@@ -2886,8 +2955,8 @@ def cli_cosmosdb_table_role_definition_update(client,
 
     table_role_definition_update_resource = TableRoleDefinitionResource(
         role_name=table_role_definition_body['RoleName'],
-        type_properties_type=table_role_definition_body['Type'],
-        permissions=table_role_definition_body['Permissions'],
+        type=table_role_definition_body['Type'],
+        permissions=_convert_permissions(table_role_definition_body['Permissions']),
         assignable_scopes=table_role_definition_body['AssignableScopes'])
 
     return client.begin_create_update_table_role_definition(resource_group_name, account_name, table_role_definition_body['Id'], table_role_definition_update_resource)
@@ -2982,8 +3051,8 @@ def cli_cosmosdb_gremlin_role_definition_create(client,
     '''Creates an Azure Cosmos DB Gremlin Role Definition '''
     gremlin_role_definition_create_resource = GremlinRoleDefinitionResource(
         role_name=gremlin_role_definition_body['RoleName'],
-        type_properties_type=gremlin_role_definition_body['Type'],
-        permissions=gremlin_role_definition_body['Permissions'],
+        type=gremlin_role_definition_body['Type'],
+        permissions=_convert_permissions(gremlin_role_definition_body['Permissions']),
         assignable_scopes=gremlin_role_definition_body['AssignableScopes'])
 
     return client.begin_create_update_gremlin_role_definition(resource_group_name, account_name, gremlin_role_definition_body['Id'], gremlin_role_definition_create_resource)
@@ -3002,8 +3071,8 @@ def cli_cosmosdb_gremlin_role_definition_update(client,
 
     gremlin_role_definition_update_resource = GremlinRoleDefinitionResource(
         role_name=gremlin_role_definition_body['RoleName'],
-        type_properties_type=gremlin_role_definition_body['Type'],
-        permissions=gremlin_role_definition_body['Permissions'],
+        type=gremlin_role_definition_body['Type'],
+        permissions=_convert_permissions(gremlin_role_definition_body['Permissions']),
         assignable_scopes=gremlin_role_definition_body['AssignableScopes'])
 
     return client.begin_create_update_gremlin_role_definition(resource_group_name, account_name, gremlin_role_definition_body['Id'], gremlin_role_definition_update_resource)
@@ -3098,8 +3167,8 @@ def cli_cosmosdb_cassandra_role_definition_create(client,
     '''Creates an Azure Cosmos DB Cassandra Role Definition '''
     cassandra_role_definition_create_resource = CassandraRoleDefinitionResource(
         role_name=cassandra_role_definition_body['RoleName'],
-        type_properties_type=cassandra_role_definition_body['Type'],
-        permissions=cassandra_role_definition_body['Permissions'],
+        type=cassandra_role_definition_body['Type'],
+        permissions=_convert_permissions(cassandra_role_definition_body['Permissions']),
         assignable_scopes=cassandra_role_definition_body['AssignableScopes'])
 
     return client.begin_create_update_cassandra_role_definition(resource_group_name, account_name, cassandra_role_definition_body['Id'], cassandra_role_definition_create_resource)
@@ -3120,8 +3189,8 @@ def cli_cosmosdb_cassandra_role_definition_update(client,
 
     cassandra_role_definition_update_resource = CassandraRoleDefinitionResource(
         role_name=cassandra_role_definition_body['RoleName'],
-        type_properties_type=cassandra_role_definition_body['Type'],
-        permissions=cassandra_role_definition_body['Permissions'],
+        type=cassandra_role_definition_body['Type'],
+        permissions=_convert_permissions(cassandra_role_definition_body['Permissions']),
         assignable_scopes=cassandra_role_definition_body['AssignableScopes'])
 
     return client.begin_create_update_cassandra_role_definition(resource_group_name, account_name, cassandra_role_definition_body['Id'], cassandra_role_definition_update_resource)
@@ -3220,8 +3289,8 @@ def cli_cosmosdb_mongomi_role_definition_create(client,
     '''Creates an Azure Cosmos DB MongoMI Role Definition '''
     mongoMI_role_definition_create_resource = MongoMIRoleDefinitionResource(
         role_name=mongoMI_role_definition_body['RoleName'],
-        type_properties_type=mongoMI_role_definition_body['Type'],
-        permissions=mongoMI_role_definition_body['Permissions'],
+        type=mongoMI_role_definition_body['Type'],
+        permissions=_convert_permissions(mongoMI_role_definition_body['Permissions']),
         assignable_scopes=mongoMI_role_definition_body['AssignableScopes'])
 
     return client.begin_create_update_mongo_mi_role_definition(resource_group_name, account_name, mongoMI_role_definition_body['Id'], mongoMI_role_definition_create_resource)
@@ -3242,8 +3311,8 @@ def cli_cosmosdb_mongomi_role_definition_update(client,
 
     mongoMI_role_definition_update_resource = MongoMIRoleDefinitionResource(
         role_name=mongoMI_role_definition_body['RoleName'],
-        type_properties_type=mongoMI_role_definition_body['Type'],
-        permissions=mongoMI_role_definition_body['Permissions'],
+        type=mongoMI_role_definition_body['Type'],
+        permissions=_convert_permissions(mongoMI_role_definition_body['Permissions']),
         assignable_scopes=mongoMI_role_definition_body['AssignableScopes'])
 
     return client.begin_create_update_mongo_mi_role_definition(resource_group_name, account_name, mongoMI_role_definition_body['Id'], mongoMI_role_definition_update_resource)

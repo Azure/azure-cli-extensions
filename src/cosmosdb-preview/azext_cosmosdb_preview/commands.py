@@ -299,11 +299,11 @@ def load_command_table(self, _):
 
     with self.command_group('cosmosdb dts', cosmosdb_data_transfer_job, client_factory=cf_data_transfer_job, is_preview=True, deprecate_info=self.deprecate(redirect='cosmosdb copy', hide=True)) as g:
         g.custom_command('copy', 'cosmosdb_data_transfer_copy_job')
-        g.command('list', 'list_by_database_account')
-        g.show_command('show', 'get')
-        g.command('pause', 'pause')
-        g.command('resume', 'resume')
-        g.command('cancel', 'cancel')
+        g.custom_command('list', 'cosmosdb_copy_job_list')
+        g.custom_show_command('show', 'cosmosdb_copy_job_show')
+        g.custom_command('pause', 'cosmosdb_copy_job_pause')
+        g.custom_command('resume', 'cosmosdb_copy_job_resume')
+        g.custom_command('cancel', 'cosmosdb_copy_job_cancel')
 
     # Data Transfer Service
     cosmosdb_copy_job = CliCommandType(
@@ -313,12 +313,12 @@ def load_command_table(self, _):
 
     with self.command_group('cosmosdb copy', cosmosdb_copy_job, client_factory=cf_data_transfer_job, is_preview=True) as g:
         g.custom_command('create', 'cosmosdb_copy_job')
-        g.command('list', 'list_by_database_account')
-        g.show_command('show', 'get')
-        g.command('pause', 'pause')
-        g.command('resume', 'resume')
-        g.command('cancel', 'cancel')
-        g.command('complete', 'complete')
+        g.custom_command('list', 'cosmosdb_copy_job_list')
+        g.custom_show_command('show', 'cosmosdb_copy_job_show')
+        g.custom_command('pause', 'cosmosdb_copy_job_pause')
+        g.custom_command('resume', 'cosmosdb_copy_job_resume')
+        g.custom_command('cancel', 'cosmosdb_copy_job_cancel')
+        g.custom_command('complete', 'cosmosdb_copy_job_complete')
 
     # Merge partitions for Sql containers
     cosmosdb_sql_sdk = CliCommandType(
