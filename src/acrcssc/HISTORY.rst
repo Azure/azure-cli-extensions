@@ -3,6 +3,10 @@
 Release History
 ===============
 
+1.0.0b9
+++++++++
+* Acquire registry credentials in-process instead of starting a separate `az` process.
+
 1.0.0b8
 ++++++++
 * Restore task operations compatibility with current Azure CLI versions.
