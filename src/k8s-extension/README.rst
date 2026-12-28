@@ -46,11 +46,7 @@ connection's returned ``dataPlaneEndpoint``, unchanged. No endpoint, region or
 identity override is needed or accepted. ``--no-wait`` still waits for bootstrap;
 it skips only the final activation wait.
 
-Rerun the same create command after an interruption. The CLI observes an existing
-pending operation rather than submitting a changed PUT, resumes a completed
-bootstrap, and leaves an already active installation unchanged. Failures retain
-the extension, connection and workspace permissions for diagnosis and retry.
-Older manually provisioned identity installations aren't automatically migrated.
+Rerun the same create command after an interruption. The CLI observes an existing pending operation rather than submitting a changed PUT, resumes a completed bootstrap, and leaves an already active installation unchanged. Failures retain the extension, connection and workspace permissions for diagnosis and retry. Older manually provisioned identity installations aren't automatically migrated. An ordinary rerun compares only the settings it supplies with the persisted values.
 
 Create and update assign the built-in ``Chaos Kubernetes Extension Operator``
 role (``681440c1-3630-4424-a530-0305ac721cfd``) to the workspace identity at cluster
@@ -79,23 +75,21 @@ Delete removes the matching owned connection before both deterministic owned
 workspace role assignments (built-in and legacy); it preserves all role definitions and resources that fail
 ownership checks. Platform identity cleanup remains part of extension deletion.
 
+Adding the built-in assignment to an installation created by 1.9.4 or earlier is a one-time migration on its first create rerun or update. It needs ``Microsoft.Authorization/roleAssignments/write`` at cluster scope even when no CLI argument changes. If ARM returns HTTP 403, the command stops before any extension write and keeps the legacy assignment; it doesn't skip the assignment or fall back to the legacy grant. A 403 can also come from a deny assignment, role condition or policy. Have an operator who is allowed that write run the same command; later reruns and updates find the assignment and don't write it again.
+
+Guarded installation
+^^^^^^^^^^^^^^^^^^^^
+
+``--chaos-expected-endpoint <https-origin>`` refuses activation unless the Workspace Connection returns exactly that ``dataPlaneEndpoint``; it never overrides the assigned endpoint. ``--chaos-install-id <lowercase-uuidv4>`` requires the expected endpoint and records the ID on the bootstrap. Guarded mode never adopts other resources:
+
+* Only ``--chaos-resume-install`` with the same ID and inputs continues a guarded install, and only from a completed (``Succeeded``), disabled bootstrap with auto-upgrade off, no ``subscriber.serverEndpoint``, and matching extension and install IDs.
+* The persisted ``experiments.targetNamespaces`` entries must exactly match the request at the bootstrap readback, on resume, before activation and, when the command waits for activation, after it completes. Added, omitted or changed entries stop the command. With ``--no-wait`` the command returns after submitting activation, without that final readback.
+* Create, resume and update give one message for any other state: a failed or canceled operation isn't retried, a pending one isn't waited for or replaced, and an active installation is changed with ``az k8s-extension update``. Inspect the extension with ``az k8s-extension show``; recovering a failed guarded install is an operator decision.
+
 Namespace ownership and retention
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Before the first bootstrap, the CLI reads the release namespace from the target
-AKS cluster using user credentials, not the current kube context. It passes
-``namespaceLifecycle.createdByInstall=true`` only if that read confirms absence;
-otherwise it passes ``false``. Resumed installs keep the persisted assertion,
-and updates can't override it. The compatible chart writes
-``chaosstudio.microsoft.com/namespace-created-by=<release-namespace>/<release-name>``
-only on initial install. Older or pre-existing namespaces aren't adopted.
-
-Fetched ``kubelogin`` exec users use Azure CLI authentication, reusing the identity
-already signed in to ``az`` instead of prompting for device-code login. This
-normalization applies only to the fetched kubeconfig; it does not modify the
-current kube context or a kubeconfig file. Namespace-inspection connection
-failures and timeouts stop installation with phase and retry guidance; they
-are not evidence that the namespace is absent.
+The CLI doesn't request cluster credentials or call the Kubernetes API. Without that evidence, a fresh install passes ``namespaceLifecycle.createdByInstall=false``, so a compatible chart doesn't record that the install created the release namespace. Existing installations keep their persisted value: ``true`` from 1.9.5 stays ``true`` on reruns, resumes and updates, and an installation without the setting doesn't gain it. Callers can't set it in either settings collection, in any letter case.
 
 A synchronous delete confirms the ARM extension deletion operation and reports
 that the release namespace and any remaining Kubernetes resources are retained.
@@ -117,19 +111,29 @@ finalization operation to resume. Automatic namespace removal and its verified
 recovery contract remain deferred; this behavior is not full clean-namespace or
 GA cleanup acceptance.
 
-The installation ownership check still requires
-``Microsoft.ContainerService/managedClusters/listClusterUserCredential/action``,
-``kubelogin`` for Entra clusters, target-cluster network access and namespace GET
-permission. It remains bounded by a 210-second API budget. Uninstall performs no
-post-delete cluster credential request and needs no namespace DELETE or all-kind
-LIST permission for such cleanup. Existing ARM permissions for the owned
-connection and role assignments are unchanged.
-
 Stopped durable ChaosEngines remain in target namespaces as name reservations.
 Their ``chaosengines.litmuschaos.io`` CRD therefore remains too. Shared/foreign
 resources and unmarked namespaces remain, and role definitions are never deleted.
 Engine-name reclamation needs the separate admission/commit drain protocol;
 namespace cleanup doesn't implement or bypass it.
+
+Installer network and permission contract
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Installer prerequisites are separate from cluster support. The machine running ``az k8s-extension`` uses normal Azure CLI authentication: a Microsoft Entra ID sign-in and HTTPS access to Microsoft Entra ID and Azure Resource Manager for the signed-in cloud. For ``Microsoft.ChaosStudio`` it makes no Kubernetes API request, so it needs no API server route or DNS, kube context or ``kubelogin``, and it doesn't call ``listClusterUserCredential``.
+
+This removes the client-side Kubernetes requirement added in 1.9.5. It doesn't by itself make a private-cluster installation succeed; the extension platform, chart and cluster egress must still work, which the release acceptance below checks.
+
+The partner's ARM operations are:
+
+* Read the AKS cluster and its Deployment Safeguards configuration (``Microsoft.ContainerService/deploymentSafeguards/read``).
+* List the cluster's registered ``Microsoft.ChaosStudio`` extension type versions, then create, read, update and delete the extension.
+* Read the Chaos Studio workspace, and read, create and delete its deterministic workspace connection.
+* Read, create and delete the deterministic workspace identity role assignment at cluster scope. The write happens on a fresh install and once per legacy migration.
+
+Holding these permissions is necessary, not sufficient. An ARM 403 can also come from a deny assignment, role condition or policy, and the ARM error names the denied operation. Role definitions are never written or deleted. The shared command's ``Microsoft.KubernetesConfiguration`` provider registration check also uses ARM. The partner adds no other network destination, tool, mutation retry or uninstall operation.
+
+The in-cluster extension, not the installer, needs outbound access to the connection's assigned ``dataPlaneEndpoint`` FQDN and the extension platform's required AKS egress. Allow the assigned FQDN rather than a point-in-time IP address or a broad service tag.
 
 Staged installation (pending chart release)
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -178,13 +182,8 @@ this checklist with a locally built wheel:
   scoped to that group. Build with ``azdev extension build k8s-extension`` and
   install that wheel using ``az extension add --source <wheel>`` in an isolated
   CLI extension directory.
-* Run create and verify the active connection, workspace identity's built-in
-  assignment, persisted namespace creation assertion and matching namespace marker.
-  Prove the role's actual authorization using that workspace identity; the
-  installer's successful ARM requests alone don't prove its permissions.
-* On an existing legacy-role installation, run create and update. Verify the
-  built-in assignment is added without removing the legacy assignment. Repeat
-  to verify idempotence. Keep custom role definitions unchanged throughout.
+* Run create and verify the active connection, the workspace identity's built-in assignment and persisted ``namespaceLifecycle.createdByInstall=false``. Prove the role's actual authorization using that workspace identity; the installer's successful ARM requests alone don't prove its permissions.
+* On an existing legacy-role installation, run create and update without ``Microsoft.Authorization/roleAssignments/write`` and verify each stops with the migration error before any extension write and keeps the legacy assignment. Then have an operator who is allowed that write run them, verify the built-in assignment is added beside the legacy one, and repeat to verify no further assignment write. Keep custom role definitions unchanged.
 * Run synchronous uninstall without ``--force`` or ``--no-wait``. Verify ARM
   extension deletion completes and both owned assignments disappear, while the
   release namespace is retained even when empty. Repeat with a customer object
@@ -192,6 +191,19 @@ this checklist with a locally built wheel:
   A pre-existing namespace must survive too. Record wheel version/hash and
   ARM/Kubernetes readbacks; do not record this as automatic namespace-removal proof.
 * Delete the disposable resource group and confirm absence.
+
+Required release acceptance: private AKS from outside the virtual network
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Required before release and not yet run for this version. Unit tests use doubles for ARM, the extension service and Kubernetes, so they don't prove a live private cluster. A staged bootstrap or an installer inside the virtual network can't prove outside-network compatibility.
+
+* Install the packaged release wheel with ``az extension add --source <wheel>`` in an isolated extension directory, and record its version and SHA-256.
+* Use a disposable, nonproduction private AKS cluster with Workload Identity, OIDC and Azure RBAC, and egress limited to the documented extension requirements and the connection's assigned FQDN.
+* Run the installer on a machine with normal Azure CLI sign-in and ARM access but no route or DNS to the API server; confirm that with a failing ``kubectl`` request. Use a separate in-network observer for Kubernetes readbacks.
+* Install with ``experiments.targetNamespaces[0]=<workload-namespace>``. Verify that the activity log has no ``listClusterUserCredential`` call and that the extension is ``Succeeded``, enabled with the assigned endpoint and has ``namespaceLifecycle.createdByInstall=false``. Run update and verify settings are preserved without another assignment write.
+* Interrupt an install after bootstrap and verify that an identical ordinary rerun activates once. For a guarded install, verify that identical resume activates once and that an added, omitted or changed workload namespace entry is refused without activation.
+* Run a fault such as pod-delete and, from the observer, verify its effect, workload recovery to the desired replicas and a terminal successful run.
+* Uninstall synchronously from the outside machine. Verify ARM deletion, removal of the owned connection and role assignments, retained role definitions, and preserved release and workload namespaces with their customer objects. Record ARM and observer readbacks, then delete the resource group and confirm absence.
 
 Historical evidence, not validation of staged installation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^

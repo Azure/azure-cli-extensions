@@ -2,6 +2,17 @@
 
 Release History
 ===============
+1.10.0
++++++++++++++++++++
+* Microsoft.ChaosStudio: optionally require the expected Workspace Connection endpoint before subscriber activation, without overriding the assigned endpoint.
+* Microsoft.ChaosStudio: support guarded resume of a completed, disabled bootstrap that matches the original install ID and configuration.
+* Microsoft.ChaosStudio: the installer again makes no Kubernetes API request, as in 1.9.4. It uses normal Azure CLI authentication and Azure Resource Manager, and no longer needs AKS user credentials, ``kubelogin`` or a route to the API server. Fresh installs pass ``namespaceLifecycle.createdByInstall=false``; persisted values are kept, and callers can't set it in any letter case. Uninstall still retains namespaces.
+* Microsoft.ChaosStudio: guarded installs require the persisted ``experiments.targetNamespaces`` entries to exactly match the request at the bootstrap readback, on resume, before activation and after a synchronous activation completes; ``--no-wait`` still returns after submitting activation, without that final readback. Ordinary reruns still compare only the settings they supply.
+* Microsoft.ChaosStudio: guarded create, resume and update share one resume-eligibility check and give one state-specific message, without retry or adoption advice that guarded mode would refuse.
+* Microsoft.ChaosStudio: an HTTP 403 on the one-time built-in role assignment stops create or update before any extension write and names ``Microsoft.Authorization/roleAssignments/write``, noting that deny assignments, conditions or policy can also deny it. There's no fallback to the legacy assignment.
+* Microsoft.KubernetesInventory.Sync: pass ``importGrafana=true`` and ``grafanaResourceId=<Azure Managed Grafana resource ID>`` in ``configuration-settings`` to import the Grafana dashboards packaged in that version's Helm chart.
+* Microsoft.virtualnodes: ``az k8s-extension delete`` still uses Azure Resource Manager only. It now warns about a breaking change planned for k8s-extension 2.0.0. Deletion, even with ``--force``, will require AKS user credentials (``Microsoft.ContainerService/managedClusters/listClusterUserCredential/action``), Kubernetes API access, kubelogin for Entra clusters, and permission to list Nodes and to list StatefulSets and Pods across all namespaces. Move workloads off the virtual nodes before uninstalling. Any assigned Pods, including completed or terminating Pods, will block deletion.
+
 1.9.5
 +++++++++++++++++++
 * Microsoft.ChaosStudio: intentionally retain release namespaces and their remaining Kubernetes resources on uninstall. Automatic namespace removal and its fenced/recoverable cleanup contract are deferred, not claimed as clean-namespace or GA cleanup acceptance.
