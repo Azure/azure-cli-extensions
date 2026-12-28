@@ -73,6 +73,7 @@ function parameterSchemaEditor(schema, original, entitiesFor, exportExcluded) {
     const rules = candidates.map(resolve);
     return {
       properties: Object.assign(Object.create(null), ...rules.map(rule => rule.properties)),
+      patternProperties: Object.assign(Object.create(null), ...rules.map(rule => rule.patternProperties)),
       required: [...new Set(rules.flatMap(rule => rule.required || []))],
       hints: rules.reduce((hints, rule) => choiceHints(rule, hints), Object.create(null))
     };
@@ -136,7 +137,9 @@ function parameterSchemaEditor(schema, original, entitiesFor, exportExcluded) {
     }
   }
   function entityDefaults(info, values) {
-    return Object.fromEntries(Object.entries(values).filter(([key]) => own(info.entity.properties, key)));
+    const patterns = Object.keys(info.entity.patternProperties).map(pattern => new RegExp(pattern));
+    return Object.fromEntries(Object.entries(values).filter(([key]) =>
+      own(info.entity.properties, key) || patterns.some(pattern => pattern.test(key))));
   }
   function effectiveDocument(stepInputs) {
     const document = clone(original);

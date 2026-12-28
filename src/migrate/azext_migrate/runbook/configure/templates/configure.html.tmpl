@@ -951,7 +951,8 @@ function collectProperty(container, box, props, value, target) {
   const original = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   const next = nested ? collectComplex(nested, target, rule, original[key]) : coerce(control.value, rule);
   const updated = { ...original, [key]: next };
-  if (nested && nested.dataset.kind === 'object' && next === null) delete updated[key];
+  if (next === null && ((nested && nested.dataset.kind === 'object') ||
+      (SCHEMA_EDITOR && !nested && !rule.required))) delete updated[key];
   return updated;
 }
 function isClearedObject(rule, value) {
