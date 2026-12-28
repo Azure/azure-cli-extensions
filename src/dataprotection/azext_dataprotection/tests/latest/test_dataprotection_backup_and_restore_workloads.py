@@ -369,6 +369,56 @@ class BackupAndRestoreScenarioTest(ScenarioTest):
 
         track_job_to_completion(test)
 
+    # Uses a persistent vault, policy and PGFlex server dedicated to this test in clitest-dpp-pgflex-physical-rg.
+    # The vault's system-assigned identity has the "PostgreSQL Flexible Server Long Term Retention Backup Role"
+    # on the server. Physical backup rejects Burstable servers, so the server uses GeneralPurpose Standard_D2ds_v5.
+    @AllowLargeResponse()
+    def test_dataprotection_backup_instance_create_pgflex_physical_backup(test):
+        test.kwargs.update({
+            'subscriptionId': '97cda027-4279-4cde-b4ff-19afa0021d87',
+            'location': 'eastus2euap',
+            'rg': 'clitest-dpp-pgflex-physical-rg',
+            'vaultName': 'clitest-dpp-pgflex-physical-vault',
+            'dataSourceType': 'AzureDatabaseForPostgreSQLFlexibleServer',
+            'backupSolutionType': 'PhysicalBackup',
+            'pgflexName': 'clitest-dpp-pgflex-physical-20261221',
+            'pgflexDsId': '/subscriptions/97cda027-4279-4cde-b4ff-19afa0021d87/resourceGroups/clitest-dpp-pgflex-physical-rg/providers/Microsoft.DBforPostgreSQL/flexibleServers/clitest-dpp-pgflex-physical-20261221',
+            'policyId': '/subscriptions/97cda027-4279-4cde-b4ff-19afa0021d87/resourceGroups/clitest-dpp-pgflex-physical-rg/providers/Microsoft.DataProtection/backupVaults/clitest-dpp-pgflex-physical-vault/backupPolicies/pgflexphysicalpolicy',
+        })
+        if test.is_live:
+            test.kwargs['originalSubscriptionId'] = test.cmd('az account show --query id -o tsv').output.strip()
+            test.addCleanup(lambda: test.cmd('az account set --subscription "{originalSubscriptionId}"'))
+            test.cmd('az account set --subscription "{subscriptionId}"')
+
+        backup_config_json = test.cmd('az dataprotection backup-instance initialize-backupconfig --datasource-type "{dataSourceType}" '
+                                      '--backup-solution-type "{backupSolutionType}"', checks=[
+            test.check('object_type', 'PostgreSqlFlexibleServerBackupDatasourceParameters'),
+            test.check('backup_solution_type', '{backupSolutionType}')
+        ]).get_output_in_json()
+        test.kwargs.update({"backupConfig": backup_config_json})
+
+        backup_instance_guid = "2eb11cce-b9cf-4ed9-a726-d9ce0697ce56"
+        backup_instance_json = test.cmd('az dataprotection backup-instance initialize --datasource-type "{dataSourceType}" '
+                                        '-l "{location}" --policy-id "{policyId}" --datasource-id "{pgflexDsId}" '
+                                        '--backup-configuration "{backupConfig}"', checks=[
+            test.check('properties.policy_info.policy_parameters.backup_datasource_parameters_list[0].object_type', 'PostgreSqlFlexibleServerBackupDatasourceParameters'),
+            test.check('properties.policy_info.policy_parameters.backup_datasource_parameters_list[0].backup_solution_type', '{backupSolutionType}')
+        ]).get_output_in_json()
+        backup_instance_json["backup_instance_name"] = test.kwargs['pgflexName'] + "-" + test.kwargs['pgflexName'] + "-" + backup_instance_guid
+        test.kwargs.update({
+            "backupInstance": backup_instance_json,
+            "backupInstanceName": backup_instance_json["backup_instance_name"]
+        })
+
+        backup_instance_validate_create(test)
+
+        test.cmd('az dataprotection backup-instance show -g "{rg}" --vault-name "{vaultName}" -n "{backupInstanceName}"', checks=[
+            test.check('properties.dataSourceInfo.resourceName', '{pgflexName}'),
+            test.check('properties.policyInfo.policyParameters.backupDatasourceParametersList[0].objectType', 'PostgreSqlFlexibleServerBackupDatasourceParameters'),
+            test.check('properties.policyInfo.policyParameters.backupDatasourceParametersList[0].backupSolutionType', '{backupSolutionType}'),
+            test.check('properties.protectionStatus.status', 'ProtectionConfigured')
+        ])
+
     # Uses persistent vault, policy, source DS and target DS pre-provisioned in cosmosbugbash-vijami-rg.
     # Marked @live_only() because the persistent Cosmos accounts back live data and replaying a recording
     # against a different subscription is impractical for this workload.

@@ -95,7 +95,12 @@ def dataprotection_backup_instance_initialize_backupconfig(cmd, datasource_type,
                                                            backup_hook_references=None,
                                                            auto_protection=None,
                                                            auto_protection_exclusion_prefixes=None,
-                                                           resource_selectors=None):
+                                                           resource_selectors=None,
+                                                           backup_solution_type=None):
+    if backup_solution_type is not None and datasource_type != "AzureDatabaseForPostgreSQLFlexibleServer":
+        raise InvalidArgumentValueError('--backup-solution-type is only applicable for '
+                                        'AzureDatabaseForPostgreSQLFlexibleServer datasource type.')
+
     if datasource_type == "AzureKubernetesService":
         if any([vaulted_backup_containers, include_all_containers, storage_account_name, storage_account_resource_group,
                 auto_protection is not None, auto_protection_exclusion_prefixes is not None]):
@@ -153,9 +158,26 @@ def dataprotection_backup_instance_initialize_backupconfig(cmd, datasource_type,
             "resource_selectors": resource_selectors
         }
 
+    if datasource_type == "AzureDatabaseForPostgreSQLFlexibleServer":
+        if any([excluded_resource_types, included_resource_types, excluded_namespaces, included_namespaces,
+                label_selectors, snapshot_volumes is not None, include_cluster_scope_resources is not None,
+                backup_hook_references, vaulted_backup_containers, include_all_containers is not None,
+                storage_account_name, storage_account_resource_group, auto_protection is not None,
+                auto_protection_exclusion_prefixes is not None, resource_selectors]):
+            raise InvalidArgumentValueError('For AzureDatabaseForPostgreSQLFlexibleServer, only --backup-solution-type '
+                                            'is applicable for the backup configuration.')
+        if not backup_solution_type:
+            raise RequiredArgumentMissingError('--backup-solution-type is required for '
+                                               'AzureDatabaseForPostgreSQLFlexibleServer backup configuration.')
+        return {
+            "object_type": "PostgreSqlFlexibleServerBackupDatasourceParameters",
+            "backup_solution_type": backup_solution_type
+        }
+
     raise InvalidArgumentValueError('Given datasource type is not supported currently. '
                                     'This command only supports "AzureBlob", "AzureDataLakeStorage", '
-                                    '"AzureKubernetesService" or "AzureElasticSAN" datasource types.')
+                                    '"AzureKubernetesService", "AzureElasticSAN" or '
+                                    '"AzureDatabaseForPostgreSQLFlexibleServer" datasource types.')
 
 
 def dataprotection_backup_instance_initialize(datasource_type, datasource_id, datasource_location, policy_id,
@@ -216,6 +238,14 @@ def dataprotection_backup_instance_initialize(datasource_type, datasource_id, da
                 if "containers_list" in backup_configuration:
                     raise InvalidArgumentValueError('Invalid argument --vaulted-backup-containers for given datasource type. '
                                                     'Please check the backup configuration.')
+
+            if datasource_type == "AzureDatabaseForPostgreSQLFlexibleServer":
+                config_object_type = backup_configuration.get("object_type", backup_configuration.get("objectType"))
+                if config_object_type != "PostgreSqlFlexibleServerBackupDatasourceParameters":
+                    raise InvalidArgumentValueError('Invalid backup configuration for given datasource type. Use command '
+                                                    'az dataprotection backup-instance initialize-backupconfig '
+                                                    '--datasource-type AzureDatabaseForPostgreSQLFlexibleServer '
+                                                    '--backup-solution-type to create the backup configuration.')
 
             if not policy_info["policy_parameters"]:
                 policy_info["policy_parameters"] = {}

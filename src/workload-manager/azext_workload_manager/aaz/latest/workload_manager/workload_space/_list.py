@@ -162,6 +162,7 @@ class List(AAZCommand):
             _element.id = AAZStrType(
                 flags={"read_only": True},
             )
+            _element.identity = AAZObjectType()
             _element.location = AAZStrType(
                 flags={"required": True},
             )
@@ -178,9 +179,63 @@ class List(AAZCommand):
                 flags={"read_only": True},
             )
 
+            identity = cls._schema_on_200.value.Element.identity
+            identity.principal_id = AAZStrType(
+                serialized_name="principalId",
+                flags={"read_only": True},
+            )
+            identity.tenant_id = AAZStrType(
+                serialized_name="tenantId",
+                flags={"read_only": True},
+            )
+            identity.type = AAZStrType(
+                flags={"required": True},
+            )
+
             properties = cls._schema_on_200.value.Element.properties
+            properties.operation_status = AAZObjectType(
+                serialized_name="operationStatus",
+                flags={"read_only": True},
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            operation_status = cls._schema_on_200.value.Element.properties.operation_status
+            operation_status.capabilities = AAZListType(
+                flags={"read_only": True},
+            )
+            operation_status.kubernetes_binding = AAZObjectType(
+                serialized_name="kubernetesBinding",
+                flags={"read_only": True},
+            )
+            _ListHelper._build_schema_dependency_status_read(operation_status.kubernetes_binding)
+            operation_status.runtime_link = AAZObjectType(
+                serialized_name="runtimeLink",
+                flags={"read_only": True},
+            )
+            _ListHelper._build_schema_dependency_status_read(operation_status.runtime_link)
+            operation_status.serverless_binding = AAZObjectType(
+                serialized_name="serverlessBinding",
+                flags={"read_only": True},
+            )
+            _ListHelper._build_schema_dependency_status_read(operation_status.serverless_binding)
+
+            capabilities = cls._schema_on_200.value.Element.properties.operation_status.capabilities
+            capabilities.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.operation_status.capabilities.Element
+            _element.message = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.name = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.state = AAZStrType(
                 flags={"read_only": True},
             )
 
@@ -300,6 +355,7 @@ class List(AAZCommand):
             _element.id = AAZStrType(
                 flags={"read_only": True},
             )
+            _element.identity = AAZObjectType()
             _element.location = AAZStrType(
                 flags={"required": True},
             )
@@ -316,9 +372,63 @@ class List(AAZCommand):
                 flags={"read_only": True},
             )
 
+            identity = cls._schema_on_200.value.Element.identity
+            identity.principal_id = AAZStrType(
+                serialized_name="principalId",
+                flags={"read_only": True},
+            )
+            identity.tenant_id = AAZStrType(
+                serialized_name="tenantId",
+                flags={"read_only": True},
+            )
+            identity.type = AAZStrType(
+                flags={"required": True},
+            )
+
             properties = cls._schema_on_200.value.Element.properties
+            properties.operation_status = AAZObjectType(
+                serialized_name="operationStatus",
+                flags={"read_only": True},
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            operation_status = cls._schema_on_200.value.Element.properties.operation_status
+            operation_status.capabilities = AAZListType(
+                flags={"read_only": True},
+            )
+            operation_status.kubernetes_binding = AAZObjectType(
+                serialized_name="kubernetesBinding",
+                flags={"read_only": True},
+            )
+            _ListHelper._build_schema_dependency_status_read(operation_status.kubernetes_binding)
+            operation_status.runtime_link = AAZObjectType(
+                serialized_name="runtimeLink",
+                flags={"read_only": True},
+            )
+            _ListHelper._build_schema_dependency_status_read(operation_status.runtime_link)
+            operation_status.serverless_binding = AAZObjectType(
+                serialized_name="serverlessBinding",
+                flags={"read_only": True},
+            )
+            _ListHelper._build_schema_dependency_status_read(operation_status.serverless_binding)
+
+            capabilities = cls._schema_on_200.value.Element.properties.operation_status.capabilities
+            capabilities.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.operation_status.capabilities.Element
+            _element.message = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.name = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.state = AAZStrType(
                 flags={"read_only": True},
             )
 
@@ -350,6 +460,36 @@ class List(AAZCommand):
 
 class _ListHelper:
     """Helper class for List"""
+
+    _schema_dependency_status_read = None
+
+    @classmethod
+    def _build_schema_dependency_status_read(cls, _schema):
+        if cls._schema_dependency_status_read is not None:
+            _schema.message = cls._schema_dependency_status_read.message
+            _schema.provider_resource_id = cls._schema_dependency_status_read.provider_resource_id
+            _schema.state = cls._schema_dependency_status_read.state
+            return
+
+        cls._schema_dependency_status_read = _schema_dependency_status_read = AAZObjectType(
+            flags={"read_only": True}
+        )
+
+        dependency_status_read = _schema_dependency_status_read
+        dependency_status_read.message = AAZStrType(
+            flags={"read_only": True},
+        )
+        dependency_status_read.provider_resource_id = AAZStrType(
+            serialized_name="providerResourceId",
+            flags={"read_only": True},
+        )
+        dependency_status_read.state = AAZStrType(
+            flags={"read_only": True},
+        )
+
+        _schema.message = cls._schema_dependency_status_read.message
+        _schema.provider_resource_id = cls._schema_dependency_status_read.provider_resource_id
+        _schema.state = cls._schema_dependency_status_read.state
 
 
 __all__ = ["List"]

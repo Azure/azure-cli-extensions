@@ -187,7 +187,7 @@ class NFDProcessor(BaseInputProcessor):
 
     def _generate_schema(
         self,
-        cg_schema: Dict[str, Any],
+        deploy_params_schema: Dict[str, Any],
         source_schema: Dict[str, Any],
         default_values: Dict[str, Any],
         param_prefix: Optional[str] = None,
@@ -196,10 +196,10 @@ class NFDProcessor(BaseInputProcessor):
         Generate the config group schema.
 
         This method recursively generates the config group schema for the input artifact by updating
-        the cg_schema parameter.
+        the deploy_params_schema parameter.
 
         Parameters:
-            cg_schema:
+            deploy_params_schema:
                 The schema to be modified.
                 On first call of this method, it should contain any base nodes for the schema.
                 This schema is passed by reference and modified in place.
@@ -259,23 +259,23 @@ class NFDProcessor(BaseInputProcessor):
                 and prop not in default_values
             ):
                 if "properties" in details:
-                    self._generate_schema(cg_schema, details, {}, param_name)
+                    self._generate_schema(deploy_params_schema, details, {}, param_name)
                 else:
-                    cg_schema["required"].append(param_name)
-                    cg_schema["properties"][param_name] = details
+                    deploy_params_schema["required"].append(param_name)
+                    deploy_params_schema["properties"][param_name] = details
             # 3. Optional parameters that have child properties. These aren't added to the CG schema here, but
             # we check their children
             # Note, given we only have a single depth of params for CGS, this is probably unnecessary, but leaving
             # in case we want to add more nesting in the future (e.g. more sophisticated array handling).
             elif prop in default_values and "properties" in details:
                 self._generate_schema(
-                    cg_schema, details, default_values[prop], param_name
+                    deploy_params_schema, details, default_values[prop], param_name
                 )
 
     def generate_values_mappings(
         self,
         schema: Dict[str, Any],
-        mapping: Dict[str, Any],
+        defaults: Dict[str, Any],
         is_ret: bool = False,
         param_prefix: Optional[str] = None,
     ) -> Dict[str, Any]:
@@ -309,14 +309,14 @@ class NFDProcessor(BaseInputProcessor):
             if (
                 "required" in schema
                 and prop in schema["required"]
-                and prop not in mapping
+                and prop not in defaults
             ):
                 if "properties" in prop_schema:
-                    mapping[prop] = self.generate_values_mappings(
+                    defaults[prop] = self.generate_values_mappings(
                         prop_schema, {}, is_ret, param_name
                     )
                 else:
-                    mapping[prop] = (
+                    defaults[prop] = (
                         f"{{configurationparameters('{CGS_NAME}').{self.name}.{param_name}}}"
                         if is_ret
                         else f"{{deployParameters.{self.name}.{param_name}}}"
@@ -325,17 +325,17 @@ class NFDProcessor(BaseInputProcessor):
             # These aren't added to the mapping here, but we check their children.
             # Note, given we only have a single depth of params for CGS, this is probably unnecessary, but leaving
             # in case we want to add more nesting in the future (e.g. more sophisticated array handling).
-            elif prop in mapping and "properties" in prop_schema:
+            elif prop in defaults and "properties" in prop_schema:
                 # Python evaluates {} as False, so we need to explicitly set to {}
-                default_subschema_mapping = mapping[prop] or {}
-                mapping[prop] = self.generate_values_mappings(
+                default_subschema_mapping = defaults[prop] or {}
+                defaults[prop] = self.generate_values_mappings(
                     prop_schema, default_subschema_mapping, is_ret, param_name
                 )
 
         logger.debug(
             "Output of generate_values_mappings for %s:\n%s",
             self.name,
-            json.dumps(mapping, indent=4),
+            json.dumps(defaults, indent=4),
         )
 
-        return mapping
+        return defaults

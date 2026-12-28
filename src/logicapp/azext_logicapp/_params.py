@@ -216,6 +216,8 @@ def load_arguments(self, _):
 
     with self.argument_context('logicapp deployment package') as c:
         c.argument('path', arg_type=path_type, help='Project root.')
+        c.argument('project', options_list=['--project'], completer=FilesCompleter(), help='SDK-based .csproj to publish. Auto-detected when unique.')
+        c.argument('dotnet', options_list=['--dotnet'], help='dotnet executable used for SDK-based projects.', default='dotnet')
         c.argument('output_path', options_list=['--output-path'], required=True, completer=FilesCompleter(), help='Destination zip path.')
         c.argument('manifest', options_list=['--manifest'], completer=FilesCompleter(), help='Manifest path.')
         c.argument('force', options_list=['--force'], action='store_true', help='Overwrite archive and manifest.')
@@ -258,6 +260,8 @@ def load_arguments(self, _):
     with self.argument_context('logicapp connector operation show') as c:
         c.argument('connector', options_list=['--connector'], required=True, help='Connector id or name.')
         c.argument('operation', options_list=['--operation'], required=True, help='Operation id or name.')
+        c.argument('include_manifest', options_list=['--include-manifest'], action='store_true',
+                   help='Include the runtime operation manifest and input schemas at properties.manifest.')
         _target_args(c, resource_group_name_type, app_name_type, port_type, host_key_type, target_context_type)
 
     with self.argument_context('logicapp connector managed list') as c:
@@ -280,6 +284,8 @@ def load_arguments(self, _):
         c.argument('connector', options_list=['--connector'], required=True, help='Managed API name or ARM managedApis id.')
         c.argument('operation', options_list=['--operation'], required=True, help='Operation name or id.')
         c.argument('location', options_list=['--location', '-l'], help='Azure location. Required when --connector is a name.')
+        c.argument('include_input_schema', options_list=['--include-input-schema'], action='store_true',
+                   help='Fetch the connector Swagger export and include the selected operation input schema.')
 
     with self.argument_context('logicapp runtime doctor') as c:
         c.argument('path', arg_type=path_type, help='Local project root. Defaults to active local context or current directory.')

@@ -97,7 +97,6 @@ from azext_aks_preview.addonconfiguration import (
     warn_on_legacy_monitoring_auth,
 )
 
-from azext_aks_preview.aks_diagnostics import aks_kanalyze_cmd, aks_kollect_cmd
 from azext_aks_preview.aks_draft.commands import (
     aks_draft_cmd_create,
     aks_draft_cmd_generate_workflow,
@@ -1448,6 +1447,7 @@ def aks_create(
     aad_tenant_id=None,
     aad_admin_group_object_ids=None,
     enable_oidc_issuer=False,
+    disable_oidc_issuer=False,
     windows_admin_username=None,
     windows_admin_password=None,
     enable_ahub=False,
@@ -1610,6 +1610,7 @@ def aks_create(
     enable_cost_analysis=False,
     # AI toolchain operator
     enable_ai_toolchain_operator=False,
+    enable_azure_managed_lustre=False,
     # azure container storage
     enable_azure_container_storage=None,
     container_storage_version=None,
@@ -1892,6 +1893,8 @@ def aks_update(
     # AI toolchain operator
     enable_ai_toolchain_operator=False,
     disable_ai_toolchain_operator=False,
+    enable_azure_managed_lustre=False,
+    disable_azure_managed_lustre=False,
     # azure container storage
     enable_azure_container_storage=None,
     disable_azure_container_storage=None,
@@ -2107,20 +2110,20 @@ def aks_get_credentials(
         print_or_merge_credentials(
             path, kubeconfig, overwrite_existing, context_name)
         # Check if kubeconfig requires kubelogin with devicecode and convert it
-        if uses_kubelogin_devicecode(kubeconfig):
+        if path != "-" and uses_kubelogin_devicecode(kubeconfig):
             kubelogin_path = which("kubelogin")
             if kubelogin_path:
                 try:
                     # Run kubelogin convert-kubeconfig -l azurecli
                     subprocess.run(
-                        [kubelogin_path, "convert-kubeconfig", "-l", "azurecli"],
-                        cwd=os.path.dirname(path),
+                        [kubelogin_path, "convert-kubeconfig", "-l", "azurecli",
+                         "--kubeconfig", os.path.realpath(path)],
                         check=True,
                     )
                     logger.warning("Converted kubeconfig to use Azure CLI authentication.")
                 except subprocess.CalledProcessError as e:
                     logger.warning("Failed to convert kubeconfig with kubelogin: %s", str(e))
-                except Exception as e:  # pylint: disable=broad-except
+                except OSError as e:
                     logger.warning("Error running kubelogin: %s", str(e))
             else:
                 logger.warning(
@@ -2966,22 +2969,16 @@ def aks_agentpool_get_rollback_versions(cmd,   # pylint: disable=unused-argument
     return upgrade_profile.recently_used_versions
 
 
-def aks_agentpool_get_bootstrap_data(cmd,
+def aks_agentpool_get_bootstrap_data(cmd,  # pylint: disable=unused-argument
                                      client,
                                      resource_group_name,
                                      cluster_name,
                                      nodepool_name):
     """Get bootstrap data for a FlexNodes pool."""
-    ListBootstrapDataRequest = cmd.get_models(
-        "ListBootstrapDataRequest",
-        resource_type=CUSTOM_MGMT_AKS_PREVIEW,
-        operation_group="agent_pools",
-    )
     result = client.list_bootstrap_data(
         resource_group_name,
         cluster_name,
         nodepool_name,
-        ListBootstrapDataRequest(),
         logging_enable=False,
     )
     return result.as_dict()
@@ -4600,24 +4597,6 @@ def aks_draft_up(app=None,
 
 def aks_draft_update(host=None, certificate=None, destination=None, path=None):
     aks_draft_cmd_update(host, certificate, destination, path)
-
-
-def aks_kollect(cmd,    # pylint: disable=too-many-statements,too-many-locals
-                client,
-                resource_group_name,
-                name,
-                storage_account=None,
-                sas_token=None,
-                container_logs=None,
-                kube_objects=None,
-                node_logs=None,
-                node_logs_windows=None):
-    aks_kollect_cmd(cmd, client, resource_group_name, name, storage_account, sas_token,
-                    container_logs, kube_objects, node_logs, node_logs_windows)
-
-
-def aks_kanalyze(cmd, client, resource_group_name, name):
-    aks_kanalyze_cmd(cmd, client, resource_group_name, name)
 
 
 def aks_pod_identity_add(

@@ -94,6 +94,10 @@ def get_conflict_policy_values():
     return ['Skip', 'Patch']
 
 
+def get_backup_solution_type_values():
+    return ['LogicalBackup', 'PhysicalBackup']
+
+
 def get_aks_backup_strategies():
     from azext_dataprotection.manual._consts import CONST_AKS_BACKUP_STRATEGIES
     return CONST_AKS_BACKUP_STRATEGIES

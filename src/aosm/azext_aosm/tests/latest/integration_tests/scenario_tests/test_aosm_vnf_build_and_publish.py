@@ -41,6 +41,7 @@ VHD_NAME = "ubuntu.vhd"
 SNS_INPUT_TEMPLATE_NAME = "vnf_sns_input_template.jsonc"
 SNS_INPUT_FILE_NAME = "vnf_sns_input.jsonc"
 
+
 class VnfNsdTest(ScenarioTest):
     """This class contains the integration tests for the aosm extension for vnf definition type."""
 
@@ -132,6 +133,6 @@ class VnfNsdTest(ScenarioTest):
 
                 self.cmd(f'az aosm sns build -f "{sns_input_file_path}"')
 
-                self.cmd("az aosm sns deploy --build-output-folder sns-cli-output")                                                
+                self.cmd("az aosm sns deploy --build-output-folder sns-cli-output")
             finally:
                 os.chdir(starting_directory)

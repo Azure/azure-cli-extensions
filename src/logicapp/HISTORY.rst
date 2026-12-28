@@ -3,6 +3,17 @@
 Release History
 ===============
 
+1.0.0b3
++++++++
+
+* Add ``connector operation show --include-manifest`` for read-only built-in
+  operation input schema discovery on local and deployed runtimes. Preserve the
+  complete runtime manifest without resolving dynamic references or executing
+  connector operations; report unavailable manifests explicitly.
+* Add ``connector managed operation show --include-input-schema`` to export
+  selected Swagger 2.0 operation inputs. Preserve schema references and dynamic
+  metadata without fetching external references or invoking connector operations.
+
 1.0.0b2
 +++++++
 
@@ -67,6 +78,9 @@ Release History
   finding catalogs, independent of later package versions.
 * Exclude dedicated native test/state directories and raw TRX from deployment
   packages, refusing colocation with runtime content rather than omitting it.
+* Package SDK-based codeful projects through isolated Release/net8.0 publish
+  output under ``lib/codeful``, with worker metadata normalization and validation
+  while preserving deterministic codeless packaging.
 * Normalize omitted context-create ports at the real CLI boundary to 7071,
   without weakening explicit-port or stored-context validation.
 * Escape OAuth callback details as HTML text and bound accepted-client reads

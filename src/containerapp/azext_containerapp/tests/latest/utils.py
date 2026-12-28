@@ -2,6 +2,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
+import json
 import sys
 import time
 import requests
@@ -12,6 +13,49 @@ from azure.cli.core.azclierror import MutuallyExclusiveArgumentError, RequiredAr
 from azure.mgmt.core.tools import parse_resource_id
 
 from azure.cli.testsdk import (JMESPathCheck)
+from azure.cli.testsdk.scenario_tests import RecordingProcessor
+
+
+class LogAnalyticsSharedKeyReplacer(RecordingProcessor):
+    _SHARED_KEY_FIELDS = {"sharedKey", "primarySharedKey", "secondarySharedKey"}
+
+    @classmethod
+    def _sanitize_body(cls, body):
+        if not body:
+            return body
+
+        try:
+            payload = json.loads(body)
+        except (TypeError, ValueError):
+            return body
+
+        changed = False
+
+        def sanitize(value):
+            nonlocal changed
+            if isinstance(value, dict):
+                for key, child in value.items():
+                    if key in cls._SHARED_KEY_FIELDS and isinstance(child, str):
+                        value[key] = "fake-log-analytics-key"
+                        changed = True
+                    else:
+                        sanitize(child)
+            elif isinstance(value, list):
+                for child in value:
+                    sanitize(child)
+
+        sanitize(payload)
+        return json.dumps(payload, separators=(",", ":")) if changed else body
+
+    def process_request(self, request):
+        request.body = self._sanitize_body(request.body)
+        return request
+
+    def process_response(self, response):
+        body = response.get("body", {})
+        if isinstance(body, dict):
+            body["string"] = self._sanitize_body(body.get("string"))
+        return response
 
 
 def prepare_containerapp_env_for_app_e2e_tests(test_cls, location=TEST_LOCATION):
@@ -321,33 +365,40 @@ def create_and_verify_containerapp_up_for_default_registry_image(
 
 
 def create_extension_and_custom_location(test_cls, resource_group, connected_cluster_name, custom_location_name):
-    try:
-        connected_cluster = test_cls.cmd(f'az connectedk8s show --resource-group {resource_group} --name {connected_cluster_name}').get_output_in_json()
-        while connected_cluster["connectivityStatus"] == "Connecting":
-            time.sleep(5)
-            connected_cluster = test_cls.cmd(f'az connectedk8s show --resource-group {resource_group} --name {connected_cluster_name}').get_output_in_json()
+    if not (test_cls.is_live or test_cls.in_recording):
+        return
 
-        connected_cluster_id = connected_cluster.get('id')
-        location = TEST_LOCATION
-        if format_location(location) == format_location(STAGE_LOCATION):
-            location = "eastasia"
-        extension = test_cls.cmd(f'az k8s-extension create'
-                                 f' --resource-group {resource_group}'
-                                 f' --name containerapp-ext'
-                                 f' --cluster-type connectedClusters'
-                                 f' --cluster-name {connected_cluster_name}'
-                                 f' --extension-type "Microsoft.App.Environment" '
-                                 f' --release-train stable'
-                                 f' --auto-upgrade-minor-version true'
-                                 f' --scope cluster'
-                                 f' --release-namespace appplat-ns'
-                                 f' --configuration-settings "Microsoft.CustomLocation.ServiceAccount=default"'
-                                 f' --configuration-settings "appsNamespace=appplat-ns"'
-                                 f' --configuration-settings "clusterName={connected_cluster_name}"'
-                                 f' --configuration-settings "envoy.annotations.service.beta.kubernetes.io/azure-load-balancer-resource-group={resource_group}"').get_output_in_json()
-        test_cls.cmd(f'az customlocation create -g {resource_group} -n {custom_location_name} -l {location} --host-resource-id {connected_cluster_id} --namespace appplat-ns -c {extension["id"]}')
-    except:
-        pass
+    connected_cluster = test_cls.cmd(
+        f'az connectedk8s show --resource-group {resource_group} '
+        f'--name {connected_cluster_name}').get_output_in_json()
+    while connected_cluster["connectivityStatus"] == "Connecting":
+        time.sleep(5)
+        connected_cluster = test_cls.cmd(
+            f'az connectedk8s show --resource-group {resource_group} '
+            f'--name {connected_cluster_name}').get_output_in_json()
+
+    connected_cluster_id = connected_cluster.get('id')
+    location = TEST_LOCATION
+    if format_location(location) == format_location(STAGE_LOCATION):
+        location = "eastasia"
+    extension = test_cls.cmd(f'az k8s-extension create'
+                             f' --resource-group {resource_group}'
+                             f' --name containerapp-ext'
+                             f' --cluster-type connectedClusters'
+                             f' --cluster-name {connected_cluster_name}'
+                             f' --extension-type "Microsoft.App.Environment" '
+                             f' --release-train stable'
+                             f' --auto-upgrade-minor-version true'
+                             f' --scope cluster'
+                             f' --release-namespace appplat-ns'
+                             f' --configuration-settings "Microsoft.CustomLocation.ServiceAccount=default"'
+                             f' --configuration-settings "appsNamespace=appplat-ns"'
+                             f' --configuration-settings "clusterName={connected_cluster_name}"'
+                             f' --configuration-settings "envoy.annotations.service.beta.kubernetes.io/azure-load-balancer-resource-group={resource_group}"').get_output_in_json()
+    test_cls.cmd(
+        f'az customlocation create -g {resource_group} -n {custom_location_name} '
+        f'-l {location} --host-resource-id {connected_cluster_id} '
+        f'--namespace appplat-ns -c {extension["id"]}')
 
 
 def verify_containerapp_create_exception(

@@ -314,6 +314,64 @@ def _invoke_run_command(script_name, vm_name, rg_name, is_linux, parameters=None
     return stdout, stderr
 
 
+MANA_PROBE_MARKER = 'VMREPAIR_MANA_PROBE'
+LINUX_MANA_PROBE_SCRIPT = 'linux-mana-driver-probe.sh'
+WINDOWS_MANA_PROBE_SCRIPT = 'win-mana-driver-probe.ps1'
+MANA_PROBE_VALUES = {
+    'hardware': {'mana', 'mellanox', 'none', 'unknown'},
+    'driver': {'present', 'missing', 'unknown'}
+}
+
+
+def _parse_mana_probe_output(stdout):
+    """
+    Return {'hardware': ..., 'driver': ...} from the probe's single marker line, or None when the output
+    does not contain exactly one well-formed marker line.
+    """
+    if not isinstance(stdout, str):
+        return None
+    marker_lines = [line.strip() for line in stdout.splitlines()
+                    if line.strip().startswith(MANA_PROBE_MARKER + ' ')]
+    if len(marker_lines) != 1:
+        return None
+    fields = marker_lines[0].split()[1:]
+    result = {}
+    for field in fields:
+        name, separator, value = field.partition('=')
+        if not separator or name not in MANA_PROBE_VALUES or name in result or value not in MANA_PROBE_VALUES[name]:
+            return None
+        result[name] = value
+    if set(result) != set(MANA_PROBE_VALUES):
+        return None
+    return result
+
+
+def _check_guest_mana_driver(vm_name, resource_group_name, is_linux):
+    """
+    Run the packaged read-only MANA probe in the guest and return
+    {'hardware': mana|mellanox|none|unknown, 'driver': present|missing|unknown, 'source': run-command|skipped}.
+
+    Never raises. 'unknown' means not determined and must not be read as absent: Run Command needs a ready
+    VM agent and outbound guest connectivity to return results, so it is least reliable when guest
+    networking is broken. Not currently called by any command.
+    """
+    script_name = LINUX_MANA_PROBE_SCRIPT if is_linux else WINDOWS_MANA_PROBE_SCRIPT
+    try:
+        stdout, _ = _invoke_run_command(script_name, vm_name, resource_group_name, is_linux)
+    # OSError covers a missing or unlaunchable az; AttributeError a run-command response of an unexpected shape.
+    except (AzCommandError, InvalidArgumentValueError, OSError, AttributeError,
+            KeyError, IndexError, TypeError, ValueError) as exception:
+        logger.debug('Guest MANA probe could not run: %s', type(exception).__name__)
+        return {'hardware': 'unknown', 'driver': 'unknown', 'source': 'skipped'}
+
+    parsed = _parse_mana_probe_output(stdout)
+    if parsed is None:
+        logger.debug('Guest MANA probe returned unrecognized output.')
+        return {'hardware': 'unknown', 'driver': 'unknown', 'source': 'run-command'}
+    parsed['source'] = 'run-command'
+    return parsed
+
+
 def _get_current_vmrepair_version():
     from azure.cli.core.extension.operations import list_extensions
     version = [ext['version'] for ext in list_extensions() if ext['name'] == 'vm-repair']
@@ -519,6 +577,9 @@ def _fetch_sku_disk_controller_types(sku, location):
     return [part.strip() for part in raw.split(',') if part.strip()]
 
 
+NVME_ONLY_REPAIR_VM_WARNING = 'The repair VM size only supports NVMe. Repair scripts that select disks by the SCSI model string will not find the attached OS disk. Use --size to pick a size that supports SCSI, or verify the script handles NVMe.'
+
+
 def _select_repair_disk_controller_type(source_controller, supported_types, requested=None):
     """Select a repair VM controller while preserving existing SCSI-based repair scripts."""
     if requested:
@@ -530,7 +591,7 @@ def _select_repair_disk_controller_type(source_controller, supported_types, requ
     normalized_types = {controller.lower(): controller for controller in supported_types}
     if 'scsi' in normalized_types:
         return 'SCSI', 'info', 'Source VM uses the NVMe disk controller. Creating the repair VM with SCSI so repair scripts can enumerate the attached OS disk. Override with --disk-controller-type.'
-    return None, 'warning', 'The repair VM size only supports NVMe. Repair scripts that select disks by the SCSI model string will not find the attached OS disk. Use --size to pick a size that supports SCSI, or verify the script handles NVMe.'
+    return None, 'warning', NVME_ONLY_REPAIR_VM_WARNING
 
 
 def _fetch_disk_info(resource_group_name, disk_name):
@@ -952,6 +1013,36 @@ def _parse_run_script_raw_logs(log_string):
         logs_dict_list.append(log_dict)
 
     return logs_dict_list
+
+
+_RUN_LOG_START_MARKER = re.compile(r'^\[Log-Start [^\]]*\]')
+_RUN_LOG_STATUS_MARKER = re.compile(r'^\[STATUS\]::(?:SUCCESS|ERROR)')
+
+
+def _script_failure_diagnostic(output, raw_logs):
+    """Return the diagnostic text of a failed repair script run, or '' when there is none.
+
+    The script's Error output is the diagnostic when it exists. A script can also fail without any
+    structured Error entry, in which case the other log content is what is available to investigate.
+    That includes plain output that follows a log-start or status marker, which the parser keeps in
+    the same entry as the marker. The markers themselves carry no diagnostic information, and what
+    follows a log-end marker is the path of the log file, not script output.
+    """
+    if output and output.strip():
+        return output
+    diagnostics = []
+    for entry in _parse_run_script_raw_logs(raw_logs or ''):
+        message = entry['message']
+        if entry['level'] == 'Log-End':
+            continue
+        if entry['level'] == 'Log-Start':
+            message = _RUN_LOG_START_MARKER.sub('', message, count=1)
+        elif entry['level'] == 'STATUS':
+            message = _RUN_LOG_STATUS_MARKER.sub('', message, count=1)
+        message = message.strip()
+        if message:
+            diagnostics.append(message)
+    return '\n'.join(diagnostics)
 
 
 def _regex_split(pattern, string):

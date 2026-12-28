@@ -16,6 +16,7 @@ from azext_aosm.common.constants import (
     SNS_OUTPUT_FOLDER_FILENAME,
 )
 
+
 class TestOnboardingSNSCLIHandler(unittest.TestCase):
     @patch('azext_aosm.cli_handlers.onboarding_sns_handler.get_template_path')
     @patch('azext_aosm.cli_handlers.onboarding_sns_handler.render_bicep_contents_from_j2')
@@ -30,13 +31,13 @@ class TestOnboardingSNSCLIHandler(unittest.TestCase):
         handler.nsdv.id = 'nsdv_id'
         # Act
         result = handler.build_resource_bicep()
-        
+
         # Assert
         mock_get_template_path.assert_called_once_with('sns', 'snsdefinition.bicep.j2')
-        mock_render_bicep.assert_called_once_with('template_path', {'cgvs': [],'nsdvId': 'nsdv_id'})
+        mock_render_bicep.assert_called_once_with('template_path', {'cgvs': [], 'nsdvId': 'nsdv_id'})
         mock_bicep_builder.assert_called_once_with(Path('sns-cli-output', 'snsDefinition'), 'bicep_contents')
         self.assertEqual(result, 'bicep_file')
-    
+
     @patch('azext_aosm.cli_handlers.onboarding_sns_handler.CommandContext')
     @patch('azext_aosm.cli_handlers.onboarding_sns_handler.DefinitionFolder')
     def test_deploy(self, mock_definition_folder, mock_command_context):
@@ -44,7 +45,7 @@ class TestOnboardingSNSCLIHandler(unittest.TestCase):
         mock_definition_folder_instance = mock_definition_folder.return_value
         mock_command_context_instance = mock_command_context.return_value
         handler = OnboardingSNSCLIHandler()
-        handler.config = SNSCommonParametersConfig('location', 'operatorResourceGroupName', 'siteName' , 'snsName', 'userIdentityResourceId')
+        handler.config = SNSCommonParametersConfig('location', 'operatorResourceGroupName', 'siteName', 'snsName', 'userIdentityResourceId')
 
         # Act
         handler.deploy(mock_command_context_instance)
@@ -81,4 +82,3 @@ class TestOnboardingSNSCLIHandler(unittest.TestCase):
         # Assert
         self.assertEqual(len(handler.schema_to_cgv_map), 1)
         self.assertIn('schema1', handler.schema_to_cgv_map[0]['cgs_name'])
-    

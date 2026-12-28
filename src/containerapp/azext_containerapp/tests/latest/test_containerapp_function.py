@@ -15,7 +15,7 @@ from azure.cli.command_modules.containerapp._utils import format_location
 from unittest import mock
 from azure.cli.core.azclierror import ValidationError, CLIInternalError
 
-from azure.cli.testsdk.scenario_tests import AllowLargeResponse, live_only
+from azure.cli.testsdk.scenario_tests import AllowLargeResponse, RecordingProcessor, live_only
 from azure.cli.testsdk import (ScenarioTest, ResourceGroupPreparer, JMESPathCheck, JMESPathCheckNotExists, JMESPathCheckExists, live_only, StorageAccountPreparer, LogAnalyticsWorkspacePreparer)
 from azure.mgmt.core.tools import parse_resource_id
 
@@ -25,6 +25,52 @@ from .custom_preparers import SubnetPreparer
 from .utils import create_containerapp_env, prepare_containerapp_env_for_app_e2e_tests, prepare_containerapp_env_v1_for_app_e2e_tests
 
 TEST_DIR = os.path.abspath(os.path.join(os.path.abspath(__file__), '..'))
+
+
+class FunctionSecretsReplacer(RecordingProcessor):
+    def process_response(self, response):
+        body = response.get("body", {}).get("string")
+        if not body:
+            return response
+
+        try:
+            payload = json.loads(body)
+        except (TypeError, ValueError):
+            return response
+
+        changed = False
+        properties = payload.get("properties")
+        if isinstance(properties, dict) and "token" in properties:
+            properties["token"] = "fake-token"
+            changed = True
+
+        output = payload.get("output")
+        if isinstance(output, str):
+            try:
+                function_output = json.loads(output)
+            except ValueError:
+                function_output = None
+
+            if isinstance(function_output, dict):
+                output_changed = False
+                value = function_output.get("value")
+                if isinstance(value, dict):
+                    keys = value.get("keys")
+                    if isinstance(keys, list):
+                        for key in keys:
+                            if isinstance(key, dict) and key.get("name") in {"default", "_master"}:
+                                key["value"] = "fake-function-key"
+                                output_changed = True
+                    if value.get("name") in {"default", "_master"}:
+                        value["value"] = "fake-function-key"
+                        output_changed = True
+                if output_changed:
+                    payload["output"] = json.dumps(function_output, separators=(",", ":"))
+                    changed = True
+
+        if changed:
+            response["body"]["string"] = json.dumps(payload, separators=(",", ":"))
+        return response
 
 
 class ContainerappFunctionTests(ScenarioTest):
@@ -43,8 +89,19 @@ class ContainerappFunctionTests(ScenarioTest):
             pass
 
     def __init__(self, *arg, **kwargs):
-        super().__init__(*arg, random_config_dir=True, **kwargs)
-    
+        super().__init__(
+            *arg,
+            random_config_dir=True,
+            recording_processors=[FunctionSecretsReplacer()],
+            **kwargs)
+
+    def wait_for_healthy_revision(self, resource_group, app):
+        for _ in range(60):
+            revisions = self.cmd(f'az containerapp revision list -g {resource_group} -n {app}').get_output_in_json()
+            if any(r["properties"]["active"] and r["properties"]["healthState"] == "Healthy" for r in revisions):
+                return
+            time.sleep(10)
+        self.fail(f"Timed out waiting for a healthy revision of {app}")
 
     @AllowLargeResponse(8192)
     @ResourceGroupPreparer(location="eastus2")
@@ -66,9 +123,7 @@ class ContainerappFunctionTests(ScenarioTest):
             JMESPathCheck("properties.provisioningState", "Succeeded"),
             JMESPathCheck("kind", "functionapp")
         ])
-        time.sleep(30)
-        rev_status = self.cmd(f'az containerapp revision list -g {resource_group} -n {ca_name}').get_output_in_json()
-        assert any(r["properties"]["active"] and r["properties"]["healthState"] == "Healthy" for r in rev_status)
+        self.wait_for_healthy_revision(resource_group, ca_name)
         
         time.sleep(30)
         result = self.cmd(f'containerapp function list -g {resource_group} -n {ca_name}').get_output_in_json()
@@ -114,11 +169,8 @@ class ContainerappFunctionTests(ScenarioTest):
         ])
         time.sleep(60)
 
-        rev_status = self.cmd(f'az containerapp revision list -g {resource_group} -n {ca_name}').get_output_in_json()
-        assert any(r["properties"]["active"] and r["properties"]["healthState"] == "Healthy" for r in rev_status)
-
-        rev_status = self.cmd(f'az containerapp revision list -g {resource_group} -n {ca_func_name}').get_output_in_json()
-        assert any(r["properties"]["active"] and r["properties"]["healthState"] == "Healthy" for r in rev_status)
+        self.wait_for_healthy_revision(resource_group, ca_name)
+        self.wait_for_healthy_revision(resource_group, ca_func_name)
 
         # Test: List functions from a regular app should fail
         with self.assertRaisesRegex(Exception, ".*"):
@@ -151,6 +203,38 @@ class ContainerappFunctionTests(ScenarioTest):
          # Test: Show functions with non-existent revision should fail
         with self.assertRaisesRegex(Exception, ".*"):
             self.cmd(f'containerapp function show -g {resource_group} -n {ca_func_name} --revision nonexistent-revision --function-name {function_name}')
+
+
+    @AllowLargeResponse(8192)
+    @ResourceGroupPreparer(location="eastus2")
+    def test_containerapp_function_list_show_ingress_disabled(self, resource_group):
+        """Functions cannot be listed/shown while ingress is disabled; a clear, actionable error should be raised."""
+        location = TEST_LOCATION
+        if format_location(location) == format_location(STAGE_LOCATION):
+            location = "eastus2"
+        self.cmd('configure --defaults location={}'.format(location))
+
+        ca_func_name = self.create_random_name(prefix='functionapp', length=24)
+        function_image = "mcr.microsoft.com/azure-functions/dotnet8-quickstart-demo:1.0"
+        function_name = "HttpExample"
+
+        env = prepare_containerapp_env_for_app_e2e_tests(self, location=location)
+
+        # Create a function app WITHOUT ingress (no --ingress/--target-port), so ingress is disabled.
+        self.cmd(f'containerapp create -g {resource_group} -n {ca_func_name} --image {function_image} --environment {env} --kind functionapp', checks=[
+            JMESPathCheck("properties.provisioningState", "Succeeded"),
+            JMESPathCheck("kind", "functionapp"),
+            JMESPathCheck("properties.configuration.ingress", None)
+        ])
+        time.sleep(30)
+
+        # Listing functions must fail fast with the actionable ingress-disabled message.
+        with self.assertRaisesRegex(ValidationError, "Ingress must be enabled"):
+            self.cmd(f'containerapp function list -g {resource_group} -n {ca_func_name}')
+
+        # Showing a function must fail with the same message.
+        with self.assertRaisesRegex(ValidationError, "Ingress must be enabled"):
+            self.cmd(f'containerapp function show -g {resource_group} -n {ca_func_name} --function-name {function_name}')
 
 
     @AllowLargeResponse(8192)
@@ -221,7 +305,13 @@ class ContainerappFunctionTests(ScenarioTest):
 
     @AllowLargeResponse(8192)
     @ResourceGroupPreparer(location="eastus2")
-    def test_containerapp_function_keys(self, resource_group):
+    @SubnetPreparer(
+        location="eastus2",
+        vnet_name='test-vnet',
+        vnet_address_prefixes='10.221.0.0/22',
+        subnet_address_prefixes='10.221.0.0/23',
+        delegations=None)
+    def test_containerapp_function_keys(self, resource_group, subnet_id, vnet_name):
         """Test function keys show/list/set functionality"""
         location = TEST_LOCATION
         if format_location(location) == format_location(STAGE_LOCATION):
@@ -238,10 +328,27 @@ class ContainerappFunctionTests(ScenarioTest):
         custom_key_name = "mycustomkey"
 
         # Step 1: Create storage account
-        self.cmd(
-            f'storage account create -n {storage_account_name} -g {resource_group} --location {location} --sku Standard_LRS',
+        storage_id = self.cmd(
+            f'storage account create -n {storage_account_name} -g {resource_group} '
+            f'--location {location} --sku Standard_LRS --public-network-access Disabled '
+            '--allow-blob-public-access false '
+            '--tags "Az.Sec.DisableLocalAuth.Storage::Skip=true"',
             checks=[JMESPathCheck("provisioningState", "Succeeded")]
-        )
+        ).get_output_in_json()["id"]
+        self.cmd(f'network vnet subnet create -g {resource_group} --vnet-name {vnet_name} '
+                 '-n private-endpoints --address-prefixes 10.221.2.0/24')
+        for service in ('blob', 'queue', 'table'):
+            zone = f'privatelink.{service}.core.windows.net'
+            endpoint = f'storage-{service}'
+            self.cmd(f'network private-dns zone create -g {resource_group} -n {zone}')
+            self.cmd(f'network private-dns link vnet create -g {resource_group} -z {zone} '
+                     f'-n storage-link --virtual-network {vnet_name} --registration-enabled false')
+            self.cmd(f'network private-endpoint create -g {resource_group} -n {endpoint} '
+                     f'--location eastus2 --vnet-name {vnet_name} --subnet private-endpoints '
+                     f'--private-connection-resource-id {storage_id} --group-ids {service} '
+                     f'--connection-name storage-{service}')
+            self.cmd(f'network private-endpoint dns-zone-group create -g {resource_group} '
+                     f'--endpoint-name {endpoint} -n default --private-dns-zone {zone} --zone-name {service}')
         time.sleep(20)
 
         # Get storage connection string
@@ -250,7 +357,12 @@ class ContainerappFunctionTests(ScenarioTest):
         ).output.strip()
 
         # Step 2: Prepare Container App environment
-        env = prepare_containerapp_env_v1_for_app_e2e_tests(self, location=functionapp_location) # this is temporary and will be removed in future 
+        env_name = self.create_random_name("env", length=24)
+        env = self.cmd(
+            f'containerapp env create -g {resource_group} -n {env_name} '
+            f'--location {functionapp_location} --logs-destination none '
+            f'--enable-workload-profiles false --infrastructure-subnet-resource-id {subnet_id}'
+        ).get_output_in_json()["id"]
         time.sleep(100)
         
         # Step 3: Create the function app (container app)

@@ -15,9 +15,10 @@ from azure.cli.testsdk import (ScenarioTest, ResourceGroupPreparer, JMESPathChec
 
 from .common import TEST_LOCATION, STAGE_LOCATION
 from .custom_preparers import SubnetPreparer
-from .utils import create_vnet_subnet
+from .utils import LogAnalyticsSharedKeyReplacer, create_vnet_subnet
 
 TEST_DIR = os.path.abspath(os.path.join(os.path.abspath(__file__), '..'))
+
 
 class ContainerappEnvIdentityTests(ScenarioTest):
     def __init__(self, *arg, **kwargs):
@@ -419,6 +420,9 @@ class ContainerappEnvIdentityTests(ScenarioTest):
 
 
 class ContainerappEnvScenarioTest(ScenarioTest):
+    def __init__(self, *arg, **kwargs):
+        super().__init__(*arg, recording_processors=[LogAnalyticsSharedKeyReplacer()], **kwargs)
+
     @AllowLargeResponse(8192)
     @ResourceGroupPreparer(location="northeurope")
     @LogAnalyticsWorkspacePreparer(location="eastus", get_shared_key=True)
@@ -451,6 +455,16 @@ class ContainerappEnvScenarioTest(ScenarioTest):
             JMESPathCheck('length(@)', 0),
         ])
 
+    @ResourceGroupPreparer(location="australiaeast")
+    def test_containerapp_env_default_logs_destination(self, resource_group):
+        self.cmd('configure --defaults location=australiaeast')
+        default_env_name = self.create_random_name(prefix='containerapp-env', length=24)
+        self.cmd('containerapp env create -g {} -n {}'.format(resource_group, default_env_name), checks=[
+            JMESPathCheck('properties.appLogsConfiguration.destination', "azure-monitor"),
+            JMESPathCheck('properties.appLogsConfiguration.logAnalyticsConfiguration', None),
+        ])
+        self.cmd('containerapp env delete -g {} -n {} --yes --no-wait'.format(resource_group, default_env_name))
+
     @AllowLargeResponse(8192)
     @ResourceGroupPreparer(location="australiaeast")
     def test_containerapp_env_la_dynamic_json(self, resource_group):
@@ -472,7 +486,7 @@ class ContainerappEnvScenarioTest(ScenarioTest):
         sub_id2 = create_vnet_subnet(self, resource_group, self.create_random_name(prefix='name', length=24))
 
         default_env_name2 = self.create_random_name(prefix='containerapp-env', length=24)
-        self.cmd('containerapp env create -g {} -n {} --logs-workspace-id {} --logs-workspace-key {} -j false -s {}'.format(resource_group, default_env_name2, logs_workspace_id, logs_workspace_key, sub_id2),checks=[
+        self.cmd('containerapp env create -g {} -n {} --logs-workspace-id {} --logs-workspace-key {} --logs-destination log-analytics -j false -s {}'.format(resource_group, default_env_name2, logs_workspace_id, logs_workspace_key, sub_id2),checks=[
             JMESPathCheck('name', default_env_name2),
             JMESPathCheck('properties.appLogsConfiguration.destination', "log-analytics"),
             JMESPathCheck('properties.appLogsConfiguration.logAnalyticsConfiguration.dynamicJsonColumns', False),
@@ -897,7 +911,11 @@ class ContainerappEnvScenarioTest(ScenarioTest):
 
 class ContainerappEnvLocationNotInStageScenarioTest(ScenarioTest):
     def __init__(self, *arg, **kwargs):
-        super().__init__(*arg, random_config_dir=True, **kwargs)
+        super().__init__(
+            *arg,
+            random_config_dir=True,
+            recording_processors=[LogAnalyticsSharedKeyReplacer()],
+            **kwargs)
 
     @AllowLargeResponse(8192)
     @ResourceGroupPreparer(location="australiaeast")
@@ -939,7 +957,10 @@ class ContainerappEnvLocationNotInStageScenarioTest(ScenarioTest):
         ])
 
         storage_account_name = self.create_random_name(prefix='cappstorage', length=24)
-        storage_account = self.cmd('storage account create -g {} -n {} --https-only'.format(resource_group, storage_account_name)).get_output_in_json()["id"]
+        storage_account = self.cmd(
+            'storage account create -g {} -n {} --https-only '
+            '--tags "Az.Sec.DisableLocalAuth.Storage::Skip=true"'
+            .format(resource_group, storage_account_name)).get_output_in_json()["id"]
         # update env log destination from none to azure-monitor
         self.cmd('containerapp env update -g {} -n {} --logs-destination azure-monitor --storage-account {}'.format(resource_group, env_name, storage_account))
 
@@ -1330,8 +1351,9 @@ class ContainerappEnvLocationNotInStageScenarioTest(ScenarioTest):
         self.cmd('configure --defaults location={}'.format(location))
 
         env_name = self.create_random_name(prefix='containerapp-e2e-env', length=24)
+        subnet_id = create_vnet_subnet(self, resource_group, self.create_random_name(prefix='vnet', length=24), location=location)
 
-        self.cmd('containerapp env create -g {} -n {} --logs-destination none'.format(resource_group, env_name))
+        self.cmd('containerapp env create -g {} -n {} --logs-destination none --infrastructure-subnet-resource-id {}'.format(resource_group, env_name, subnet_id))
         self.cmd('containerapp env certificate list -g {} -n {}'.format(resource_group, env_name), checks=[
             JMESPathCheck('length(@)', 0),
         ])
@@ -1398,4 +1420,4 @@ class ContainerappEnvLocationNotInStageScenarioTest(ScenarioTest):
         self.cmd('containerapp env certificate list -g {} -n {}'.format(resource_group, env_name), checks=[
             JMESPathCheck('length(@)', 0),
         ])
-        self.cmd('containerapp env delete -g {} -n {} --yes'.format(resource_group, env_name), expect_failure=False)
+        self.cmd('containerapp env delete -g {} -n {} --yes --no-wait'.format(resource_group, env_name), expect_failure=False)

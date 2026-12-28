@@ -50,9 +50,9 @@ from azext_aosm.definition_folder.builder.json_builder import (
 from azext_aosm.definition_folder.builder.local_file_builder import LocalFileBuilder
 from azext_aosm.inputs.helm_chart_input import HelmChartInput
 
-from .onboarding_nfd_base_handler import OnboardingNFDBaseCLIHandler
 from azext_aosm.common.registry import ContainerRegistryHandler
 from azext_aosm.common.utils import render_bicep_contents_from_j2, get_template_path
+from .onboarding_nfd_base_handler import OnboardingNFDBaseCLIHandler
 
 logger = get_logger(__name__)
 yaml_processor = ruamel.yaml.YAML(typ="safe", pure=True)

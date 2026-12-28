@@ -107,7 +107,7 @@ helps[
 
         - name: --platform
           type: string
-          short-summary: 'Target platform for policy generation (linux/amd64 or windows/amd64). Defaults to linux/amd64. Docker Desktop must be running in the matching container mode to produce correct layer hashes.'
+          short-summary: 'Target platform for policy generation (linux/amd64 or windows/amd64). Defaults to linux/amd64. Docker must be running for Linux image workflows; it is not required when all image layers are supplied with --tar. Docker in Windows-container mode is required for Windows policies. Windows policies cannot be generated on MacOS.'
 
         - name: --allow-kubeproxy
           type: boolean
@@ -124,7 +124,7 @@ helps[
           text: az confcom acipolicygen --template-file "./template.json" --outraw-pretty-print
         - name: Input an ARM Template file to save a Confidential Container Security Policy to a file as base64 encoded text
           text: az confcom acipolicygen --template-file "./template.json" -s "./output-file.txt" --print-policy
-        - name: Input an ARM Template file and use a tar file as the image source instead of the Docker daemon
+        - name: Input an ARM Template file and use a tar file as the image source instead of the container runtime
           text: az confcom acipolicygen --template-file "./template.json" --tar "./image.tar"
         - name: Input an ARM Template file and use a fragments JSON file to generate a policy
           text: az confcom acipolicygen --template-file "./template.json" --fragments-json "./fragments.json" --include-fragments
@@ -184,6 +184,14 @@ helps[
         - name: --omit-id
           type: boolean
           short-summary: 'When enabled, the generated policy will not contain the ID field. This will keep the policy from being tied to a specific image name and tag. This is helpful if the image being used will be present in multiple registries and used interchangeably'
+
+        - name: --env-rule-format
+          type: string
+          short-summary: >
+            Format of generated environment rules: pattern (default) combines the name and value;
+            name-value stores them separately, which is useful when creating parameterized fragments.
+            For example, PORT=8080 is one rule in pattern format.
+            In name-value format, the name is PORT and the value is 8080.
 
         - name: --generate-import -g
           type: boolean
