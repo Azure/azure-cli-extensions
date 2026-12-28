@@ -3,6 +3,14 @@
 Release History
 ===============
 
+1.0.0b15
+++++++++
+* Add optional pool-scoped private endpoint creation to ``az horizondb create``
+  with ``--subnet-id`` and ``--private-endpoint-name``. The private endpoint is
+  created after the cluster, pool, and any requested firewall rules.
+* Add ``az horizondb cluster endpoint list`` and ``show`` to discover and inspect
+  service-generated cluster- and pool-scoped endpoints.
+
 1.0.0b14
 ++++++++
 * Add ``az horizondb cluster failover`` for service-selected failover within the

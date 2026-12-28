@@ -42,8 +42,9 @@ least two nodes; invalid combinations are rejected before creating the cluster.
 
 The command waits for each operation in order: cluster, pool, optional Microsoft
 Entra authentication, optional Microsoft Entra administrator, optional password
-authentication, and optional pool firewall rules. It returns the created cluster
-only after all requested operations complete. It does not support `--no-wait`.
+authentication, optional pool firewall rules, and an optional private endpoint.
+It returns the created cluster only after all requested operations complete.
+It does not support `--no-wait`.
 If any operation fails, later operations are not run and already-created resources
 are retained.
 
@@ -77,6 +78,17 @@ The standalone `cluster pool firewall-rule create` command still requires both I
 bounds. Firewall rules do not enable public
 access; set `--public-access Enabled` explicitly when needed. Pass
 `--admin-password` without a value to enter and confirm the password securely.
+
+To let hosts in an existing virtual network access the cluster privately, supply
+`--subnet-id` and `--private-endpoint-name` together. Use the full resource ID
+of an existing subnet in the cluster's region. The endpoint is created after
+any requested firewall rules and targets the new pool, using the cluster's
+resource ID and the pool name as the Private Link group ID.
+
+```powershell
+$subnetId = az network vnet subnet show -g example-network-rg --vnet-name example-vnet -n example-subnet --query id -o tsv
+az horizondb create -g example-resource-group -n example-cluster --location eastus2 --subnet-id $subnetId --private-endpoint-name example-endpoint
+```
 
 The separate `cluster create` command does not automatically create a compute
 pool. To manage the steps independently, create the cluster first, then its pool:
