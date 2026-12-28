@@ -48,7 +48,7 @@ class MicrosoftSerialConsoleClientConfiguration(Configuration):
         self.credential = credential
         self.subscription_id = subscription_id
         self.api_version = "2024-07-01"
-        self.credential_scopes = kwargs.pop('credential_scopes', ['https://management.azure.com/.default'])
+        self.credential_scopes = kwargs.pop('credential_scopes', None)
         kwargs.setdefault('sdk_moniker', 'microsoftserialconsoleclient/{}'.format(VERSION))
         self._configure(**kwargs)
 
@@ -67,4 +67,8 @@ class MicrosoftSerialConsoleClientConfiguration(Configuration):
         self.redirect_policy = kwargs.get('redirect_policy') or policies.RedirectPolicy(**kwargs)
         self.authentication_policy = kwargs.get('authentication_policy')
         if self.credential and not self.authentication_policy:
+            if not self.credential_scopes:
+                raise ValueError(
+                    "Parameter 'credential_scopes' must be provided when 'authentication_policy' is not supplied."
+                )
             self.authentication_policy = policies.BearerTokenCredentialPolicy(self.credential, *self.credential_scopes, **kwargs)
