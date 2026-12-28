@@ -56,6 +56,18 @@ def get_regional_arm_endpoint(cmd_or_cli_ctx, location):
 EDGE_RP_NAMESPACE = "Microsoft.Edge"
 
 # ---------------------------------------------------------------------------
+# Machine-bound Target RBAC
+# ---------------------------------------------------------------------------
+HYBRID_COMPUTE_API_VERSION = "2024-07-10"
+ROLE_ASSIGNMENT_API_VERSION = "2022-04-01"
+# First Target API version that returns properties.targetLocation.
+MACHINE_TARGET_API_VERSION = "2026-09-01-preview"
+# Built-in Contributor. Must match the RP's MachineTargetRoleDefinitionId and
+# MachineSubscriptionRoleDefinitionId, which verify these grants before delivery.
+MACHINE_TARGET_ROLE_DEFINITION_ID = "b24988ac-6180-42a0-ab88-20f7382dd24c"
+MACHINE_SUBSCRIPTION_ROLE_DEFINITION_ID = "b24988ac-6180-42a0-ab88-20f7382dd24c"
+
+# ---------------------------------------------------------------------------
 # cert-manager + trust-manager defaults (installed via Certificate Management extension)
 # ---------------------------------------------------------------------------
 DEFAULT_CERT_MANAGER_VERSION = None  # None = extension default
