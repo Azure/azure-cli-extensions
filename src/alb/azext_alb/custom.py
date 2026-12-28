@@ -11,7 +11,8 @@
 from knack.log import get_logger
 from azure.cli.core.aaz import register_command
 from .aaz.latest.network.alb.association import Create as _AssociationCreate
-from .aaz.latest.network.alb.security_policy import Create as _SPCreate, Delete as _SPDelete, Update as _SPUpdate
+from .aaz.latest.network.alb.security_policy import Create as _SPCreate, Delete as _SPDelete, Update as _SPUpdate, \
+    Wait as _SPWait
 
 logger = get_logger(__name__)
 
@@ -62,4 +63,13 @@ class WafSecurityPolicyUpdate(_SPUpdate):
     :example: Update a Waf SecurityPolicy
         az network alb security-policy waf update -g test-rg --alb-name test-tc -n test-sp
         --waf-policy-id "/subscriptions/subid/resourcegroups/rg1/providers/Microsoft.Networking/wafpolicy/test-wp"
+    """
+
+
+@register_command("network alb security-policy waf wait")
+class WafSecurityPolicyWait(_SPWait):
+    """Place the CLI in a waiting state until a condition of a Waf SecurityPolicy is met.
+
+    :example: Wait until a Waf SecurityPolicy is created
+        az network alb security-policy waf wait -g test-rg --alb-name test-tc -n test-sp --created
     """

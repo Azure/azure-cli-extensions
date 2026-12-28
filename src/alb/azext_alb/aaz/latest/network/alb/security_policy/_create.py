@@ -11,6 +11,9 @@
 from azure.cli.core.aaz import *
 
 
+@register_command(
+    "network alb security-policy create",
+)
 class Create(AAZCommand):
     """Create a SecurityPolicy
 
@@ -19,9 +22,9 @@ class Create(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2025-01-01",
+        "version": "2026-03-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.servicenetworking/trafficcontrollers/{}/securitypolicies/{}", "2025-01-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.servicenetworking/trafficcontrollers/{}/securitypolicies/{}", "2026-03-01"],
         ]
     }
 
@@ -61,6 +64,8 @@ class Create(AAZCommand):
                 pattern="^[A-Za-z0-9]([A-Za-z0-9-_.]{0,62}[A-Za-z0-9])?$",
             ),
         )
+
+        # define Arg Group "Properties"
 
         # define Arg Group "Resource"
 
@@ -177,7 +182,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2025-01-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -260,6 +265,9 @@ class Create(AAZCommand):
             )
 
             properties = cls._schema_on_200_201.properties
+            properties.ip_access_rules_policy = AAZObjectType(
+                serialized_name="ipAccessRulesPolicy",
+            )
             properties.policy_type = AAZStrType(
                 serialized_name="policyType",
                 flags={"read_only": True},
@@ -271,6 +279,30 @@ class Create(AAZCommand):
             properties.waf_policy = AAZObjectType(
                 serialized_name="wafPolicy",
             )
+
+            ip_access_rules_policy = cls._schema_on_200_201.properties.ip_access_rules_policy
+            ip_access_rules_policy.rules = AAZListType()
+
+            rules = cls._schema_on_200_201.properties.ip_access_rules_policy.rules
+            rules.Element = AAZObjectType()
+
+            _element = cls._schema_on_200_201.properties.ip_access_rules_policy.rules.Element
+            _element.action = AAZStrType(
+                flags={"required": True},
+            )
+            _element.name = AAZStrType(
+                flags={"required": True},
+            )
+            _element.priority = AAZIntType(
+                flags={"required": True},
+            )
+            _element.source_address_prefixes = AAZListType(
+                serialized_name="sourceAddressPrefixes",
+                flags={"required": True},
+            )
+
+            source_address_prefixes = cls._schema_on_200_201.properties.ip_access_rules_policy.rules.Element.source_address_prefixes
+            source_address_prefixes.Element = AAZStrType()
 
             waf_policy = cls._schema_on_200_201.properties.waf_policy
             waf_policy.id = AAZStrType(
