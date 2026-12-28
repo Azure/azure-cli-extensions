@@ -75,6 +75,220 @@ function editor(data = { action: 'Validate', resourceId: '/resource/id', name: n
   return { run: code => vm.runInContext(code, context), root, data, nodes };
 }
 
+function scriptSchema() {
+  const documentSchema = schema();
+  const properties = {
+    executionAgentId: { type: 'string', minLength: 1 },
+    executionTargetId: { type: 'string', minLength: 1 },
+    runAsAccount: { type: 'string', minLength: 1 }
+  };
+  documentSchema.definitions.entity = {
+    type: 'object', properties, required: ['executionAgentId'], additionalProperties: false
+  };
+  documentSchema.definitions.step = {
+    type: 'object', properties: {
+      ...properties,
+      executionTarget: { type: 'string', enum: ['Host', 'SourceVM', 'AzureVM'] },
+      scriptName: { type: 'string', minLength: 1 },
+      timeoutInSeconds: { type: 'integer', minimum: 1 },
+      workloadOverrides: { type: 'object', additionalProperties: { $ref: '#/definitions/entity' } }
+    }, required: ['executionTarget', 'scriptName'], additionalProperties: false,
+    allOf: ['SourceVM', 'AzureVM'].map(target => ({
+      if: { properties: { executionTarget: { const: target } }, required: ['executionTarget'] },
+      then: { allOf: (target === 'SourceVM' ? ['runAsAccount', 'executionTargetId'] : ['executionTargetId'])
+        .map(field => ({
+          anyOf: [
+            { required: [field], properties: { [field]: { not: { type: 'null' } } } },
+            { required: ['workloadOverrides'], properties: {
+              workloadOverrides: { minProperties: 1, additionalProperties: { required: [field] } }
+            } }
+          ]
+        })) }
+    }))
+  };
+  return documentSchema;
+}
+
+test('SDK property coverage is independent of matched value validity', () => {
+  const e = editor();
+  for (const keyword of ['properties', 'patternProperties']) {
+    const coverageSchema = {
+      type: 'object',
+      [keyword]: {
+        [keyword === 'properties' ? 'step' : '^step$']: {
+          type: 'object', properties: { name: { type: 'string' } }, required: ['name']
+        }
+      },
+      additionalProperties: false
+    };
+    const validate = data => e.run(`new RunbookSchema.Validator(${JSON.stringify(coverageSchema)}, '7', false)
+      .validate(${JSON.stringify(data)})`);
+    const missing = validate({ step: {} });
+    assert.equal(missing.valid, false);
+    assert.equal(missing.errors.filter(issue => issue.keyword === 'required').length, 1);
+    assert.equal(missing.errors.some(issue => ['additionalProperties', 'false'].includes(issue.keyword)), false);
+    const unknown = validate({ step: { name: 'valid' }, unexpected: true });
+    assert.equal(unknown.valid, false);
+    assert.equal(unknown.errors.some(issue => issue.keyword === 'additionalProperties'), true);
+    assert.equal(unknown.errors.some(issue => issue.keyword === 'false'), true);
+    assert.equal(validate({ step: { name: 'valid' } }).valid, true);
+  }
+  const forbidden = e.run(`new RunbookSchema.Validator({
+    type: 'object', properties: { forbidden: false }, additionalProperties: false
+  }, '7', false).validate({ forbidden: 'value' })`);
+  assert.equal(forbidden.valid, false);
+  assert.equal(forbidden.errors.some(issue => issue.keyword === 'false'), true);
+});
+
+test('missing setup inputs show required errors without spurious false-schema errors', () => {
+  const documentSchema = schema();
+  documentSchema.definitions.step = {
+    type: 'object', properties: {
+      name: { type: 'string' }, resourceId: { type: 'string', pattern: '^/resource/' }
+    }, required: ['name', 'resourceId'], additionalProperties: false
+  };
+  const e = editor({ name: null, resourceId: null }, documentSchema);
+  assert.deepEqual(Array.from(e.run('allIssues().map(issue => issue.f).sort()')), ['name', 'resourceId']);
+  e.run(`setValue('D|${sid}|name', 'valid')`);
+  assert.deepEqual(Array.from(e.run('allIssues().map(issue => issue.f)')), ['resourceId']);
+  e.run(`setValue('D|${sid}|resourceId', '/resource/id')`);
+  assert.equal(e.run('uploadBlocked()'), false);
+});
+
+test('shared-only script inputs stay outside effective workloads and saved overrides', () => {
+  for (const executionTarget of ['SourceVM', 'AzureVM']) {
+    for (const overrideOnly of [false, true]) {
+      const entity = { executionAgentId: 'agent', executionTargetId: 'vm', runAsAccount: 'account' };
+      const data = { executionTarget, scriptName: 'test.ps1', timeoutInSeconds: 1800,
+        ...(overrideOnly ? {} : entity),
+        workloadOverrides: { a: overrideOnly ? { ...entity } : {}, b: { ...entity, executionAgentId: 'agent-b' } } };
+      const before = JSON.stringify(data), documentSchema = scriptSchema(), schemaBefore = JSON.stringify(documentSchema);
+      const e = editor(data, documentSchema);
+      assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+      assert.equal(e.run(`contextRules('${sid}').executionTargetId.required`), true);
+      assert.equal(e.run(`contextRules('${sid}').runAsAccount.required`), executionTarget === 'SourceVM');
+      assert.equal(e.run(`contextRules('${sid}', 'a').executionAgentId.required`), true);
+      assert.equal(JSON.stringify(data), before);
+      assert.equal(JSON.stringify(documentSchema), schemaBefore);
+      assert.deepEqual(JSON.parse(e.run('buildInputsJson()')), e.root);
+    }
+  }
+});
+
+test('scope-aware inheritance still rejects missing entity values and explicit invalid overrides', () => {
+  const base = { executionTarget: 'SourceVM', scriptName: 'test.ps1',
+    executionAgentId: 'agent', executionTargetId: 'vm', runAsAccount: 'account', workloadOverrides: { a: {} } };
+  for (const field of ['executionAgentId', 'executionTargetId', 'runAsAccount']) {
+    const data = { ...base, workloadOverrides: { a: {} } };
+    delete data[field];
+    assert.equal(editor(data, scriptSchema()).run('uploadBlocked()'), true, field);
+  }
+  for (const override of [{ unexpected: 'value' }, { scriptName: 'override.ps1' }]) {
+    const data = { ...base, workloadOverrides: { a: override } }, before = JSON.stringify(data);
+    const e = editor(data, scriptSchema());
+    assert.equal(e.run('uploadBlocked()'), true, JSON.stringify(override));
+    assert.deepEqual(JSON.parse(e.run('buildInputsJson()')), e.root);
+    assert.equal(JSON.stringify(data), before);
+  }
+});
+
+test('Entity pattern defaults satisfy workload validation and live requiredness without changing Save', () => {
+  const documentSchema = schema();
+  const step = documentSchema.definitions.step, entity = documentSchema.definitions.entity;
+  documentSchema.definitions.label = { type: 'string', minLength: 2 };
+  step.properties.label = { $ref: '#/definitions/label' };
+  step.properties.metricCount = { type: 'integer', minimum: 2, 'x-ms-source': { scope: 'Entity' } };
+  step.properties.sharedOnly = { type: 'string' };
+  entity.patternProperties = {
+    '^label$': { $ref: '#/definitions/label' },
+    '^metric': { type: 'integer', minimum: 2 }
+  };
+  entity.required.push('label');
+  entity.allOf.push({
+    if: { properties: { action: { const: 'Validate' } }, required: ['action'] },
+    then: { required: ['metricCount'] }
+  });
+  const data = { action: 'Validate', resourceId: '/resource/id', label: 'shared', metricCount: 2,
+    sharedOnly: 'step only', workloadOverrides: { a: { source: 'one' }, b: { source: 'two', label: 'override' } } };
+  const before = JSON.stringify(data), schemaBefore = JSON.stringify(documentSchema);
+  const e = editor(data, documentSchema);
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+  assert.equal(e.run(`contextRules('${sid}').metricCount.required`), true);
+  assert.equal(e.run(`contextRules('${sid}', 'a').metricCount.required`), true);
+  assert.deepEqual(JSON.parse(e.run('buildInputsJson()')), e.root);
+  assert.equal(JSON.stringify(data), before);
+  assert.equal(JSON.stringify(documentSchema), schemaBefore);
+  e.run(`setValue('O|${sid}|a|label', 'x')`);
+  assert.equal(e.run('uploadBlocked()'), true);
+  assert.equal(JSON.parse(e.run('buildInputsJson()')).inputs.stepInputs[sid].workloadOverrides.a.label, 'x');
+  e.run(`setValue('O|${sid}|a|label', 'valid')`);
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+  e.data.workloadOverrides.a.sharedOnly = 'invalid override';
+  assert.equal(e.run('uploadBlocked()'), true);
+  delete e.data.workloadOverrides.a.sharedOnly;
+  delete e.data.label;
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+  delete e.data.workloadOverrides.a.label;
+  assert.equal(e.run('uploadBlocked()'), true);
+});
+
+test('broad recursive Entity patterns do not create cyclic synthetic workloads', () => {
+  const documentSchema = schema();
+  documentSchema.definitions.value = { anyOf: [
+    { type: 'string' },
+    { type: 'object', patternProperties: { '^.*$': { $ref: '#/definitions/value' } } }
+  ] };
+  documentSchema.definitions.entity.patternProperties = { '^.*$': { $ref: '#/definitions/value' } };
+  documentSchema.definitions.step.properties.label = { type: 'string' };
+  documentSchema.definitions.entity.allOf.push({
+    if: { properties: { action: { const: 'Validate' } }, required: ['action'] },
+    then: { required: ['label'] }
+  });
+  const data = { action: 'Validate', resourceId: '/resource/id', label: 'shared',
+    workloadOverrides: { a: { source: 'one', extra: { child: 'keep' },
+      workloadOverrides: { explicit: 'keep' } }, b: { source: 'two' } } };
+  const before = JSON.stringify(data), schemaBefore = JSON.stringify(documentSchema);
+  const e = editor(data, documentSchema);
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+  assert.equal(e.run(`contextRules('${sid}').label.required`), true, e.run('JSON.stringify(allIssues())'));
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+  assert.deepEqual(JSON.parse(e.run('buildInputsJson()')), e.root);
+  assert.equal(JSON.stringify(data), before);
+  assert.equal(JSON.stringify(documentSchema), schemaBefore);
+});
+
+test('Unicode Entity and step patterns match the SDK during inheritance and rendering', () => {
+  for (const field of ['label', 'étiquette']) {
+    for (const unicodeStepPattern of [false, true]) {
+      const documentSchema = schema();
+      documentSchema.definitions.step.properties[field] = { type: 'string', minLength: 2 };
+      documentSchema.definitions.entity.patternProperties = {
+        '^(?!workloadOverrides$)\\p{L}+$': { type: 'string', minLength: 2 }
+      };
+      documentSchema.definitions.entity.required.push(field);
+      if (unicodeStepPattern) {
+        const patterns = documentSchema.properties.inputs.properties.stepInputs.patternProperties;
+        patterns['^[\\p{L}\\p{N}-]+$'] = patterns['^target-1$'];
+        delete patterns['^target-1$'];
+      }
+      const data = { action: 'Validate', resourceId: '/resource/id', [field]: 'shared',
+        workloadOverrides: { a: { source: 'one' }, b: { source: 'two', [field]: 'override' } } };
+      const before = JSON.stringify(data);
+      const e = editor(data, documentSchema);
+      assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+      assert.equal(e.run(`contextRules('${sid}')[${JSON.stringify(field)}].required`), true);
+      assert.deepEqual(JSON.parse(e.run('buildInputsJson()')), e.root);
+      assert.equal(JSON.stringify(data), before);
+      delete e.data[field];
+      assert.equal(e.run('uploadBlocked()'), true);
+      e.data.workloadOverrides.a[field] = 'override';
+      assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+      e.data.workloadOverrides.a[field] = 'x';
+      assert.equal(e.run('uploadBlocked()'), true);
+    }
+  }
+});
+
 test('Draft-07 references, enum, scope and readOnly drive existing controls', () => {
   const e = editor();
   assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
@@ -85,6 +299,126 @@ test('Draft-07 references, enum, scope and readOnly drive existing controls', ()
   assert.match(e.nodes.get('ovPane').innerHTML, /data-path="O\|target-1\|a\|source"[^>]+disabled/);
   assert.match(e.nodes.get('form').innerHTML, /data-row="D\|target-1\|name"/);
   assert.equal(e.run(`contextRules('${sid}').action.suggestedValues`), undefined);
+});
+
+test('Draft-07 object tables resolve nested fields, enums, readOnly and required validation', () => {
+  const documentSchema = schema();
+  documentSchema.definitions.sku = {
+    type: 'object', properties: {
+      name: { type: 'string' }, tier: { const: 'Hyperscale', type: 'string', readOnly: true },
+      capacity: { type: 'integer', minimum: 1 }
+    }, required: ['name', 'tier', 'capacity']
+  };
+  documentSchema.definitions.entity.properties.poolSku = { $ref: '#/definitions/sku' };
+  documentSchema.definitions.step.properties.poolSku = { $ref: '#/definitions/sku' };
+  const e = editor(undefined, documentSchema);
+  const row = e.nodes.get('form').innerHTML.split('data-row="D|target-1|poolSku"')[1];
+  assert.match(row, /data-kind="object"/);
+  assert.match(row, /data-prop="capacity"/);
+  assert.match(row, /data-prop="tier"[^>]+disabled/);
+  assert.match(row, /<option value="Hyperscale"/);
+  assert.doesNotMatch(row, /<textarea/);
+  e.run(`DOC.stepInputs['${sid}'].poolSku = { name: 'HS_Gen5', tier: 'Hyperscale' }`);
+  assert.equal(e.run('uploadBlocked()'), true);
+  assert.equal(e.run(`stepIssues('${sid}').some(i => i.f === 'poolSku')`), true);
+  e.run(`DOC.stepInputs['${sid}'].poolSku.capacity = 4`);
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+});
+
+test('cleared Draft-07 objects unset only when optional under the active schema', () => {
+  for (const required of ['optional', 'required', 'conditional']) {
+    const documentSchema = schema();
+    documentSchema.definitions.sku = { type: 'object', properties: {
+      name: { type: 'string' }, capacity: { type: 'integer' }
+    }, required: ['name', 'capacity'] };
+    documentSchema.definitions.entity.properties.poolSku = { $ref: '#/definitions/sku' };
+    documentSchema.definitions.step.properties.poolSku = { $ref: '#/definitions/sku' };
+    if (required === 'required') documentSchema.definitions.entity.required.push('poolSku');
+    if (required === 'conditional') documentSchema.definitions.entity.allOf.push({
+      if: { properties: { action: { const: 'Validate' } }, required: ['action'] },
+      then: { required: ['poolSku'] }
+    });
+    const e = editor(undefined, documentSchema);
+    e.run(`DOC.stepInputs['${sid}'].poolSku = { name: 'sku', capacity: null };
+      {
+        const target = { dataset: { prop: 'name' }, value: '',
+          closest: () => box, contains: other => other === target, querySelector: () => null };
+        const box = { dataset: { kind: 'object', cplx: 'D|${sid}|poolSku' },
+          querySelectorAll: () => [target] };
+        accessor(box.dataset.cplx).set(collectComplex(box, target));
+      }`);
+    assert.deepEqual(JSON.parse(JSON.stringify(e.data.poolSku)),
+      required === 'optional' ? null : { name: null, capacity: null });
+    assert.equal(e.run('uploadBlocked()'), required !== 'optional', e.run('JSON.stringify(allIssues())'));
+  }
+});
+
+test('clearing a nested Draft-07 object omits the optional property without invalid nulls or sibling changes', () => {
+  const documentSchema = schema();
+  const rows = { type: 'array', items: { type: 'object', properties: {
+    id: { type: 'string' },
+    sku: { type: 'object', properties: {
+      name: { type: 'string' }, capacity: { type: 'integer' }
+    }, required: ['name', 'capacity'] }
+  }, required: ['id'], additionalProperties: false } };
+  documentSchema.definitions.entity.properties.rows = rows;
+  documentSchema.definitions.step.properties.rows = rows;
+  const e = editor(undefined, documentSchema);
+  e.run(`DOC.stepInputs['${sid}'].rows = [{ id: 'keep', sku: { name: 'sku' } }];
+    {
+      const target = { dataset: { prop: 'name' }, value: '',
+        closest: () => nested, contains: other => other === target, querySelector: () => null };
+      const property = { dataset: { prop: 'sku' }, closest: () => box,
+        contains: () => true, querySelector: () => nested };
+      const row = { dataset: { idx: '0' }, closest: () => box,
+        contains: () => true, querySelectorAll: () => [property] };
+      const nested = { dataset: { kind: 'object' }, querySelectorAll: () => [target] };
+      const box = { dataset: { kind: 'grid', cplx: 'D|${sid}|rows' }, querySelectorAll: () => [row] };
+      accessor(box.dataset.cplx).set(collectComplex(box, target));
+    }`);
+  assert.deepEqual(JSON.parse(e.run('buildInputsJson()')).inputs.stepInputs[sid].rows, [{ id: 'keep' }]);
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+});
+
+test('cleared optional Draft-07 scalar properties are omitted without bypassing required validation', () => {
+  for (const kind of ['object', 'grid']) {
+    for (const required of ['optional', 'required', 'conditional']) {
+      for (const [type, value] of [['string', 'Gen5'], ['integer', 2], ['boolean', false]]) {
+        const documentSchema = schema();
+        documentSchema.definitions.family = { type, enum: [value] };
+        const sku = { type: 'object', properties: {
+          name: { type: 'string' }, family: { $ref: '#/definitions/family' },
+          tier: { type: 'string', readOnly: true }
+        }, required: ['name'], additionalProperties: false };
+        if (required === 'required') sku.required.push('family');
+        if (required === 'conditional') sku.allOf = [{
+          if: { properties: { name: { const: 'sku' } }, required: ['name'] },
+          then: { required: ['family'] }
+        }];
+        const rule = kind === 'object' ? sku : { type: 'array', items: sku };
+        documentSchema.definitions.entity.properties.sku = rule;
+        documentSchema.definitions.step.properties.sku = rule;
+        const e = editor(undefined, documentSchema);
+        const original = { name: 'sku', family: value, tier: 'keep' };
+        e.data.sku = kind === 'object' ? original : [original, { ...original, name: 'other' }];
+        assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+        e.run(`{
+          const target = { dataset: { prop: 'family' }, value: '',
+            closest: () => box, contains: other => other === target, querySelector: () => null };
+          const row = { dataset: { idx: '0' }, closest: () => box,
+            contains: () => true, querySelectorAll: () => [target] };
+          const box = { dataset: { kind: '${kind}', cplx: 'D|${sid}|sku' },
+            querySelectorAll: () => ${kind === 'object' ? '[target]' : '[row]'} };
+          accessor(box.dataset.cplx).set(collectComplex(box, target));
+        }`);
+        const expected = { name: 'sku', tier: 'keep', ...(required === 'required' ? { family: null } : {}) };
+        const output = JSON.parse(e.run('buildInputsJson()')).inputs.stepInputs[sid].sku;
+        assert.deepEqual(output, kind === 'object' ? expected : [expected, { ...original, name: 'other' }]);
+        assert.equal(e.run('uploadBlocked()'), required !== 'optional', e.run('JSON.stringify(allIssues())'));
+        assert.deepEqual(original, { name: 'sku', family: value, tier: 'keep' });
+      }
+    }
+  }
 });
 
 test('Draft-07 conditional selector choices become dropdowns without becoming validation restrictions', () => {
