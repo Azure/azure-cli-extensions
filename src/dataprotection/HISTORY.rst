@@ -3,6 +3,10 @@
 Release History
 ===============
 
+1.16.0
+++++++
+* ``az dataprotection enable-backup trigger`` and ``az aks create --enable-backup``: For AKS, show the selected backup resource group and storage account before making changes and request confirmation. Validate that the storage account is in the cluster's region, and grant the backup extension identity storage access as soon as it becomes available to avoid installation deadlocks.
+
 1.15.0
 ++++++
 * ``az dataprotection backup-instance initialize-backupconfig``: Added ``--backup-solution-type`` (``LogicalBackup``/``PhysicalBackup``) for the AzureDatabaseForPostgreSQLFlexibleServer datasource type, generating ``PostgreSqlFlexibleServerBackupDatasourceParameters``. The output can be passed to ``az dataprotection backup-instance initialize --backup-configuration`` to configure physical backup for PostgreSQL Flexible Servers.

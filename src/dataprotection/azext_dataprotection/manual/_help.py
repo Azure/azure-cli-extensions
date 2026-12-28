@@ -338,6 +338,10 @@ helps['dataprotection enable-backup trigger'] = """
           4. Configures trusted access and role assignments
           5. Creates a backup instance
 
+        Before making changes, the command resolves the backup resource group and storage account, shows their full ARM IDs and selection sources, and asks for confirmation. Use --yes to confirm the displayed plan non-interactively.
+
+        AKS tag discovery uses `AKSAzureBackup=<cluster-location>`. Without explicit IDs, the resource group is selected from the first matching resource group in the subscription. The storage account is taken from the existing backup extension when available; otherwise the first matching storage account in the subscription is selected. The vault is the first tagged match in the selected resource group. If no match exists, the command plans a new resource. Explicit backupResourceGroupId, storageAccountResourceId, or Custom strategy vault/policy IDs bypass their tag searches.
+
         The --backup-configuration-file parameter accepts a JSON file (@file.json) or inline JSON string with the following optional settings:
           - storageAccountResourceId: ARM ID of an existing storage account to use
           - blobContainerName: Name of an existing blob container (used with storageAccountResourceId)

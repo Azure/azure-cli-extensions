@@ -30,6 +30,8 @@ from azext_dataprotection.manual.aks.aks_helper import (
     _find_existing_backup_resource_group,
     _find_existing_backup_storage_account,
     _check_existing_backup_instance,
+    _wait_for_backup_extension_identity,
+    dataprotection_enable_backup_helper as _enable_aks_backup,
     AKS_BACKUP_TAG_KEY,
 )
 
@@ -400,6 +402,440 @@ class TestSetupStorageAccount(unittest.TestCase):
         self.assertEqual(storage_params.tags[AKS_BACKUP_TAG_KEY], "eastus")
         self.assertEqual(storage_params.tags["env"], "test")
         storage_client.blob_containers.create.assert_called_once()
+
+
+# ---------------------------------------------------------------------------
+# AKS infrastructure consent
+# ---------------------------------------------------------------------------
+class TestAksInfrastructureConsent(unittest.TestCase):
+    """Tests that AKS resource selection is shown before any mutation."""
+
+    @patch(
+        "azext_dataprotection.manual.aks.aks_helper._check_and_assign_role")
+    def test_grants_extension_role_before_waiting_for_real_lro(
+            self, mock_assign_role):
+        from threading import Event
+
+        from azure.core.polling import LROPoller, PollingMethod
+
+        class DelayedSuccessPollingMethod(PollingMethod):
+            def __init__(self, result):
+                self._result = result
+                self._finished = False
+                self.release = Event()
+
+            def initialize(
+                    self, client, initial_response,
+                    deserialization_callback):
+                pass
+
+            def run(self):
+                if not self.release.wait(timeout=5):
+                    raise AssertionError("Role assignment did not release LRO")
+                self._finished = True
+
+            def status(self):
+                return "Succeeded" if self._finished else "InProgress"
+
+            def finished(self):
+                return self._finished
+
+            def resource(self):
+                return self._result
+
+            def get_continuation_token(self):
+                return None
+
+        creating_without_identity = MagicMock()
+        creating_without_identity.aks_assigned_identity = None
+        creating_without_identity.provisioning_state = "Creating"
+        creating_with_identity = MagicMock()
+        creating_with_identity.aks_assigned_identity.principal_id = \
+            "extension-principal"
+        creating_with_identity.provisioning_state = "Creating"
+        succeeded_extension = MagicMock()
+        succeeded_extension.aks_assigned_identity.principal_id = \
+            "extension-principal"
+        succeeded_extension.provisioning_state = "Succeeded"
+
+        polling_method = DelayedSuccessPollingMethod(succeeded_extension)
+        extension_poller = LROPoller(
+            None,
+            succeeded_extension,
+            lambda response: response,
+            polling_method,
+        )
+        mock_assign_role.side_effect = (
+            lambda *args, **kwargs: polling_method.release.set())
+        extensions_client = MagicMock()
+        extensions_client.extensions.get.side_effect = [
+            creating_without_identity,
+            creating_with_identity,
+        ]
+
+        try:
+            with patch.object(
+                    extension_poller, "result",
+                    wraps=extension_poller.result) as poller_result:
+                result = _wait_for_backup_extension_identity(
+                    MagicMock(),
+                    extension_poller,
+                    extensions_client,
+                    CLUSTER_RG,
+                    CLUSTER_NAME,
+                    "/subscriptions/sub/resourceGroups/backup-rg/providers/"
+                    "Microsoft.Storage/storageAccounts/backupsa",
+                    retries=2,
+                    interval_seconds=0,
+                )
+        finally:
+            polling_method.release.set()
+
+        self.assertIs(result, succeeded_extension)
+        self.assertEqual(extensions_client.extensions.get.call_count, 2)
+        mock_assign_role.assert_called_once_with(
+            unittest.mock.ANY,
+            role="Storage Blob Data Contributor",
+            assignee_object_id="extension-principal",
+            scope=(
+                "/subscriptions/sub/resourceGroups/backup-rg/providers/"
+                "Microsoft.Storage/storageAccounts/backupsa"),
+            identity_name="backup extension identity",
+        )
+        poller_result.assert_called_once_with()
+
+    @patch(
+        "azext_dataprotection.manual.aks.aks_helper.get_mgmt_service_client")
+    def test_rejects_storage_account_in_different_location(
+            self, mock_get_client):
+        from azext_dataprotection.manual.aks import aks_helper
+
+        storage_account = MagicMock()
+        storage_account.location = "eastus"
+        storage_account.id = (
+            f"/subscriptions/{SUB_ID}/resourceGroups/{CLUSTER_RG}/"
+            "providers/Microsoft.Storage/storageAccounts/sharedsa")
+        storage_client = MagicMock()
+        storage_client.storage_accounts.get_properties.return_value = \
+            storage_account
+        mock_get_client.return_value = storage_client
+
+        with self.assertRaisesRegex(
+                InvalidArgumentValueError,
+                "same location as the AKS cluster"):
+            aks_helper._plan_backup_storage_account(
+                MagicMock(),
+                SUB_ID,
+                "eastus2euap",
+                CLUSTER_NAME,
+                CLUSTER_RG,
+                CLUSTER_RG,
+                storage_account.id,
+            )
+
+    def test_existing_generated_rg_is_reported_as_reuse(self):
+        from azext_dataprotection.manual.aks import aks_helper
+
+        resource_client = MagicMock()
+        existing_resource_group = MagicMock(name="existing-resource-group")
+        existing_resource_group.name = _generate_backup_resource_group_name(
+            LOCATION)
+        existing_resource_group.id = (
+            f"/subscriptions/{SUB_ID}/resourceGroups/"
+            f"{existing_resource_group.name}")
+        resource_client.resource_groups.list.return_value = []
+        resource_client.resource_groups.get.return_value = \
+            existing_resource_group
+
+        plan = aks_helper._plan_backup_resource_group(
+            resource_client, SUB_ID, LOCATION)
+
+        self.assertEqual(plan["action"], "reuse")
+        self.assertEqual(plan["resource"], existing_resource_group)
+        self.assertIn("existing generated", plan["source"])
+
+    def test_declining_plan_prevents_rg_and_storage_setup(self):
+        from azext_dataprotection.manual.aks import aks_helper
+
+        resource_client = MagicMock()
+        infrastructure_plan = {
+            "resource_group": {
+                "action": "reuse",
+                "source": "tag",
+                "name": "shared-backup-rg",
+                "id": f"/subscriptions/{SUB_ID}/resourceGroups/shared-backup-rg",
+                "resource": MagicMock(),
+            },
+            "storage_account": {
+                "action": "reuse",
+                "source": "tag",
+                "name": "sharedsa",
+                "id": (
+                    f"/subscriptions/{SUB_ID}/resourceGroups/shared-backup-rg/"
+                    "providers/Microsoft.Storage/storageAccounts/sharedsa"),
+                "resource": MagicMock(),
+                "resource_group_name": "shared-backup-rg",
+                "container_name": "my-aks-my-rg",
+            },
+            "existing_extension": None,
+        }
+
+        plan_mock = MagicMock(return_value=infrastructure_plan)
+        prompt_mock = MagicMock(return_value=False)
+        setup_rg_mock = MagicMock()
+        setup_storage_mock = MagicMock()
+        with patch.multiple(
+                aks_helper,
+                _parse_and_validate_config=MagicMock(return_value=(
+                    {}, SUB_ID, CLUSTER_RG, CLUSTER_NAME)),
+                get_mgmt_service_client=MagicMock(return_value=resource_client),
+                _check_existing_backup_instance=MagicMock(),
+                _validate_cluster=MagicMock(return_value=(
+                    MagicMock(), LOCATION, "cluster-principal-id")),
+                _plan_backup_infrastructure=plan_mock,
+                _show_plan_and_confirm=prompt_mock,
+                _setup_resource_group=setup_rg_mock,
+                _setup_extension_and_storage=setup_storage_mock):
+            _enable_aks_backup(MagicMock(), CLUSTER_ID, yes=False)
+
+        plan_mock.assert_called_once()
+        prompt_mock.assert_called_once_with(
+            SUB_ID,
+            CLUSTER_NAME,
+            "Week",
+            LOCATION,
+            infrastructure_plan,
+            yes=False,
+        )
+        setup_rg_mock.assert_not_called()
+        setup_storage_mock.assert_not_called()
+
+    @patch(
+        "azext_dataprotection.manual.aks.aks_helper._check_and_assign_role")
+    def test_confirmed_rg_plan_is_not_discovered_again(self, _mock_role):
+        from azext_dataprotection.manual.aks import aks_helper
+
+        resource_group = MagicMock()
+        resource_group.id = (
+            f"/subscriptions/{SUB_ID}/resourceGroups/shared-backup-rg")
+        plan = {
+            "action": "reuse",
+            "source": "configuration",
+            "name": "shared-backup-rg",
+            "id": resource_group.id,
+            "resource": resource_group,
+        }
+        resource_client = MagicMock()
+        with patch.object(
+                aks_helper, "_plan_backup_resource_group") as plan_mock:
+            result = aks_helper._setup_resource_group(
+                MagicMock(),
+                resource_client,
+                None,
+                LOCATION,
+                CLUSTER_NAME,
+                "cluster-principal-id",
+                None,
+                resource_group_plan=plan,
+            )
+
+        self.assertIs(result[0], resource_group)
+        plan_mock.assert_not_called()
+        resource_client.resource_groups.list.assert_not_called()
+        resource_client.resource_groups.create_or_update.assert_not_called()
+
+    def test_confirmed_storage_plan_is_not_discovered_again(self):
+        storage_account = MagicMock()
+        storage_account.id = (
+            f"/subscriptions/{SUB_ID}/resourceGroups/shared-backup-rg/"
+            "providers/Microsoft.Storage/storageAccounts/sharedsa")
+        plan = {
+            "action": "reuse",
+            "source": "configuration",
+            "name": "sharedsa",
+            "id": storage_account.id,
+            "resource": storage_account,
+            "resource_group_name": "shared-backup-rg",
+            "container_name": "my-aks-my-rg",
+        }
+        storage_client = MagicMock()
+
+        with patch(
+                "azext_dataprotection.manual.aks.aks_helper."
+                "get_mgmt_service_client",
+                return_value=storage_client):
+            result = _setup_storage_account(
+                MagicMock(),
+                SUB_ID,
+                None,
+                None,
+                "shared-backup-rg",
+                LOCATION,
+                CLUSTER_NAME,
+                CLUSTER_RG,
+                None,
+                storage_account_plan=plan,
+            )
+
+        self.assertIs(result[0], storage_account)
+        storage_client.storage_accounts.list.assert_not_called()
+        storage_client.storage_accounts.get_properties.assert_not_called()
+        storage_client.storage_accounts.begin_create.assert_not_called()
+        storage_client.blob_containers.create.assert_called_once_with(
+            "shared-backup-rg",
+            "sharedsa",
+            "my-aks-my-rg",
+            {},
+        )
+
+    def test_extension_install_uses_confirmed_storage_account_rg(self):
+        from azext_dataprotection.manual.aks import aks_helper
+
+        storage_account = MagicMock()
+        storage_account.id = (
+            f"/subscriptions/{SUB_ID}/resourceGroups/shared-storage-rg/"
+            "providers/Microsoft.Storage/storageAccounts/sharedsa")
+        storage_account_plan = {
+            "action": "reuse",
+            "source": "configuration",
+            "name": "sharedsa",
+            "id": storage_account.id,
+            "resource": storage_account,
+            "resource_group_name": "shared-storage-rg",
+            "container_name": "my-aks-my-rg",
+        }
+        infrastructure_plan = {
+            "storage_account": storage_account_plan,
+            "existing_extension": None,
+        }
+
+        with patch.object(
+                aks_helper, "_setup_storage_account",
+                return_value=(
+                    storage_account,
+                    "sharedsa",
+                    "my-aks-my-rg")), \
+                patch.object(aks_helper, "_install_backup_extension") \
+                as install_mock:
+            result = aks_helper._setup_extension_and_storage(
+                MagicMock(),
+                SUB_ID,
+                CLUSTER_RG,
+                CLUSTER_NAME,
+                None,
+                None,
+                "shared-backup-rg",
+                LOCATION,
+                None,
+                yes=True,
+                infrastructure_plan=infrastructure_plan,
+            )
+
+        self.assertIs(result, storage_account)
+        install_mock.assert_called_once_with(
+            unittest.mock.ANY,
+            SUB_ID,
+            CLUSTER_RG,
+            CLUSTER_NAME,
+            "sharedsa",
+            "my-aks-my-rg",
+            "shared-storage-rg",
+            storage_account,
+            yes=True,
+        )
+
+    def test_prompt_lists_exact_rg_and_storage_account_selection(self):
+        from azext_dataprotection.manual.aks import aks_helper
+
+        resource_group_id = (
+            f"/subscriptions/{SUB_ID}/resourceGroups/shared-backup-rg")
+        storage_account_id = (
+            f"{resource_group_id}/providers/Microsoft.Storage/"
+            "storageAccounts/sharedsa")
+        infrastructure_plan = {
+            "resource_group": {
+                "action": "reuse",
+                "source": f"tag {AKS_BACKUP_TAG_KEY}={LOCATION}",
+                "name": "shared-backup-rg",
+                "id": resource_group_id,
+            },
+            "storage_account": {
+                "action": "reuse",
+                "source": f"tag {AKS_BACKUP_TAG_KEY}={LOCATION}",
+                "name": "sharedsa",
+                "id": storage_account_id,
+                "resource_group_name": "shared-backup-rg",
+                "container_name": "my-aks-my-rg",
+            },
+            "existing_extension": None,
+        }
+
+        with patch.object(aks_helper.logger, "warning") as warning_mock, \
+                patch.object(aks_helper, "prompt_y_n", return_value=True) \
+                as prompt_mock:
+            result = aks_helper._show_plan_and_confirm(
+                SUB_ID,
+                CLUSTER_NAME,
+                "Week",
+                LOCATION,
+                infrastructure_plan,
+                yes=False,
+            )
+
+        self.assertTrue(result)
+        warning_mock.assert_any_call(
+            "  Backup resource group: %s %s",
+            "REUSE",
+            resource_group_id)
+        warning_mock.assert_any_call(
+            "  Storage account: %s %s",
+            "REUSE",
+            storage_account_id)
+        warning_mock.assert_any_call(
+            "    Blob container: %s", "my-aks-my-rg")
+        prompt_mock.assert_called_once_with(
+            "Proceed with the selected or planned resource group and storage "
+            "account?",
+            default='y')
+
+    def test_yes_logs_plan_without_interactive_prompt(self):
+        from azext_dataprotection.manual.aks import aks_helper
+
+        infrastructure_plan = {
+            "resource_group": {
+                "action": "create",
+                "source": "generated name",
+                "name": "AKSAzureBackup_eastus",
+                "id": (
+                    f"/subscriptions/{SUB_ID}/resourceGroups/"
+                    "AKSAzureBackup_eastus"),
+            },
+            "storage_account": {
+                "action": "create",
+                "source": "generated name",
+                "name": "aksbkpeastus123456",
+                "id": (
+                    f"/subscriptions/{SUB_ID}/resourceGroups/"
+                    "AKSAzureBackup_eastus/providers/Microsoft.Storage/"
+                    "storageAccounts/aksbkpeastus123456"),
+                "resource_group_name": "AKSAzureBackup_eastus",
+                "container_name": "my-aks-my-rg",
+            },
+            "existing_extension": None,
+        }
+
+        with patch.object(aks_helper, "prompt_y_n") as prompt_mock:
+            result = aks_helper._show_plan_and_confirm(
+                SUB_ID,
+                CLUSTER_NAME,
+                "Week",
+                LOCATION,
+                infrastructure_plan,
+                yes=True,
+            )
+
+        self.assertTrue(result)
+        prompt_mock.assert_not_called()
 
 
 # ---------------------------------------------------------------------------
