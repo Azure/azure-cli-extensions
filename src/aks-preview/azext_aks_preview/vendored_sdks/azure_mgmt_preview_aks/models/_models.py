@@ -8029,6 +8029,7 @@ class ManagedCluster(TrackedResource):  # pylint: disable=docstring-keyword-shou
         "azure_monitor_profile",
         "service_mesh_profile",
         "resource_uid",
+        "expiry_time",
         "metrics_profile",
         "node_provisioning_profile",
         "bootstrap_profile",
@@ -11981,6 +11982,8 @@ class ManagedClusterProperties(_Model):  # pylint: disable=docstring-keyword-sho
     resource_uid: Optional[str] = rest_field(name="resourceUID", visibility=["read"])
     """The resourceUID uniquely identifies ManagedClusters that reuse ARM ResourceIds (i.e: create,
      delete, create sequence)."""
+    expiry_time: Optional[datetime.datetime] = rest_field(name="expiryTime", visibility=["read"], format="rfc3339")
+    """PROTOTYPE hand edit: time after which an Alpha cluster expires and is deleted. Read-only."""
     metrics_profile: Optional["_models.ManagedClusterMetricsProfile"] = rest_field(
         name="metricsProfile", visibility=["read", "create", "update", "delete", "query"]
     )

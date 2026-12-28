@@ -11,6 +11,7 @@ To release a new version, please select a new version number (usually plus 1 to 
 
 Pending
 +++++++
+* `az aks create`: Add `--sku alpha` (preview) to create a short-lived Free tier cluster with all Kubernetes alpha and beta features enabled. `az aks show` displays the cluster's `expiryTime`. Requires API version 2027-02-02-preview.
 * `az aks create/enable-addons`: Align `ingress-appgw` addon role assignments for Application Gateway resource group and VNet scopes with core `azure-cli` by requesting `Network Contributor` instead of `Contributor`.
 
 23.0.0b1

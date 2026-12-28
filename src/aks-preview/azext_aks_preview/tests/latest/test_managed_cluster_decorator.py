@@ -134,6 +134,24 @@ class AKSPreviewManagedClusterModelsTestCase(unittest.TestCase):
         self.cli_ctx = MockCLI()
         self.cmd = MockCmd(self.cli_ctx)
 
+    def test_expiry_time_deserializes(self):
+        models = AKSPreviewManagedClusterModels(self.cmd, CUSTOM_MGMT_AKS_PREVIEW)
+        mc = models.ManagedCluster._deserialize(
+            {
+                "location": "eastus",
+                "sku": {"name": "Alpha", "tier": "Free"},
+                "properties": {"expiryTime": "2027-01-06T10:00:00Z"},
+            },
+            [],
+        )
+        self.assertEqual(
+            mc.expiry_time,
+            datetime.datetime(2027, 1, 6, 10, 0, tzinfo=datetime.timezone.utc),
+        )
+        self.assertEqual(mc.sku.name, "Alpha")
+        # `az aks show` output is built with todict
+        self.assertEqual(todict(mc)["expiryTime"], "2027-01-06T10:00:00+00:00")
+
     def test_models(self):
         models = AKSPreviewManagedClusterModels(self.cmd, CUSTOM_MGMT_AKS_PREVIEW)
 
@@ -8843,6 +8861,59 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
         )
         self.assertEqual(dec_mc_2, expect_mc_2)
 
+    def test_set_up_sku_alpha(self):
+        dec_1 = AKSPreviewManagedClusterCreateDecorator(
+            self.cmd,
+            self.client,
+            {"sku": "alpha"},
+            CUSTOM_MGMT_AKS_PREVIEW,
+        )
+        mc_1 = self.models.ManagedCluster(
+            location="test_location",
+            sku=None,
+        )
+        dec_1.context.attach_mc(mc_1)
+        with self.assertLogs("cli.azext_aks_preview.managed_cluster_decorator", level="WARNING") as logs:
+            dec_mc_1 = dec_1.set_up_sku(mc_1)
+        self.assertEqual(
+            logs.records[0].getMessage(),
+            "Don't use alpha clusters for production workloads. Alpha clusters expire after 15 days. "
+            "Breaking changes or disruptions may occur due to experimental alpha features. "
+            "For more information, see Limitations.",
+        )
+        alphaSKU = self.models.ManagedClusterSKU(name="Alpha", tier="Free")
+        expect_mc_1 = self.models.ManagedCluster(
+            location="test_location",
+            sku=alphaSKU,
+            kind="Base",
+        )
+        self.assertEqual(dec_mc_1, expect_mc_1)
+
+        # explicit free tier is allowed
+        dec_2 = AKSPreviewManagedClusterCreateDecorator(
+            self.cmd,
+            self.client,
+            {"sku": "alpha", "tier": "free"},
+            CUSTOM_MGMT_AKS_PREVIEW,
+        )
+        mc_2 = self.models.ManagedCluster(location="test_location", sku=None)
+        dec_2.context.attach_mc(mc_2)
+        dec_mc_2 = dec_2.set_up_sku(mc_2)
+        self.assertEqual(dec_mc_2.sku, alphaSKU)
+
+        # any other tier is rejected
+        for tier in ("standard", "premium"):
+            dec_3 = AKSPreviewManagedClusterCreateDecorator(
+                self.cmd,
+                self.client,
+                {"sku": "alpha", "tier": tier},
+                CUSTOM_MGMT_AKS_PREVIEW,
+            )
+            mc_3 = self.models.ManagedCluster(location="test_location", sku=None)
+            dec_3.context.attach_mc(mc_3)
+            with self.assertRaises(InvalidArgumentValueError):
+                dec_3.set_up_sku(mc_3)
+
     def test_set_up_node_provisioning_profile(self):
         dec_0 = AKSPreviewManagedClusterCreateDecorator(
             self.cmd,
@@ -15566,6 +15637,39 @@ class AKSPreviewManagedClusterUpdateDecoratorTestCase(unittest.TestCase):
             kind="Base",
         )
         self.assertEqual(dec_mc_2, expect_mc_2)
+
+    def test_update_sku_alpha(self):
+        # an update without --sku keeps an existing alpha cluster alpha
+        dec_1 = AKSPreviewManagedClusterUpdateDecorator(
+            self.cmd,
+            self.client,
+            {},
+            CUSTOM_MGMT_AKS_PREVIEW,
+        )
+        mc_1 = self.models.ManagedCluster(
+            location="test_location",
+            sku=self.models.ManagedClusterSKU(name="Alpha", tier="Free"),
+            kind="Base",
+        )
+        dec_1.context.attach_mc(mc_1)
+        dec_mc_1 = dec_1.update_sku(mc_1)
+        self.assertEqual(dec_mc_1.sku, self.models.ManagedClusterSKU(name="Alpha", tier="Free"))
+        self.assertEqual(dec_mc_1.kind, "Base")
+
+        dec_2 = AKSPreviewManagedClusterUpdateDecorator(
+            self.cmd,
+            self.client,
+            {"tier": "standard"},
+            CUSTOM_MGMT_AKS_PREVIEW,
+        )
+        mc_2 = self.models.ManagedCluster(
+            location="test_location",
+            sku=self.models.ManagedClusterSKU(name="Alpha", tier="Free"),
+            kind="Base",
+        )
+        dec_2.context.attach_mc(mc_2)
+        with self.assertRaises(InvalidArgumentValueError):
+            dec_2.update_sku(mc_2)
 
     def test_setup_supportPlan(self):
         # default value in `aks_create`

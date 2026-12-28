@@ -26,6 +26,8 @@ from azext_aks_preview._consts import (
     CONST_LOAD_BALANCER_SKU_BASIC,
     CONST_MANAGED_CLUSTER_SKU_NAME_BASE,
     CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC,
+    CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA,
+    CONST_ALPHA_CLUSTER_WARNING,
     CONST_MANAGED_CLUSTER_SKU_TIER_FREE,
     CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM,
     CONST_MANAGED_CLUSTER_SKU_TIER_STANDARD,
@@ -6015,6 +6017,15 @@ class AKSPreviewManagedClusterCreateDecorator(AKSManagedClusterCreateDecorator):
 
             # default tier for automatic sku is standard
             mc.sku.tier = "Standard"
+        elif skuName == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA:
+            # alpha clusters are free tier only
+            if tier and tier != CONST_MANAGED_CLUSTER_SKU_TIER_FREE:
+                raise InvalidArgumentValueError("--sku alpha only supports --tier free.")
+            mc.sku.name = "Alpha"
+            # kind stays Base for Alpha in v1 (design doc)
+            mc.kind = "Base"
+            mc.sku.tier = "Free"
+            logger.warning(CONST_ALPHA_CLUSTER_WARNING)
         else:
             mc.sku.name = "Base"
             # passive Kind should always match sku.name
@@ -8785,6 +8796,13 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
             mc.sku.name = "Automatic"
             # passive Kind should always to match sku.name
             mc.kind = "Automatic"
+        elif skuName == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA:
+            # keep existing alpha clusters alpha; they stay free tier
+            if tier and tier != CONST_MANAGED_CLUSTER_SKU_TIER_FREE:
+                raise InvalidArgumentValueError("Alpha clusters only support --tier free.")
+            mc.sku.name = "Alpha"
+            # kind stays Base for Alpha in v1 (design doc)
+            mc.kind = "Base"
         else:
             mc.sku.name = "Base"
             # passive Kind should always match sku.name

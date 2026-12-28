@@ -758,6 +758,8 @@ class ManagedClusterSKUName(str, Enum, metaclass=CaseInsensitiveEnumMeta):
     """Automatic clusters are optimized to run most production workloads with configuration that
     follows AKS best practices and recommendations for cluster and workload setup, scalability, and
     security. For more details about Automatic clusters see aka.ms/aks/automatic."""
+    ALPHA = "Alpha"
+    """PROTOTYPE hand edit: Alpha clusters run experimental alpha Kubernetes features and expire."""
 
 
 class ManagedClusterSKUTier(str, Enum, metaclass=CaseInsensitiveEnumMeta):

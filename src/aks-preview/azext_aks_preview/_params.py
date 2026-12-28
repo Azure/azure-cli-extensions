@@ -153,6 +153,7 @@ from azext_aks_preview._consts import (
     CONST_NODE_PROVISIONING_DEFAULT_POOLS_NONE,
     CONST_MANAGED_CLUSTER_SKU_NAME_BASE,
     CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC,
+    CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA,
     CONST_SSH_ACCESS_LOCALUSER,
     CONST_SSH_ACCESS_DISABLED,
     CONST_SSH_ACCESS_ENTRAID,
@@ -436,6 +437,8 @@ sku_names = [
     CONST_MANAGED_CLUSTER_SKU_NAME_BASE,
     CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC,
 ]
+# alpha can only be chosen at create
+sku_names_create = sku_names + [CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA]
 sku_tiers = [
     CONST_MANAGED_CLUSTER_SKU_TIER_FREE,
     CONST_MANAGED_CLUSTER_SKU_TIER_STANDARD,
@@ -850,7 +853,7 @@ def load_arguments(self, _):
             ),
         )
         c.argument(
-            "sku", arg_type=get_enum_type(sku_names)
+            "sku", arg_type=get_enum_type(sku_names_create)
         )
         c.argument(
             "tier", arg_type=get_enum_type(sku_tiers), validator=validate_sku_tier

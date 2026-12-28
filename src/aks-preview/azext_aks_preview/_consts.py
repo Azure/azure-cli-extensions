@@ -100,6 +100,14 @@ CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM = "premium"
 # ManagedClusterSKU Name
 CONST_MANAGED_CLUSTER_SKU_NAME_BASE = "base"
 CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC = "automatic"
+CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA = "alpha"
+
+# knack's logger.warning already prefixes "WARNING: ", so the text omits its own "Warning: "
+CONST_ALPHA_CLUSTER_WARNING = (
+    "Don't use alpha clusters for production workloads. Alpha clusters expire after 15 days. "
+    "Breaking changes or disruptions may occur due to experimental alpha features. "
+    "For more information, see Limitations."
+)
 
 CONST_OUTBOUND_MIGRATION_MULTIZONE_TO_NATGATEWAY_MSG = (
     "Warning: this AKS cluster has multi-zonal nodepools, but NAT Gateway is not currently zone redundant. "
