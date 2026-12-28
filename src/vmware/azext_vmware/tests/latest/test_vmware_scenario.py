@@ -67,8 +67,10 @@ class VmwareScenarioTest(ScenarioTest):
         self.assertEqual("vcenterPassword" in creds, True)
 
         # rotate passwords
-        self.cmd('vmware private-cloud rotate-vcenter-password -g {rg} -c {privatecloud} --yes')
-        self.cmd('vmware private-cloud rotate-nsxt-password -g {rg} -c {privatecloud} --yes')
+        self.cmd('vmware private-cloud rotate-vcenter-password -g {rg} -c {privatecloud} --yes',
+                 checks=[self.check('name', '{privatecloud}'), self.check('provisioningState', 'Succeeded')])
+        self.cmd('vmware private-cloud rotate-nsxt-password -g {rg} -c {privatecloud} --yes',
+                 checks=[self.check('name', '{privatecloud}'), self.check('provisioningState', 'Succeeded')])
 
         # update private cloud to changed default cluster size
         self.cmd('vmware private-cloud update -g {rg} -n {privatecloud} --cluster-size 4')
@@ -160,7 +162,8 @@ class VmwareScenarioTest(ScenarioTest):
         self.assertEqual(count, 3, 'count expected to be 3')
 
         # get a host
-        self.cmd('az vmware cluster host show -g rg --cluster-name {clustername} --private-cloud-name {privatecloud} --host-id {hostname}')
+        self.cmd('az vmware cluster host show -g rg --cluster-name {clustername} --private-cloud-name {privatecloud} --host-id {hostname}',
+                 checks=[self.check('displayName == name', True)])
 
         # delete the private cloud
         self.cmd('vmware private-cloud delete -g {rg} -n {privatecloud} --yes')

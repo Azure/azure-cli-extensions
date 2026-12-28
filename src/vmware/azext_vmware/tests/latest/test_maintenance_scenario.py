@@ -36,7 +36,22 @@ class VmwareMaintenanceScenarioTest(ScenarioTest):
         self.cmd('az vmware private-cloud maintenance list --resource-group {rg} --private-cloud-name {privatecloud} --from-date 2026-01-01T00:00:00Z --to-date 2026-12-31T23:59:59Z')
 
         # Show a specific maintenance
-        self.cmd('az vmware private-cloud maintenance show --resource-group {rg} --private-cloud-name {privatecloud} --maintenance-name {maintenance_name}')
+        self.cmd(
+            'az vmware private-cloud maintenance show --resource-group {rg} --private-cloud-name {privatecloud} --maintenance-name {maintenance_name}',
+            checks=[
+                self.check('properties.activities[0].kind', 'Upgrade'),
+                self.check('properties.group.kind', 'Consolidation'),
+                self.check('properties.relationships.dependencies[0]', 'dependentMaintenanceName1'),
+                self.check(
+                    "properties.operations[?kind=='Schedule'].recommendation.maintenanceWindows[0].reason | [0]",
+                    'Historically preferred time',
+                ),
+                self.check(
+                    "properties.operations[?kind=='Reschedule'].constraints[] | [?kind=='ReschedulingWindow'].startsAt | [0]",
+                    '2026-01-29T21:59:56Z',
+                ),
+            ],
+        )
 
         # Schedule a maintenance
         self.cmd('az vmware private-cloud maintenance schedule --resource-group {rg} --private-cloud-name {privatecloud} --maintenance-name {maintenance_name} --schedule-time {schedule_time} --message "Scheduled maintenance window"')

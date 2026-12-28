@@ -20,7 +20,7 @@ class Wait(AAZWaitCommand):
 
     _aaz_info = {
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.avs/privateclouds/{}", "2023-03-01", "properties.identitySources[]"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.avs/privateclouds/{}", "2026-03-01", "properties.identitySources[]"],
         ]
     }
 
@@ -119,7 +119,7 @@ class Wait(AAZWaitCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2023-03-01",
+                    "api-version", "2026-03-01",
                     required=True,
                 ),
             }
@@ -205,8 +205,10 @@ class _WaitHelper:
             _schema.name = cls._schema_private_cloud_read.name
             _schema.properties = cls._schema_private_cloud_read.properties
             _schema.sku = cls._schema_private_cloud_read.sku
+            _schema.system_data = cls._schema_private_cloud_read.system_data
             _schema.tags = cls._schema_private_cloud_read.tags
             _schema.type = cls._schema_private_cloud_read.type
+            _schema.zones = cls._schema_private_cloud_read.zones
             return
 
         cls._schema_private_cloud_read = _schema_private_cloud_read = AAZObjectType()
@@ -223,15 +225,20 @@ class _WaitHelper:
             flags={"read_only": True},
         )
         private_cloud_read.properties = AAZObjectType(
-            flags={"required": True, "client_flatten": True},
+            flags={"client_flatten": True},
         )
         private_cloud_read.sku = AAZObjectType(
             flags={"required": True},
+        )
+        private_cloud_read.system_data = AAZObjectType(
+            serialized_name="systemData",
+            flags={"read_only": True},
         )
         private_cloud_read.tags = AAZDictType()
         private_cloud_read.type = AAZStrType(
             flags={"read_only": True},
         )
+        private_cloud_read.zones = AAZListType()
 
         identity = _schema_private_cloud_read.identity
         identity.principal_id = AAZStrType(
@@ -242,14 +249,21 @@ class _WaitHelper:
             serialized_name="tenantId",
             flags={"read_only": True},
         )
-        identity.type = AAZStrType()
+        identity.type = AAZStrType(
+            flags={"required": True},
+        )
 
         properties = _schema_private_cloud_read.properties
         properties.availability = AAZObjectType()
         properties.circuit = AAZObjectType()
         cls._build_schema_circuit_read(properties.circuit)
+        properties.dns_zone_type = AAZStrType(
+            serialized_name="dnsZoneType",
+        )
         properties.encryption = AAZObjectType()
-        properties.endpoints = AAZObjectType()
+        properties.endpoints = AAZObjectType(
+            flags={"read_only": True},
+        )
         properties.extended_network_blocks = AAZListType(
             serialized_name="extendedNetworkBlocks",
         )
@@ -305,6 +319,12 @@ class _WaitHelper:
             serialized_name="vcenterPassword",
             flags={"secret": True},
         )
+        properties.vcf_license = AAZObjectType(
+            serialized_name="vcfLicense",
+        )
+        properties.virtual_network_id = AAZStrType(
+            serialized_name="virtualNetworkId",
+        )
         properties.vmotion_network = AAZStrType(
             serialized_name="vmotionNetwork",
             flags={"read_only": True},
@@ -351,8 +371,20 @@ class _WaitHelper:
             serialized_name="hcxCloudManager",
             flags={"read_only": True},
         )
+        endpoints.hcx_cloud_manager_ip = AAZStrType(
+            serialized_name="hcxCloudManagerIp",
+            flags={"read_only": True},
+        )
         endpoints.nsxt_manager = AAZStrType(
             serialized_name="nsxtManager",
+            flags={"read_only": True},
+        )
+        endpoints.nsxt_manager_ip = AAZStrType(
+            serialized_name="nsxtManagerIp",
+            flags={"read_only": True},
+        )
+        endpoints.vcenter_ip = AAZStrType(
+            serialized_name="vcenterIp",
             flags={"read_only": True},
         )
         endpoints.vcsa = AAZStrType(
@@ -369,37 +401,26 @@ class _WaitHelper:
         identity_sources.Element = AAZObjectType()
 
         _element = _schema_private_cloud_read.properties.identity_sources.Element
-        _element.alias = AAZStrType(
-            flags={"required": True},
-        )
+        _element.alias = AAZStrType()
         _element.base_group_dn = AAZStrType(
             serialized_name="baseGroupDN",
-            flags={"required": True},
         )
         _element.base_user_dn = AAZStrType(
             serialized_name="baseUserDN",
-            flags={"required": True},
         )
-        _element.domain = AAZStrType(
-            flags={"required": True},
-        )
-        _element.name = AAZStrType(
-            flags={"required": True},
-        )
+        _element.domain = AAZStrType()
+        _element.name = AAZStrType()
         _element.password = AAZStrType(
             flags={"secret": True},
         )
         _element.primary_server = AAZStrType(
             serialized_name="primaryServer",
-            flags={"required": True},
         )
         _element.secondary_server = AAZStrType(
             serialized_name="secondaryServer",
         )
         _element.ssl = AAZStrType()
-        _element.username = AAZStrType(
-            flags={"secret": True},
-        )
+        _element.username = AAZStrType()
 
         management_cluster = _schema_private_cloud_read.properties.management_cluster
         management_cluster.cluster_id = AAZIntType(
@@ -408,24 +429,93 @@ class _WaitHelper:
         )
         management_cluster.cluster_size = AAZIntType(
             serialized_name="clusterSize",
-            flags={"required": True},
         )
         management_cluster.hosts = AAZListType()
         management_cluster.provisioning_state = AAZStrType(
             serialized_name="provisioningState",
             flags={"read_only": True},
         )
+        management_cluster.vsan_datastore_name = AAZStrType(
+            serialized_name="vsanDatastoreName",
+        )
 
         hosts = _schema_private_cloud_read.properties.management_cluster.hosts
         hosts.Element = AAZStrType()
 
+        vcf_license = _schema_private_cloud_read.properties.vcf_license
+        vcf_license.kind = AAZStrType(
+            flags={"required": True},
+        )
+        vcf_license.provisioning_state = AAZStrType(
+            serialized_name="provisioningState",
+            flags={"read_only": True},
+        )
+
+        disc_vcf5 = _schema_private_cloud_read.properties.vcf_license.discriminate_by("kind", "vcf5")
+        disc_vcf5.broadcom_contract_number = AAZStrType(
+            serialized_name="broadcomContractNumber",
+        )
+        disc_vcf5.broadcom_site_id = AAZStrType(
+            serialized_name="broadcomSiteId",
+        )
+        disc_vcf5.cores = AAZIntType(
+            flags={"required": True},
+        )
+        disc_vcf5.end_date = AAZStrType(
+            serialized_name="endDate",
+            flags={"required": True},
+        )
+        disc_vcf5.labels = AAZListType()
+        disc_vcf5.license_key = AAZStrType(
+            serialized_name="licenseKey",
+            flags={"secret": True},
+        )
+
+        labels = _schema_private_cloud_read.properties.vcf_license.discriminate_by("kind", "vcf5").labels
+        labels.Element = AAZObjectType()
+
+        _element = _schema_private_cloud_read.properties.vcf_license.discriminate_by("kind", "vcf5").labels.Element
+        _element.key = AAZStrType(
+            flags={"required": True},
+        )
+        _element.value = AAZStrType(
+            flags={"required": True},
+        )
+
         sku = _schema_private_cloud_read.sku
+        sku.capacity = AAZIntType()
+        sku.family = AAZStrType()
         sku.name = AAZStrType(
             flags={"required": True},
+        )
+        sku.size = AAZStrType()
+        sku.tier = AAZStrType()
+
+        system_data = _schema_private_cloud_read.system_data
+        system_data.created_at = AAZStrType(
+            serialized_name="createdAt",
+        )
+        system_data.created_by = AAZStrType(
+            serialized_name="createdBy",
+        )
+        system_data.created_by_type = AAZStrType(
+            serialized_name="createdByType",
+        )
+        system_data.last_modified_at = AAZStrType(
+            serialized_name="lastModifiedAt",
+        )
+        system_data.last_modified_by = AAZStrType(
+            serialized_name="lastModifiedBy",
+        )
+        system_data.last_modified_by_type = AAZStrType(
+            serialized_name="lastModifiedByType",
         )
 
         tags = _schema_private_cloud_read.tags
         tags.Element = AAZStrType()
+
+        zones = _schema_private_cloud_read.zones
+        zones.Element = AAZStrType()
 
         _schema.id = cls._schema_private_cloud_read.id
         _schema.identity = cls._schema_private_cloud_read.identity
@@ -433,8 +523,10 @@ class _WaitHelper:
         _schema.name = cls._schema_private_cloud_read.name
         _schema.properties = cls._schema_private_cloud_read.properties
         _schema.sku = cls._schema_private_cloud_read.sku
+        _schema.system_data = cls._schema_private_cloud_read.system_data
         _schema.tags = cls._schema_private_cloud_read.tags
         _schema.type = cls._schema_private_cloud_read.type
+        _schema.zones = cls._schema_private_cloud_read.zones
 
 
 __all__ = ["Wait"]
