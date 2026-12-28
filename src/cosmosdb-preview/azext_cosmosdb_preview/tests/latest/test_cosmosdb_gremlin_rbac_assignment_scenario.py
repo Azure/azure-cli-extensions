@@ -21,13 +21,12 @@ class Cosmosdb_previewgremlinRbacAssignmentScenarioTest(ScenarioTest):
         
         role_def_id = 'be79875a-2cc4-40d5-8958-566017875b39'
         role_assignment_id = 'cb8ed2d7-2371-4e3c-bd31-6cc1560e84f8'
-        principal_id = 'ca95ad70-0b97-48cd-a757-57662ffa33e9'
         
         scope = ('/subscriptions/{0}/resourceGroups/{1}/providers/Microsoft.DocumentDB/databaseAccounts/{2}').format(subscription, resource_group, acc_name)        
         
-        builtin_role_def_id_full = '/subscriptions/80be3961-0521-4a0a-8570-5cd5a4e2f98c/resourceGroups/cli_test_cosmosdb_gremlin_role_assignmentu4ss2n535bbvhe2wmufck5yfhyziujp77gg4/providers/Microsoft.DocumentDB/databaseAccounts/clikznzrccyiwbv/gremlinRoleDefinitions/00000000-0000-0000-0000-000000000001'
+        builtin_role_def_id_full = scope + '/gremlinRoleDefinitions/00000000-0000-0000-0000-000000000003'
         
-        builtin_role_def_id_full_update = '/subscriptions/80be3961-0521-4a0a-8570-5cd5a4e2f98c/resourceGroups/cli_test_cosmosdb_gremlin_role_assignmentu4ss2n535bbvhe2wmufck5yfhyziujp77gg4/providers/Microsoft.DocumentDB/databaseAccounts/clikznzrccyiwbv/gremlinRoleDefinitions/00000000-0000-0000-0000-000000000002'
+        builtin_role_def_id_full_update = scope + '/gremlinRoleDefinitions/00000000-0000-0000-0000-000000000004'
         
         self.kwargs.update({
             'acc': acc_name,
@@ -35,7 +34,6 @@ class Cosmosdb_previewgremlinRbacAssignmentScenarioTest(ScenarioTest):
             
             'user_name': user_name,
             
-            'principal_id': principal_id,
             'scope': scope,
             'builtin_role_def_id_full': builtin_role_def_id_full,
             'role_assignment_id': role_assignment_id,
@@ -43,8 +41,10 @@ class Cosmosdb_previewgremlinRbacAssignmentScenarioTest(ScenarioTest):
         })
 
         #setup
-        self.cmd(
-            'az cosmosdb create --disable-local-auth true -n {acc} -g {rg} --kind GlobalDocumentDB --capabilities EnableGremlin')            
+        account = self.cmd(
+            'az cosmosdb create --disable-local-auth true -n {acc} -g {rg} --kind GlobalDocumentDB --capabilities EnableGremlin --assign-identity [system]').get_output_in_json()
+        principal_id = account['identity']['principalId']
+        self.kwargs['principal_id'] = principal_id
         self.cmd(
             'az cosmosdb show --name {acc} --resource-group {rg}')
         self.cmd(
@@ -52,7 +52,7 @@ class Cosmosdb_previewgremlinRbacAssignmentScenarioTest(ScenarioTest):
 
         # ensure the built-in role exists
         assert self.cmd(
-            'az cosmosdb gremlin role definition exists -g {rg} -a {acc} --role-definition-id 00000000-0000-0000-0000-000000000001').get_output_in_json()
+            'az cosmosdb gremlin role definition exists -g {rg} -a {acc} --role-definition-id 00000000-0000-0000-0000-000000000003').get_output_in_json()
         
         # ensure test role assignment doesnt already exists     
         self.cmd(
