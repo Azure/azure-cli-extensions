@@ -135,6 +135,9 @@ function parameterSchemaEditor(schema, original, entitiesFor, exportExcluded) {
       return {};
     }
   }
+  function entityDefaults(info, values) {
+    return Object.fromEntries(Object.entries(values).filter(([key]) => own(info.entity.properties, key)));
+  }
   function effectiveDocument(stepInputs) {
     const document = clone(original);
     document.inputs = { ...document.inputs, stepInputs: clone(stepInputs) };
@@ -146,10 +149,11 @@ function parameterSchemaEditor(schema, original, entitiesFor, exportExcluded) {
       const defaults = values(step);
       if (info.hasEntities) {
         delete defaults.workloadOverrides;
+        const inherited = entityDefaults(info, defaults);
         const overrides = step.workloadOverrides || {};
         const ids = new Set([...entitiesFor(sid).map(e => e.id), ...Object.keys(overrides)]);
         defaults.workloadOverrides = Object.fromEntries([...ids].map(id =>
-          [id, { ...defaults, ...values(overrides[id]) }]));
+          [id, { ...inherited, ...values(overrides[id]) }]));
       }
       document.inputs.stepInputs[sid] = defaults;
     });
@@ -170,8 +174,7 @@ function parameterSchemaEditor(schema, original, entitiesFor, exportExcluded) {
         const overrides = step.workloadOverrides, id = eid === null ? Object.keys(overrides)[0] || '' : eid;
         if (eid === null) {
           // Project shared defaults through the same workload schema, without changing saved inputs.
-          overrides[id] = Object.assign(Object.create(null), step);
-          delete overrides[id].workloadOverrides;
+          overrides[id] = entityDefaults(info, step);
         } else { targets = []; paths = []; }
         targets.push(overrides[id]);
         paths.push(['inputs', 'stepInputs', sid, 'workloadOverrides', id]);

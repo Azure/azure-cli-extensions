@@ -75,6 +75,123 @@ function editor(data = { action: 'Validate', resourceId: '/resource/id', name: n
   return { run: code => vm.runInContext(code, context), root, data, nodes };
 }
 
+function scriptSchema() {
+  const documentSchema = schema();
+  const properties = {
+    executionAgentId: { type: 'string', minLength: 1 },
+    executionTargetId: { type: 'string', minLength: 1 },
+    runAsAccount: { type: 'string', minLength: 1 }
+  };
+  documentSchema.definitions.entity = {
+    type: 'object', properties, required: ['executionAgentId'], additionalProperties: false
+  };
+  documentSchema.definitions.step = {
+    type: 'object', properties: {
+      ...properties,
+      executionTarget: { type: 'string', enum: ['Host', 'SourceVM', 'AzureVM'] },
+      scriptName: { type: 'string', minLength: 1 },
+      timeoutInSeconds: { type: 'integer', minimum: 1 },
+      workloadOverrides: { type: 'object', additionalProperties: { $ref: '#/definitions/entity' } }
+    }, required: ['executionTarget', 'scriptName'], additionalProperties: false,
+    allOf: ['SourceVM', 'AzureVM'].map(target => ({
+      if: { properties: { executionTarget: { const: target } }, required: ['executionTarget'] },
+      then: { allOf: (target === 'SourceVM' ? ['runAsAccount', 'executionTargetId'] : ['executionTargetId'])
+        .map(field => ({
+          anyOf: [
+            { required: [field], properties: { [field]: { not: { type: 'null' } } } },
+            { required: ['workloadOverrides'], properties: {
+              workloadOverrides: { minProperties: 1, additionalProperties: { required: [field] } }
+            } }
+          ]
+        })) }
+    }))
+  };
+  return documentSchema;
+}
+
+test('SDK property coverage is independent of matched value validity', () => {
+  const e = editor();
+  for (const keyword of ['properties', 'patternProperties']) {
+    const coverageSchema = {
+      type: 'object',
+      [keyword]: {
+        [keyword === 'properties' ? 'step' : '^step$']: {
+          type: 'object', properties: { name: { type: 'string' } }, required: ['name']
+        }
+      },
+      additionalProperties: false
+    };
+    const validate = data => e.run(`new RunbookSchema.Validator(${JSON.stringify(coverageSchema)}, '7', false)
+      .validate(${JSON.stringify(data)})`);
+    const missing = validate({ step: {} });
+    assert.equal(missing.valid, false);
+    assert.equal(missing.errors.filter(issue => issue.keyword === 'required').length, 1);
+    assert.equal(missing.errors.some(issue => ['additionalProperties', 'false'].includes(issue.keyword)), false);
+    const unknown = validate({ step: { name: 'valid' }, unexpected: true });
+    assert.equal(unknown.valid, false);
+    assert.equal(unknown.errors.some(issue => issue.keyword === 'additionalProperties'), true);
+    assert.equal(unknown.errors.some(issue => issue.keyword === 'false'), true);
+    assert.equal(validate({ step: { name: 'valid' } }).valid, true);
+  }
+  const forbidden = e.run(`new RunbookSchema.Validator({
+    type: 'object', properties: { forbidden: false }, additionalProperties: false
+  }, '7', false).validate({ forbidden: 'value' })`);
+  assert.equal(forbidden.valid, false);
+  assert.equal(forbidden.errors.some(issue => issue.keyword === 'false'), true);
+});
+
+test('missing setup inputs show required errors without spurious false-schema errors', () => {
+  const documentSchema = schema();
+  documentSchema.definitions.step = {
+    type: 'object', properties: {
+      name: { type: 'string' }, resourceId: { type: 'string', pattern: '^/resource/' }
+    }, required: ['name', 'resourceId'], additionalProperties: false
+  };
+  const e = editor({ name: null, resourceId: null }, documentSchema);
+  assert.deepEqual(Array.from(e.run('allIssues().map(issue => issue.f).sort()')), ['name', 'resourceId']);
+  e.run(`setValue('D|${sid}|name', 'valid')`);
+  assert.deepEqual(Array.from(e.run('allIssues().map(issue => issue.f)')), ['resourceId']);
+  e.run(`setValue('D|${sid}|resourceId', '/resource/id')`);
+  assert.equal(e.run('uploadBlocked()'), false);
+});
+
+test('shared-only script inputs stay outside effective workloads and saved overrides', () => {
+  for (const executionTarget of ['SourceVM', 'AzureVM']) {
+    for (const overrideOnly of [false, true]) {
+      const entity = { executionAgentId: 'agent', executionTargetId: 'vm', runAsAccount: 'account' };
+      const data = { executionTarget, scriptName: 'test.ps1', timeoutInSeconds: 1800,
+        ...(overrideOnly ? {} : entity),
+        workloadOverrides: { a: overrideOnly ? { ...entity } : {}, b: { ...entity, executionAgentId: 'agent-b' } } };
+      const before = JSON.stringify(data), documentSchema = scriptSchema(), schemaBefore = JSON.stringify(documentSchema);
+      const e = editor(data, documentSchema);
+      assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+      assert.equal(e.run(`contextRules('${sid}').executionTargetId.required`), true);
+      assert.equal(e.run(`contextRules('${sid}').runAsAccount.required`), executionTarget === 'SourceVM');
+      assert.equal(e.run(`contextRules('${sid}', 'a').executionAgentId.required`), true);
+      assert.equal(JSON.stringify(data), before);
+      assert.equal(JSON.stringify(documentSchema), schemaBefore);
+      assert.deepEqual(JSON.parse(e.run('buildInputsJson()')), e.root);
+    }
+  }
+});
+
+test('scope-aware inheritance still rejects missing entity values and explicit invalid overrides', () => {
+  const base = { executionTarget: 'SourceVM', scriptName: 'test.ps1',
+    executionAgentId: 'agent', executionTargetId: 'vm', runAsAccount: 'account', workloadOverrides: { a: {} } };
+  for (const field of ['executionAgentId', 'executionTargetId', 'runAsAccount']) {
+    const data = { ...base, workloadOverrides: { a: {} } };
+    delete data[field];
+    assert.equal(editor(data, scriptSchema()).run('uploadBlocked()'), true, field);
+  }
+  for (const override of [{ unexpected: 'value' }, { scriptName: 'override.ps1' }]) {
+    const data = { ...base, workloadOverrides: { a: override } }, before = JSON.stringify(data);
+    const e = editor(data, scriptSchema());
+    assert.equal(e.run('uploadBlocked()'), true, JSON.stringify(override));
+    assert.deepEqual(JSON.parse(e.run('buildInputsJson()')), e.root);
+    assert.equal(JSON.stringify(data), before);
+  }
+});
+
 test('Draft-07 references, enum, scope and readOnly drive existing controls', () => {
   const e = editor();
   assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));

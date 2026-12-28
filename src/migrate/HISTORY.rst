@@ -7,8 +7,10 @@ Release History
 +++++++++++++++
 Unreleased.
 
-* Fix nested parameter editing to preserve structured values and render named
-  object inputs, allowing fully cleared optional objects to be unset.
+* Fix Draft-07 validation errors for declared inputs and shared-only workload
+  fields, preserving required-input and forbidden-property checks.
+* Preserve nested values during parameter editing, add structured object controls,
+  and allow cleared optional objects to be unset.
 * Add support for Draft-07 conditional schema validation in the HTML editor
   using a standard JSON Schema SDK and read separate schema files when
   present, preserving backward compatibility.
