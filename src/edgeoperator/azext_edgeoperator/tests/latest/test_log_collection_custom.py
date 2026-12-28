@@ -334,11 +334,11 @@ class LogCollectionCustomTest(TestCase):
         from azure.cli.core.parser import AzCliCommandParser
         from azure.cli.core._help import AzCliHelp
         from azure.cli.core._output import AzOutputProducer
-        from azext_edgeoperator import AldoCommandsLoader
+        from azext_edgeoperator import EdgeOperatorCommandsLoader
 
         class LocalCommandsLoader(MainCommandsLoader):
             def load_command_table(self, args):
-                loader = AldoCommandsLoader(self.cli_ctx)
+                loader = EdgeOperatorCommandsLoader(self.cli_ctx)
                 self.command_table.update(loader.load_command_table(args))
                 self.cmd_to_loader_map = {name: [loader] for name in self.command_table}
                 return self.command_table
@@ -346,7 +346,7 @@ class LogCollectionCustomTest(TestCase):
         for command in ("collect", "collect-indirect"):
             for no_wait in (False, True):
                 with self.subTest(command=command, no_wait=no_wait), \
-                        tempfile.TemporaryDirectory(prefix="aldo-cli-test-") as config:
+                        tempfile.TemporaryDirectory(prefix="edgeoperator-cli-test-") as config:
                     cli = AzCli(
                         cli_name="az", config_dir=config, config_env_var_prefix="AZURE",
                         commands_loader_cls=LocalCommandsLoader, invocation_cls=AzCliCommandInvoker,

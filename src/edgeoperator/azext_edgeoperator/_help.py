@@ -60,7 +60,7 @@ helps["aldo system-configuration create"] = """
         text: >-
             az aldo system-configuration create --dns-forwarder-ip 192.0.2.53 --connection-intent Connected
             --stamp-id 11111111-1111-1111-1111-111111111111
-            --device-resource-id /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-aldo/providers/Microsoft.Edge/disconnectedOperations/example-device
+            --device-resource-id /subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-edgeoperator/providers/Microsoft.Edge/disconnectedOperations/example-device
 """
 
 helps["aldo log-collection"] = """
