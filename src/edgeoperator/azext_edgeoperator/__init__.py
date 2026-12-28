@@ -8,7 +8,7 @@ from azure.cli.core import AzCommandsLoader
 from azext_edgeoperator._help import helps  # pylint: disable=unused-import
 
 
-class AldoCommandsLoader(AzCommandsLoader):
+class EdgeOperatorCommandsLoader(AzCommandsLoader):
 
     def __init__(self, cli_ctx=None):
         from azure.cli.core.commands import CliCommandType
@@ -28,4 +28,4 @@ class AldoCommandsLoader(AzCommandsLoader):
         load_arguments(self, command)
 
 
-COMMAND_LOADER_CLS = AldoCommandsLoader
+COMMAND_LOADER_CLS = EdgeOperatorCommandsLoader

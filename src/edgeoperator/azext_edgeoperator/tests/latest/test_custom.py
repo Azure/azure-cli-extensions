@@ -98,7 +98,7 @@ class SystemConfigurationCustomTest(TestCase):
 
     def test_create_sends_writable_properties(self):
         device_resource_id = (
-            "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-aldo/"
+            "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-edgeoperator/"
             "providers/Microsoft.Edge/disconnectedOperations/example-device"
         )
         result = create_system_configuration(
