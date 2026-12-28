@@ -16,12 +16,15 @@ from azure.cli.core.aaz import *
 )
 class Show(AAZCommand):
     """Show the details of managed identities.
+
+    :example: Show the managed identity configuration of a cluster manager
+        az networkcloud clustermanager identity show --name "clusterManagerName" --resource-group "resourceGroupName"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2026-08-01-preview", "identity"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2027-02-01-preview", "identity"],
         ]
     }
 
@@ -131,7 +134,7 @@ class Show(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -268,7 +271,6 @@ class _ShowHelper:
         )
         properties.fabric_controller_id = AAZStrType(
             serialized_name="fabricControllerId",
-            flags={"required": True},
         )
         properties.managed_resource_group_configuration = AAZObjectType(
             serialized_name="managedResourceGroupConfiguration",
@@ -287,6 +289,9 @@ class _ShowHelper:
         )
         properties.rollout_ring = AAZIntType(
             serialized_name="rolloutRing",
+        )
+        properties.subnet_id = AAZStrType(
+            serialized_name="subnetId",
         )
         properties.vm_size = AAZStrType(
             serialized_name="vmSize",

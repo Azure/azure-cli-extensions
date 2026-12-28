@@ -20,12 +20,15 @@ class Update(AAZCommand):
 
     :example: Patch virtual machine
         az networkcloud virtualmachine update --resource-group "resourceGroupName" --name "virtualMachineName" --vm-image-repository-credentials password="password" registry-url="myacr.azurecr.io" username="myuser" --tags key1="myvalue1" key2="myvalue2"
+
+    :example: Assign system and user managed identities to a virtual machine
+        az networkcloud virtualmachine update --resource-group "resourceGroupName" --name "virtualMachineName" --mi-system-assigned --mi-user-assigned "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/clusterIdentity"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/virtualmachines/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/virtualmachines/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -212,7 +215,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

@@ -23,9 +23,9 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}/agentpools", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesclusters/{}/agentpools", "2027-02-01-preview"],
         ]
     }
 
@@ -139,7 +139,7 @@ class List(AAZCommand):
                     "$top", self.ctx.args.top,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -353,6 +353,9 @@ class List(AAZCommand):
             upgrade_settings = cls._schema_on_200.value.Element.properties.upgrade_settings
             upgrade_settings.drain_timeout = AAZIntType(
                 serialized_name="drainTimeout",
+            )
+            upgrade_settings.drain_timeout_mode = AAZStrType(
+                serialized_name="drainTimeoutMode",
             )
             upgrade_settings.max_surge = AAZStrType(
                 serialized_name="maxSurge",

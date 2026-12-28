@@ -19,13 +19,16 @@ class List(AAZCommand):
 
     :example: List access bridges for subscription
         az networkcloud accessbridge list
+
+    :example: List resources in a resource group
+        az networkcloud accessbridge list --resource-group "resourceGroupName"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.networkcloud/accessbridges", "2026-08-01-preview"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/accessbridges", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.networkcloud/accessbridges", "2027-02-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/accessbridges", "2027-02-01-preview"],
         ]
     }
 
@@ -126,7 +129,7 @@ class List(AAZCommand):
                     "$top", self.ctx.args.top,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -357,7 +360,7 @@ class List(AAZCommand):
                     "$top", self.ctx.args.top,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

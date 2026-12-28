@@ -23,9 +23,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/storageappliances/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/storageappliances/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -170,7 +170,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -237,7 +237,6 @@ class Update(AAZCommand):
             )
             _schema_on_200.extended_location = AAZObjectType(
                 serialized_name="extendedLocation",
-                flags={"required": True},
             )
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
@@ -282,6 +281,10 @@ class Update(AAZCommand):
             )
             properties.capacity_used = AAZIntType(
                 serialized_name="capacityUsed",
+                flags={"read_only": True},
+            )
+            properties.certificate_rotation_status = AAZListType(
+                serialized_name="certificateRotationStatus",
                 flags={"read_only": True},
             )
             properties.cluster_id = AAZStrType(
@@ -363,6 +366,29 @@ class Update(AAZCommand):
                 flags={"read_only": True},
             )
             ca_certificate.value = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            certificate_rotation_status = cls._schema_on_200.properties.certificate_rotation_status
+            certificate_rotation_status.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.certificate_rotation_status.Element
+            _element.certificate_type = AAZStrType(
+                serialized_name="certificateType",
+                flags={"read_only": True},
+            )
+            _element.expiration = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.last_rotation_time = AAZStrType(
+                serialized_name="lastRotationTime",
+                flags={"read_only": True},
+            )
+            _element.status = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.status_message = AAZStrType(
+                serialized_name="statusMessage",
                 flags={"read_only": True},
             )
 

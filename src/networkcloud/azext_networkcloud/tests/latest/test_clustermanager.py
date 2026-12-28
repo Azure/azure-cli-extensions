@@ -17,6 +17,7 @@ from azure.cli.testsdk.scenario_tests import AllowLargeResponse
 
 from .config import CONFIG
 from .utils.output_checks import attr
+from .utils.request_matchers import match_updated_fields
 
 
 def setup_scenario1(test):
@@ -225,11 +226,11 @@ def step_create_scenario2(test, checks=None):
     test.cmd(
         "az networkcloud clustermanager create --cluster-manager-name {name} "
         "--location {location} --resource-group {rg} "
-        "--fabric-controller-id {fabricControllerId} "
+        "--subnet-id {subnetId} "
         "--tags {tags} "
         "--mrg name={mrgGroupName} "
         "--analytics-workspace-id {analyticsWorkspaceId} ",
-        checks=checks,
+        checks=checks + [test.check("subnetId", attr(test, "subnetId"))],
     )
 
 
@@ -394,6 +395,7 @@ class ClusterManagerScenarioTest(ScenarioTest):
                 "fabricControllerId": CONFIG.get(
                     "CLUSTER_MANAGER", "fabric_controller_id"
                 ),
+                "subnetId": CONFIG.get("CLUSTER_MANAGER", "subnet_id"),
                 "tags": CONFIG.get("CLUSTER_MANAGER", "tags"),
                 "tagsUpdate": CONFIG.get("CLUSTER_MANAGER", "tags_update"),
                 "provisioningState": CONFIG.get(
@@ -424,6 +426,8 @@ class ClusterManagerScenarioTest(ScenarioTest):
                 "operationStatus": CONFIG.get("CLUSTER_MANAGER", "operation_status"),
             }
         )
+        self.vcr.register_matcher("updated_fields", match_updated_fields)
+        self.vcr.match_on = (*self.vcr.match_on, "updated_fields")
 
     @ResourceGroupPreparer(name_prefix="clitest_rg"[:7], key="rg", parameter_name="rg")
     def test_clustermanager_scenario1a(self):

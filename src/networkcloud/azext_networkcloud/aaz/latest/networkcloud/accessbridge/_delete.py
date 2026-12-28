@@ -19,13 +19,13 @@ class Delete(AAZCommand):
     """Delete the specified access bridge.
 
     :example: Delete access bridge
-        az networkcloud accessbridge delete --resource-group resourceGroupName --access-bridge-name Bastion
+        az networkcloud accessbridge delete --resource-group "resourceGroupName" --access-bridge-name "Bastion"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/accessbridges/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/accessbridges/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -152,7 +152,7 @@ class Delete(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

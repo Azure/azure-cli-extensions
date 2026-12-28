@@ -1,0 +1,154 @@
+interactions:
+- request:
+    body: '{"credentials": ["Console", "StorageAppliance"]}'
+    headers:
+      Accept:
+      - application/json
+      CommandName:
+      - networkcloud edgecluster rotate-credential
+      ParameterSetName:
+      - --resource-group --name --credentials
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '48'
+    method: POST
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/rotateCredential?api-version=2027-02-01-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+      retry-after:
+      - '0'
+      content-type:
+      - application/json
+      content-length:
+      - '4'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      CommandName:
+      - networkcloud edgecluster rotate-credential
+      ParameterSetName:
+      - --resource-group --name --credentials
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001","name":"00000000-0000-0000-0000-000000000001","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"Succeeded","startTime":"2026-12-16T23:00:00Z","endTime":"2026-12-16T23:00:01Z"}'
+    headers:
+      content-type:
+      - application/json
+      content-length:
+      - '483'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      CommandName:
+      - networkcloud edgecluster rotate-credential
+      ParameterSetName:
+      - --resource-group --name --credentials
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000001","name":"00000000-0000-0000-0000-000000000001","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"Succeeded","startTime":"2026-12-16T23:00:00Z","endTime":"2026-12-16T23:00:01Z"}'
+    headers:
+      content-type:
+      - application/json
+      content-length:
+      - '483'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"scanActivity": "Scan"}'
+    headers:
+      Accept:
+      - application/json
+      CommandName:
+      - networkcloud edgecluster scan-runtime
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --scan-activity
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '24'
+    method: POST
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001/scanRuntime?api-version=2027-02-01-preview
+  response:
+    body:
+      string: 'null'
+    headers:
+      azure-asyncoperation:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+      location:
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+      retry-after:
+      - '0'
+      content-type:
+      - application/json
+      content-length:
+      - '4'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      CommandName:
+      - networkcloud edgecluster scan-runtime
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --scan-activity
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002","name":"00000000-0000-0000-0000-000000000002","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"Succeeded","startTime":"2026-12-16T23:00:00Z","endTime":"2026-12-16T23:00:01Z"}'
+    headers:
+      content-type:
+      - application/json
+      content-length:
+      - '483'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      CommandName:
+      - networkcloud edgecluster scan-runtime
+      ParameterSetName:
+      - --resource-group --edge-cluster-name --scan-activity
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002?api-version=2027-02-01-preview
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/eastus/operationStatuses/00000000-0000-0000-0000-000000000002","name":"00000000-0000-0000-0000-000000000002","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing-edgecluster/providers/Microsoft.NetworkCloud/edgeClusters/cli-test-edgecluster-000001","status":"Succeeded","startTime":"2026-12-16T23:00:00Z","endTime":"2026-12-16T23:00:01Z"}'
+    headers:
+      content-type:
+      - application/json
+      content-length:
+      - '483'
+    status:
+      code: 200
+      message: OK
+version: 1

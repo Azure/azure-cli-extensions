@@ -18,13 +18,13 @@ class Inspect(AAZCommand):
     """Trigger an inspection of the cluster to perform validation and optional corrective actions based on the supplied additional actions and filters.
 
     :example: Inspect cluster
-        az networkcloud cluster inspect --resource-group resourceGroupName --cluster-name clusterName --additional-actions "[ResetHardware]" --filter-devices "{rack-names:[rack1],bare-metal-machine-names:[machine1,machine2]}"
+        az networkcloud cluster inspect --resource-group "resourceGroupName" --cluster-name "clusterName" --additional-actions "[ResetHardware]" --filter-devices "{rack-names:[rack1],bare-metal-machine-names:[machine1,machine2]}"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}/inspect", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}/inspect", "2027-02-01-preview"],
         ]
     }
 
@@ -175,7 +175,7 @@ class Inspect(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

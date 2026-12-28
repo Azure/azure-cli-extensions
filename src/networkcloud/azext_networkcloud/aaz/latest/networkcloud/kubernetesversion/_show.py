@@ -18,13 +18,13 @@ class Show(AAZCommand):
     """Get the Kubernetes version resource that describes the available Kubernetes versions for deployment.
 
     :example: Get Kubernetes versions
-        az networkcloud kubernetesversion show --resource-group resourceGroupName --kubernetes-version-name default
+        az networkcloud kubernetesversion show --resource-group "resourceGroupName" --kubernetes-version-name "default"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesversions/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/kubernetesversions/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -123,7 +123,7 @@ class Show(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

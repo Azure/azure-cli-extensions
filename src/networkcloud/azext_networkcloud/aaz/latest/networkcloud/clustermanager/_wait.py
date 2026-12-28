@@ -20,7 +20,7 @@ class Wait(AAZWaitCommand):
 
     _aaz_info = {
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -119,7 +119,7 @@ class Wait(AAZWaitCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -230,7 +230,6 @@ class Wait(AAZWaitCommand):
             )
             properties.fabric_controller_id = AAZStrType(
                 serialized_name="fabricControllerId",
-                flags={"required": True},
             )
             properties.managed_resource_group_configuration = AAZObjectType(
                 serialized_name="managedResourceGroupConfiguration",
@@ -249,6 +248,9 @@ class Wait(AAZWaitCommand):
             )
             properties.rollout_ring = AAZIntType(
                 serialized_name="rolloutRing",
+            )
+            properties.subnet_id = AAZStrType(
+                serialized_name="subnetId",
             )
             properties.vm_size = AAZStrType(
                 serialized_name="vmSize",

@@ -1,6 +1,6 @@
 interactions:
 - request:
-    body: '{"targetClusterVersion": "3.13.0"}'
+    body: '{"targetClusterVersion": "3.13.0", "safeguardMode": "All"}'
     headers:
       Accept:
       - application/json
@@ -11,21 +11,21 @@ interactions:
       Connection:
       - keep-alive
       Content-Length:
-      - '34'
+      - '58'
       Content-Type:
       - application/json
       ParameterSetName:
-      - --cluster-name --target-cluster-version --resource-group --no-wait
+      - '--cluster-name --target-cluster-version --resource-group --no-wait --safeguard-mode'
       User-Agent:
       - AZURECLI/2.62.0 azsdk-python-core/1.30.2 Python/3.10.12 (Linux-6.5.0-1024-azure-x86_64-with-glibc2.35)
     method: POST
-    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing_id-simdev-2416749/providers/Microsoft.NetworkCloud/clusters/simdev-2416749-cluster/updateVersion?api-version=2026-08-01-preview
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/nc-cli-testing_id-simdev-2416749/providers/Microsoft.NetworkCloud/clusters/simdev-2416749-cluster/updateVersion?api-version=2027-02-01-preview
   response:
     body:
       string: 'null'
     headers:
       azure-asyncoperation:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-918a8bdca8f2*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415328394027&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-918a8bdca8f2*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638587415328394027&c=REDACTED&s=REDACTED&h=REDACTED
       cache-control:
       - no-cache
       content-length:
@@ -39,7 +39,7 @@ interactions:
       expires:
       - '-1'
       location:
-      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-918a8bdca8f2*0000000000000000000000000000000000000000000000000000000000000000?api-version=2026-08-01-preview&t=638587415328394027&c=REDACTED&s=REDACTED&h=REDACTED
+      - https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/providers/Microsoft.NetworkCloud/locations/UKSOUTH/operationStatuses/00000000-0000-0000-0000-918a8bdca8f2*0000000000000000000000000000000000000000000000000000000000000000?api-version=2027-02-01-preview&t=638587415328394027&c=REDACTED&s=REDACTED&h=REDACTED
       mise-correlation-id:
       - 00000000-0000-0000-0000-f5b9d9d404f4
       pragma:

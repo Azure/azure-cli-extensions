@@ -18,6 +18,7 @@ from azure.cli.testsdk.scenario_tests import AllowLargeResponse
 
 from .config import CONFIG
 from .utils.output_checks import attr
+from .utils.request_matchers import match_updated_fields
 
 
 def cluster_show_checks(test, *, updated_rack=False):
@@ -618,8 +619,19 @@ def step_create_with_uai(test, checks=None):
         "--network-fabric-id {networkFabricId} --aggregator-or-single {aggregatorOrSingleRackDefinitionDirectory} "
         "--tags {tags} --runtime-protection enforcement-level={enforcementLevel} "
         "--mi-user-assigned={miUserAssigned} "
+        "--nf-settings associated-identity.identity-type={identityType} "
+        "associated-identity.user-assigned-identity-resource-id={miUserAssigned} "
         '--vs-settings container-scan="Enabled" ',
-        checks=checks,
+        checks=checks
+        + [
+            test.check(
+                "networkFabricSettings.associatedIdentity",
+                {
+                    "identityType": attr(test, "identityType"),
+                    "userAssignedIdentityResourceId": attr(test, "miUserAssigned"),
+                },
+            )
+        ],
     )
 
 
@@ -706,8 +718,20 @@ def step_update_scenario1(test, checks=None):
         checks = []
     test.cmd(
         "az networkcloud cluster update --name {name} --cluster-location {clusterLocationUpdate}"
-        " --tags {tagsUpdate} --resource-group {rg} ",
-        checks=checks,
+        " --tags {tagsUpdate} --resource-group {rg} "
+        "--mi-user-assigned {miUserAssigned} "
+        "--network-fabric-settings associated-identity.identity-type={identityType} "
+        "associated-identity.user-assigned-identity-resource-id={miUserAssigned}",
+        checks=checks
+        + [
+            test.check(
+                "networkFabricSettings.associatedIdentity",
+                {
+                    "identityType": attr(test, "identityType"),
+                    "userAssignedIdentityResourceId": attr(test, "miUserAssigned"),
+                },
+            )
+        ],
     )
 
 
@@ -730,7 +754,7 @@ def step_update_version_sim(test, checks=None):
     if checks is None:
         checks = []
     test.cmd(
-        "az networkcloud cluster update-version --cluster-name {nameUpdateVersion} --target-cluster-version {versionUpdateVersion} --resource-group {rgUpdateVersion} --no-wait",
+        "az networkcloud cluster update-version --cluster-name {nameUpdateVersion} --target-cluster-version {versionUpdateVersion} --resource-group {rgUpdateVersion} --safeguard-mode {safeguardMode} --no-wait",
         checks=checks,
     )
 
@@ -740,7 +764,7 @@ def step_continue_update_version_sim_scenario1(test, checks=None):
     if checks is None:
         checks = []
     test.cmd(
-        "az networkcloud cluster continue-update-version --name {nameClusterUpdate} --resource-group {rgClusterUpdate} --machine-group-targeting-mode {mgtMode} --no-wait",
+        "az networkcloud cluster continue-update-version --name {nameClusterUpdate} --resource-group {rgClusterUpdate} --machine-group-targeting-mode {mgtMode} --safeguard-mode {safeguardMode} --no-wait",
         checks=checks,
     )
 
@@ -750,7 +774,7 @@ def step_continue_update_version_sim_scenario2(test, checks=None):
     if checks is None:
         checks = []
     test.cmd(
-        "az networkcloud cluster continue-update-version --cluster-name {nameClusterUpdate} --resource-group {rgClusterUpdate} --mode {mgtMode} --no-wait",
+        "az networkcloud cluster continue-update-version --cluster-name {nameClusterUpdate} --resource-group {rgClusterUpdate} --mode {mgtMode} --safeguard-mode {safeguardMode} --no-wait",
         checks=checks,
     )
 
@@ -1094,6 +1118,7 @@ class ClusterScenarioTest(ScenarioTest):
                 "thresholdGrouping": CONFIG.get("CLUSTER", "threshold_grouping"),
                 "thresholdValue": CONFIG.get("CLUSTER", "threshold_value"),
                 "mgtMode": CONFIG.get("CLUSTER", "machine_group_targeting_mode"),
+                "safeguardMode": CONFIG.get("CLUSTER", "safeguard_mode"),
                 "networkFabricId": CONFIG.get("CLUSTER", "network_fabric_id"),
                 "networkRackId": CONFIG.get("CLUSTER", "network_rack_id"),
                 "networkRackIdResponse": CONFIG.get(
@@ -1220,6 +1245,8 @@ class ClusterScenarioTest(ScenarioTest):
                 "operationStatus": CONFIG.get("CLUSTER", "operation_status"),
             }
         )
+        self.vcr.register_matcher("updated_fields", match_updated_fields)
+        self.vcr.match_on = (*self.vcr.match_on, "updated_fields")
 
     @AllowLargeResponse()
     @ResourceGroupPreparer(

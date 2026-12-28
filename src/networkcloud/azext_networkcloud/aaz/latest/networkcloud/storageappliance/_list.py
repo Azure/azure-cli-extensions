@@ -26,10 +26,10 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.networkcloud/storageappliances", "2026-08-01-preview"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/storageappliances", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.networkcloud/storageappliances", "2027-02-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/storageappliances", "2027-02-01-preview"],
         ]
     }
 
@@ -130,7 +130,7 @@ class List(AAZCommand):
                     "$top", self.ctx.args.top,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -179,7 +179,6 @@ class List(AAZCommand):
             )
             _element.extended_location = AAZObjectType(
                 serialized_name="extendedLocation",
-                flags={"required": True},
             )
             _element.id = AAZStrType(
                 flags={"read_only": True},
@@ -224,6 +223,10 @@ class List(AAZCommand):
             )
             properties.capacity_used = AAZIntType(
                 serialized_name="capacityUsed",
+                flags={"read_only": True},
+            )
+            properties.certificate_rotation_status = AAZListType(
+                serialized_name="certificateRotationStatus",
                 flags={"read_only": True},
             )
             properties.cluster_id = AAZStrType(
@@ -305,6 +308,29 @@ class List(AAZCommand):
                 flags={"read_only": True},
             )
             ca_certificate.value = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            certificate_rotation_status = cls._schema_on_200.value.Element.properties.certificate_rotation_status
+            certificate_rotation_status.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.certificate_rotation_status.Element
+            _element.certificate_type = AAZStrType(
+                serialized_name="certificateType",
+                flags={"read_only": True},
+            )
+            _element.expiration = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.last_rotation_time = AAZStrType(
+                serialized_name="lastRotationTime",
+                flags={"read_only": True},
+            )
+            _element.status = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.status_message = AAZStrType(
+                serialized_name="statusMessage",
                 flags={"read_only": True},
             )
 
@@ -445,7 +471,7 @@ class List(AAZCommand):
                     "$top", self.ctx.args.top,
                 ),
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -494,7 +520,6 @@ class List(AAZCommand):
             )
             _element.extended_location = AAZObjectType(
                 serialized_name="extendedLocation",
-                flags={"required": True},
             )
             _element.id = AAZStrType(
                 flags={"read_only": True},
@@ -539,6 +564,10 @@ class List(AAZCommand):
             )
             properties.capacity_used = AAZIntType(
                 serialized_name="capacityUsed",
+                flags={"read_only": True},
+            )
+            properties.certificate_rotation_status = AAZListType(
+                serialized_name="certificateRotationStatus",
                 flags={"read_only": True},
             )
             properties.cluster_id = AAZStrType(
@@ -620,6 +649,29 @@ class List(AAZCommand):
                 flags={"read_only": True},
             )
             ca_certificate.value = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            certificate_rotation_status = cls._schema_on_200.value.Element.properties.certificate_rotation_status
+            certificate_rotation_status.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.certificate_rotation_status.Element
+            _element.certificate_type = AAZStrType(
+                serialized_name="certificateType",
+                flags={"read_only": True},
+            )
+            _element.expiration = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.last_rotation_time = AAZStrType(
+                serialized_name="lastRotationTime",
+                flags={"read_only": True},
+            )
+            _element.status = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.status_message = AAZStrType(
+                serialized_name="statusMessage",
                 flags={"read_only": True},
             )
 

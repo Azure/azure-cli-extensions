@@ -19,13 +19,16 @@ class RunReadCommand(AAZCommand):
     """Run and retrieve output from read only commands on the provided storage appliance.
 
     :example: Run and retrieve output from read only commands on storage appliance.
-        az networkcloud storageappliance run-read-command --resource-group "resourceGroupName" --name "storageApplianceName" --commands "[{command:purealert,arguments:[list,'--filter',state='/open/']}]" --limit-time-seconds 60
+        az networkcloud storageappliance run-read-command --resource-group "resourceGroupName" --name "storageApplianceName" --commands "[{\\"command\\":\\"purealert\\",\\"arguments\\":[\\"list\\",\\"--filter\\",\\"state='/open/'\\"]}]" --limit-time-seconds "60"
+
+    :example: Download command results from a trusted storage host and verify the archive digest
+        az networkcloud storageappliance run-read-command --resource-group "resourceGroupName" --name "storageApplianceName" --commands "[{\\"command\\":\\"purealert\\",\\"arguments\\":[\\"list\\",\\"--filter\\",\\"state='/open/'\\"]}]" --limit-time-seconds "60" --output-directory "./command-results" --expected-storage-host "storageaccount.blob.core.windows.net" --expected-sha256 "$EXPECTED_ARCHIVE_SHA256"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/storageappliances/{}/runreadcommands", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/storageappliances/{}/runreadcommands", "2027-02-01-preview"],
         ]
     }
 
@@ -181,7 +184,7 @@ class RunReadCommand(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

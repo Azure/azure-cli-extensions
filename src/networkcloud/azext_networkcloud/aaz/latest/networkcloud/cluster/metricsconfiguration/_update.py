@@ -19,13 +19,13 @@ class Update(AAZCommand):
     """Update properties of metrics configuration for the provided cluster, or update the tags associated with it. Properties and tag updates can be done independently.
 
     :example: Patch metrics configuration of cluster
-        az networkcloud cluster metricsconfiguration update --cluster-name "clusterName" --collection-interval 15 --enabled-metrics "metric1" "metric2" --tags key1="myvalue1" key2="myvalue2" --resource-group "resourceGroupName"
+        az networkcloud cluster metricsconfiguration update --cluster-name "clusterName" --collection-interval "15" --enabled-metrics "metric1" "metric2" --tags key1="myvalue1" key2="myvalue2" --resource-group "resourceGroupName"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}/metricsconfigurations/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}/metricsconfigurations/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -68,6 +68,7 @@ class Update(AAZCommand):
             help="The name of the metrics configuration for the cluster.",
             required=True,
             id_part="child_name_1",
+            enum={"default": "default"},
             fmt=AAZStrArgFormat(
                 pattern="^default$",
             ),
@@ -195,7 +196,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

@@ -19,13 +19,13 @@ class Create(AAZCommand):
     """Create a new cluster or update the properties of the cluster if it exists.
 
     :example: Create or update single rack cluster
-        az networkcloud cluster create --name "clusterName" -g "resourceGroupName" --extended-location name="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ExtendedLocation/customLocations/clusterManagerExtendedLocationName" type="CustomLocation" --location "eastus" --cluster-location "Foo Street, 3rd Floor, row 9" --cluster-type "SingleRack" --cluster-version "3.0.0" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value=90  --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition network-rack-id="/subscriptions/subscriptionId/resourceGroups/rgName/providers/Microsoft.Network/virtualNetworks/cmName/subnets/ClusterManagerSubnet" rack-sku-id="/subscriptions/subscriptionId/providers/Microsoft.NetworkCloud/rackSkus/VLab_Single_DellR750_8C2M_x70r3_9" rack-serial-number=b99m99r1 rack-location='b99m99r1' availability-zone=1 storage-appliance-configuration-data="[{rackSlot:1,adminCredentials:{username:'adminuser',password:'password'},storageApplianceName:name,serialNumber:serial}]" bare-metal-machine-configuration-data="[{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:DD:E7:08',bootMacAddress:'AA:BB:CC:F8:71:2E',machineName:lab00r750wkr1,rackSlot:2,serialNumber:5HS7PK3},{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:FD:DC:76',bootMacAddress:'AA:BB:CC:F8:50:CA',machineName:lab00r750wkr8,rackSlot:11,serialNumber:9M56PK3}]" --tags key1="myvalue1" key2="myvalue2" --mi-user-assigned "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --command-output-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" container-url="https://myaccount.blob.core.windows.net/mycontainer?restype=container" --analytics-output-settings analytics-workspace-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI"  --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault_uri="https://keyvaultname.vault.azure.net/"
+        az networkcloud cluster create --name "clusterName" -g "resourceGroupName" --extended-location name="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ExtendedLocation/customLocations/clusterManagerExtendedLocationName" type="CustomLocation" --location "eastus" --cluster-location "Foo Street, 3rd Floor, row 9" --cluster-type "SingleRack" --cluster-version "3.0.0" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value="90" --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition network-rack-id="/subscriptions/subscriptionId/resourceGroups/rgName/providers/Microsoft.Network/virtualNetworks/cmName/subnets/ClusterManagerSubnet" rack-sku-id="/subscriptions/subscriptionId/providers/Microsoft.NetworkCloud/rackSkus/VLab_Single_DellR750_8C2M_x70r3_9" rack-serial-number="b99m99r1" rack-location="b99m99r1" availability-zone="1" storage-appliance-configuration-data="[{rackSlot:1,adminCredentials:{username:'adminuser',password:'password'},storageApplianceName:name,serialNumber:serial}]" bare-metal-machine-configuration-data="[{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:DD:E7:08',bootMacAddress:'AA:BB:CC:F8:71:2E',machineName:lab00r750wkr1,rackSlot:2,serialNumber:5HS7PK3},{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:FD:DC:76',bootMacAddress:'AA:BB:CC:F8:50:CA',machineName:lab00r750wkr8,rackSlot:11,serialNumber:9M56PK3}]" --tags key1="myvalue1" key2="myvalue2" --mi-user-assigned "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --command-output-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" container-url="https://myaccount.blob.core.windows.net/mycontainer?restype=container" --analytics-output-settings analytics-workspace-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault_uri="https://keyvaultname.vault.azure.net/"
 
     :example: Create or update single rack cluster using json file for rack definition
-        az networkcloud cluster create --name "clusterName" -g "resourceGroupName" --extended-location name="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ExtendedLocation/customLocations/clusterManagerExtendedLocationName" type="CustomLocation" --location "eastus" --cluster-location "Foo Street, 2nd Floor, row 9" --cluster-type "SingleRack" --cluster-version "3.0.0" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value=90 --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition ./aggregator-or-single-rack-definition.json --tags key1="myvalue1" key2="myvalue2" --mi-user-assigned "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --command-output-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" container-url="https://myaccount.blob.core.windows.net/mycontainer?restype=container" --analytics-output-settings analytics-workspace-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI"  --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault_uri="https://keyvaultname.vault.azure.net/"
+        az networkcloud cluster create --name "clusterName" -g "resourceGroupName" --extended-location name="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ExtendedLocation/customLocations/clusterManagerExtendedLocationName" type="CustomLocation" --location "eastus" --cluster-location "Foo Street, 2nd Floor, row 9" --cluster-type "SingleRack" --cluster-version "3.0.0" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value="90" --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition "./aggregator-or-single-rack-definition.json" --tags key1="myvalue1" key2="myvalue2" --mi-user-assigned "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --command-output-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" container-url="https://myaccount.blob.core.windows.net/mycontainer?restype=container" --analytics-output-settings analytics-workspace-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault_uri="https://keyvaultname.vault.azure.net/"
 
     :example: Create or update cluster with command output settings override for storage command
-        az networkcloud cluster create --name "clusterName" -g "resourceGroupName" --extended-location name="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ExtendedLocation/customLocations/clusterManagerExtendedLocationName" type="CustomLocation" --location "eastus" --cluster-location "Foo Street, 2nd Floor, row 9" --cluster-type "SingleRack" --cluster-version "3.0.0" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value=90 --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition ./aggregator-or-single-rack-definition.json --tags key1="myvalue1" key2="myvalue2" --mi-user-assigned "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --command-output-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" container-url="https://myaccount.blob.core.windows.net/mycontainer?restype=container" overrides="[{identityType:UserAssignedIdentity,identityResourceId:'/subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/userIdentity2',commandOutputType:StorageRunReadCommands,containerUrl:'https://myaccount.blob.core.windows.net/myContainer2?restype=container'}]" --analytics-output-settings analytics-workspace-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault_uri="https://keyvaultname.vault.azure.net/"
+        az networkcloud cluster create --name "clusterName" -g "resourceGroupName" --extended-location name="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ExtendedLocation/customLocations/clusterManagerExtendedLocationName" type="CustomLocation" --location "eastus" --cluster-location "Foo Street, 2nd Floor, row 9" --cluster-type "SingleRack" --cluster-version "3.0.0" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value="90" --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition "./aggregator-or-single-rack-definition.json" --tags key1="myvalue1" key2="myvalue2" --mi-user-assigned "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --command-output-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" container-url="https://myaccount.blob.core.windows.net/mycontainer?restype=container" overrides="[{identityType:UserAssignedIdentity,identityResourceId:'/subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/userIdentity2',commandOutputType:StorageRunReadCommands,containerUrl:'https://myaccount.blob.core.windows.net/myContainer2?restype=container'}]" --analytics-output-settings analytics-workspace-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/microsoft.operationalInsights/workspaces/logAnalyticsWorkspaceName" identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault_uri="https://keyvaultname.vault.azure.net/"
 
     :example: Create cluster with OpenBao secret archive provider
         az networkcloud cluster create --name "clusterName" --resource-group "resourceGroupName" --extended-location name="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ExtendedLocation/customLocations/clusterManagerExtendedLocationName" type="CustomLocation" --location "eastus" --cluster-location "Foo Street, 3rd Floor, row 9" --cluster-type "SingleRack" --cluster-version "3.0.0" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value="90" --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition "./aggregator-or-single-rack-definition.json" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault-uri="https://openbao.example.com/" encryption-public-key="somepublickey" provider="OpenBao" authentication-method="AppRole" application-role-id="edge-credentials-role" authentication-mount-path="approle" key-value-version="V2" mount-path="kv" namespace="edge-credentials" path-template="azure-local/{namespace}/{name}"
@@ -35,12 +35,18 @@ class Create(AAZCommand):
 
     :example: Create cluster with CyberArk secret archive provider
         az networkcloud cluster create --name "clusterName" --resource-group "resourceGroupName" --extended-location name="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ExtendedLocation/customLocations/clusterManagerExtendedLocationName" type="CustomLocation" --location "eastus" --cluster-location "Foo Street, 3rd Floor, row 9" --cluster-type "SingleRack" --cluster-version "3.0.0" --compute-deployment-threshold type="PercentSuccess" grouping="PerCluster" value="90" --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition "./aggregator-or-single-rack-definition.json" --secret-archive-settings identity-type="UserAssignedIdentity" identity-resource-id="/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.ManagedIdentity/userAssignedIdentities/myUAI" vault-uri="https://cyberark.example.com/" encryption-public-key="somepublickey" provider="CyberArk" application-id="EdgeCredentials" safe-name="Azure-Local-Credentials" folder-name="Root" object-name-template="{namespace}-{name}"
+
+    :example: Create a single-rack cluster with managed identity and lifecycle settings
+        az networkcloud cluster create --name "clusterName" -g "resourceGroupName" --location "eastus" --cluster-type "SingleRack" --cluster-version "3.0.0" --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition network-rack-id="/subscriptions/subscriptionId/resourceGroups/rgName/providers/Microsoft.Network/virtualNetworks/cmName/subnets/ClusterManagerSubnet" rack-sku-id="/subscriptions/subscriptionId/providers/Microsoft.NetworkCloud/rackSkus/VLab_Single_DellR750_8C2M_x70r3_9" rack-serial-number="b99m99r1" rack-location="b99m99r1" availability-zone="1" storage-appliance-configuration-data="[{rackSlot:1,adminCredentials:{username:'adminuser',password:'password'},storageApplianceName:name,serialNumber:serial}]" bare-metal-machine-configuration-data="[{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:DD:E7:08',bootMacAddress:'AA:BB:CC:F8:71:2E',machineName:lab00r750wkr1,rackSlot:2,serialNumber:5HS7PK3},{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:FD:DC:76',bootMacAddress:'AA:BB:CC:F8:50:CA',machineName:lab00r750wkr8,rackSlot:11,serialNumber:9M56PK3}]" --kind "Nexus" --mi-system-assigned --compute-rack-definitions "[]" --managed-resource-group-configuration name="cluster-managed-rg" location="eastus" --network-fabric-settings associated-identity.identity-type="SystemAssignedIdentity" --runtime-protection enforcement-level="Audit" definition-update-mode="Automatic" --update-strategy strategy-type="Rack" threshold-type="CountSuccess" threshold-value="1" max-unavailable="1" wait-time-minutes="15" --vulnerability-scanning-settings container-scan="Enabled"
+
+    :example: Configure the legacy cluster service principal
+        az networkcloud cluster create --name "clusterName" -g "resourceGroupName" --location "eastus" --cluster-type "SingleRack" --cluster-version "3.0.0" --network-fabric-id "/subscriptions/subscriptionId/resourceGroups/resourceGroupName/providers/Microsoft.Network/virtualNetworks/test-vnet/subnets/default" --aggregator-or-single-rack-definition network-rack-id="/subscriptions/subscriptionId/resourceGroups/rgName/providers/Microsoft.Network/virtualNetworks/cmName/subnets/ClusterManagerSubnet" rack-sku-id="/subscriptions/subscriptionId/providers/Microsoft.NetworkCloud/rackSkus/VLab_Single_DellR750_8C2M_x70r3_9" rack-serial-number="b99m99r1" rack-location="b99m99r1" availability-zone="1" storage-appliance-configuration-data="[{rackSlot:1,adminCredentials:{username:'adminuser',password:'password'},storageApplianceName:name,serialNumber:serial}]" bare-metal-machine-configuration-data="[{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:DD:E7:08',bootMacAddress:'AA:BB:CC:F8:71:2E',machineName:lab00r750wkr1,rackSlot:2,serialNumber:5HS7PK3},{bmcCredentials:{password:'bmcPassword',username:'root'},bmcMacAddress:'AA:BB:CC:FD:DC:76',bootMacAddress:'AA:BB:CC:F8:50:CA',machineName:lab00r750wkr8,rackSlot:11,serialNumber:9M56PK3}]" --cluster-service-principal application-id="00000000-0000-0000-0000-000000000000" principal-id="00000000-0000-0000-0000-000000000000" tenant-id="00000000-0000-0000-0000-000000000000" password="$CLUSTER_SERVICE_PRINCIPAL_PASSWORD"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -88,7 +94,6 @@ class Create(AAZCommand):
             options=["--extended-location"],
             arg_group="ClusterParameters",
             help="The extended location of the cluster manager associated with the cluster.",
-            required=True,
         )
         _args_schema.identity = AAZObjectArg(
             options=["--identity"],
@@ -227,10 +232,15 @@ class Create(AAZCommand):
             help="The configuration of the managed resource group associated with the resource.",
         )
         _args_schema.network_fabric_id = AAZResourceIdArg(
-            options=["--network-fabric-id"],
+            options=["--nf-id", "--network-fabric-id"],
             arg_group="Properties",
             help="The resource ID of the Network Fabric associated with the cluster.",
             required=True,
+        )
+        _args_schema.network_fabric_settings = AAZObjectArg(
+            options=["--nf-settings", "--network-fabric-settings"],
+            arg_group="Properties",
+            help="The settings for the cluster's use of the fabric.",
         )
         _args_schema.runtime_protection = AAZObjectArg(
             options=["--runtime-protection"],
@@ -373,6 +383,13 @@ class Create(AAZCommand):
                 max_length=75,
             ),
         )
+
+        network_fabric_settings = cls._args_schema.network_fabric_settings
+        network_fabric_settings.associated_identity = AAZObjectArg(
+            options=["associated-identity"],
+            help="The cluster identity used for operations on the network fabric, such as reading it and associating the cluster with it. The identity must be enabled on the cluster.",
+        )
+        cls._build_args_identity_selector_create(network_fabric_settings.associated_identity)
 
         runtime_protection = cls._args_schema.runtime_protection
         runtime_protection.definition_update_mode = AAZStrArg(
@@ -587,6 +604,31 @@ class Create(AAZCommand):
         _schema.password = cls._args_administrative_credentials_create.password
         _schema.username = cls._args_administrative_credentials_create.username
 
+    _args_identity_selector_create = None
+
+    @classmethod
+    def _build_args_identity_selector_create(cls, _schema):
+        if cls._args_identity_selector_create is not None:
+            _schema.identity_type = cls._args_identity_selector_create.identity_type
+            _schema.user_assigned_identity_resource_id = cls._args_identity_selector_create.user_assigned_identity_resource_id
+            return
+
+        cls._args_identity_selector_create = AAZObjectArg()
+
+        identity_selector_create = cls._args_identity_selector_create
+        identity_selector_create.identity_type = AAZStrArg(
+            options=["identity-type"],
+            help="The type of managed identity that is being selected.",
+            enum={"SystemAssignedIdentity": "SystemAssignedIdentity", "UserAssignedIdentity": "UserAssignedIdentity"},
+        )
+        identity_selector_create.user_assigned_identity_resource_id = AAZResourceIdArg(
+            options=["user-assigned-identity-resource-id"],
+            help="The user assigned managed identity resource ID to use. Mutually exclusive with a system assigned identity type.",
+        )
+
+        _schema.identity_type = cls._args_identity_selector_create.identity_type
+        _schema.user_assigned_identity_resource_id = cls._args_identity_selector_create.user_assigned_identity_resource_id
+
     _args_rack_definition_create = None
 
     @classmethod
@@ -618,7 +660,6 @@ class Create(AAZCommand):
         rack_definition_create.network_rack_id = AAZResourceIdArg(
             options=["network-rack-id"],
             help="The resource ID of the network rack that matches this rack definition.",
-            required=True,
         )
         rack_definition_create.rack_location = AAZStrArg(
             options=["rack-location"],
@@ -825,7 +866,7 @@ class Create(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -856,7 +897,7 @@ class Create(AAZCommand):
                 typ=AAZObjectType,
                 typ_kwargs={"flags": {"required": True, "client_flatten": True}}
             )
-            _builder.set_prop("extendedLocation", AAZObjectType, ".extended_location", typ_kwargs={"flags": {"required": True}})
+            _builder.set_prop("extendedLocation", AAZObjectType, ".extended_location")
             _builder.set_prop("identity", AAZIdentityObjectType, ".identity")
             _builder.set_prop("kind", AAZStrType, ".kind")
             _builder.set_prop("location", AAZStrType, ".location", typ_kwargs={"flags": {"required": True}})
@@ -896,6 +937,7 @@ class Create(AAZCommand):
                 properties.set_prop("computeRackDefinitions", AAZListType, ".compute_rack_definitions")
                 properties.set_prop("managedResourceGroupConfiguration", AAZObjectType, ".managed_resource_group_configuration")
                 properties.set_prop("networkFabricId", AAZStrType, ".network_fabric_id", typ_kwargs={"flags": {"required": True}})
+                properties.set_prop("networkFabricSettings", AAZObjectType, ".network_fabric_settings")
                 properties.set_prop("runtimeProtectionConfiguration", AAZObjectType, ".runtime_protection")
                 properties.set_prop("secretArchiveSettings", AAZObjectType, ".secret_archive_settings")
                 properties.set_prop("updateStrategy", AAZObjectType, ".update_strategy")
@@ -958,6 +1000,10 @@ class Create(AAZCommand):
             if managed_resource_group_configuration is not None:
                 managed_resource_group_configuration.set_prop("location", AAZStrType, ".location")
                 managed_resource_group_configuration.set_prop("name", AAZStrType, ".name")
+
+            network_fabric_settings = _builder.get(".properties.networkFabricSettings")
+            if network_fabric_settings is not None:
+                _CreateHelper._build_schema_identity_selector_create(network_fabric_settings.set_prop("associatedIdentity", AAZObjectType, ".associated_identity"))
 
             runtime_protection_configuration = _builder.get(".properties.runtimeProtectionConfiguration")
             if runtime_protection_configuration is not None:
@@ -1053,7 +1099,6 @@ class Create(AAZCommand):
             )
             _schema_on_200_201.extended_location = AAZObjectType(
                 serialized_name="extendedLocation",
-                flags={"required": True},
             )
             _schema_on_200_201.id = AAZStrType(
                 flags={"read_only": True},
@@ -1217,8 +1262,15 @@ class Create(AAZCommand):
                 serialized_name="networkFabricId",
                 flags={"required": True},
             )
+            properties.network_fabric_settings = AAZObjectType(
+                serialized_name="networkFabricSettings",
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.required_egress_endpoints = AAZListType(
+                serialized_name="requiredEgressEndpoints",
                 flags={"read_only": True},
             )
             properties.runtime_protection_configuration = AAZObjectType(
@@ -1435,6 +1487,44 @@ class Create(AAZCommand):
             managed_resource_group_configuration.location = AAZStrType()
             managed_resource_group_configuration.name = AAZStrType()
 
+            network_fabric_settings = cls._schema_on_200_201.properties.network_fabric_settings
+            network_fabric_settings.associated_identity = AAZObjectType(
+                serialized_name="associatedIdentity",
+            )
+            _CreateHelper._build_schema_identity_selector_read(network_fabric_settings.associated_identity)
+
+            required_egress_endpoints = cls._schema_on_200_201.properties.required_egress_endpoints
+            required_egress_endpoints.Element = AAZObjectType()
+
+            _element = cls._schema_on_200_201.properties.required_egress_endpoints.Element
+            _element.description = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.domain_name = AAZStrType(
+                serialized_name="domainName",
+                flags={"read_only": True},
+            )
+            _element.port_ranges = AAZListType(
+                serialized_name="portRanges",
+                flags={"read_only": True},
+            )
+
+            port_ranges = cls._schema_on_200_201.properties.required_egress_endpoints.Element.port_ranges
+            port_ranges.Element = AAZObjectType()
+
+            _element = cls._schema_on_200_201.properties.required_egress_endpoints.Element.port_ranges.Element
+            _element.port_end = AAZIntType(
+                serialized_name="portEnd",
+                flags={"read_only": True},
+            )
+            _element.port_start = AAZIntType(
+                serialized_name="portStart",
+                flags={"read_only": True},
+            )
+            _element.protocol = AAZStrType(
+                flags={"read_only": True},
+            )
+
             runtime_protection_configuration = cls._schema_on_200_201.properties.runtime_protection_configuration
             runtime_protection_configuration.definition_update_mode = AAZStrType(
                 serialized_name="definitionUpdateMode",
@@ -1597,12 +1687,19 @@ class _CreateHelper:
         _builder.set_prop("username", AAZStrType, ".username", typ_kwargs={"flags": {"required": True}})
 
     @classmethod
+    def _build_schema_identity_selector_create(cls, _builder):
+        if _builder is None:
+            return
+        _builder.set_prop("identityType", AAZStrType, ".identity_type")
+        _builder.set_prop("userAssignedIdentityResourceId", AAZStrType, ".user_assigned_identity_resource_id")
+
+    @classmethod
     def _build_schema_rack_definition_create(cls, _builder):
         if _builder is None:
             return
         _builder.set_prop("availabilityZone", AAZStrType, ".availability_zone")
         _builder.set_prop("bareMetalMachineConfigurationData", AAZListType, ".bare_metal_machine_configuration_data")
-        _builder.set_prop("networkRackId", AAZStrType, ".network_rack_id", typ_kwargs={"flags": {"required": True}})
+        _builder.set_prop("networkRackId", AAZStrType, ".network_rack_id")
         _builder.set_prop("rackLocation", AAZStrType, ".rack_location")
         _builder.set_prop("rackSerialNumber", AAZStrType, ".rack_serial_number", typ_kwargs={"flags": {"required": True}})
         _builder.set_prop("rackSkuId", AAZStrType, ".rack_sku_id", typ_kwargs={"flags": {"required": True}})
@@ -1726,7 +1823,6 @@ class _CreateHelper:
         )
         rack_definition_read.network_rack_id = AAZStrType(
             serialized_name="networkRackId",
-            flags={"required": True},
         )
         rack_definition_read.rack_location = AAZStrType(
             serialized_name="rackLocation",

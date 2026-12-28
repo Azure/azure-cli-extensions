@@ -23,9 +23,9 @@ class Show(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clusters/{}", "2027-02-01-preview"],
         ]
     }
 
@@ -124,7 +124,7 @@ class Show(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }
@@ -162,7 +162,6 @@ class Show(AAZCommand):
             )
             _schema_on_200.extended_location = AAZObjectType(
                 serialized_name="extendedLocation",
-                flags={"required": True},
             )
             _schema_on_200.id = AAZStrType(
                 flags={"read_only": True},
@@ -326,8 +325,15 @@ class Show(AAZCommand):
                 serialized_name="networkFabricId",
                 flags={"required": True},
             )
+            properties.network_fabric_settings = AAZObjectType(
+                serialized_name="networkFabricSettings",
+            )
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.required_egress_endpoints = AAZListType(
+                serialized_name="requiredEgressEndpoints",
                 flags={"read_only": True},
             )
             properties.runtime_protection_configuration = AAZObjectType(
@@ -543,6 +549,44 @@ class Show(AAZCommand):
             managed_resource_group_configuration = cls._schema_on_200.properties.managed_resource_group_configuration
             managed_resource_group_configuration.location = AAZStrType()
             managed_resource_group_configuration.name = AAZStrType()
+
+            network_fabric_settings = cls._schema_on_200.properties.network_fabric_settings
+            network_fabric_settings.associated_identity = AAZObjectType(
+                serialized_name="associatedIdentity",
+            )
+            _ShowHelper._build_schema_identity_selector_read(network_fabric_settings.associated_identity)
+
+            required_egress_endpoints = cls._schema_on_200.properties.required_egress_endpoints
+            required_egress_endpoints.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.required_egress_endpoints.Element
+            _element.description = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.domain_name = AAZStrType(
+                serialized_name="domainName",
+                flags={"read_only": True},
+            )
+            _element.port_ranges = AAZListType(
+                serialized_name="portRanges",
+                flags={"read_only": True},
+            )
+
+            port_ranges = cls._schema_on_200.properties.required_egress_endpoints.Element.port_ranges
+            port_ranges.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.required_egress_endpoints.Element.port_ranges.Element
+            _element.port_end = AAZIntType(
+                serialized_name="portEnd",
+                flags={"read_only": True},
+            )
+            _element.port_start = AAZIntType(
+                serialized_name="portStart",
+                flags={"read_only": True},
+            )
+            _element.protocol = AAZStrType(
+                flags={"read_only": True},
+            )
 
             runtime_protection_configuration = cls._schema_on_200.properties.runtime_protection_configuration
             runtime_protection_configuration.definition_update_mode = AAZStrType(
@@ -791,7 +835,6 @@ class _ShowHelper:
         )
         rack_definition_read.network_rack_id = AAZStrType(
             serialized_name="networkRackId",
-            flags={"required": True},
         )
         rack_definition_read.rack_location = AAZStrType(
             serialized_name="rackLocation",

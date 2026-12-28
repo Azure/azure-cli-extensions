@@ -18,13 +18,13 @@ class UpdateRelayPrivateEndpointConnection(AAZCommand):
     """Update the private endpoint connection for the Azure Relay namespace managed by the specified cluster manager. Use this operation to approve or reject a pending private endpoint connection request for the relay namespace managed by the cluster manager.
 
     :example: Approve private endpoint connection
-        az networkcloud clustermanager update-relay-private-endpoint-connection --resource-group resourceGroupName --cluster-manager-name clusterManagerName --private-endpoint-resource-id /subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.Network/privateEndpoints/privateEndpointName --connection-state Approved --description Approving private endpoint connection
+        az networkcloud clustermanager update-relay-private-endpoint-connection --resource-group "resourceGroupName" --cluster-manager-name "clusterManagerName" --private-endpoint-resource-id "/subscriptions/123e4567-e89b-12d3-a456-426655440000/resourceGroups/resourceGroupName/providers/Microsoft.Network/privateEndpoints/privateEndpointName" --connection-state "Approved" --description "Approving private endpoint connection"
     """
 
     _aaz_info = {
-        "version": "2026-08-01-preview",
+        "version": "2027-02-01-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}/updaterelayprivateendpointconnection", "2026-08-01-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.networkcloud/clustermanagers/{}/updaterelayprivateendpointconnection", "2027-02-01-preview"],
         ]
     }
 
@@ -160,7 +160,7 @@ class UpdateRelayPrivateEndpointConnection(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-08-01-preview",
+                    "api-version", "2027-02-01-preview",
                     required=True,
                 ),
             }

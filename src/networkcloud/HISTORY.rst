@@ -3,6 +3,12 @@
 Release History
 ===============
 
+6.0.0b3
+++++++++
+* This preview version supports NetworkCloud 2027-02-01-preview APIs.
+* Adds new resource `edgecluster` commands `list`, `show`, `update`, `create`, `delete`, `rotoate-credential`, and `scan-runtime`.
+* Adds new resource `edgecluster capacityprofile` commands `list`, `show`, `update`, `create`, and `delete`.
+
 6.0.0b2
 ++++++++
 * Fix for Archive path traversal via symbolic and hard links in CLI output extraction.
