@@ -74,5 +74,5 @@ class CosmosdbContainerRestoreTest(unittest.TestCase):
         parameters = create.call_args.args[-1]
         self.assertEqual(parameters.resource.restore_parameters.restore_source, account.id)
         self.assertEqual(
-            parameters.resource.restore_parameters.restore_timestamp_in_utc,
+            parameters.resource.restore_parameters['restoreTimestampInUtc'],
             '2026-01-02T23:59:59')

@@ -71,7 +71,7 @@ class CosmosdbFleetValidationTest(unittest.TestCase):
                 resource = self.client.begin_create.call_args.kwargs['body']
                 self.assertIs(type(resource), FleetspaceResource)
                 self.assertIsNone(resource.throughput_pool_configuration)
-                self.assertEqual(resource.serialize(), {'properties': {
+                self.assertEqual(resource.as_dict(), {'properties': {
                     'fleetspaceApiKind': 'NoSQL', 'serviceTier': 'GeneralPurpose', 'dataRegions': ['West US 2']}})
 
     def test_pooled_create_and_update_keep_typed_request(self):
@@ -84,7 +84,7 @@ class CosmosdbFleetValidationTest(unittest.TestCase):
                 resource = operation.call_args.kwargs['body']
                 self.assertIs(type(resource), FleetspaceResource)
                 self.assertIs(type(resource.throughput_pool_configuration), FleetspacePropertiesThroughputPoolConfiguration)
-                self.assertEqual(resource.serialize(), {'properties': dict(self.properties, fleetspaceApiKind='NoSQL')})
+                self.assertEqual(resource.as_dict(), {'properties': dict(self.properties, fleetspaceApiKind='NoSQL')})
 
     def test_numeric_types_values_and_bounds(self):
         for is_create in [True, False]:
@@ -154,7 +154,7 @@ class CosmosdbFleetValidationTest(unittest.TestCase):
                     self.assertIs(type(resource), FleetspaceAccountResource)
                     self.assertIs(type(resource.global_database_account_properties),
                                   FleetspaceAccountPropertiesGlobalDatabaseAccountProperties)
-                    self.assertEqual(resource.serialize(), {'properties': {'globalDatabaseAccountProperties': {
+                    self.assertEqual(resource.as_dict(), {'properties': {'globalDatabaseAccountProperties': {
                         'resourceId': resource_id, 'armLocation': 'westus2'}}})
 
     def test_invalid_account_resource_ids(self):
@@ -241,7 +241,7 @@ class CosmosdbFleetCommandTest(unittest.TestCase):
                     self.assertEqual(result.get_output_in_json()['serviceTier'], 'GeneralPurpose')
                     resource = self.client.begin_create.call_args.kwargs['body']
                     self.assertIs(type(resource), FleetspaceResource)
-                    self.assertNotIn('throughputPoolConfiguration', resource.serialize()['properties'])
+                    self.assertNotIn('throughputPoolConfiguration', resource.as_dict()['properties'])
 
     def test_pooled_create_from_file_keeps_wire_body(self):
         properties = {
@@ -257,7 +257,7 @@ class CosmosdbFleetCommandTest(unittest.TestCase):
         resource = self.client.begin_create.call_args.kwargs['body']
         self.assertIs(type(resource), FleetspaceResource)
         self.assertIs(type(resource.throughput_pool_configuration), FleetspacePropertiesThroughputPoolConfiguration)
-        self.assertEqual(resource.serialize(), {'properties': dict(properties, fleetspaceApiKind='NoSQL')})
+        self.assertEqual(resource.as_dict(), {'properties': dict(properties, fleetspaceApiKind='NoSQL')})
 
     def test_invalid_create_and_strict_update_do_not_write(self):
         for operation, properties in [('create', {'serviceTier': ' ', 'dataRegions': ['westus2']}),
@@ -294,7 +294,7 @@ class CosmosdbFleetCommandTest(unittest.TestCase):
         self.assertIs(type(resource), FleetspaceAccountResource)
         self.assertIs(type(resource.global_database_account_properties),
                       FleetspaceAccountPropertiesGlobalDatabaseAccountProperties)
-        self.assertEqual(resource.serialize(), {'properties': {'globalDatabaseAccountProperties': properties}})
+        self.assertEqual(resource.as_dict(), {'properties': {'globalDatabaseAccountProperties': properties}})
 
     def test_account_name_mismatch_fails_through_command(self):
         body = {'properties': {'globalDatabaseAccountProperties': {
@@ -429,7 +429,7 @@ class CosmosdbFleetScenarioTest(ScenarioTest):
         self.cmd('az cosmosdb fleet list -g {rg}')
         
         # Create Storage Account for Fleet Analytics
-        self.cmd('az storage account create -g {rg} -n {storage} --sku Standard_LRS --location westus2')
+        self.cmd('az storage account create -g {rg} -n {storage} --sku Standard_LRS --location westus2 --allow-shared-key-access false --public-network-access Disabled --allow-blob-public-access false')
 
         # Feature being updated with a different contract. Will be enabled in the future.
         '''

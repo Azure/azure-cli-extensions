@@ -7,8 +7,6 @@ import unittest
 from unittest import mock
 
 from azext_cosmosdb_preview.custom import cli_cosmosdb_sql_container_update
-from azext_cosmosdb_preview.vendored_sdks.azure_mgmt_cosmosdb import models
-from azext_cosmosdb_preview.vendored_sdks.azure_mgmt_cosmosdb._utils.serialization import Serializer
 from azext_cosmosdb_preview.vendored_sdks.azure_mgmt_cosmosdb.models import (
     ComputedProperty,
     ContainerPartitionKey,
@@ -48,10 +46,9 @@ class CosmosdbSqlContainerUpdateTest(unittest.TestCase):
         update.assert_called_once_with(
             'resource-group', 'account', 'database', 'container', parameters)
         self.assertIs(result, update.return_value)
-        serializer = Serializer({name: model for name, model in vars(models).items() if isinstance(model, type)})
-        payload = serializer.body(parameters, 'SqlContainerCreateUpdateParameters')['properties']['resource']
+        payload = parameters.as_dict()['properties']['resource']
         self.assertEqual(payload['id'], self.resource.id)
-        self.assertEqual(payload['partitionKey'], self.resource.partition_key.serialize())
+        self.assertEqual(payload['partitionKey'], self.resource.partition_key.as_dict())
         return payload
 
     def test_indexing_update_preserves_computed_properties(self):
@@ -64,7 +61,7 @@ class CosmosdbSqlContainerUpdateTest(unittest.TestCase):
 
         self.assertEqual(payload['indexingPolicy'], indexing_policy)
         self.assertEqual(
-            payload['computedProperties'], [prop.serialize() for prop in self.computed_properties])
+            payload['computedProperties'], [prop.as_dict() for prop in self.computed_properties])
         self.assertEqual(payload['defaultTtl'], -1)
         self.assertEqual(self.resource.indexing_policy.included_paths[0].path, '/*')
 
@@ -76,9 +73,9 @@ class CosmosdbSqlContainerUpdateTest(unittest.TestCase):
                 payload = self._update(**{argument: 3600})
 
                 self.assertEqual(payload[field], 3600)
-                self.assertEqual(payload['indexingPolicy'], self.resource.indexing_policy.serialize())
+                self.assertEqual(payload['indexingPolicy'], self.resource.indexing_policy.as_dict())
                 self.assertEqual(
-                    payload['computedProperties'], [prop.serialize() for prop in self.computed_properties])
+                    payload['computedProperties'], [prop.as_dict() for prop in self.computed_properties])
 
     def test_update_without_computed_properties(self):
         for computed_properties in [None, []]:
@@ -89,7 +86,7 @@ class CosmosdbSqlContainerUpdateTest(unittest.TestCase):
                 payload = self._update(default_ttl=3600)
 
                 self.assertEqual(payload['defaultTtl'], 3600)
-                self.assertEqual(payload['indexingPolicy'], self.resource.indexing_policy.serialize())
+                self.assertEqual(payload['indexingPolicy'], self.resource.indexing_policy.as_dict())
                 if computed_properties is None:
                     self.assertNotIn('computedProperties', payload)
                 else:

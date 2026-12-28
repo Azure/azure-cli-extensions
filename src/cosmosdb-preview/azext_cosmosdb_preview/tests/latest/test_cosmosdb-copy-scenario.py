@@ -40,7 +40,7 @@ class Cosmosdb_previewCopyScenarioTest(ScenarioTest):
             'loc': 'eastus'
         })
 
-        self.cmd('az cosmosdb create --disable-local-auth true -n {acc} -g {rg} --locations regionName={loc}')
+        self.cmd('az cosmosdb create --disable-local-auth true -n {acc} -g {rg} --locations regionName={loc} --backup-policy-type Continuous')
         self.cmd('az cosmosdb show -n {acc} -g {rg}').get_output_in_json()
 
         # Create job
@@ -102,7 +102,8 @@ class Cosmosdb_previewCopyScenarioTest(ScenarioTest):
         assert job['destination']['remoteAccountName'] == remote_acc
 
         # Enable Full Fidelity Change Feed
-        self.cmd('az resource update --name {acc} --resource-group {rg} --set properties.enableFullFidelityChangeFeed=true --resource-type databaseAccounts --namespace Microsoft.DocumentDB')
+        self.cmd('az resource update --name {acc} --resource-group {rg} --set properties.enableAllVersionsAndDeletesChangeFeed=true --resource-type databaseAccounts --namespace Microsoft.DocumentDB --api-version 2026-09-01-preview')
+        self.cmd('az cosmosdb update -n {acc} -g {rg} --capabilities EnableOnlineContainerCopy')
 
         # Create online job
         self.cmd('az cosmosdb copy create -g {rg} --mode online --job-name {online_job_name} --src-account {acc} --dest-account {acc} --src-nosql database={database_name} container={container_name} --dest-nosql database={database_name} container={container_name_copied}')

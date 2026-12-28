@@ -50,14 +50,14 @@ class CosmosdbCopyJobTest(unittest.TestCase):
                             job_name='copy-job', job_create_parameters=parameters)
                         self.assertIs(result, client.create.return_value)
                         self.assertEqual(parameters['properties']['mode'], mode)
-                        expected_source = source.serialize()
-                        expected_destination = destination.serialize()
+                        expected_source = source.as_dict()
+                        expected_destination = destination.as_dict()
                         if host_on_source:
                             expected_destination['remoteAccountName'] = 'dest-account'
                         else:
                             expected_source['remoteAccountName'] = 'source-account'
-                        self.assertEqual(parameters['properties']['source'].serialize(), expected_source)
-                        self.assertEqual(parameters['properties']['destination'].serialize(), expected_destination)
+                        self.assertEqual(parameters['properties']['source'].as_dict(), expected_source)
+                        self.assertEqual(parameters['properties']['destination'].as_dict(), expected_destination)
 
     def test_same_account_copy_has_no_remote_account(self):
         sources = {
@@ -80,10 +80,10 @@ class CosmosdbCopyJobTest(unittest.TestCase):
 
                     self.assertEqual(client.create.call_args.kwargs['account_name'], 'account')
                     properties = client.create.call_args.kwargs['job_create_parameters']['properties']
-                    self.assertEqual(properties['source'].serialize(), source.serialize())
-                    self.assertEqual(properties['destination'].serialize(), destinations[api].serialize())
-                    self.assertNotIn('remoteAccountName', properties['source'].serialize())
-                    self.assertNotIn('remoteAccountName', properties['destination'].serialize())
+                    self.assertEqual(properties['source'].as_dict(), source.as_dict())
+                    self.assertEqual(properties['destination'].as_dict(), destinations[api].as_dict())
+                    self.assertNotIn('remoteAccountName', properties['source'].as_dict())
+                    self.assertNotIn('remoteAccountName', properties['destination'].as_dict())
 
     def test_mongo_vcore_copy_remains_hosted_on_source(self):
         source = CosmosMongoDataTransferDataSourceSink(database_name='db', collection_name='source')
@@ -100,5 +100,5 @@ class CosmosdbCopyJobTest(unittest.TestCase):
 
                 self.assertEqual(client.create.call_args.kwargs['account_name'], 'source-account')
                 properties = client.create.call_args.kwargs['job_create_parameters']['properties']
-                self.assertEqual(properties['source'].serialize(), source.serialize())
-                self.assertEqual(properties['destination'].serialize(), destination.serialize())
+                self.assertEqual(properties['source'].as_dict(), source.as_dict())
+                self.assertEqual(properties['destination'].as_dict(), destination.as_dict())

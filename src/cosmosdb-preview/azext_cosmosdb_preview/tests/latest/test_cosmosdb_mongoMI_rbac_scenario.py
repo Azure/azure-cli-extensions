@@ -106,7 +106,7 @@ class Cosmosdb_previewmongoMIRbacScenarioTest(ScenarioTest):
         assert len(role_definition_list) == 2 # 2 built in roles
             
         assert self.cmd(
-            'az cosmosdb mongomi role definition exists -g {rg} -a {acc} --role-definition-id 00000000-0000-0000-0000-000000000001').get_output_in_json()
+            'az cosmosdb mongomi role definition exists -g {rg} -a {acc} --role-definition-id 00000000-0000-0000-0000-000000000003').get_output_in_json()
             
         # Success Tests
         self.cmd('az cosmosdb mongomi role definition create -g {rg} -a {acc} -b "{create_body}"', checks=[
