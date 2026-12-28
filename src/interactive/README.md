@@ -39,6 +39,11 @@ To start the application
 
 Then type your commands and hit [Enter]
 
+On Windows, Azure CLI commands containing pipes or redirection use the Python interpreter hosting
+interactive mode instead of searching for `az`. The system shell still handles pipes and redirection.
+Python 3.11 and later use safe-path mode. Older Windows Python hosts use isolated mode, which excludes
+`PYTHONPATH` and user-site packages.
+
 To use commands outside the application
 
 ```bash

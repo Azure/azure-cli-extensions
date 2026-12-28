@@ -8,7 +8,7 @@ import azure.cli.core.telemetry as telemetry_core
 
 
 # pylint:disable=too-few-public-methods
-class Telemetry(object):
+class Telemetry:
     """ Handles Interactive Telemetry """
 
     def __init__(self):
