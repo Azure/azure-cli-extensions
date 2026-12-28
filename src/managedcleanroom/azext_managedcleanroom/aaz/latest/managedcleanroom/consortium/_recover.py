@@ -23,9 +23,9 @@ class Recover(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-04-30-preview",
+        "version": "2026-12-31-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/consortiums/{}/recover", "2026-04-30-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/consortiums/{}/recover", "2026-12-31-preview"],
         ]
     }
 
@@ -151,7 +151,7 @@ class Recover(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-04-30-preview",
+                    "api-version", "2026-12-31-preview",
                     required=True,
                 ),
             }
