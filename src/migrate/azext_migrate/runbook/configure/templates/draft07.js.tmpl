@@ -84,7 +84,7 @@ function parameterSchemaEditor(schema, original, entitiesFor, exportExcluded) {
     const steps = resolve((inputs.properties || {}).stepInputs);
     const candidates = [
       ...(own(steps.properties, sid) ? [steps.properties[sid]] : []),
-      ...Object.entries(steps.patternProperties || {}).filter(([pattern]) => new RegExp(pattern).test(sid)).map(([, s]) => s)
+      ...Object.entries(steps.patternProperties || {}).filter(([pattern]) => new RegExp(pattern, 'u').test(sid)).map(([, s]) => s)
     ];
     const step = controlShape(candidates);
     const entity = controlShape(candidates.map(resolve)
@@ -137,9 +137,10 @@ function parameterSchemaEditor(schema, original, entitiesFor, exportExcluded) {
     }
   }
   function entityDefaults(info, values) {
-    const patterns = Object.keys(info.entity.patternProperties).map(pattern => new RegExp(pattern));
+    const patterns = Object.keys(info.entity.patternProperties).map(pattern => new RegExp(pattern, 'u'));
     return Object.fromEntries(Object.entries(values).filter(([key]) =>
-      own(info.entity.properties, key) || patterns.some(pattern => pattern.test(key))));
+      key !== 'workloadOverrides' &&
+      (own(info.entity.properties, key) || patterns.some(pattern => pattern.test(key)))));
   }
   function effectiveDocument(stepInputs) {
     const document = clone(original);

@@ -232,6 +232,63 @@ test('Entity pattern defaults satisfy workload validation and live requiredness 
   assert.equal(e.run('uploadBlocked()'), true);
 });
 
+test('broad recursive Entity patterns do not create cyclic synthetic workloads', () => {
+  const documentSchema = schema();
+  documentSchema.definitions.value = { anyOf: [
+    { type: 'string' },
+    { type: 'object', patternProperties: { '^.*$': { $ref: '#/definitions/value' } } }
+  ] };
+  documentSchema.definitions.entity.patternProperties = { '^.*$': { $ref: '#/definitions/value' } };
+  documentSchema.definitions.step.properties.label = { type: 'string' };
+  documentSchema.definitions.entity.allOf.push({
+    if: { properties: { action: { const: 'Validate' } }, required: ['action'] },
+    then: { required: ['label'] }
+  });
+  const data = { action: 'Validate', resourceId: '/resource/id', label: 'shared',
+    workloadOverrides: { a: { source: 'one', extra: { child: 'keep' },
+      workloadOverrides: { explicit: 'keep' } }, b: { source: 'two' } } };
+  const before = JSON.stringify(data), schemaBefore = JSON.stringify(documentSchema);
+  const e = editor(data, documentSchema);
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+  assert.equal(e.run(`contextRules('${sid}').label.required`), true, e.run('JSON.stringify(allIssues())'));
+  assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+  assert.deepEqual(JSON.parse(e.run('buildInputsJson()')), e.root);
+  assert.equal(JSON.stringify(data), before);
+  assert.equal(JSON.stringify(documentSchema), schemaBefore);
+});
+
+test('Unicode Entity and step patterns match the SDK during inheritance and rendering', () => {
+  for (const field of ['label', 'étiquette']) {
+    for (const unicodeStepPattern of [false, true]) {
+      const documentSchema = schema();
+      documentSchema.definitions.step.properties[field] = { type: 'string', minLength: 2 };
+      documentSchema.definitions.entity.patternProperties = {
+        '^(?!workloadOverrides$)\\p{L}+$': { type: 'string', minLength: 2 }
+      };
+      documentSchema.definitions.entity.required.push(field);
+      if (unicodeStepPattern) {
+        const patterns = documentSchema.properties.inputs.properties.stepInputs.patternProperties;
+        patterns['^[\\p{L}\\p{N}-]+$'] = patterns['^target-1$'];
+        delete patterns['^target-1$'];
+      }
+      const data = { action: 'Validate', resourceId: '/resource/id', [field]: 'shared',
+        workloadOverrides: { a: { source: 'one' }, b: { source: 'two', [field]: 'override' } } };
+      const before = JSON.stringify(data);
+      const e = editor(data, documentSchema);
+      assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+      assert.equal(e.run(`contextRules('${sid}')[${JSON.stringify(field)}].required`), true);
+      assert.deepEqual(JSON.parse(e.run('buildInputsJson()')), e.root);
+      assert.equal(JSON.stringify(data), before);
+      delete e.data[field];
+      assert.equal(e.run('uploadBlocked()'), true);
+      e.data.workloadOverrides.a[field] = 'override';
+      assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
+      e.data.workloadOverrides.a[field] = 'x';
+      assert.equal(e.run('uploadBlocked()'), true);
+    }
+  }
+});
+
 test('Draft-07 references, enum, scope and readOnly drive existing controls', () => {
   const e = editor();
   assert.equal(e.run('uploadBlocked()'), false, e.run('JSON.stringify(allIssues())'));
