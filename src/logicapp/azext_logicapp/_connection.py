@@ -14,7 +14,6 @@ import copy
 import json
 import os
 import re
-import shutil
 import subprocess
 from urllib.parse import urlparse
 
@@ -24,6 +23,7 @@ from azure.cli.core.azclierror import CLIError, ClientRequestError, FileOperatio
 from ._constants import LOGICAPP_REDACTION_SENTINEL
 from ._args import flatten_repeatable
 from ._json import json_equal
+from ._local import safe_which
 from ._paging import slice_items
 from ._workflow import abs_path, write_json_file
 from ._managed_api import parse_retry_after, response_headers_from_error, response_status_from_error
@@ -308,7 +308,7 @@ def protect_local_settings(root):
 
 def is_tracked_by_git(root, relative):
     """True/False when git can answer, None when it cannot."""
-    git = shutil.which("git")
+    git = safe_which("git")
     if not git:
         return None
     try:

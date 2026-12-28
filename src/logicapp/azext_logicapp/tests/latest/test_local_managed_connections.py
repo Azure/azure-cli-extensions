@@ -351,14 +351,14 @@ class LocalManagedConnections(unittest.TestCase):
     def test_git_tracking_exit_codes_distinguish_absence_from_failure(self):
         for code, expected in ((0, True), (1, False), (128, None), (129, None), (-9, None)):
             with self.subTest(code=code), \
-                    mock.patch.object(_connection.shutil, "which", return_value="git"), \
+                    mock.patch.object(_connection, "safe_which", return_value="git"), \
                     mock.patch.object(_connection.subprocess, "run",
                                       return_value=SimpleNamespace(returncode=code)):
                 self.assertIs(expected, _connection.is_tracked_by_git(str(self.root), "local.settings.json"))
-        with mock.patch.object(_connection.shutil, "which", return_value="git"), \
+        with mock.patch.object(_connection, "safe_which", return_value="git"), \
                 mock.patch.object(_connection.subprocess, "run", side_effect=OSError("unavailable")):
             self.assertIsNone(_connection.is_tracked_by_git(str(self.root), "local.settings.json"))
-        with mock.patch.object(_connection.shutil, "which", return_value=None):
+        with mock.patch.object(_connection, "safe_which", return_value=None):
             self.assertIsNone(_connection.is_tracked_by_git(str(self.root), "local.settings.json"))
 
     def test_secret_staging_is_ignored_before_writing_and_after_cleanup_failure(self):

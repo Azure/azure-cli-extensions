@@ -6,7 +6,6 @@
 import json
 from io import BytesIO
 import os
-import shutil
 import socket
 import subprocess
 import tempfile
@@ -43,7 +42,7 @@ class DoctorTests(unittest.TestCase):
         self.http = self.patch(doctor, "_http_probe", return_value={
             "reachable": True, "httpStatus": 400, "identity": "azurite", "service": "blob", "hostState": None})
         self.patch(_local, "find_tool", return_value=(None, "not-found"))
-        self.patch(doctor.shutil, "which", return_value=None)
+        self.patch(_local, "safe_which", return_value=None)
         self.run = self.patch(doctor.subprocess, "run",
                               side_effect=AssertionError("version probes must be explicitly stubbed"))
         self.patch(_local, "process_create_time_utc", return_value=None)
@@ -265,7 +264,7 @@ class DoctorTests(unittest.TestCase):
             {"core-tools": func, "azurite": azurite}.get(kind), "path"))
         environments = {func: {"PATH": "HOST-PATH"}, azurite: {"PATH": "AZURITE-PATH"}}
         self.patch(_local, "dependency_environment", side_effect=lambda path: environments[path])
-        self.patch(doctor.shutil, "which", side_effect=lambda exe, path: (
+        self.patch(_local, "safe_which", side_effect=lambda exe, path=None: (
             azurite_node if exe == "node" and path == "AZURITE-PATH" else node if exe == "node" else None))
         self.run.side_effect = lambda args, **_kwargs: subprocess.CompletedProcess(args, 0, "v4.15.2\n", "secret-stderr")
         result = self.report()
@@ -289,7 +288,7 @@ class DoctorTests(unittest.TestCase):
             tool.write_text("")
             tool.chmod(0o755)
         with mock.patch.object(_local, "find_tool", wraps=type(self)._find_tool), \
-                mock.patch.object(doctor.shutil, "which", wraps=type(self)._which), \
+                mock.patch.object(_local, "safe_which", wraps=type(self)._which), \
                 mock.patch.dict(os.environ, {"PATH": "", "LA_DEPENDENCIES_PATH": str(managed)}):
             self.run.side_effect = lambda args, **_kwargs: subprocess.CompletedProcess(args, 0, "4.15.2", "")
             before = os.environ.copy()
@@ -298,7 +297,7 @@ class DoctorTests(unittest.TestCase):
             self.assertEqual(before, os.environ.copy())
 
     _find_tool = staticmethod(_local.find_tool)
-    _which = staticmethod(shutil.which)
+    _which = staticmethod(_local.safe_which)
 
     def test_version_failure_timeout_unknown_output_and_unsupported_major(self):
         for value in (subprocess.TimeoutExpired("tool", 2), OSError("secret-error"),

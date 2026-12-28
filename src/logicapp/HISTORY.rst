@@ -6,6 +6,9 @@ Release History
 1.0.0b3
 +++++++
 
+* Resolve local tooling executables (``func``, ``node``, ``dotnet``, ``npm``,
+  ``azurite``, ``git``, ``powershell``) without searching the current working
+  directory on Windows (CWE-427).
 * Add ``connector operation show --include-manifest`` for read-only built-in
   operation input schema discovery on local and deployed runtimes. Preserve the
   complete runtime manifest without resolving dynamic references or executing

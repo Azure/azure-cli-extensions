@@ -178,7 +178,7 @@ class SdkTestingTests(unittest.TestCase):
             with self.subTest(destination=destination):
                 project = self.prepare_locked(destination)
                 (project.parent / "trigger.json").write_text(json.dumps({"private": PRIVATE}), encoding="utf-8")
-                with mock.patch.object(sdk.shutil, "which", return_value="dotnet.exe"), \
+                with mock.patch.object(sdk._local, "safe_which", return_value="dotnet.exe"), \
                         mock.patch.object(sdk, "_step", side_effect=self.fake_native(["Passed"])):
                     report = self.run_sdk(test_project=str(project))
                 self.assertEqual(0, report["exitCode"])
@@ -254,7 +254,7 @@ class SdkTestingTests(unittest.TestCase):
                 (["Passed"], 1, "runnerError"), (["Failed"], 0, "runnerError"),
                 (["Failed"], 134, "runnerError")]:
             with self.subTest(outcomes=outcomes, code=code), \
-                    mock.patch.object(sdk.shutil, "which", return_value="dotnet.exe"), \
+                    mock.patch.object(sdk._local, "safe_which", return_value="dotnet.exe"), \
                     mock.patch.object(sdk, "_step", side_effect=self.fake_native(outcomes, code)):
                 report = self.run_sdk()
                 self.assertEqual(expected, report["outcome"])
@@ -286,7 +286,7 @@ class SdkTestingTests(unittest.TestCase):
 
     def test_source_drift_cannot_reuse_a_current_native_pass(self):
         self.prepare_locked()
-        with mock.patch.object(sdk.shutil, "which", return_value="dotnet.exe"), \
+        with mock.patch.object(sdk._local, "safe_which", return_value="dotnet.exe"), \
                 mock.patch.object(sdk, "_step", side_effect=self.fake_native(["Passed"], edit=True)):
             report = self.run_sdk()
         self.assertEqual("stale", report["outcome"])
@@ -308,7 +308,7 @@ class SdkTestingTests(unittest.TestCase):
         receipt = self.project.parent / scaffold.STATE_DIRECTORY / "runs" / "prior-invocation" / "process-test.json"
         receipt.parent.mkdir(parents=True)
         receipt.write_text(PRIVATE, encoding="utf-8")
-        with mock.patch.object(sdk.shutil, "which", return_value="dotnet.exe"), \
+        with mock.patch.object(sdk._local, "safe_which", return_value="dotnet.exe"), \
                 mock.patch.object(sdk, "_step", side_effect=self.fake_native(["Passed"])), \
                 mock.patch.object(sdk._local, "_terminate_record_process",
                                   side_effect=AssertionError("Untrusted receipt cannot authorize signalling")):
@@ -320,7 +320,7 @@ class SdkTestingTests(unittest.TestCase):
         self.assertEqual(PRIVATE, receipt.read_text())
         receipt.unlink()
         (receipt.parent / "native.trx").write_text(PRIVATE, encoding="utf-8")
-        with mock.patch.object(sdk.shutil, "which", return_value="dotnet.exe"), \
+        with mock.patch.object(sdk._local, "safe_which", return_value="dotnet.exe"), \
                 mock.patch.object(sdk, "_step", side_effect=self.fake_native(["Passed"])):
             report = self.run_sdk()
         self.assertEqual(0, report["exitCode"])
@@ -354,7 +354,7 @@ class SdkTestingTests(unittest.TestCase):
                         path.write_bytes(invalid)
                 return code
             with self.subTest(invalid=invalid), \
-                    mock.patch.object(sdk.shutil, "which", return_value="dotnet.exe"), \
+                    mock.patch.object(sdk._local, "safe_which", return_value="dotnet.exe"), \
                     mock.patch.object(sdk, "_step", side_effect=step):
                 report = self.run_sdk()
                 self.assertEqual(2, report["exitCode"])
