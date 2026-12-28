@@ -4743,6 +4743,35 @@ class AKSPreviewManagedClusterContext(AKSManagedClusterContext):
         """
         return self.raw_param.get("disable_app_routing_istio", False)
 
+    def validate_automatic_create_options(self) -> None:
+        """Reject options that require an initial pool before assigning roles or provisioning monitoring."""
+        if self.get_vnet_subnet_id():
+            raise InvalidArgumentValueError(
+                "--vnet-subnet-id is not supported with --sku automatic. For a custom VNet, use "
+                "--system-node-subnet-id, --node-subnet-id and --apiserver-subnet-id together."
+            )
+
+        if self.raw_param.get("enable_azure_managed_lustre"):
+            raise InvalidArgumentValueError(
+                "Azure Managed Lustre requires an initial node pool. Create the Automatic cluster "
+                "first, add a supported user node pool, then run 'az aks update --enable-azure-managed-lustre'."
+            )
+
+        storage = self.raw_param.get("enable_azure_container_storage")
+        if storage and self.raw_param.get("container_storage_version") == CONST_ACSTOR_VERSION_V1:
+            from azext_aks_preview.azurecontainerstorage._helpers import is_distributed_accelerator_requested
+
+            if not is_distributed_accelerator_requested(storage):
+                raise InvalidArgumentValueError(
+                    "Azure Container Storage v1 requires an initial node pool. Create the Automatic cluster "
+                    "first, add a supported user node pool, then enable storage with 'az aks update'."
+                )
+
+        for option in ("enable_fips_image", "enable_encryption_at_host"):
+            if self.raw_param.get(option):
+                logger.warning("--%s is ignored because --sku automatic does not create an initial node pool.",
+                               option.replace("_", "-"))
+
     def get_enable_hosted_system(self) -> bool:
         """Obtain the value of enable_hosted_system.
 
@@ -4954,7 +4983,8 @@ class AKSPreviewManagedClusterCreateDecorator(AKSManagedClusterCreateDecorator):
         """
         self._ensure_mc(mc)
 
-        if self.context.get_enable_hosted_system():
+        if self.context.get_sku_name() == CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC:
+            self.context.validate_automatic_create_options()
             return mc
 
         agentpool_profile = self.agentpool_decorator.construct_agentpool_profile_preview()

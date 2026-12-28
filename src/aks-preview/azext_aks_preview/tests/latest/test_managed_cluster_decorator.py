@@ -6547,9 +6547,146 @@ class AKSPreviewManagedClusterCreateDecoratorTestCase(unittest.TestCase):
         ) as construct_agentpool_profile:
             dec_mc_1 = dec_1.set_up_agentpool_profile(mc_1)
 
+        dec_1.set_up_enable_hosted_components(mc_1)
+        self.assertTrue(mc_1.hosted_system_profile.enabled)
         self.assertIs(dec_mc_1, mc_1)
         self.assertIsNone(dec_mc_1.agent_pool_profiles)
         construct_agentpool_profile.assert_not_called()
+
+    def test_automatic_create_warns_for_ignored_security_options(self):
+        for option in ("enable_fips_image", "enable_encryption_at_host"):
+            with self.subTest(option=option):
+                dec = AKSPreviewManagedClusterCreateDecorator(
+                    self.cmd, self.client, {"sku": "automatic", option: True}, CUSTOM_MGMT_AKS_PREVIEW
+                )
+                mc = self.models.ManagedCluster(location="test_location")
+                dec.context.attach_mc(mc)
+                with self.assertLogs("cli", "WARNING") as logs:
+                    dec.set_up_agentpool_profile(mc)
+                self.assertIn("--" + option.replace("_", "-"), " ".join(logs.output))
+                self.assertIsNone(mc.agent_pool_profiles)
+
+    def test_automatic_create_leaves_system_pool_to_rp(self):
+        dec = AKSPreviewManagedClusterCreateDecorator(
+            self.cmd,
+            self.client,
+            {
+                "sku": "automatic",
+                "nodepool_name": "nodepool1",
+                "node_vm_size": "Standard_D4s_v5",
+                "node_count": 3,
+            },
+            CUSTOM_MGMT_AKS_PREVIEW,
+        )
+        mc = self.models.ManagedCluster(location="test_location")
+        dec.context.attach_mc(mc)
+
+        dec.set_up_agentpool_profile(mc)
+        dec.set_up_enable_hosted_components(mc)
+
+        self.assertIsNone(mc.agent_pool_profiles)
+        self.assertIsNone(mc.hosted_system_profile)
+        properties = mc.as_dict().get("properties", {})
+        self.assertNotIn("agentPoolProfiles", properties)
+        self.assertNotIn("hostedSystemProfile", properties)
+
+    @patch.object(AKSPreviewManagedClusterCreateDecorator, "build_monitoring_addon_profile", return_value=None)
+    def test_automatic_create_requests(self, _monitoring):
+        from azext_aks_preview.custom import aks_create
+
+        subnet = "/subscriptions/fakesub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/"
+        byo = {
+            "system_node_subnet_id": subnet + "system",
+            "node_subnet_id": subnet + "node",
+            "apiserver_subnet_id": subnet + "api",
+        }
+        for options in ({}, {"enable_hosted_system": True}, byo):
+            with self.subTest(options=options), patch.object(
+                AKSPreviewManagedClusterCreateDecorator, "check_is_postprocessing_required", return_value=False
+            ):
+                client = Mock()
+                client.get.return_value = None
+                aks_create(self.cmd, client, "rg", "cluster", None, location="westus3", sku="automatic",
+                           dns_name_prefix="cluster", skip_subnet_role_assignment=True, no_wait=True, **options)
+                client.begin_create_or_update.assert_called_once()
+                properties = client.begin_create_or_update.call_args.kwargs["parameters"].as_dict()["properties"]
+                self.assertNotIn("agentPoolProfiles", properties)
+                if not options:
+                    self.assertNotIn("hostedSystemProfile", properties)
+                    continue
+                hosted = properties["hostedSystemProfile"]
+                self.assertTrue(hosted["enabled"])
+                if options == byo:
+                    self.assertEqual(hosted["systemNodeSubnetID"], byo["system_node_subnet_id"])
+                    self.assertEqual(hosted["nodeSubnetID"], byo["node_subnet_id"])
+                    self.assertEqual(properties["apiServerAccessProfile"]["subnetId"], byo["apiserver_subnet_id"])
+
+    def test_automatic_create_rejects_classic_subnet_before_role_assignment(self):
+        from azext_aks_preview.custom import aks_create
+
+        client = Mock()
+        client.get.return_value = None
+        subnet = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/node"
+        with patch.object(
+            AKSPreviewManagedClusterCreateDecorator, "process_add_role_assignment_for_vnet_subnet",
+            side_effect=AssertionError("Unexpected role assignment processing"),
+        ) as grant:
+            with self.assertRaisesRegex(InvalidArgumentValueError, "--system-node-subnet-id"):
+                aks_create(self.cmd, client, "rg", "cluster", None, location="westus3", sku="automatic",
+                           dns_name_prefix="cluster", vnet_subnet_id=subnet, outbound_type="userDefinedRouting")
+            grant.assert_not_called()
+        client.begin_create_or_update.assert_not_called()
+
+    def test_automatic_create_rejects_container_storage_v1_before_side_effects(self):
+        self._assert_automatic_create_rejected_before_side_effects(
+            "user node pool", byo_vnet=True, enable_azure_container_storage="azureDisk", container_storage_version="1"
+        )
+
+    def test_automatic_create_rejects_lustre_before_side_effects(self):
+        for byo_vnet in (False, True):
+            with self.subTest(byo_vnet=byo_vnet):
+                self._assert_automatic_create_rejected_before_side_effects(
+                    "Azure Managed Lustre.*supported user node pool.*az aks update",
+                    byo_vnet=byo_vnet, enable_azure_managed_lustre=True,
+                )
+
+    def _assert_automatic_create_rejected_before_side_effects(self, message, byo_vnet, **options):
+        from azext_aks_preview.custom import aks_create
+
+        client = Mock()
+        client.get.return_value = None
+        if byo_vnet:
+            subnet = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet/subnets/"
+            options.update(system_node_subnet_id=subnet + "system", node_subnet_id=subnet + "node",
+                           apiserver_subnet_id=subnet + "api")
+        with patch.object(
+            AKSPreviewManagedClusterCreateDecorator, "process_add_role_assignment_for_vnet_subnet"
+        ) as grant, patch.object(
+            AKSPreviewManagedClusterCreateDecorator, "build_monitoring_addon_profile", return_value=None
+        ) as monitoring, patch.object(
+            AKSPreviewManagedClusterCreateDecorator, "set_up_azure_monitor_profile", side_effect=lambda mc: mc
+        ) as metrics:
+            with self.assertRaisesRegex(InvalidArgumentValueError, message):
+                aks_create(
+                    self.cmd, client, "rg", "cluster", None, location="westus3", sku="automatic",
+                    dns_name_prefix="cluster", **options,
+                )
+            grant.assert_not_called()
+            monitoring.assert_not_called()
+            metrics.assert_not_called()
+        client.begin_create_or_update.assert_not_called()
+
+    def test_base_create_rejects_hosted_system(self):
+        dec = AKSPreviewManagedClusterCreateDecorator(
+            self.cmd,
+            self.client,
+            {"sku": "base", "enable_hosted_system": True},
+            CUSTOM_MGMT_AKS_PREVIEW,
+        )
+        mc = self.models.ManagedCluster(location="test_location")
+        dec.context.attach_mc(mc)
+        with self.assertRaises(RequiredArgumentMissingError):
+            dec.set_up_enable_hosted_components(mc)
 
     def test_set_up_agentpool_profile_ssh_access_allows_no_agent_pools(self):
         dec_1 = AKSPreviewManagedClusterCreateDecorator(

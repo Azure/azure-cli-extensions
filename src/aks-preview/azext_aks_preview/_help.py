@@ -40,7 +40,7 @@ helps['aks create'] = f"""
                          `--service-principal` is specified.
         - name: --node-vm-size -s
           type: string
-          short-summary: Size of Virtual Machines to create as Kubernetes nodes. If the user does not specify one, server will select a default VM size for her/him.
+          short-summary: VM size for the initial node pool. AKS selects a default if omitted. Ignored with `--sku automatic`.
         - name: --dns-name-prefix -p
           type: string
           short-summary: Prefix for hostnames that are created. If not specified, generate a hostname using the
@@ -48,7 +48,7 @@ helps['aks create'] = f"""
         - name: --node-count -c
           type: int
           short-summary: Number of nodes in the Kubernetes node pool. It is required when --enable-cluster-autoscaler specified. After creating a cluster, you can change the
-                         size of its node pool with `az aks scale`.
+                         size of its node pool with `az aks scale`. Ignored with `--sku automatic`.
         - name: --node-osdisk-size
           type: int
           short-summary: Size in GiB of the OS disk for each node in the node pool. Minimum 30 GiB.
@@ -375,7 +375,7 @@ helps['aks create'] = f"""
           long-summary: The restriction level of permissions allowed on the cluster's managed node resource group, supported values are Unrestricted, and ReadOnly (recommended ReadOnly).
         - name: --sku
           type: string
-          short-summary: Specify SKU name for managed clusters. '--sku base' enables a base managed cluster. '--sku automatic' enables an automatic managed cluster.
+          short-summary: Choose 'base' or 'automatic'. With '--sku automatic', AKS manages the system pool and ignores initial node pool settings such as '--node-vm-size' and '--node-count'.
         - name: --tier
           type: string
           short-summary: Specify SKU tier for managed clusters. '--tier standard' enables a standard managed cluster service with a financially backed SLA. '--tier free' does not have a financially backed SLA.
@@ -782,10 +782,10 @@ helps['aks create'] = f"""
               Cannot be used simultaneously with the Istio service mesh add-on (--enable-azure-service-mesh).
         - name: --enable-hosted-system
           type: bool
-          short-summary: (Automatic SKU) Explicitly opt in to a Managed System Pool for the Automatic cluster.
+          short-summary: Explicitly request a Managed System Pool for an Automatic cluster.
           long-summary: |
-              Only valid with `--sku automatic`. Use this flag when you want to deterministically
-              request a Managed System Pool regardless of region defaults. It is also implied when
+              Only valid with `--sku automatic`. AKS provisions the Managed System Pool by default.
+              AKS manages the pool's VM size and node count. This flag is optional and is implied when
               you supply the bring-your-own VNet subnet trio (`--system-node-subnet-id`,
               `--node-subnet-id`, `--apiserver-subnet-id`).
         - name: --system-node-subnet-id
