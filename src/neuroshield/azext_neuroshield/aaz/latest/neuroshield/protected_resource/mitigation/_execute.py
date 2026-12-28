@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield protected-resource mitigation execute",
+    is_preview=True,
 )
 class Execute(AAZCommand):
     """Approves and queues a mitigation for execution.

@@ -48,8 +48,10 @@ class AuthenticationTests(TestCase):
         return self.commands[name](command_args=dict(self.args, **kwargs))
 
     def test_collection_and_password_get(self):
-        self.assertEqual(set(self.commands), {'list', 'password show', 'password create', 'password update',
-                                              'password wait'})
+        self.assertEqual(set(self.commands), {
+            'list', 'password show', 'password create', 'password update', 'password wait',
+            'microsoft-entra create', 'microsoft-entra show', 'microsoft-entra update', 'microsoft-entra wait',
+        })
         entra = {'name': 'microsoftEntra', 'properties': {'state': 'Disabled'}}
         next_page = self.url + '?page=2'
         self.client.send_request.side_effect = [

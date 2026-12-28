@@ -18,13 +18,13 @@ class Create(AAZCommand):
     """Create a runtime binding.
 
     :example: Attach a referenced Kubernetes runtime binding
-        az workload-manager workload-space runtime-binding create --resource-group rg-workload --space-name managed-agents-prod --binding-name customer-aks --location eastus2 --kind Kubernetes --referenced "{resource-id:/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/aks-rg/providers/Microsoft.ContainerService/managedClusters/aks-prod}"
+        az workload-manager workload-space runtime-binding create --resource-group rg-workload --space-name managed-agents-prod --binding-name customer-aks --kind Kubernetes --referenced "{resource-id:/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/aks-rg/providers/Microsoft.ContainerService/managedClusters/aks-prod}"
 
     :example: Create a managed Kubernetes runtime binding
-        az workload-manager workload-space runtime-binding create --resource-group rg-workload --space-name managed-agents-prod --binding-name kubernetes-default --location eastus2 --kind Kubernetes --managed "{managed-profile:{offering:Automatic}}"
+        az workload-manager workload-space runtime-binding create --resource-group rg-workload --space-name managed-agents-prod --binding-name kubernetes-default --kind Kubernetes --managed "{managed-profile:{offering:Automatic}}"
 
     :example: Create a managed serverless container runtime binding
-        az workload-manager workload-space runtime-binding create --resource-group rg-workload --space-name managed-agents-prod --binding-name serverless-default --location eastus2 --kind ServerlessContainers --managed "{managed-profile:{provider:ACI}}" --identity-profile "{execution-identity:{service-managed:{},scope:SandboxGroup}}"
+        az workload-manager workload-space runtime-binding create --resource-group rg-workload --space-name managed-agents-prod --binding-name serverless-default --kind ServerlessContainers --managed "{managed-profile:{provider:ACI}}" --identity-profile "{execution-identity:{service-managed:{},scope:SandboxGroup}}"
     """
 
     _aaz_info = {
@@ -121,6 +121,7 @@ class Create(AAZCommand):
         identity_profile.execution_identity = AAZObjectArg(
             options=["execution-identity"],
             help="The identity made available to the execution runtime.",
+            required=True,
         )
 
         execution_identity = cls._args_schema.identity_profile.execution_identity
@@ -149,7 +150,7 @@ class Create(AAZCommand):
         network_profile.egress_mode = AAZStrArg(
             options=["egress-mode"],
             help="Indicates who manages runtime egress.",
-            enum={"CustomerManaged": "CustomerManaged"},
+            enum={"CustomerManaged": "CustomerManaged", "ServiceManaged": "ServiceManaged"},
         )
         network_profile.subnet_resource_id = AAZResourceIdArg(
             options=["subnet-resource-id"],
@@ -163,27 +164,12 @@ class Create(AAZCommand):
             options=["--kind"],
             arg_group="Resource",
             help="Metadata used by portal/tooling/etc to render different UX experiences for resources of the same type; e.g. ApiApps are a kind of Microsoft.Web/sites type.  If supported, the resource provider must validate and persist this value.",
+            required=True,
             enum={"Kubernetes": "Kubernetes", "ServerlessContainers": "ServerlessContainers"},
             fmt=AAZStrArgFormat(
                 pattern="^[-\\w\\._,\\(\\\\\\)]+$",
             ),
         )
-        _args_schema.location = AAZResourceLocationArg(
-            arg_group="Resource",
-            help="The geo-location where the resource lives",
-            required=True,
-            fmt=AAZResourceLocationArgFormat(
-                resource_group_arg="resource_group",
-            ),
-        )
-        _args_schema.tags = AAZDictArg(
-            options=["--tags"],
-            arg_group="Resource",
-            help="Resource tags.",
-        )
-
-        tags = cls._args_schema.tags
-        tags.Element = AAZStrArg()
         return cls._args_schema
 
     def _execute_operations(self):
@@ -296,10 +282,8 @@ class Create(AAZCommand):
                 typ=AAZObjectType,
                 typ_kwargs={"flags": {"required": True, "client_flatten": True}}
             )
-            _builder.set_prop("kind", AAZStrType, ".kind")
-            _builder.set_prop("location", AAZStrType, ".location", typ_kwargs={"flags": {"required": True}})
-            _builder.set_prop("properties", AAZObjectType)
-            _builder.set_prop("tags", AAZDictType, ".tags")
+            _builder.set_prop("kind", AAZStrType, ".kind", typ_kwargs={"flags": {"required": True}})
+            _builder.set_prop("properties", AAZObjectType, ".", typ_kwargs={"flags": {"required": True}})
 
             properties = _builder.get(".properties")
             if properties is not None:
@@ -312,7 +296,7 @@ class Create(AAZCommand):
 
             identity_profile = _builder.get(".properties.identityProfile")
             if identity_profile is not None:
-                identity_profile.set_prop("executionIdentity", AAZObjectType, ".execution_identity")
+                identity_profile.set_prop("executionIdentity", AAZObjectType, ".execution_identity", typ_kwargs={"flags": {"required": True}})
 
             execution_identity = _builder.get(".properties.identityProfile.executionIdentity")
             if execution_identity is not None:
@@ -344,10 +328,6 @@ class Create(AAZCommand):
             if disc_referenced is not None:
                 disc_referenced.set_prop("resourceId", AAZStrType, ".referenced.resource_id", typ_kwargs={"flags": {"required": True}})
 
-            tags = _builder.get(".tags")
-            if tags is not None:
-                tags.set_elements(AAZStrType, ".")
-
             return self.serialize_content(_content_value)
 
         def on_200_201(self, session):
@@ -371,19 +351,19 @@ class Create(AAZCommand):
             _schema_on_200_201.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200_201.kind = AAZStrType()
-            _schema_on_200_201.location = AAZStrType(
+            _schema_on_200_201.kind = AAZStrType(
                 flags={"required": True},
             )
             _schema_on_200_201.name = AAZStrType(
                 flags={"read_only": True},
             )
-            _schema_on_200_201.properties = AAZObjectType()
+            _schema_on_200_201.properties = AAZObjectType(
+                flags={"required": True},
+            )
             _schema_on_200_201.system_data = AAZObjectType(
                 serialized_name="systemData",
                 flags={"read_only": True},
             )
-            _schema_on_200_201.tags = AAZDictType()
             _schema_on_200_201.type = AAZStrType(
                 flags={"read_only": True},
             )
@@ -392,8 +372,14 @@ class Create(AAZCommand):
             properties.identity_profile = AAZObjectType(
                 serialized_name="identityProfile",
             )
+            properties.message = AAZStrType(
+                flags={"read_only": True},
+            )
             properties.network_profile = AAZObjectType(
                 serialized_name="networkProfile",
+            )
+            properties.ownership = AAZStrType(
+                flags={"read_only": True},
             )
             properties.provider_resource_id = AAZStrType(
                 serialized_name="providerResourceId",
@@ -407,10 +393,14 @@ class Create(AAZCommand):
                 serialized_name="provisioningState",
                 flags={"read_only": True},
             )
+            properties.state = AAZStrType(
+                flags={"read_only": True},
+            )
 
             identity_profile = cls._schema_on_200_201.properties.identity_profile
             identity_profile.execution_identity = AAZObjectType(
                 serialized_name="executionIdentity",
+                flags={"required": True},
             )
 
             execution_identity = cls._schema_on_200_201.properties.identity_profile.execution_identity
@@ -477,9 +467,6 @@ class Create(AAZCommand):
             system_data.last_modified_by_type = AAZStrType(
                 serialized_name="lastModifiedByType",
             )
-
-            tags = cls._schema_on_200_201.tags
-            tags.Element = AAZStrType()
 
             return cls._schema_on_200_201
 

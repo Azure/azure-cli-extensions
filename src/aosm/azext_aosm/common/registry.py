@@ -4,7 +4,6 @@
 # --------------------------------------------------------------------------------------------
 import json
 import re
-import shutil
 import subprocess
 from typing import List, Tuple, Dict, Union
 from abc import abstractmethod
@@ -15,6 +14,7 @@ from azure.cli.core.azclierror import BadRequestError, ClientRequestError
 from azext_aosm.common.utils import (
     call_subprocess_raise_output,
     clean_registry_name,
+    resolve_executable,
 )
 
 logger = get_logger(__name__)
@@ -96,7 +96,7 @@ class ContainerRegistry:
         try:
             logger.info("Pulling source image %s", source_image)
             pull_source_image_cmd = [
-                str(shutil.which("docker")),
+                resolve_executable("docker"),
                 "pull",
                 source_image,
             ]
@@ -135,7 +135,7 @@ class UniversalRegistry(ContainerRegistry):
 
             try:
                 manifest_inspect_cmd = [
-                    str(shutil.which("docker")),
+                    resolve_executable("docker"),
                     "manifest",
                     "inspect",
                     image_path,
@@ -178,7 +178,7 @@ class AzureContainerRegistry(ContainerRegistry):
 
         try:
             acr_source_login_cmd = [
-                str(shutil.which("az")),
+                resolve_executable("az"),
                 "acr",
                 "login",
                 "--name",
@@ -209,7 +209,7 @@ class AzureContainerRegistry(ContainerRegistry):
 
             # There is no az 'acr logout' command, so we use docker logout
             docker_logout_cmd = [
-                str(shutil.which("docker")),
+                resolve_executable("docker"),
                 "logout",
                 self.registry_name,
             ]
@@ -246,7 +246,7 @@ class AzureContainerRegistry(ContainerRegistry):
 
             # Get access token with ACR scope to ensure proper repository permissions
             get_token_cmd = [
-                str(shutil.which("az")),
+                resolve_executable("az"),
                 "account",
                 "get-access-token",
                 "--scope",
@@ -286,7 +286,7 @@ class AzureContainerRegistry(ContainerRegistry):
 
             # Get the full resource ID for the source registry
             source_registry_id_cmd = [
-                str(shutil.which("az")),
+                resolve_executable("az"),
                 "acr",
                 "show",
                 "--name",
@@ -315,7 +315,7 @@ class AzureContainerRegistry(ContainerRegistry):
                 ) from exc
 
             acr_import_image_cmd = [
-                str(shutil.which("az")),
+                resolve_executable("az"),
                 "acr",
                 "import",
                 "--name",
@@ -387,7 +387,7 @@ class AzureContainerRegistry(ContainerRegistry):
             logger.debug("Checking if %s exists.", image_with_namespace)
             try:
                 acr_source_get_images_cmd = [
-                    str(shutil.which("az")),
+                    resolve_executable("az"),
                     "acr",
                     "repository",
                     "show",

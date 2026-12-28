@@ -5,7 +5,6 @@
 
 import json
 import os
-import shutil
 import subprocess
 import logging
 import sys
@@ -28,6 +27,7 @@ from azure.mgmt.resource.features.v2015_12_01.models import (
     FeatureResult,
 )
 from azext_aosm.common.constants import CNF_TYPE, VNF_TYPE
+from azext_aosm.common.utils import resolve_executable
 from azext_aosm.custom import (
     onboard_nsd_build,
     onboard_nsd_generate_config,
@@ -274,7 +274,7 @@ def validate_json_against_schema(json_data, schema_file):
 def build_bicep(bicep_template_path):
     bicep_output = subprocess.run(  # noqa
         [
-            str(shutil.which("az")),
+            resolve_executable("az"),
             "bicep",
             "build",
             "--file",

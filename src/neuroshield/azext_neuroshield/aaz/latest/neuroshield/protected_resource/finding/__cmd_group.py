@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command_group(
     "neuroshield protected-resource finding",
+    is_preview=True,
 )
 class __CMDGroup(AAZCommandGroup):
     """Manage Finding

@@ -26,10 +26,10 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-04-30-preview",
+        "version": "2026-12-31-preview",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.cleanroom/collaborations", "2026-04-30-preview"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/collaborations", "2026-04-30-preview"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.cleanroom/collaborations", "2026-12-31-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.cleanroom/collaborations", "2026-12-31-preview"],
         ]
     }
 
@@ -55,12 +55,12 @@ class List(AAZCommand):
 
     def _execute_operations(self):
         self.pre_operations()
-        condition_0 = has_value(self.ctx.args.resource_group) and has_value(self.ctx.subscription_id)
-        condition_1 = has_value(self.ctx.subscription_id) and has_value(self.ctx.args.resource_group) is not True
+        condition_0 = has_value(self.ctx.subscription_id) and has_value(self.ctx.args.resource_group) is not True
+        condition_1 = has_value(self.ctx.args.resource_group) and has_value(self.ctx.subscription_id)
         if condition_0:
-            self.CollaborationsListByResourceGroup(ctx=self.ctx)()
-        if condition_1:
             self.CollaborationsListBySubscription(ctx=self.ctx)()
+        if condition_1:
+            self.CollaborationsListByResourceGroup(ctx=self.ctx)()
         self.post_operations()
 
     @register_callback
@@ -75,6 +75,285 @@ class List(AAZCommand):
         result = self.deserialize_output(self.ctx.vars.instance.value, client_flatten=True)
         next_link = self.deserialize_output(self.ctx.vars.instance.next_link)
         return result, next_link
+
+    class CollaborationsListBySubscription(AAZHttpOperation):
+        CLIENT_TYPE = "MgmtClient"
+
+        def __call__(self, *args, **kwargs):
+            request = self.make_request()
+            session = self.client.send_request(request=request, stream=False, **kwargs)
+            if session.http_response.status_code in [200]:
+                return self.on_200(session)
+
+            return self.on_error(session.http_response)
+
+        @property
+        def url(self):
+            return self.client.format_url(
+                f"/subscriptions/{{subscriptionId}}/providers/{PrivateEndpointUtil.get_configured_namespace()}/collaborations",
+                **self.url_parameters
+            )
+
+        @property
+        def method(self):
+            return "GET"
+
+        @property
+        def error_format(self):
+            return "MgmtErrorFormat"
+
+        @property
+        def url_parameters(self):
+            parameters = {
+                **self.serialize_url_param(
+                    "subscriptionId", self.ctx.subscription_id,
+                    required=True,
+                ),
+            }
+            return parameters
+
+        @property
+        def query_parameters(self):
+            parameters = {
+                **self.serialize_query_param(
+                    "api-version", "2026-12-31-preview",
+                    required=True,
+                ),
+            }
+            return parameters
+
+        @property
+        def header_parameters(self):
+            parameters = {
+                **self.serialize_header_param(
+                    "Accept", "application/json",
+                ),
+            }
+            return parameters
+
+        def on_200(self, session):
+            data = self.deserialize_http_content(session)
+            self.ctx.set_var(
+                "instance",
+                data,
+                schema_builder=self._build_schema_on_200
+            )
+
+        _schema_on_200 = None
+
+        @classmethod
+        def _build_schema_on_200(cls):
+            if cls._schema_on_200 is not None:
+                return cls._schema_on_200
+
+            cls._schema_on_200 = AAZObjectType()
+
+            _schema_on_200 = cls._schema_on_200
+            _schema_on_200.next_link = AAZStrType(
+                serialized_name="nextLink",
+            )
+            _schema_on_200.value = AAZListType(
+                flags={"required": True},
+            )
+
+            value = cls._schema_on_200.value
+            value.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element
+            _element.id = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.kind = AAZStrType()
+            _element.location = AAZStrType(
+                flags={"required": True},
+            )
+            _element.name = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.properties = AAZObjectType(
+                flags={"client_flatten": True},
+            )
+            _element.system_data = AAZObjectType(
+                serialized_name="systemData",
+                flags={"read_only": True},
+            )
+            _element.tags = AAZDictType()
+            _element.type = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            properties = cls._schema_on_200.value.Element.properties
+            properties.cluster_endpoint = AAZStrType(
+                serialized_name="clusterEndpoint",
+                flags={"read_only": True},
+            )
+            properties.collaboration_state = AAZStrType(
+                serialized_name="collaborationState",
+                flags={"read_only": True},
+            )
+            properties.collaborators = AAZListType()
+            properties.consortium_arm_id = AAZStrType(
+                serialized_name="consortiumArmId",
+                flags={"read_only": True},
+            )
+            properties.health = AAZObjectType(
+                flags={"read_only": True},
+            )
+            properties.managed_on_behalf_of_configuration = AAZObjectType(
+                serialized_name="managedOnBehalfOfConfiguration",
+                flags={"read_only": True},
+            )
+            properties.provisioning_state = AAZStrType(
+                serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.resource_location = AAZStrType(
+                serialized_name="resourceLocation",
+            )
+            properties.target_resource_configuration = AAZObjectType(
+                serialized_name="targetResourceConfiguration",
+            )
+            properties.upgrade_info = AAZObjectType(
+                serialized_name="upgradeInfo",
+                flags={"read_only": True},
+            )
+            properties.version = AAZObjectType(
+                flags={"read_only": True},
+            )
+            properties.workloads = AAZListType(
+                flags={"read_only": True},
+            )
+
+            collaborators = cls._schema_on_200.value.Element.properties.collaborators
+            collaborators.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.collaborators.Element
+            _element.is_collaboration_owner = AAZBoolType(
+                serialized_name="isCollaborationOwner",
+                flags={"read_only": True},
+            )
+            _element.object_id = AAZStrType(
+                serialized_name="objectId",
+            )
+            _element.tenant_id = AAZStrType(
+                serialized_name="tenantId",
+            )
+            _element.user_identifier = AAZStrType(
+                serialized_name="userIdentifier",
+            )
+
+            health = cls._schema_on_200.value.Element.properties.health
+            health.health_issues = AAZListType(
+                serialized_name="healthIssues",
+            )
+            health.health_state = AAZStrType(
+                serialized_name="healthState",
+                flags={"required": True},
+            )
+
+            health_issues = cls._schema_on_200.value.Element.properties.health.health_issues
+            health_issues.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.health.health_issues.Element
+            _element.code = AAZStrType(
+                flags={"required": True},
+            )
+            _element.message = AAZStrType(
+                flags={"required": True},
+            )
+
+            managed_on_behalf_of_configuration = cls._schema_on_200.value.Element.properties.managed_on_behalf_of_configuration
+            managed_on_behalf_of_configuration.mobo_broker_resources = AAZListType(
+                serialized_name="moboBrokerResources",
+            )
+
+            mobo_broker_resources = cls._schema_on_200.value.Element.properties.managed_on_behalf_of_configuration.mobo_broker_resources
+            mobo_broker_resources.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.managed_on_behalf_of_configuration.mobo_broker_resources.Element
+            _element.id = AAZStrType()
+
+            target_resource_configuration = cls._schema_on_200.value.Element.properties.target_resource_configuration
+            target_resource_configuration.aks_sku = AAZStrType(
+                serialized_name="aksSku",
+            )
+            target_resource_configuration.i_p_tag_configuration = AAZObjectType(
+                serialized_name="iPTagConfiguration",
+            )
+            target_resource_configuration.node_pool_size = AAZIntType(
+                serialized_name="nodePoolSize",
+            )
+
+            i_p_tag_configuration = cls._schema_on_200.value.Element.properties.target_resource_configuration.i_p_tag_configuration
+            i_p_tag_configuration.type = AAZStrType(
+                flags={"required": True},
+            )
+            i_p_tag_configuration.value = AAZStrType(
+                flags={"required": True},
+            )
+
+            upgrade_info = cls._schema_on_200.value.Element.properties.upgrade_info
+            upgrade_info.phase = AAZStrType(
+                flags={"read_only": True},
+            )
+            upgrade_info.started_at = AAZStrType(
+                serialized_name="startedAt",
+                flags={"read_only": True},
+            )
+            upgrade_info.upgrade_status = AAZStrType(
+                serialized_name="upgradeStatus",
+                flags={"read_only": True},
+            )
+
+            version = cls._schema_on_200.value.Element.properties.version
+            version.analytics_workload_version = AAZStrType(
+                serialized_name="analyticsWorkloadVersion",
+                flags={"read_only": True},
+            )
+            version.consortium_version = AAZStrType(
+                serialized_name="consortiumVersion",
+                flags={"read_only": True},
+            )
+
+            workloads = cls._schema_on_200.value.Element.properties.workloads
+            workloads.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.workloads.Element
+            _element.endpoint = AAZStrType(
+                flags={"required": True},
+            )
+            _element.namespace = AAZStrType(
+                flags={"required": True},
+            )
+            _element.workload_type = AAZStrType(
+                serialized_name="workloadType",
+                flags={"required": True},
+            )
+
+            system_data = cls._schema_on_200.value.Element.system_data
+            system_data.created_at = AAZStrType(
+                serialized_name="createdAt",
+            )
+            system_data.created_by = AAZStrType(
+                serialized_name="createdBy",
+            )
+            system_data.created_by_type = AAZStrType(
+                serialized_name="createdByType",
+            )
+            system_data.last_modified_at = AAZStrType(
+                serialized_name="lastModifiedAt",
+            )
+            system_data.last_modified_by = AAZStrType(
+                serialized_name="lastModifiedBy",
+            )
+            system_data.last_modified_by_type = AAZStrType(
+                serialized_name="lastModifiedByType",
+            )
+
+            tags = cls._schema_on_200.value.Element.tags
+            tags.Element = AAZStrType()
+
+            return cls._schema_on_200
 
     class CollaborationsListByResourceGroup(AAZHttpOperation):
         CLIENT_TYPE = "MgmtClient"
@@ -120,7 +399,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-04-30-preview",
+                    "api-version", "2026-12-31-preview",
                     required=True,
                 ),
             }
@@ -214,6 +493,16 @@ class List(AAZCommand):
             properties.resource_location = AAZStrType(
                 serialized_name="resourceLocation",
             )
+            properties.target_resource_configuration = AAZObjectType(
+                serialized_name="targetResourceConfiguration",
+            )
+            properties.upgrade_info = AAZObjectType(
+                serialized_name="upgradeInfo",
+                flags={"read_only": True},
+            )
+            properties.version = AAZObjectType(
+                flags={"read_only": True},
+            )
             properties.workloads = AAZListType(
                 flags={"read_only": True},
             )
@@ -267,232 +556,47 @@ class List(AAZCommand):
             _element = cls._schema_on_200.value.Element.properties.managed_on_behalf_of_configuration.mobo_broker_resources.Element
             _element.id = AAZStrType()
 
-            workloads = cls._schema_on_200.value.Element.properties.workloads
-            workloads.Element = AAZObjectType()
+            target_resource_configuration = cls._schema_on_200.value.Element.properties.target_resource_configuration
+            target_resource_configuration.aks_sku = AAZStrType(
+                serialized_name="aksSku",
+            )
+            target_resource_configuration.i_p_tag_configuration = AAZObjectType(
+                serialized_name="iPTagConfiguration",
+            )
+            target_resource_configuration.node_pool_size = AAZIntType(
+                serialized_name="nodePoolSize",
+            )
 
-            _element = cls._schema_on_200.value.Element.properties.workloads.Element
-            _element.endpoint = AAZStrType(
+            i_p_tag_configuration = cls._schema_on_200.value.Element.properties.target_resource_configuration.i_p_tag_configuration
+            i_p_tag_configuration.type = AAZStrType(
                 flags={"required": True},
             )
-            _element.namespace = AAZStrType(
-                flags={"required": True},
-            )
-            _element.workload_type = AAZStrType(
-                serialized_name="workloadType",
-                flags={"required": True},
-            )
-
-            system_data = cls._schema_on_200.value.Element.system_data
-            system_data.created_at = AAZStrType(
-                serialized_name="createdAt",
-            )
-            system_data.created_by = AAZStrType(
-                serialized_name="createdBy",
-            )
-            system_data.created_by_type = AAZStrType(
-                serialized_name="createdByType",
-            )
-            system_data.last_modified_at = AAZStrType(
-                serialized_name="lastModifiedAt",
-            )
-            system_data.last_modified_by = AAZStrType(
-                serialized_name="lastModifiedBy",
-            )
-            system_data.last_modified_by_type = AAZStrType(
-                serialized_name="lastModifiedByType",
-            )
-
-            tags = cls._schema_on_200.value.Element.tags
-            tags.Element = AAZStrType()
-
-            return cls._schema_on_200
-
-    class CollaborationsListBySubscription(AAZHttpOperation):
-        CLIENT_TYPE = "MgmtClient"
-
-        def __call__(self, *args, **kwargs):
-            request = self.make_request()
-            session = self.client.send_request(request=request, stream=False, **kwargs)
-            if session.http_response.status_code in [200]:
-                return self.on_200(session)
-
-            return self.on_error(session.http_response)
-
-        @property
-        def url(self):
-            return self.client.format_url(
-                f"/subscriptions/{{subscriptionId}}/providers/{PrivateEndpointUtil.get_configured_namespace()}/collaborations",
-                **self.url_parameters
-            )
-
-        @property
-        def method(self):
-            return "GET"
-
-        @property
-        def error_format(self):
-            return "MgmtErrorFormat"
-
-        @property
-        def url_parameters(self):
-            parameters = {
-                **self.serialize_url_param(
-                    "subscriptionId", self.ctx.subscription_id,
-                    required=True,
-                ),
-            }
-            return parameters
-
-        @property
-        def query_parameters(self):
-            parameters = {
-                **self.serialize_query_param(
-                    "api-version", "2026-04-30-preview",
-                    required=True,
-                ),
-            }
-            return parameters
-
-        @property
-        def header_parameters(self):
-            parameters = {
-                **self.serialize_header_param(
-                    "Accept", "application/json",
-                ),
-            }
-            return parameters
-
-        def on_200(self, session):
-            data = self.deserialize_http_content(session)
-            self.ctx.set_var(
-                "instance",
-                data,
-                schema_builder=self._build_schema_on_200
-            )
-
-        _schema_on_200 = None
-
-        @classmethod
-        def _build_schema_on_200(cls):
-            if cls._schema_on_200 is not None:
-                return cls._schema_on_200
-
-            cls._schema_on_200 = AAZObjectType()
-
-            _schema_on_200 = cls._schema_on_200
-            _schema_on_200.next_link = AAZStrType(
-                serialized_name="nextLink",
-            )
-            _schema_on_200.value = AAZListType(
+            i_p_tag_configuration.value = AAZStrType(
                 flags={"required": True},
             )
 
-            value = cls._schema_on_200.value
-            value.Element = AAZObjectType()
-
-            _element = cls._schema_on_200.value.Element
-            _element.id = AAZStrType(
+            upgrade_info = cls._schema_on_200.value.Element.properties.upgrade_info
+            upgrade_info.phase = AAZStrType(
                 flags={"read_only": True},
             )
-            _element.kind = AAZStrType()
-            _element.location = AAZStrType(
-                flags={"required": True},
-            )
-            _element.name = AAZStrType(
+            upgrade_info.started_at = AAZStrType(
+                serialized_name="startedAt",
                 flags={"read_only": True},
             )
-            _element.properties = AAZObjectType(
-                flags={"client_flatten": True},
-            )
-            _element.system_data = AAZObjectType(
-                serialized_name="systemData",
-                flags={"read_only": True},
-            )
-            _element.tags = AAZDictType()
-            _element.type = AAZStrType(
+            upgrade_info.upgrade_status = AAZStrType(
+                serialized_name="upgradeStatus",
                 flags={"read_only": True},
             )
 
-            properties = cls._schema_on_200.value.Element.properties
-            properties.cluster_endpoint = AAZStrType(
-                serialized_name="clusterEndpoint",
+            version = cls._schema_on_200.value.Element.properties.version
+            version.analytics_workload_version = AAZStrType(
+                serialized_name="analyticsWorkloadVersion",
                 flags={"read_only": True},
             )
-            properties.collaboration_state = AAZStrType(
-                serialized_name="collaborationState",
+            version.consortium_version = AAZStrType(
+                serialized_name="consortiumVersion",
                 flags={"read_only": True},
             )
-            properties.collaborators = AAZListType()
-            properties.consortium_arm_id = AAZStrType(
-                serialized_name="consortiumArmId",
-                flags={"read_only": True},
-            )
-            properties.health = AAZObjectType(
-                flags={"read_only": True},
-            )
-            properties.managed_on_behalf_of_configuration = AAZObjectType(
-                serialized_name="managedOnBehalfOfConfiguration",
-                flags={"read_only": True},
-            )
-            properties.provisioning_state = AAZStrType(
-                serialized_name="provisioningState",
-                flags={"read_only": True},
-            )
-            properties.resource_location = AAZStrType(
-                serialized_name="resourceLocation",
-            )
-            properties.workloads = AAZListType(
-                flags={"read_only": True},
-            )
-
-            collaborators = cls._schema_on_200.value.Element.properties.collaborators
-            collaborators.Element = AAZObjectType()
-
-            _element = cls._schema_on_200.value.Element.properties.collaborators.Element
-            _element.is_collaboration_owner = AAZBoolType(
-                serialized_name="isCollaborationOwner",
-                flags={"read_only": True},
-            )
-            _element.object_id = AAZStrType(
-                serialized_name="objectId",
-            )
-            _element.tenant_id = AAZStrType(
-                serialized_name="tenantId",
-            )
-            _element.user_identifier = AAZStrType(
-                serialized_name="userIdentifier",
-            )
-
-            health = cls._schema_on_200.value.Element.properties.health
-            health.health_issues = AAZListType(
-                serialized_name="healthIssues",
-            )
-            health.health_state = AAZStrType(
-                serialized_name="healthState",
-                flags={"required": True},
-            )
-
-            health_issues = cls._schema_on_200.value.Element.properties.health.health_issues
-            health_issues.Element = AAZObjectType()
-
-            _element = cls._schema_on_200.value.Element.properties.health.health_issues.Element
-            _element.code = AAZStrType(
-                flags={"required": True},
-            )
-            _element.message = AAZStrType(
-                flags={"required": True},
-            )
-
-            managed_on_behalf_of_configuration = cls._schema_on_200.value.Element.properties.managed_on_behalf_of_configuration
-            managed_on_behalf_of_configuration.mobo_broker_resources = AAZListType(
-                serialized_name="moboBrokerResources",
-            )
-
-            mobo_broker_resources = cls._schema_on_200.value.Element.properties.managed_on_behalf_of_configuration.mobo_broker_resources
-            mobo_broker_resources.Element = AAZObjectType()
-
-            _element = cls._schema_on_200.value.Element.properties.managed_on_behalf_of_configuration.mobo_broker_resources.Element
-            _element.id = AAZStrType()
 
             workloads = cls._schema_on_200.value.Element.properties.workloads
             workloads.Element = AAZObjectType()

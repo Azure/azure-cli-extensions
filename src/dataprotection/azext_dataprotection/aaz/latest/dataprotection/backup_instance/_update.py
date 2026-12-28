@@ -16,9 +16,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2026-06-01",
+        "version": "2026-07-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.dataprotection/backupvaults/{}/backupinstances/{}", "2026-06-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.dataprotection/backupvaults/{}/backupinstances/{}", "2026-07-01"],
         ]
     }
 
@@ -304,6 +304,9 @@ class Update(AAZCommand):
         _element.kubernetes_cluster_backup_datasource_parameters = AAZObjectArg(
             options=["kubernetes-cluster-backup-datasource-parameters"],
         )
+        _element.postgre_sql_flexible_server_backup_datasource_parameters = AAZObjectArg(
+            options=["postgre-sql-flexible-server-backup-datasource-parameters"],
+        )
 
         adls_blob_backup_datasource_parameters = cls._args_schema.policy_info.policy_parameters.backup_datasource_parameters_list.Element.adls_blob_backup_datasource_parameters
         adls_blob_backup_datasource_parameters.containers_list = AAZListArg(
@@ -443,6 +446,14 @@ class Update(AAZCommand):
         label_selectors = cls._args_schema.policy_info.policy_parameters.backup_datasource_parameters_list.Element.kubernetes_cluster_backup_datasource_parameters.label_selectors
         label_selectors.Element = AAZStrArg(
             nullable=True,
+        )
+
+        postgre_sql_flexible_server_backup_datasource_parameters = cls._args_schema.policy_info.policy_parameters.backup_datasource_parameters_list.Element.postgre_sql_flexible_server_backup_datasource_parameters
+        postgre_sql_flexible_server_backup_datasource_parameters.backup_solution_type = AAZStrArg(
+            options=["backup-solution-type"],
+            help="Type of backup taken, Logical/Physical",
+            nullable=True,
+            enum={"LogicalBackup": "LogicalBackup", "PhysicalBackup": "PhysicalBackup"},
         )
 
         data_store_parameters_list = cls._args_schema.policy_info.policy_parameters.data_store_parameters_list
@@ -625,7 +636,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-01",
+                    "api-version", "2026-07-01",
                     required=True,
                 ),
             }
@@ -728,7 +739,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-01",
+                    "api-version", "2026-07-01",
                     required=True,
                 ),
             }
@@ -865,12 +876,14 @@ class Update(AAZCommand):
                 _elements.set_const("objectType", "BlobBackupDatasourceParametersForAutoProtection", AAZStrType, ".blob_backup_datasource_parameters_for_auto_protection", typ_kwargs={"flags": {"required": True}})
                 _elements.set_const("objectType", "GenericBackupDatasourceParameters", AAZStrType, ".generic_backup_datasource_parameters", typ_kwargs={"flags": {"required": True}})
                 _elements.set_const("objectType", "KubernetesClusterBackupDatasourceParameters", AAZStrType, ".kubernetes_cluster_backup_datasource_parameters", typ_kwargs={"flags": {"required": True}})
+                _elements.set_const("objectType", "PostgreSqlFlexibleServerBackupDatasourceParameters", AAZStrType, ".postgre_sql_flexible_server_backup_datasource_parameters", typ_kwargs={"flags": {"required": True}})
                 _elements.discriminate_by("objectType", "AdlsBlobBackupDatasourceParameters")
                 _elements.discriminate_by("objectType", "AdlsBlobBackupDatasourceParametersForAutoProtection")
                 _elements.discriminate_by("objectType", "BlobBackupDatasourceParameters")
                 _elements.discriminate_by("objectType", "BlobBackupDatasourceParametersForAutoProtection")
                 _elements.discriminate_by("objectType", "GenericBackupDatasourceParameters")
                 _elements.discriminate_by("objectType", "KubernetesClusterBackupDatasourceParameters")
+                _elements.discriminate_by("objectType", "PostgreSqlFlexibleServerBackupDatasourceParameters")
 
             disc_adls_blob_backup_datasource_parameters = _builder.get(".properties.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:AdlsBlobBackupDatasourceParameters}")
             if disc_adls_blob_backup_datasource_parameters is not None:
@@ -948,6 +961,10 @@ class Update(AAZCommand):
             label_selectors = _builder.get(".properties.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:KubernetesClusterBackupDatasourceParameters}.labelSelectors")
             if label_selectors is not None:
                 label_selectors.set_elements(AAZStrType, ".")
+
+            disc_postgre_sql_flexible_server_backup_datasource_parameters = _builder.get(".properties.policyInfo.policyParameters.backupDatasourceParametersList[]{objectType:PostgreSqlFlexibleServerBackupDatasourceParameters}")
+            if disc_postgre_sql_flexible_server_backup_datasource_parameters is not None:
+                disc_postgre_sql_flexible_server_backup_datasource_parameters.set_prop("backupSolutionType", AAZStrType, ".postgre_sql_flexible_server_backup_datasource_parameters.backup_solution_type")
 
             data_store_parameters_list = _builder.get(".properties.policyInfo.policyParameters.dataStoreParametersList")
             if data_store_parameters_list is not None:
@@ -1301,6 +1318,11 @@ class _UpdateHelper:
 
         label_selectors = _schema_backup_instance_resource_read.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "KubernetesClusterBackupDatasourceParameters").label_selectors
         label_selectors.Element = AAZStrType()
+
+        disc_postgre_sql_flexible_server_backup_datasource_parameters = _schema_backup_instance_resource_read.properties.policy_info.policy_parameters.backup_datasource_parameters_list.Element.discriminate_by("object_type", "PostgreSqlFlexibleServerBackupDatasourceParameters")
+        disc_postgre_sql_flexible_server_backup_datasource_parameters.backup_solution_type = AAZStrType(
+            serialized_name="backupSolutionType",
+        )
 
         data_store_parameters_list = _schema_backup_instance_resource_read.properties.policy_info.policy_parameters.data_store_parameters_list
         data_store_parameters_list.Element = AAZObjectType()

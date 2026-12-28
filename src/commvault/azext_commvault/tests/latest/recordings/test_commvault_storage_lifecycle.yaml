@@ -1,0 +1,594 @@
+interactions:
+- request:
+    body: '{"properties": {"class": "HOT", "location": "East US 2", "storageType": "Air_Gap_Protect", "vendor": "Azure_Blob_Storage"}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage create
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '123'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g --cloud-account-name -n --location --storage-type --vendor --class
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001?api-version=2026-09-30
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001","name":"cvstorage000001","type":"commvault.contentstore/cloudaccounts/storages","systemData":{"createdBy":"test@example.com","createdByType":"User","createdAt":"2026-12-03T10:51:36.0511029Z","lastModifiedBy":"test@example.com","lastModifiedByType":"User","lastModifiedAt":"2026-12-03T10:51:36.0511029Z"},"properties":{"location":"East US 2","storageType":"Air_Gap_Protect","vendor":"Azure_Blob_Storage","class":"HOT","provisioningState":"Accepted","complianceLockStatus":null}}'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919042856036&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=13PDFwtDIoh2Z3_aUHt1sCXtmjsDnSmObjHKxHTGgdQTUxjOH0jYESp65qZn04qrJ-WUZnDhf9mIMNfHJ7P1O82WvG8SZgWbuoNR1ehoyozJchZL_Py_NSgFyUWGvV5LQUCQZ5FJOWP4LtSWNfzM1OHyGJKuSY_52Za0ub630zoYlHodEBbsVr_tUACErJi0tgOOIOfZOrndUIOnerLiRlXWd6cslTtuk3xa9ozJDF4wFhTG6UTavy9fb_wxrakEcSoXPpiU0mRe1eZnpoL-h-hhTTMy2dWrvosGIflJECw3VyaaCTL5uIV9zK43uReIUPeE77n5yNljBugmr62yDA&h=QGmCH5_FjDwHDujCfdgq3oDNg-5IPpc2BLx6MEcMdbU
+      cache-control:
+      - no-cache
+      content-length:
+      - '661'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:51:43 GMT
+      etag:
+      - '"29017b84-0000-0100-0000-6b1149c00000"'
+      expires:
+      - '-1'
+      location:
+      - https://eastus2euap.management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919042856036&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=NV0Umtsooo5LGzs_Dni7WAVIy8ZcfHvdCElyzCGwb43dxRoP01vwond9vjNxeVZqYzNv-Z9WwAwPDdWAISTXbKOSpbsOzaLuNsJ2ZXSKUkg7tAz5jKn3ix_nPxpxcgYwxvrfD7qsoDDFT3h-jBSQLL1FQecB7iGeE33HS0-iPcM7OW5ZUibs7MBJtjMpXOaAa8sfYoK-I3WxNM3Qsx-yYgQF6GUoe7GpUpJ8W6v6x-OTnR-Qej7_aSdDY4I9h27cMFSOJ53qeuDeDZN6gHnrWOF9yB3dcqnV8vwOON4y9FWv7XKGX9CHplB8cZtcSqVjy7TgN2fY5Ui-Y2eJz8TPyA&h=QGmCH5_FjDwHDujCfdgq3oDNg-5IPpc2BLx6MEcMdbU
+      pragma:
+      - no-cache
+      request-context:
+      - appId=cid-v1:77777777-7777-7777-7777-777777777777
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-envoy-upstream-service-time:
+      - '3949'
+      x-ms-async-operation-timeout:
+      - P6D
+      x-ms-operation-identifier:
+      - tenantId=11111111-1111-1111-1111-111111111111,objectId=22222222-2222-2222-2222-222222222222/eastus/cb49b03b-d87e-412f-908d-1ba8f4fcfd67
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '2999'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '199'
+      x-ms-resource-provider-hint:
+      - noPolling
+      x-msedge-ref:
+      - 'Ref A: AF193D5DEB1443C6B5DF33C1DD988E10 Ref B: SG2AA1070303060 Ref C: 2026-12-03T10:51:35Z'
+    status:
+      code: 201
+      message: Created
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name -n --location --storage-type --vendor --class
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919042856036&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=13PDFwtDIoh2Z3_aUHt1sCXtmjsDnSmObjHKxHTGgdQTUxjOH0jYESp65qZn04qrJ-WUZnDhf9mIMNfHJ7P1O82WvG8SZgWbuoNR1ehoyozJchZL_Py_NSgFyUWGvV5LQUCQZ5FJOWP4LtSWNfzM1OHyGJKuSY_52Za0ub630zoYlHodEBbsVr_tUACErJi0tgOOIOfZOrndUIOnerLiRlXWd6cslTtuk3xa9ozJDF4wFhTG6UTavy9fb_wxrakEcSoXPpiU0mRe1eZnpoL-h-hhTTMy2dWrvosGIflJECw3VyaaCTL5uIV9zK43uReIUPeE77n5yNljBugmr62yDA&h=QGmCH5_FjDwHDujCfdgq3oDNg-5IPpc2BLx6MEcMdbU
+  response:
+    body:
+      string: '{"id":"/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","name":"5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001","status":"Accepted","startTime":"2026-12-03T10:51:40.5306867Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '544'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:51:45 GMT
+      etag:
+      - '"4a02816a-0000-0100-0000-6b1149bc0000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - ''
+      x-msedge-ref:
+      - 'Ref A: 67C71F37A5ED4040B7A9C1F84B68D5A6 Ref B: SG2AA1070304062 Ref C: 2026-12-03T10:51:45Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name -n --location --storage-type --vendor --class
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919042856036&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=13PDFwtDIoh2Z3_aUHt1sCXtmjsDnSmObjHKxHTGgdQTUxjOH0jYESp65qZn04qrJ-WUZnDhf9mIMNfHJ7P1O82WvG8SZgWbuoNR1ehoyozJchZL_Py_NSgFyUWGvV5LQUCQZ5FJOWP4LtSWNfzM1OHyGJKuSY_52Za0ub630zoYlHodEBbsVr_tUACErJi0tgOOIOfZOrndUIOnerLiRlXWd6cslTtuk3xa9ozJDF4wFhTG6UTavy9fb_wxrakEcSoXPpiU0mRe1eZnpoL-h-hhTTMy2dWrvosGIflJECw3VyaaCTL5uIV9zK43uReIUPeE77n5yNljBugmr62yDA&h=QGmCH5_FjDwHDujCfdgq3oDNg-5IPpc2BLx6MEcMdbU
+  response:
+    body:
+      string: '{"id":"/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","name":"5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001","status":"Accepted","startTime":"2026-12-03T10:51:40.5306867Z"}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '544'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:52:16 GMT
+      etag:
+      - '"4a02816a-0000-0100-0000-6b1149bc0000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - ''
+      x-msedge-ref:
+      - 'Ref A: 1FFF8601F6F64C2982D51618F48AC55C Ref B: SG2AA1070306034 Ref C: 2026-12-03T10:52:16Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name -n --location --storage-type --vendor --class
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919042856036&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=13PDFwtDIoh2Z3_aUHt1sCXtmjsDnSmObjHKxHTGgdQTUxjOH0jYESp65qZn04qrJ-WUZnDhf9mIMNfHJ7P1O82WvG8SZgWbuoNR1ehoyozJchZL_Py_NSgFyUWGvV5LQUCQZ5FJOWP4LtSWNfzM1OHyGJKuSY_52Za0ub630zoYlHodEBbsVr_tUACErJi0tgOOIOfZOrndUIOnerLiRlXWd6cslTtuk3xa9ozJDF4wFhTG6UTavy9fb_wxrakEcSoXPpiU0mRe1eZnpoL-h-hhTTMy2dWrvosGIflJECw3VyaaCTL5uIV9zK43uReIUPeE77n5yNljBugmr62yDA&h=QGmCH5_FjDwHDujCfdgq3oDNg-5IPpc2BLx6MEcMdbU
+  response:
+    body:
+      string: '{"id":"/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","name":"5c7e5da5-c1f5-438d-a55e-cfdf69dadeda*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001","status":"Succeeded","startTime":"2026-12-03T10:51:40.5306867Z","endTime":"2026-12-03T10:52:23.2353832Z","error":{},"properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '615'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:52:47 GMT
+      etag:
+      - '"4a02126b-0000-0100-0000-6b1149e70000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - ''
+      x-msedge-ref:
+      - 'Ref A: AB2D9911BD674D3CAF9EF78A7DB7FC1F Ref B: SG2AA1070304031 Ref C: 2026-12-03T10:52:47Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage create
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name -n --location --storage-type --vendor --class
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001?api-version=2026-09-30
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001","name":"cvstorage000001","type":"commvault.contentstore/cloudaccounts/storages","systemData":{"createdBy":"test@example.com","createdByType":"User","createdAt":"2026-12-03T10:51:36.0511029Z","lastModifiedBy":"test@example.com","lastModifiedByType":"User","lastModifiedAt":"2026-12-03T10:51:36.0511029Z"},"properties":{"location":"East US 2","storageType":"Air_Gap_Protect","vendor":"Azure_Blob_Storage","class":"HOT","provisioningState":"Succeeded","complianceLockStatus":"Enabled"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '667'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:52:48 GMT
+      etag:
+      - '"4b047d43-0000-0300-0000-6b1149e70000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=11111111-1111-1111-1111-111111111111,objectId=22222222-2222-2222-2222-222222222222/eastus/1324b12a-bd34-41d9-9288-41ad4f73bcee
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 82DC6CFC5C36474896485D3CF3D71330 Ref B: SG2AA1070301060 Ref C: 2026-12-03T10:52:48Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name -n
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001?api-version=2026-09-30
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001","name":"cvstorage000001","type":"commvault.contentstore/cloudaccounts/storages","systemData":{"createdBy":"test@example.com","createdByType":"User","createdAt":"2026-12-03T10:51:36.0511029Z","lastModifiedBy":"test@example.com","lastModifiedByType":"User","lastModifiedAt":"2026-12-03T10:51:36.0511029Z"},"properties":{"location":"East US 2","storageType":"Air_Gap_Protect","vendor":"Azure_Blob_Storage","class":"HOT","provisioningState":"Succeeded","complianceLockStatus":"Enabled"}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '667'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:52:50 GMT
+      etag:
+      - '"4b047d43-0000-0300-0000-6b1149e70000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - tenantId=11111111-1111-1111-1111-111111111111,objectId=22222222-2222-2222-2222-222222222222/eastus/12e52c2a-2ae7-42d0-80c5-a004c7d231e9
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: FF2122623D5D40FAB4CB7BAE6D43949D Ref B: SG2AA1070306040 Ref C: 2026-12-03T10:52:49Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage delete
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '0'
+      ParameterSetName:
+      - -g --cloud-account-name -n --yes
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: DELETE
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001?api-version=2026-09-30
+  response:
+    body:
+      string: 'null'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919800262307&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=vhRn0fwKH5QScCfgeLTgD69NImzlWKXIHCOG1QFEkcdhst_7hNHEM1XY7AOqJK3Ra7zd9-Ix1tO9Eci-aB9QZM3JpGZMFUajztTRpnsxfHrFUreamYAQDQRqcshDqxXPjvfADxpP_4UW5aCNu4kEGQSt3PEXb-i2UFDNFRYIw0avyFgAOGPRZAV3hAT5JiNiyoU1MymizHG8lKy50VSJuhYLyKNOLzGI0fC2Lby1h0G1gsa5Ayod104gCA_l0XPyKLBcLeOMxAlXlvs4VUUI8poffQjNrZhayFTK2hPTUTNWBEcL8u63OxV-f2vzGJ_-7X89ZNdDl0Up9lzf-F63Zw&h=AoTvuBaizpc6Uu31g4_AtFKfcyuRI9Qb3Jiqc1gW6H0
+      cache-control:
+      - no-cache
+      content-length:
+      - '4'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:52:59 GMT
+      etag:
+      - '"2901ea89-0000-0100-0000-6b114a0b0000"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919800262307&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=yE60b9o9zYaeAoj0kkwMe86Bl7YkjULKagHZRgponE268ELLFjYab5gccX8YI8R1VaS4B5eaMvWN9sZM7Wh-zvIxbm7D2P9Z8lo2nnnCao1eERi8fXztykGaMHsD40_LVqOTPm3yvvsAxxi7IDS0iWVq4HZSSApyRwKzXnynGBxTiC0UMKg9KBpGlRnLBVfGACZuEUmnLFVyFnxrIUPryTW43j3_hH3bd4pHSh9WysO0rLNvtxMXnCGm6souqoW2GpsR6sGHIm7F0G8o6Cz1FwZPiCgSeWU4u2Ouh-iD6EfIgV2h-rGVqQnYUFGSArhKz-Cf4LBtxOMSaHP7o19aLQ&h=AoTvuBaizpc6Uu31g4_AtFKfcyuRI9Qb3Jiqc1gW6H0
+      pragma:
+      - no-cache
+      request-context:
+      - appId=cid-v1:77777777-7777-7777-7777-777777777777
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-envoy-upstream-service-time:
+      - '1410'
+      x-ms-operation-identifier:
+      - tenantId=11111111-1111-1111-1111-111111111111,objectId=22222222-2222-2222-2222-222222222222/eastus/20092128-3481-4463-af1f-0da54d78886d
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-deletes:
+      - '199'
+      x-ms-ratelimit-remaining-subscription-global-deletes:
+      - '2999'
+      x-ms-resource-provider-hint:
+      - noPolling
+      x-msedge-ref:
+      - 'Ref A: 865D43A2AFB14B4498E27CA4E7C70B8A Ref B: SG2AA1040520023 Ref C: 2026-12-03T10:52:58Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name -n --yes
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919800262307&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=vhRn0fwKH5QScCfgeLTgD69NImzlWKXIHCOG1QFEkcdhst_7hNHEM1XY7AOqJK3Ra7zd9-Ix1tO9Eci-aB9QZM3JpGZMFUajztTRpnsxfHrFUreamYAQDQRqcshDqxXPjvfADxpP_4UW5aCNu4kEGQSt3PEXb-i2UFDNFRYIw0avyFgAOGPRZAV3hAT5JiNiyoU1MymizHG8lKy50VSJuhYLyKNOLzGI0fC2Lby1h0G1gsa5Ayod104gCA_l0XPyKLBcLeOMxAlXlvs4VUUI8poffQjNrZhayFTK2hPTUTNWBEcL8u63OxV-f2vzGJ_-7X89ZNdDl0Up9lzf-F63Zw&h=AoTvuBaizpc6Uu31g4_AtFKfcyuRI9Qb3Jiqc1gW6H0
+  response:
+    body:
+      string: '{"id":"/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","name":"f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001","status":"Deleting","startTime":"2026-12-03T10:52:58.362425Z"}'
+    headers:
+      azure-asyncnotification:
+      - Enabled
+      azure-asyncoperation:
+      - https://management.azure.com/providers/Commvault.ContentStore/locations/eastus/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919812361758&c=MIIHlTCCBn2gAwIBAgIRAJpoljMeaD94km1sRcld59UwDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDIyMjQ1MTdaFw0yNzAxMjkwNDQ1MTdaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2vUDjtwI_wLvRFgdWxDl9_oAyoyKuEA5c5c5XHjIN28FtbfO-MtPOWWulkxq72VArCHS5h__40MUe-7AlwLPJDXhlUpL18ESHtUoDXHvazSArlu6PqKxkm75JOXOMAxN5qQZcuB1iHjlv790JlUPmLs1edMzYTzD8CGKlvUJ5sneD9PTKmU3nvTkVVGPmtYzn9Lds-y4rLbpCE3Dwht8c5QHbpfhD3o9dykXrEA_a-zxfgY-AXosnw0WDckagHVJLVic5nb6TzWjVF9kW3JHO-n_WMBehbibRTW0cRpCXNDoPXrBOWfPRkzWXGYp_v8CTuSMZqy0KT6li5_x88mSLQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUx4KCVFbCG3vKdtnxOwhM_IHdoLIwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzI1L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS8yNS9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzI1L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvMjUvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAdUrRGlZSh2Um14EA9BN8Tw81jeZr5paJ5sIzOOPhBEjGForZbEgO07eJ0BmzSFyh63tZFL-61HOv7nHjCahaKJexDBVAWf0POKOp8TsSOwJvdVVon4ZfhqXX2MjbgEWGeFPqfZlleWI0I-Vx3dijCnKB3sIYsRqxTaHme8a7syK-f0znegxGUzXSPnHme1mMt_UCrVaaagXslJEatXFc0c231njNQ1gaDNPPESFcz0ZePvaBqG6FaBS_ub5Ama2hQ3L9zO0fVmFbpdwUOo_RbRPqK--2PNdJ6709jQXscMCSB8e9LzWf1zIg_xTVUYtLKoQ3h0X_bkMKrkYeL6Q5HQ&s=PlxXmCHXFItpAu6ybR_aGr270PlQf5TzJd8oEC0_nJwqtD6Y1X6YwlLU1_GOFy0YUSYmOPBUftxgbnzCzfqWhEvavJBwgCJ_of6zRDfMPFmuMlkAIya0LFsg8iBl8enG1bLvee-OCi1a8Oz3DvxM2DsTeYbhkolve8QGN6aMCixnsEuZrM6shs_QBnYcFtGzsMGT0lpDhbbkSghAPdkYQetBdqhbKovkB1wb8hU46e9_nfMiCO2-7om4CvJyx5L1DnXUCRmCrNqLxUfQCPTknANPYon8-XRbWjc8XOdPR6g6k5VjynFgHCfXMiTUH2eKK5px8BaAQ8DSJQ8gi8kSdQ&h=aWsWTEmNB09VIU-oR0qSivM8chwhSvQePhbXwk3hewI
+      cache-control:
+      - no-cache
+      content-length:
+      - '543'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:53:00 GMT
+      etag:
+      - '"4a02856b-0000-0100-0000-6b114a0a0000"'
+      expires:
+      - '-1'
+      location:
+      - https://management.azure.com/providers/Commvault.ContentStore/locations/eastus/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919812518044&c=MIIHlTCCBn2gAwIBAgIRAJpoljMeaD94km1sRcld59UwDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDIyMjQ1MTdaFw0yNzAxMjkwNDQ1MTdaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2vUDjtwI_wLvRFgdWxDl9_oAyoyKuEA5c5c5XHjIN28FtbfO-MtPOWWulkxq72VArCHS5h__40MUe-7AlwLPJDXhlUpL18ESHtUoDXHvazSArlu6PqKxkm75JOXOMAxN5qQZcuB1iHjlv790JlUPmLs1edMzYTzD8CGKlvUJ5sneD9PTKmU3nvTkVVGPmtYzn9Lds-y4rLbpCE3Dwht8c5QHbpfhD3o9dykXrEA_a-zxfgY-AXosnw0WDckagHVJLVic5nb6TzWjVF9kW3JHO-n_WMBehbibRTW0cRpCXNDoPXrBOWfPRkzWXGYp_v8CTuSMZqy0KT6li5_x88mSLQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUx4KCVFbCG3vKdtnxOwhM_IHdoLIwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzI1L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS8yNS9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzI1L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvMjUvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAdUrRGlZSh2Um14EA9BN8Tw81jeZr5paJ5sIzOOPhBEjGForZbEgO07eJ0BmzSFyh63tZFL-61HOv7nHjCahaKJexDBVAWf0POKOp8TsSOwJvdVVon4ZfhqXX2MjbgEWGeFPqfZlleWI0I-Vx3dijCnKB3sIYsRqxTaHme8a7syK-f0znegxGUzXSPnHme1mMt_UCrVaaagXslJEatXFc0c231njNQ1gaDNPPESFcz0ZePvaBqG6FaBS_ub5Ama2hQ3L9zO0fVmFbpdwUOo_RbRPqK--2PNdJ6709jQXscMCSB8e9LzWf1zIg_xTVUYtLKoQ3h0X_bkMKrkYeL6Q5HQ&s=yNx1OFUQUHY5VjMsVOQr05GCuG7Bs-hC_z2NDoCv65VfwH2XyZxBZH93PHneB6bZUVCW50ztQP49oGNxSC5SwfTsXlRk2w5LdMIHNKEKaBlkdeNqrVUkcsjHiTCT3E-Metfy6hrEYv-iftQvYhGjnDj4f1Igx_nLxbpQj_K0Q0KNRg-p5OJZF6mIv_vyO9vSa5DKGkUHVZojILBmgZawkkLzzJ0884q68e0CZkvGwkAyF7GSiEBFRRHD1nKEjegkiXGtyeqsj_tfZ815sEeWcifbBz1ChFdyKQeM89_3eL6YNWXzQV-19CpyzA9FuR8MDRvdwLy_b_nGr1DGCep2tg&h=cnzQR1S8dv5Z4nGyRYkc0jQZ4g3SMCuicEamW8k5ytQ
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - ''
+      x-ms-resource-provider-hint:
+      - noPolling
+      x-msedge-ref:
+      - 'Ref A: 42B2864F341C477FB8E20935921A8079 Ref B: SG2AA1070302036 Ref C: 2026-12-03T10:53:00Z'
+    status:
+      code: 202
+      message: Accepted
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name -n --yes
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919800262307&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=vhRn0fwKH5QScCfgeLTgD69NImzlWKXIHCOG1QFEkcdhst_7hNHEM1XY7AOqJK3Ra7zd9-Ix1tO9Eci-aB9QZM3JpGZMFUajztTRpnsxfHrFUreamYAQDQRqcshDqxXPjvfADxpP_4UW5aCNu4kEGQSt3PEXb-i2UFDNFRYIw0avyFgAOGPRZAV3hAT5JiNiyoU1MymizHG8lKy50VSJuhYLyKNOLzGI0fC2Lby1h0G1gsa5Ayod104gCA_l0XPyKLBcLeOMxAlXlvs4VUUI8poffQjNrZhayFTK2hPTUTNWBEcL8u63OxV-f2vzGJ_-7X89ZNdDl0Up9lzf-F63Zw&h=AoTvuBaizpc6Uu31g4_AtFKfcyuRI9Qb3Jiqc1gW6H0
+  response:
+    body:
+      string: '{"id":"/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","name":"f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001","status":"Succeeded","startTime":"2026-12-03T10:52:58.362425Z","endTime":"2026-12-03T10:53:16.5174089Z","error":{},"properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '614'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:53:32 GMT
+      etag:
+      - '"4a02c86b-0000-0100-0000-6b114a1c0000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - ''
+      x-msedge-ref:
+      - 'Ref A: 936C49DA1600441EB5199592741058A2 Ref B: SG2AA1040512025 Ref C: 2026-12-03T10:53:32Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage delete
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name -n --yes
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D?api-version=2026-09-30&t=639318919800262307&c=MIIHlTCCBn2gAwIBAgIRAMIrmhMFkmcbUL7SwtIeDk4wDQYJKoZIhvcNAQELBQAwNjE0MDIGA1UEAxMrQ0NNRSBHMSBUTFMgUlNBIDIwNDggU0hBMjU2IDIwNDkgRVVTMiBDQSAwMTAeFw0yNjExMDUxMDA3NDlaFw0yNzAxMzExNjA3NDlaMEAxPjA8BgNVBAMTNWFzeW5jb3BlcmF0aW9uc2lnbmluZ2NlcnRpZmljYXRlLm1hbmFnZW1lbnQuYXp1cmUuY29tMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA43YjjMSoIX8zidKKJR_C_kvC_JmQS1Ucs22UWuPYq9ipH75cbtcFv3i8iqS3AMDqaq8xaZpTV1WNYNw67-kJLxk1eLtTngf1OVA_e_MGhc71t8-sx-ox9oUYvY2OmxQWYL-PyLhROaEs8YUS0Vp-8J41CwL1GqI8UYTq80MS1PdFggzRsFaH52UCnfguQp3p9YB3zZiN7iIkjCisaAClaoHXe-FJfiwOSAZYoHQBea2Y3Vb4fcdresbfcjMDpG26GbXtCx0a_2SDlhtAwxToHOmV5kIL5AaiymJcsua_sRyubPVW5NCSsVxz0W4Z9riTZmtK0JnmwTRyrzGXM8z3YQIDAQABo4IEkjCCBI4wgZ0GA1UdIASBlTCBkjAMBgorBgEEAYI3ewEBMGYGCisGAQQBgjd7AgIwWDBWBggrBgEFBQcCAjBKHkgAMwAzAGUAMAAxADkAMgAxAC0ANABkADYANAAtADQAZgA4AGMALQBhADAANQA1AC0ANQBiAGQAYQBmAGYAZAA1AGUAMwAzAGQwDAYKKwYBBAGCN3sDAjAMBgorBgEEAYI3ewQCMAwGA1UdEwEB_wQCMAAwHQYDVR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMA4GA1UdDwEB_wQEAwIFoDAdBgNVHQ4EFgQUeqSYjoKf_hC0JKgVnLhu_jhKEZMwHwYDVR0jBBgwFoAU_Ow-26p8H4IeBbihBvlD5wKzCrkwggGyBgNVHR8EggGpMIIBpTBpoGegZYZjaHR0cDovL3ByaW1hcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMGugaaBnhmVodHRwOi8vc2Vjb25kYXJ5LWNkbi5wa2kuY29yZS53aW5kb3dzLm5ldC9lYXN0dXMyL2NybHMvY2NtZWVhc3R1czJwa2kvY2NtZWVhc3R1czJpY2EwMS85NC9jdXJyZW50LmNybDBaoFigVoZUaHR0cDovL2NybC5taWNyb3NvZnQuY29tL2Vhc3R1czIvY3Jscy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxLzk0L2N1cnJlbnQuY3JsMG-gbaBrhmlodHRwOi8vY2NtZWVhc3R1czJwa2kuZWFzdHVzMi5wa2kuY29yZS53aW5kb3dzLm5ldC9jZXJ0aWZpY2F0ZUF1dGhvcml0aWVzL2NjbWVlYXN0dXMyaWNhMDEvOTQvY3VycmVudC5jcmwwggG3BggrBgEFBQcBAQSCAakwggGlMGwGCCsGAQUFBzAChmBodHRwOi8vcHJpbWFyeS1jZG4ucGtpLmNvcmUud2luZG93cy5uZXQvZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwbgYIKwYBBQUHMAKGYmh0dHA6Ly9zZWNvbmRhcnktY2RuLnBraS5jb3JlLndpbmRvd3MubmV0L2Vhc3R1czIvY2FjZXJ0cy9jY21lZWFzdHVzMnBraS9jY21lZWFzdHVzMmljYTAxL2NlcnQuY2VyMF0GCCsGAQUFBzAChlFodHRwOi8vY3JsLm1pY3Jvc29mdC5jb20vZWFzdHVzMi9jYWNlcnRzL2NjbWVlYXN0dXMycGtpL2NjbWVlYXN0dXMyaWNhMDEvY2VydC5jZXIwZgYIKwYBBQUHMAKGWmh0dHA6Ly9jY21lZWFzdHVzMnBraS5lYXN0dXMyLnBraS5jb3JlLndpbmRvd3MubmV0L2NlcnRpZmljYXRlQXV0aG9yaXRpZXMvY2NtZWVhc3R1czJpY2EwMTANBgkqhkiG9w0BAQsFAAOCAQEAXPNZlJBBG2_mbcb-ZgV7or2O_6EN8OmC7S1_LscKD51fWNepeJLIGFuNkk0-fKB9Km-ylvCqHeUQUDDMMgc3LOo6547HrDGdXAl2tBBd5qfIeRD8wwYP8EBbSyjyKXtwBkzrtSz8j6j5-1X7Xb9ozXoImhCckhhO00E6J41pZTOHvfh78tLVAhQGbfpA8x8EvfuElFsRtCs5tagbAHFMz_C7J8jedV3owMaldpnHt3jZs4MWf9FdQa5ZKxdEasldUd83HGcFFbiZlBx-8CLgWx04SjG__kLUWpqvK2U54FaVrGAVV-QVtKlmLXmluQ4Gm_zeEOjNYwh2bBB__qat-Q&s=yE60b9o9zYaeAoj0kkwMe86Bl7YkjULKagHZRgponE268ELLFjYab5gccX8YI8R1VaS4B5eaMvWN9sZM7Wh-zvIxbm7D2P9Z8lo2nnnCao1eERi8fXztykGaMHsD40_LVqOTPm3yvvsAxxi7IDS0iWVq4HZSSApyRwKzXnynGBxTiC0UMKg9KBpGlRnLBVfGACZuEUmnLFVyFnxrIUPryTW43j3_hH3bd4pHSh9WysO0rLNvtxMXnCGm6souqoW2GpsR6sGHIm7F0G8o6Cz1FwZPiCgSeWU4u2Ouh-iD6EfIgV2h-rGVqQnYUFGSArhKz-Cf4LBtxOMSaHP7o19aLQ&h=AoTvuBaizpc6Uu31g4_AtFKfcyuRI9Qb3Jiqc1gW6H0
+  response:
+    body:
+      string: '{"id":"/providers/Commvault.ContentStore/locations/EASTUS/operationStatuses/f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","name":"f4e717a5-8790-4fb8-9c51-3bab66508f94*06230705AA40F0C76F14951AA485D2F322C2547C97AA214FE7803C1F75778C3D","resourceId":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001","status":"Succeeded","startTime":"2026-12-03T10:52:58.362425Z","endTime":"2026-12-03T10:53:16.5174089Z","error":{},"properties":null}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '614'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Thu, 03 Dec 2026 10:53:33 GMT
+      etag:
+      - '"4a02c86b-0000-0100-0000-6b114a1c0000"'
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-operation-identifier:
+      - ''
+      x-msedge-ref:
+      - 'Ref A: 304A1ECBFE904064970ACAC44C2A2CED Ref B: SG2AA1040512031 Ref C: 2026-12-03T10:53:33Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account storage show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name -n
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001?api-version=2026-09-30
+  response:
+    body:
+      string: '{"error":{"code":"ResourceNotFound","message":"The resource ''Commvault.ContentStore/cloudAccounts/cca-commvault-test/storages/cvstorage000001'' could not be found."}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '165'
+      content-type:
+      - application/json
+      date:
+      - Thu, 03 Dec 2026 10:53:34 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-ms-failure-cause:
+      - gateway
+      x-ms-operation-identifier:
+      - tenantId=11111111-1111-1111-1111-111111111111,objectId=22222222-2222-2222-2222-222222222222/eastus/65a92c42-c947-472b-a5cd-51394772612f
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: B1BC3CDCAC344C469D9C149F4747F1B5 Ref B: SG2AA1070301052 Ref C: 2026-12-03T10:53:34Z'
+    status:
+      code: 404
+      message: Not Found
+version: 1

@@ -110,25 +110,30 @@ class ArmOperationResultsRecordingProcessorTests(TestCase):
         )
 
     def test_operation_result_requests_remove_signed_data(self):
-        request = SimpleNamespace(uri=self.uri)
-        self.processor.process_request(request)
-        parsed = urlsplit(request.uri)
-        self.assertNotIn('private-rg-job', parsed.path)
-        self.assertEqual(dict(parse_qsl(parsed.query)), {'api-version': '2024-11-01'})
-        sanitized_uri = request.uri
-        self.processor.process_request(request)
-        self.assertEqual(request.uri, sanitized_uri)
+        for endpoint in ['operationresults', 'azureAsyncOperation', 'operationStatuses']:
+            with self.subTest(endpoint=endpoint):
+                uri = self.uri.replace('operationresults', endpoint)
+                request = SimpleNamespace(uri=uri)
+                self.processor.process_request(request)
+                parsed = urlsplit(request.uri)
+                self.assertNotIn('private-rg-job', parsed.path)
+                self.assertEqual(dict(parse_qsl(parsed.query)), {'api-version': '2024-11-01'})
+                sanitized_uri = request.uri
+                self.processor.process_request(request)
+                self.assertEqual(request.uri, sanitized_uri)
 
-        other = SimpleNamespace(uri=self.uri.replace('private-rg-job', 'other-rg-job'))
-        self.processor.process_request(other)
-        self.assertNotEqual(other.uri, sanitized_uri)
+                other = SimpleNamespace(uri=uri.replace('private-rg-job', 'other-rg-job'))
+                self.processor.process_request(other)
+                self.assertNotEqual(other.uri, sanitized_uri)
 
     def test_operation_result_response_headers_match_scrubbed_requests(self):
-        request = SimpleNamespace(uri=self.uri)
-        self.processor.process_request(request)
         ordinary_uri = 'https://management.azure.com/resourcegroups/test-rg?api-version=2024-11-01'
-        for header in ['Location', 'Azure-AsyncOperation', 'Operation-Location']:
-            with self.subTest(header=header):
-                response = {'headers': {header: [self.uri, ordinary_uri]}}
-                self.processor.process_response(response)
-                self.assertEqual(response['headers'][header], [request.uri, ordinary_uri])
+        for endpoint in ['operationresults', 'azureAsyncOperation', 'operationStatuses']:
+            uri = self.uri.replace('operationresults', endpoint)
+            request = SimpleNamespace(uri=uri)
+            self.processor.process_request(request)
+            for header in ['Location', 'Azure-AsyncOperation', 'Operation-Location']:
+                with self.subTest(endpoint=endpoint, header=header):
+                    response = {'headers': {header: [uri, ordinary_uri]}}
+                    self.processor.process_response(response)
+                    self.assertEqual(response['headers'][header], [request.uri, ordinary_uri])

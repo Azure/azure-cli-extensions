@@ -13,7 +13,6 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "documentdb mongocluster wait",
-    is_preview=True,
 )
 class Wait(AAZWaitCommand):
     """Place the CLI in a waiting state until a condition is met.
@@ -21,7 +20,7 @@ class Wait(AAZWaitCommand):
 
     _aaz_info = {
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}", "2026-06-15-preview"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.documentdb/mongoclusters/{}", "2026-10-15-preview"],
         ]
     }
 
@@ -122,7 +121,7 @@ class Wait(AAZWaitCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2026-06-15-preview",
+                    "api-version", "2026-10-15-preview",
                     required=True,
                 ),
             }
@@ -265,6 +264,9 @@ class Wait(AAZWaitCommand):
             properties.server_version = AAZStrType(
                 serialized_name="serverVersion",
             )
+            properties.service_managed_failover = AAZObjectType(
+                serialized_name="serviceManagedFailover",
+            )
             properties.sharding = AAZObjectType()
             properties.storage = AAZObjectType()
 
@@ -406,6 +408,9 @@ class Wait(AAZWaitCommand):
             restore_parameters.source_resource_id = AAZStrType(
                 serialized_name="sourceResourceId",
             )
+
+            service_managed_failover = cls._schema_on_200.properties.service_managed_failover
+            service_managed_failover.mode = AAZStrType()
 
             sharding = cls._schema_on_200.properties.sharding
             sharding.shard_count = AAZIntType(

@@ -94,6 +94,9 @@ class TestUniversalRegistry(TestCase):
         with patch(
             "azext_aosm.common.registry.call_subprocess_raise_output",
             mocked_call_subprocess_raise_output,
+        ), patch(
+            "azext_aosm.common.registry.resolve_executable",
+            return_value="/usr/bin/docker",
         ):
             result = self.registry.find_image(image, version)
 
@@ -110,6 +113,9 @@ class TestUniversalRegistry(TestCase):
         with patch(
             "azext_aosm.common.registry.call_subprocess_raise_output",
             mocked_call_subprocess_raise_output,
+        ), patch(
+            "azext_aosm.common.registry.resolve_executable",
+            return_value="/usr/bin/docker",
         ):
             result = self.registry.find_image(image, version)
         self.assertEqual(result, (None, None))
@@ -132,6 +138,9 @@ class TestAzureContainerRegistry(TestCase):
         with patch(
             "azext_aosm.common.registry.call_subprocess_raise_output",
             mocked_call_subprocess_raise_output,
+        ), patch(
+            "azext_aosm.common.registry.resolve_executable",
+            return_value="/usr/bin/docker",
         ):
             result = self.registry.find_image(image, version)
 
@@ -148,6 +157,9 @@ class TestAzureContainerRegistry(TestCase):
         with patch(
             "azext_aosm.common.registry.call_subprocess_raise_output",
             mocked_call_subprocess_raise_output,
+        ), patch(
+            "azext_aosm.common.registry.resolve_executable",
+            return_value="/usr/bin/docker",
         ):
             result = self.registry.find_image(image, version)
         self.assertEqual(result, (None, None))

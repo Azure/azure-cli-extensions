@@ -3,7 +3,7 @@
 Release History
 ===============
 
-1.15.0
+1.16.0
 ++++++
 * Added support for Soft-Deleted Backup Vaults and associated operations.
 * Secure-by-default: New Backup Vaults now default Soft Delete to ``AlwaysOn``.
@@ -11,6 +11,11 @@ Release History
 * ``az dataprotection backup-vault deleted-vault list``: New command to list all soft-deleted backup vaults.
 * ``az dataprotection backup-vault deleted-vault undelete``: New command to undelete (recover) a soft-deleted backup vault.
 * ``az dataprotection backup-vault deleted-vault list-deleted-backup-instances``: New command to list soft-deleted backup instances inside a soft-deleted backup vault.
+
+1.15.0
+++++++
+* ``az dataprotection backup-instance initialize-backupconfig``: Added ``--backup-solution-type`` (``LogicalBackup``/``PhysicalBackup``) for the AzureDatabaseForPostgreSQLFlexibleServer datasource type, generating ``PostgreSqlFlexibleServerBackupDatasourceParameters``. The output can be passed to ``az dataprotection backup-instance initialize --backup-configuration`` to configure physical backup for PostgreSQL Flexible Servers.
+* ``az dataprotection backup-instance``: Updated create, update, validation, read, delete and deleted-instance commands to API version 2026-07-01 to support PostgreSQL Flexible Server backup configuration.
 
 1.14.1
 ++++++

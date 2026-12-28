@@ -24,6 +24,8 @@ class HorizonDBCommandsLoader(AzCommandsLoader):
         from .aaz.latest.horizondb.cluster.pool.firewall_rule.custom import FirewallRuleCreate, FirewallRuleUpdate
         from .aaz.latest.horizondb.cluster.pool.maintenance_event.custom import MaintenanceEventList
         from .aaz.latest.horizondb.cluster.private_link_resource.custom import PrivateLinkResourceShow
+        from .aaz.latest.horizondb.custom import HorizonDBCreate
+        self.command_table['horizondb create'] = HorizonDBCreate(loader=self)
         self.command_table['horizondb cluster create'] = ClusterCreate(loader=self)
         self.command_table['horizondb cluster restore'] = ClusterRestore(loader=self)
         self.command_table['horizondb cluster update'] = ClusterUpdate(loader=self)

@@ -48,6 +48,7 @@ from .repair_utils import (
     _fetch_source_disk_controller_type,
     _fetch_sku_disk_controller_types,
     _select_repair_disk_controller_type,
+    NVME_ONLY_REPAIR_VM_WARNING,
     _list_resource_ids_in_rg,
     _get_repair_resource_tag,
     _validate_tags_for_command,
@@ -58,6 +59,7 @@ from .repair_utils import (
     _process_ps_parameters,
     _process_bash_parameters,
     _parse_run_script_raw_logs,
+    _script_failure_diagnostic,
     _check_script_succeeded,
     _fetch_disk_info,
     _invoke_run_command,
@@ -90,6 +92,139 @@ PREVIEW_URL_ERROR = ("Invalid preview url. Write full URL of map.json file. "
 # so the repository name and a single-segment branch are both part of the contract.
 PREVIEW_URL_PATTERN = re.compile(
     r'^https://github\.com/(?P<fork>[^/]+)/repair-script-library/(?:blob|tree)/(?P<branch>[^/]+)/map\.json$')
+
+
+YES_DEPRECATION_WARNING = 'The --yes parameter is deprecated and will be removed in a future release. There is currently no behavior change associated with this parameter.'
+LOG_CUTOFF_WARNING = 'Log file is too large and has been cutoff at the start of file. Please locate the log file within the {vm_string} using the logFullpath to check full logs.'
+
+# Stable internal telemetry codes for advisory warnings. They are never part of command output, so
+# nested commands recover them from the warning text they receive from the command they invoked.
+# Messages that embed a variable part are matched by the text that precedes it.
+WARNING_CODES = {
+    YES_DEPRECATION_WARNING: 'YES_PARAMETER_DEPRECATED',
+    NVME_ONLY_REPAIR_VM_WARNING: 'REPAIR_VM_NVME_ONLY',
+}
+WARNING_CODE_PREFIXES = (
+    (LOG_CUTOFF_WARNING.split('{vm_string}')[0], 'RUN_LOG_TRUNCATED'),
+)
+UNCLASSIFIED_WARNING_CODE = 'ADVISORY_WARNING'
+
+
+def _warning_code(message):
+    if message in WARNING_CODES:
+        return WARNING_CODES[message]
+    for prefix, code in WARNING_CODE_PREFIXES:
+        if str(message).startswith(prefix):
+            return code
+    return UNCLASSIFIED_WARNING_CODE
+
+
+def _extend_command_warnings(command, warnings):
+    """Record advisory warnings with their telemetry codes, keeping both lists aligned."""
+    if not hasattr(command, 'warnings'):
+        command.warnings = []
+    if not hasattr(command, 'warning_codes'):
+        command.warning_codes = []
+    for message in warnings:
+        command.warnings.append(message)
+        command.warning_codes.append(_warning_code(message))
+
+
+def _append_command_warning(command, message):
+    _extend_command_warnings(command, [message])
+
+
+def _record_nested_script_failure(command, run_out):
+    """Attribute a failed combined command to the repair script that returned the error.
+
+    Diagnostic availability uses the same rule as `vm repair run`, so wrapping a run neither
+    hides logs that exist nor counts log markers as a diagnostic.
+    """
+    if hasattr(command, 'set_nested_script_failure'):
+        command.set_nested_script_failure(
+            _script_failure_diagnostic(run_out.get('output'), run_out.get('logs')))
+
+
+def _nested_run_failed(command, run_out, script_error_message):
+    """Fold the result of a nested `run` into the combined command.
+
+    Returns True when the run failed. A command-level failure (`status` is ERROR) carries no
+    `script_status` and is owned by vm-repair; a script failure is owned by the repair script.
+    Advisories the run raised are kept either way.
+    """
+    _extend_command_warnings(command, run_out.get('warnings', []))
+    if run_out.get('status') == 'ERROR':
+        command.set_status_error()
+        command.message = run_out.get('message') or script_error_message
+        command.error_message = run_out.get('error_message') or command.message
+        return True
+    if run_out.get('script_status') == 'ERROR':
+        command.set_status_error()
+        command.message = script_error_message
+        command.error_message = script_error_message
+        _record_nested_script_failure(command, run_out)
+        return True
+    return False
+
+
+def _merge_warnings_into_failure(command, failure_out):
+    """Keep advisory warnings on a child failure payload without changing its failure details."""
+    failure_out = dict(failure_out)
+    warnings = list(failure_out.get('warnings', []))
+    warnings.extend(warning for warning in getattr(command, 'warnings', []) if warning not in warnings)
+    if warnings:
+        failure_out['warnings'] = warnings
+    return failure_out
+
+
+def _nested_create_failed(command, create_out):
+    """Fold the result of a nested `create` into the combined command.
+
+    Returns the failure payload to hand back to the caller when the create failed, otherwise None.
+    A failed create carries none of the resource fields the combined command reads next, and it has
+    already cleaned up the resources it started, so the combined command stops here. The failure is
+    a vm-repair command failure, and its details and every advisory raised so far are kept.
+    """
+    _extend_command_warnings(command, create_out.get('warnings', []))
+    if create_out.get('status') != 'ERROR':
+        return None
+    command.set_status_error()
+    command.message = create_out.get('message') or 'Repair VM creation failed.'
+    command.error_message = create_out.get('error_message') or command.message
+    failure = _merge_warnings_into_failure(command, create_out)
+    failure['message'] = command.message
+    failure['error_message'] = command.error_message
+    command.return_dict = failure
+    return failure
+
+
+def _lookup_repair_vm_id(command, repair_vm_name, repair_group_name, source_vm_name, source_group_name):
+    """Look up the repair VM id the restore step needs.
+
+    Returns (repair_vm_id, None) on success. When the lookup fails, the script has already run on the
+    repair VM and its repaired disk copy has not been swapped back, so the repair resources are kept
+    rather than cleaned up. The failure is owned by vm-repair, and the failure payload keeps every
+    advisory raised so far and tells the caller where the kept resources are.
+    """
+    show_vm_id = 'az vm show -g {g} -n {n} --query id -o tsv' \
+        .format(g=_legacy_value(repair_group_name), n=_legacy_value(repair_vm_name))
+    try:
+        return _call_az_command(show_vm_id).rstrip('\r\n'), None
+    except Exception as exception:  # pylint: disable=broad-except
+        command.set_status_error()
+        command.error_stack_trace = traceback.format_exc()
+        command.error_message = str(exception)
+        command.message = (
+            "The repair script completed, but the repair VM '{n}' could not be looked up, so the repaired disk "
+            "was not restored to the source VM. The repair resources were kept in the resource group '{g}'. "
+            "Once the repair VM is reachable, run 'az vm repair restore -n {s} -g {sg}' to restore the disk."
+        ).format(n=repair_vm_name, g=repair_group_name, s=source_vm_name, sg=source_group_name)
+        failure = _merge_warnings_into_failure(command, {})
+        failure['status'] = 'ERROR'
+        failure['message'] = command.message
+        failure['error_message'] = command.error_message
+        command.return_dict = failure
+        return None, failure
 
 
 def _parse_preview_url(preview):
@@ -215,7 +350,8 @@ def create(cmd, vm_name, resource_group_name, repair_password=None, repair_usern
     try:
         # Deprecation warning for --yes parameter
         if yes:
-            logger.warning('The --yes parameter is deprecated and will be removed in a future release. There is currently no behavior change associated with this parameter.')
+            logger.warning(YES_DEPRECATION_WARNING)
+            _append_command_warning(command, YES_DEPRECATION_WARNING)
 
         # TODO: add permissions checks - can user create VMs, disks, resource groups, etc.
         # Set parameters used in exception handling to avoid Unbound errors:
@@ -337,7 +473,7 @@ def create(cmd, vm_name, resource_group_name, repair_password=None, repair_usern
             source_controller, supported_controllers, disk_controller_type)
         getattr(logger, level)(message)
         if level == 'warning':
-            command.warnings.append(message)
+            _append_command_warning(command, message)
         if selected_controller:
             create_repair_vm_command['disk_controller_type'] = selected_controller
         if hasattr(command, 'set_resource_context'):
@@ -893,7 +1029,9 @@ def run(cmd, vm_name, resource_group_name, run_id=None, repair_vm_id=None, custo
 
         # If the log is cutoff, give a warning to the user
         if log_cutoff:
-            logger.warning('Log file is too large and has been cutoff at the start of file. Please locate the log file within the %s using the logFullpath to check full logs.', vm_string)
+            cutoff_message = LOG_CUTOFF_WARNING.format(vm_string=vm_string)
+            logger.warning(cutoff_message)
+            _append_command_warning(command, cutoff_message)
 
         # If the script execution was successful, set the status to success and log the output
         # If the script execution was unsuccessful, set the status to error and log the error
@@ -906,6 +1044,7 @@ def run(cmd, vm_name, resource_group_name, run_id=None, repair_vm_id=None, custo
             command.script.set_status_error()
             command.message = 'Script completed with errors.'
             command.script.output = '\n'.join([log['message'] for log in logs if log['level'].lower() == 'error'])
+            command.script.diagnostic = _script_failure_diagnostic(command.script.output, stdout)
             logger.error('\nScript returned with error:\n%s\n', command.script.output)
 
         # Set the overall command status to success
@@ -1211,6 +1350,9 @@ def repair_and_restore(cmd, vm_name, resource_group_name, repair_password=None, 
 
     # Create a repair VM, copy of the disk, and a new resource group
     create_out = create(cmd, vm_name, resource_group_name, repair_password, repair_username, repair_vm_name=repair_vm_name, copy_disk_name=copy_disk_name, repair_group_name=repair_group_name, associate_public_ip=False, tags=tags, copy_tags=copy_tags, size=size)
+    create_failure = _nested_create_failed(command, create_out)
+    if create_failure is not None:
+        return create_failure
 
     # Log the output of the create operation
     logger.info('create_out: %s', create_out)
@@ -1241,34 +1383,34 @@ def repair_and_restore(cmd, vm_name, resource_group_name, repair_password=None, 
             _clean_up_resources(repair_group_name, confirm=True, skip_cleanup=no_cleanup)
         else:
             _clean_up_resources(repair_group_name, confirm=False, skip_cleanup=no_cleanup)
-        return
+        return command.init_return_dict()
 
     # Log the output of the run command
     logger.info('run_out: %s', run_out)
 
     # If the fstab script returned an error, log the error and clean up resources
-    if run_out['script_status'] == 'ERROR':
+    if _nested_run_failed(command, run_out, 'The fstab script returned an error.'):
         logger.error('fstab script returned an error.')
         if existing_rg:
             _clean_up_resources(repair_group_name, confirm=True, skip_cleanup=no_cleanup)
         else:
             _clean_up_resources(repair_group_name, confirm=False, skip_cleanup=no_cleanup)
-        return
+        return command.init_return_dict()
 
     # Run the restore command
     logger.info('Running restore command')
-    show_vm_id = 'az vm show -g {g} -n {n} --query id -o tsv' \
-        .format(g=_legacy_value(repair_group_name), n=_legacy_value(repair_vm_name))
-
-    repair_vm_id = _call_az_command(show_vm_id).rstrip('\r\n')
+    repair_vm_id, lookup_failure = _lookup_repair_vm_id(
+        command, repair_vm_name, repair_group_name, vm_name, resource_group_name)
+    if lookup_failure is not None:
+        return lookup_failure
 
     restore_out = restore(cmd, vm_name, resource_group_name, copy_disk_name, repair_vm_id, yes=True, no_cleanup=no_cleanup)
     if restore_out['status'] != 'SUCCESS':
         command.set_status_error()
         command.message = restore_out['message']
         command.error_message = restore_out.get('error_message', '')
-        command.return_dict = restore_out
-        return restore_out
+        command.return_dict = _merge_warnings_into_failure(command, restore_out)
+        return command.return_dict
 
     # Set the success message
     repair_vm_fate = 'the repair resources were kept' if no_cleanup else 'the repair VM was then deleted'
@@ -1306,7 +1448,8 @@ def repair_button(cmd, vm_name, resource_group_name, button_command, repair_pass
 
     # Deprecation warning for --yes parameter
     if yes:
-        logger.warning('The --yes parameter is deprecated and will be removed in a future release. There is currently no behavior change associated with this parameter.')
+        logger.warning(YES_DEPRECATION_WARNING)
+        _append_command_warning(command, YES_DEPRECATION_WARNING)
 
     password_length = 30
     password_characters = string.ascii_lowercase + string.digits + string.ascii_uppercase
@@ -1323,6 +1466,9 @@ def repair_button(cmd, vm_name, resource_group_name, button_command, repair_pass
     existing_rg = _check_existing_rg(repair_group_name)
 
     create_out = create(cmd, vm_name, resource_group_name, repair_password, repair_username, repair_vm_name=repair_vm_name, copy_disk_name=copy_disk_name, repair_group_name=repair_group_name, associate_public_ip=False, tags=tags, copy_tags=copy_tags, size=size)
+    create_failure = _nested_create_failed(command, create_out)
+    if create_failure is not None:
+        return create_failure
 
     # log create_out
     logger.info('create_out: %s', create_out)
@@ -1345,32 +1491,32 @@ def repair_button(cmd, vm_name, resource_group_name, button_command, repair_pass
             _clean_up_resources(repair_group_name, confirm=True, skip_cleanup=no_cleanup)
         else:
             _clean_up_resources(repair_group_name, confirm=False, skip_cleanup=no_cleanup)
-        return
+        return command.init_return_dict()
 
     # log run_out
     logger.info('run_out: %s', run_out)
 
-    if run_out['script_status'] == 'ERROR':
+    if _nested_run_failed(command, run_out, 'The repair script returned an error.'):
         logger.error(' script returned an error.')
         if existing_rg:
             _clean_up_resources(repair_group_name, confirm=True, skip_cleanup=no_cleanup)
         else:
             _clean_up_resources(repair_group_name, confirm=False, skip_cleanup=no_cleanup)
-        return
+        return command.init_return_dict()
 
     logger.info('Running restore command')
-    show_vm_id = 'az vm show -g {g} -n {n} --query id -o tsv' \
-        .format(g=_legacy_value(repair_group_name), n=_legacy_value(repair_vm_name))
-
-    repair_vm_id = _call_az_command(show_vm_id).rstrip('\r\n')
+    repair_vm_id, lookup_failure = _lookup_repair_vm_id(
+        command, repair_vm_name, repair_group_name, vm_name, resource_group_name)
+    if lookup_failure is not None:
+        return lookup_failure
 
     restore_out = restore(cmd, vm_name, resource_group_name, copy_disk_name, repair_vm_id, yes=True, no_cleanup=no_cleanup)
     if restore_out['status'] != 'SUCCESS':
         command.set_status_error()
         command.message = restore_out['message']
         command.error_message = restore_out.get('error_message', '')
-        command.return_dict = restore_out
-        return restore_out
+        command.return_dict = _merge_warnings_into_failure(command, restore_out)
+        return command.return_dict
 
     repair_vm_fate = 'the repair resources were kept' if no_cleanup else 'the repair VM was then deleted'
     command.message = 'script has been applied to the source VM. A new repair VM \'{n}\' was created in the resource group \'{repair_rg}\' with disk \'{d}\' attached as data disk. ' \

@@ -137,7 +137,7 @@ class ArmTemplateInput(BaseInput):
         return defaults_dict
 
     def validate_resource_types(self):
-        with open(Path(self.template_path).absolute()) as f:
+        with open(Path(self.template_path).absolute(), encoding="utf-8") as f:
             data = json.load(f)
             arm_resource_types = [resource['type'] for resource in data['resources']]
             for resource_type in arm_resource_types:

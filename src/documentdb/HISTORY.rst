@@ -3,6 +3,23 @@
 Release History
 ===============
 
+1.2.0
+++++++
+* Target the ``2026-10-15-preview`` management API.
+* Add the optional Preview argument ``--service-managed-failover-mode`` to
+  ``mongocluster create`` and ``mongocluster update``, with known values ``Enabled``
+  and ``Disabled`` and no CLI default.
+* Expose ``properties.serviceManagedFailover.mode`` in cluster show/list and replica
+  list responses when returned by the service.
+* Keep the extension package, command groups, and commands Stable.
+
+1.1.0
+++++++
+* Prepare the extension package for stable release.
+* Target the ``2026-09-01`` stable API instead of ``2026-06-15-preview``,
+  retaining existing capabilities, including planned replica promotion and GeoReplicas.
+* Mark all command groups and commands as Stable.
+
 1.1.0b2
 +++++++
 * Keep Microsoft Entra ID authentication and user assignment separate from point-in-time restore.

@@ -1,0 +1,224 @@
+interactions:
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account role-mapping show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/roleMappings/default?api-version=2026-09-30
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/roleMappings/default","name":"default","type":"Commvault.ContentStore/cloudAccounts/roleMappings","properties":{"provisioningState":"Succeeded","roles":[{"roleName":"BackupAdmin","entities":[{"id":"88888888-8888-8888-8888-888888888888","displayName":"microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Admin-Group","entityType":"Group"}]},{"roleName":"BackupOperator","entities":[{"id":"99999999-9999-9999-9999-999999999999","displayName":"microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Operator-Group","entityType":"Group"}]}]}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '729'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 07:24:57 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      request-context:
+      - appId=cid-v1:77777777-7777-7777-7777-777777777777
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-envoy-upstream-service-time:
+      - '1842'
+      x-ms-operation-identifier:
+      - tenantId=11111111-1111-1111-1111-111111111111,objectId=22222222-2222-2222-2222-222222222222/eastus/988b17ce-f2d1-4279-9511-d792e96c5b2a
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: F2F65B8509554E1C98AA237A8C8B4F2B Ref B: SG2AA1070301062 Ref C: 2026-12-02T07:24:56Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account role-mapping update
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/roleMappings/default?api-version=2026-09-30
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/roleMappings/default","name":"default","type":"Commvault.ContentStore/cloudAccounts/roleMappings","properties":{"provisioningState":"Succeeded","roles":[{"roleName":"BackupAdmin","entities":[{"id":"88888888-8888-8888-8888-888888888888","displayName":"microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Admin-Group","entityType":"Group"}]},{"roleName":"BackupOperator","entities":[{"id":"99999999-9999-9999-9999-999999999999","displayName":"microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Operator-Group","entityType":"Group"}]}]}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '729'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 07:25:01 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      request-context:
+      - appId=cid-v1:77777777-7777-7777-7777-777777777777
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-envoy-upstream-service-time:
+      - '2057'
+      x-ms-operation-identifier:
+      - tenantId=11111111-1111-1111-1111-111111111111,objectId=22222222-2222-2222-2222-222222222222/eastus/afb68e7a-29c8-4ebc-a23c-08d33776297b
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 7CE6E9BE24A44305A3C220D77F75AA5F Ref B: SG2AA1040518023 Ref C: 2026-12-02T07:24:59Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: '{"properties": {"roles": [{"entities": [{"displayName": "microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Admin-Group", "entityType": "Group", "id": "88888888-8888-8888-8888-888888888888"}], "roleName": "BackupAdmin"}, {"entities": [{"displayName": "microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Operator-Group", "entityType": "Group", "id": "99999999-9999-9999-9999-999999999999"}], "roleName": "BackupOperator"}]}}'
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account role-mapping update
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '461'
+      Content-Type:
+      - application/json
+      ParameterSetName:
+      - -g --cloud-account-name
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: PUT
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/roleMappings/default?api-version=2026-09-30
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/roleMappings/default","name":"default","type":"commvault.contentstore/cloudaccounts/rolemappings","systemData":{"createdBy":"test@example.com","createdByType":"User","createdAt":"2026-12-02T07:25:02.858057Z","lastModifiedBy":"test@example.com","lastModifiedByType":"User","lastModifiedAt":"2026-12-02T07:25:02.858057Z"},"properties":{"provisioningState":"Succeeded","roles":[{"roleName":"BackupAdmin","entities":[{"id":"88888888-8888-8888-8888-888888888888","displayName":"microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Admin-Group","entityType":"Group"}]},{"roleName":"BackupOperator","entities":[{"id":"99999999-9999-9999-9999-999999999999","displayName":"microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Operator-Group","entityType":"Group"}]}]}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '951'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 07:25:27 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      request-context:
+      - appId=cid-v1:77777777-7777-7777-7777-777777777777
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-envoy-upstream-service-time:
+      - '5097'
+      x-ms-operation-identifier:
+      - tenantId=11111111-1111-1111-1111-111111111111,objectId=22222222-2222-2222-2222-222222222222/eastus/e354724d-5776-43ac-93e6-4d89cc12cd75
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-writes:
+      - '3000'
+      x-ms-ratelimit-remaining-subscription-writes:
+      - '200'
+      x-msedge-ref:
+      - 'Ref A: C45CD0BC68F743BF9B59EDA7C46FADBD Ref B: SG2AA1040516031 Ref C: 2026-12-02T07:25:02Z'
+    status:
+      code: 200
+      message: OK
+- request:
+    body: null
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip, deflate
+      CommandName:
+      - commvault cloud-account role-mapping show
+      Connection:
+      - keep-alive
+      ParameterSetName:
+      - -g --cloud-account-name
+      User-Agent:
+      - AZURECLI/2.91.0 azsdk-python-core/1.39.0 Python/3.13.17 (Windows-11-10.0.26300-SP0)
+    method: GET
+    uri: https://management.azure.com/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/roleMappings/default?api-version=2026-09-30
+  response:
+    body:
+      string: '{"id":"/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-commvault-test/providers/Commvault.ContentStore/cloudAccounts/cca-commvault-test/roleMappings/default","name":"default","type":"Commvault.ContentStore/cloudAccounts/roleMappings","properties":{"provisioningState":"Succeeded","roles":[{"roleName":"BackupAdmin","entities":[{"id":"88888888-8888-8888-8888-888888888888","displayName":"microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Admin-Group","entityType":"Group"}]},{"roleName":"BackupOperator","entities":[{"id":"99999999-9999-9999-9999-999999999999","displayName":"microsoft-11111111-1111-1111-1111-111111111111\\Commvault-Test-Backup-Operator-Group","entityType":"Group"}]}]}}'
+    headers:
+      cache-control:
+      - no-cache
+      content-length:
+      - '729'
+      content-type:
+      - application/json; charset=utf-8
+      date:
+      - Wed, 02 Dec 2026 07:25:31 GMT
+      expires:
+      - '-1'
+      pragma:
+      - no-cache
+      request-context:
+      - appId=cid-v1:77777777-7777-7777-7777-777777777777
+      strict-transport-security:
+      - max-age=31536000; includeSubDomains
+      x-cache:
+      - CONFIG_NOCACHE
+      x-content-type-options:
+      - nosniff
+      x-envoy-upstream-service-time:
+      - '3799'
+      x-ms-operation-identifier:
+      - tenantId=11111111-1111-1111-1111-111111111111,objectId=22222222-2222-2222-2222-222222222222/eastus/f0f574c9-6756-4d56-ac76-0ae773732e63
+      x-ms-providerhub-traffic:
+      - 'True'
+      x-ms-ratelimit-remaining-subscription-global-reads:
+      - '3749'
+      x-msedge-ref:
+      - 'Ref A: 55ED4C228FB94E52B82A6BCE14B854CC Ref B: SG2AA1070306029 Ref C: 2026-12-02T07:25:27Z'
+    status:
+      code: 200
+      message: OK
+version: 1

@@ -72,8 +72,6 @@ class RuntimeLinkCreateTest(unittest.TestCase):
 
                     self.assertEqual(cli.invoke(arguments, out_file=io.StringIO()), 0)
                     self.assertEqual(requests, [{
-                        "location": "eastus2",
-                        "tags": {"environment": "test"},
                         "properties": properties,
                     }])
 

@@ -170,15 +170,15 @@ class ClusterCreateTests(TestCase):
         with patch.object(self.command, 'ClustersCreateOrReplace') as cluster_operation, \
                 patch('time.sleep') as sleep, \
                 patch.object(cluster_custom, 'logger') as logger:
+            logger.warning.side_effect = lambda *_args: events.append('log')
             cluster_operation.return_value.side_effect = create_cluster
             result = self.command(command_args=self.args).result()
 
-        self.assertEqual(events, ['cluster', 'not-found', 'Creating', 'Succeeded', 'final-get'])
+        self.assertEqual(events, ['log', 'cluster', 'not-found', 'Creating', 'Succeeded', 'final-get'])
         cluster_operation.return_value.assert_called_once_with()
         self.assertEqual(sleep.call_count, 2)
-        logger.warning.assert_called_once_with(
-            "Waiting for cluster '%s' provisioning to complete...", 'test-cluster'
-        )
+        logger.warning.assert_called_once_with('Creating cluster "%s"...', 'test-cluster')
+        logger.info.assert_not_called()
         self.assertEqual(result, updated_cluster)
 
     def test_cluster_create_no_wait_does_not_poll_or_get_cluster(self):

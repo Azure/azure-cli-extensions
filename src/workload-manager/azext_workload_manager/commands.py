@@ -9,16 +9,17 @@
 
 def load_command_table(self, _):  # pylint: disable=unused-argument
     from azure.cli.core.commands import CliCommandType
-    from azext_workload_manager.custom import CapabilityCreate, RuntimeBindingCreate, RuntimeLinkCreate
-    self.command_table[
-        'workload-manager workload-space capability create'
-    ] = CapabilityCreate(loader=self)
-    self.command_table[
-        'workload-manager workload-space runtime-binding create'
-    ] = RuntimeBindingCreate(loader=self)
-    self.command_table[
-        'workload-manager workload-space runtime-link create'
-    ] = RuntimeLinkCreate(loader=self)
+    from azext_workload_manager.custom import (
+        CapabilityCreate, CapabilityUpdate, RuntimeBindingCreate, RuntimeBindingUpdate,
+        RuntimeLinkCreate, RuntimeLinkUpdate,
+    )
+    for group, create, update in (
+            ('capability', CapabilityCreate, CapabilityUpdate),
+            ('runtime-binding', RuntimeBindingCreate, RuntimeBindingUpdate),
+            ('runtime-link', RuntimeLinkCreate, RuntimeLinkUpdate)):
+        prefix = f'workload-manager workload-space {group}'
+        self.command_table[f'{prefix} create'] = create(loader=self)
+        self.command_table[f'{prefix} update'] = update(loader=self)
     workload_space_up_commands = CliCommandType(
         operations_tmpl='azext_workload_manager._workload_space_up#{}'
     )

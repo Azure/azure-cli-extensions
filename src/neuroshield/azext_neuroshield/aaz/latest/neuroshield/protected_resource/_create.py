@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield protected-resource create",
+    is_preview=True,
 )
 class Create(AAZCommand):
     """Create a protected resource under a NeuroShield resource.

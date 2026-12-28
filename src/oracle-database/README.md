@@ -112,9 +112,19 @@ az oracle-database autonomous-database change-disaster-recovery-configuration --
 Use this command on an Autonomous Database that already has cross-region disaster recovery enabled. Pass the peer Autonomous Database name as `--autonomousdatabasename`.
 
 #### Generate an Autonomous Database Wallet ####
-az oracle-database autonomous-database generate-wallet --resource-group MyResourceGroup --autonomousdatabasename MyAutoDB --password <wallet-password> --generate-type All --is-regional true --file wallet-MyAutoDB.zip
 
-Use the wallet when your client connection requires wallet-based authentication, including mTLS connections. The command saves a wallet zip file that includes the database network configuration files such as `tnsnames.ora`, `sqlnet.ora`, and `cwallet.sso`.
+Set `ADB_NAME` and `RESOURCE_GROUP` to the database name and resource group. Set `WALLET_PASSWORD` to the password that will protect the wallet.
+
+```bash
+az oracle-database autonomous-database generate-wallet \
+  --autonomousdatabasename "$ADB_NAME" \
+  --resource-group "$RESOURCE_GROUP" \
+  --password "$WALLET_PASSWORD" \
+  --file "Wallet_${ADB_NAME}.zip" &&
+unzip -t "Wallet_${ADB_NAME}.zip"
+```
+
+Azure CLI writes the ZIP directly to `--file` and reports the saved path. `unzip -t` checks the archive without extracting it. Use the wallet when your client connection requires wallet-based authentication, including mTLS connections. The ZIP includes files such as `tnsnames.ora`, `sqlnet.ora`, and `cwallet.sso`.
 
 #### List Autonomous Database versions ####
 az oracle-database autonomous-database version list --location eastus

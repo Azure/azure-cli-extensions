@@ -282,7 +282,7 @@ class BicepDefinitionElement(BaseDefinitionElement):
 
         if self.path.name == "snsDefinition":
             resource_group_name = config.operatorResourceGroupName
-            with open(Path(self.path).parent / 'deploy_input.jsonc', 'r') as f:
+            with open(Path(self.path).parent / 'deploy_input.jsonc', 'r', encoding="utf-8") as f:
                 data = json.load(f)
             # Get the 'nfvis' value
             nfvis_value = data.get('nfvis_list', [])

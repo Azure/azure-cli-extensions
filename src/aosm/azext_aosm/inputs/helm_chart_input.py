@@ -4,6 +4,7 @@
 # --------------------------------------------------------------------------------------------
 import json
 import copy
+import re
 import shutil
 import subprocess
 import tempfile
@@ -13,6 +14,7 @@ from os import PathLike
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple, Union
 import genson
+import semver
 import ruamel.yaml
 from ruamel.yaml.error import ReusedAnchorWarning
 import yaml
@@ -23,11 +25,13 @@ from azext_aosm.common.exceptions import (
     SchemaGetOrGenerateError,
     TemplateValidationError
 )
-from azext_aosm.common.utils import check_tool_installed, extract_tarfile
+from azext_aosm.common.utils import extract_tarfile, resolve_executable
 from azext_aosm.inputs.base_input import BaseInput
 logger = get_logger(__name__)
 yaml_processor = ruamel.yaml.YAML(typ="rt", pure=True)
 warnings.simplefilter("ignore", ReusedAnchorWarning)
+
+HELM_CHART_NAME_PATTERN = re.compile(r"[a-z0-9]([a-z0-9-]*[a-z0-9])?")
 
 
 @dataclass
@@ -90,6 +94,7 @@ class HelmChartInput(BaseInput):
         super().__init__(artifact_name, artifact_version, default_config)
         self.chart_path = chart_path
         self._temp_dir_path = Path(tempfile.mkdtemp())
+        self._validate_chart_metadata(artifact_name, artifact_version)
         if chart_path.is_dir():
             self._chart_dir = chart_path
         else:
@@ -134,12 +139,14 @@ class HelmChartInput(BaseInput):
         else:
             temp_dir = Path(tempfile.mkdtemp())
             logger.debug("Unpacking Helm chart to %s", temp_dir)
-            unpacked_chart_path = extract_tarfile(chart_path, temp_dir)
-
-            name, version = HelmChartInput._get_name_and_version(unpacked_chart_path)
-
-            shutil.rmtree(temp_dir)
-            logger.debug("Deleted temporary directory %s", temp_dir)
+            try:
+                unpacked_chart_path = extract_tarfile(chart_path, temp_dir)
+                name, version = HelmChartInput._get_name_and_version(
+                    unpacked_chart_path
+                )
+            finally:
+                shutil.rmtree(temp_dir)
+                logger.debug("Deleted temporary directory %s", temp_dir)
 
         return HelmChartInput(
             artifact_name=name,
@@ -157,21 +164,23 @@ class HelmChartInput(BaseInput):
         """
         logger.debug("Performing validation on Helm chart %s.", self.artifact_name)
 
-        check_tool_installed("helm")
+        helm_path = resolve_executable("helm")
 
         if self.default_config_path:
             helm_template_cmd: List[Union[str, PathLike]] = [
-                "helm",
+                helm_path,
                 "template",
-                self.artifact_name,
-                self.chart_path,
                 "--values",
                 self.default_config_path,
+                "--",
+                self.artifact_name,
+                self.chart_path,
             ]
         else:
             helm_template_cmd = [
-                "helm",
+                helm_path,
                 "template",
+                "--",
                 self.artifact_name,
                 self.chart_path,
             ]
@@ -199,7 +208,7 @@ class HelmChartInput(BaseInput):
             error_message = error_message.replace(
                 "\nUse --debug flag to render out invalid YAML", ""
             )
-            raise TemplateValidationError(error_message)
+            raise TemplateValidationError(error_message) from error
 
     def get_defaults(self) -> Dict[str, Any]:
         """
@@ -358,10 +367,37 @@ class HelmChartInput(BaseInput):
         chart_name = chart_yaml["name"]
         chart_version = chart_yaml["version"]
 
+        HelmChartInput._validate_chart_metadata(chart_name, chart_version)
+
         logger.debug("Chart name: %s", chart_name)
         logger.debug("Chart version: %s", chart_version)
 
         return chart_name, chart_version
+
+    @staticmethod
+    def _validate_chart_metadata(chart_name: Any, chart_version: Any) -> None:
+        if (
+            not isinstance(chart_name, str)
+            or len(chart_name) > 63
+            or HELM_CHART_NAME_PATTERN.fullmatch(chart_name) is None
+        ):
+            raise InvalidArgumentValueError(
+                "Chart.yaml 'name' must be a lowercase DNS-1123 label of 1 to 63 "
+                "characters, containing only lowercase letters, numbers or '-', "
+                "and starting and ending with a letter or number."
+            )
+        if not isinstance(chart_version, str):
+            raise InvalidArgumentValueError(
+                "Chart.yaml 'version' must be a string containing a valid semantic version."
+            )
+        try:
+            # Some semver versions accept a trailing newline.
+            if str(semver.VersionInfo.parse(chart_version)) != chart_version:
+                raise ValueError("Unexpected characters in semantic version.")
+        except ValueError as error:
+            raise InvalidArgumentValueError(
+                "Chart.yaml 'version' must be a string containing a valid semantic version."
+            ) from error
 
     def _validate(self) -> None:
         """
@@ -391,6 +427,8 @@ class HelmChartInput(BaseInput):
 
         with chart_yaml_path.open(encoding="UTF-8") as chart_yaml_file:
             chart_yaml = yaml.safe_load(chart_yaml_file)
+
+        self._validate_chart_metadata(chart_yaml["name"], chart_yaml["version"])
 
         # We only need the name of the dependency charts.
         dependencies = [
@@ -426,15 +464,15 @@ class HelmChartInput(BaseInput):
     def _read_values_yaml_from_default_values(self) -> Dict[str, Any]:
 
         try:
-            with open(str(self.default_config_path)) as f:
+            with open(str(self.default_config_path), encoding="utf-8") as f:
                 content = yaml_processor.load(f)
             return content
-        except FileNotFoundError:
+        except FileNotFoundError as error:
             raise InvalidArgumentValueError(
                 "ERROR: No default values found for the Helm chart"
                 f" '{self.default_config_path}'. Please provide default values"
                 " or add a values.yaml file to the Helm chart."
-            )
+            ) from error
 
     def __del__(self):
         shutil.rmtree(self._temp_dir_path)
