@@ -12,6 +12,7 @@ To release a new version, please select a new version number (usually plus 1 to 
 Pending
 +++++++
 * `az aks create/enable-addons`: Align `ingress-appgw` addon role assignments for Application Gateway resource group and VNet scopes with core `azure-cli` by requesting `Network Contributor` instead of `Contributor`.
+* `az aks nodepool add`: Support public IP configuration on secondary network interfaces, including mutually exclusive IP tags or a public IP prefix.
 
 23.0.0b1
 ++++++++
