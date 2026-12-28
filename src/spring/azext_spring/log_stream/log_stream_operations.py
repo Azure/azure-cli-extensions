@@ -59,9 +59,9 @@ def iter_lines(response, limit=2 ** 20, chunk_size=None):
             line_end = content.find(b'\n', start)
             should_print = False
             if line_end < 0:
-                next = (content if start == 0 else content[start:])
-                buffer.append(next)
-                total += len(next)
+                partial_line = content if start == 0 else content[start:]
+                buffer.append(partial_line)
+                total += len(partial_line)
                 start = len(content)
                 should_print = total >= limit
             else:
@@ -138,7 +138,7 @@ def log_stream_from_url(url, auth, format_json, exceptions, writer=DefaultWriter
             except:
                 if first_exception:
                     # enable this format error logging only with --verbose
-                    logger.info("Failed to format log line '{}'".format(line), exc_info=sys.exc_info())
+                    logger.info("Failed to format log line '%s'", line, exc_info=sys.exc_info())
                     first_exception = False
                 return line
 
