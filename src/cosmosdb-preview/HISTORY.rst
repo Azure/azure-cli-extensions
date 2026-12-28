@@ -2,6 +2,10 @@
 Release History
 ===============
 
+2.0.1
+++++++
+* Fix stray brackets in redistribute-partition-throughput help examples.
+
 2.0.0
 ++++++
 * [BREAKING CHANGE] ``az cosmosdb copy create`` now defaults to hosting jobs on the source account. Use the source account's subscription and resource group, and grant its default managed identity read-write access to the destination for cross-account copies. Use ``--host-copy-on-src false`` to retain destination hosting, with the destination account's subscription, resource group, and default identity configured to access the source.
