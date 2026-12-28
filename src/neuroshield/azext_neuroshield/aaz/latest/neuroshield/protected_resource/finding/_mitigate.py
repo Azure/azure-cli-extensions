@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield protected-resource finding mitigate",
+    is_preview=True,
 )
 class Mitigate(AAZCommand):
     """Triggers mitigation for all awaiting-approval mitigations under a finding.

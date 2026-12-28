@@ -8,8 +8,11 @@
 # pylint: disable=too-many-lines
 # pylint: disable=too-many-statements
 
-# from azure.cli.core.commands import CliCommandType
+from knack.preview import PreviewItem
 
 
-def load_command_table(self, _):  # pylint: disable=unused-argument
-    pass
+def load_command_table(self, _):
+    # AAZ synthesizes wait without a versioned command model. Follow its group's stage.
+    wait = self.command_table.get('neuroshield protected-resource wait')
+    if wait and self.command_group_table['neuroshield protected-resource'].group_kwargs.get('preview_info'):
+        wait.preview_info = PreviewItem(cli_ctx=self.cli_ctx, object_type='command', target=wait.name)

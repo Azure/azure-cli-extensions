@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield protected-resource mitigation show",
+    is_preview=True,
 )
 class Show(AAZCommand):
     """Get a mitigation under a protected resource.

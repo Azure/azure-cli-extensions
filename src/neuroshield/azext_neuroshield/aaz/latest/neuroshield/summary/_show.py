@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield summary show",
+    is_preview=True,
 )
 class Show(AAZCommand):
     """Get the aggregate fleet overview singleton for a NeuroShield resource.

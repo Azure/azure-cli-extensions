@@ -13,6 +13,7 @@ from azure.cli.core.aaz import *
 
 @register_command(
     "neuroshield protected-resource trigger-inventory-upload",
+    is_preview=True,
 )
 class TriggerInventoryUpload(AAZCommand):
     """Requests a fresh inventory upload from the Neuron agents associated with a protected resource.
