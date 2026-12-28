@@ -20,8 +20,18 @@ from typing import Dict, List, Sequence, Optional
 from urllib.parse import urlsplit
 from xmlrpc.client import boolean
 
+from azure.ai.ml._azure_environments import ALLOW_TEST_ENVIRONMENT_URLS_ENV_VAR, _get_aml_api_domain
 from azure.ai.ml.entities import ServiceInstance
 from azure.ai.ml.exceptions import ErrorCategory, ErrorTarget, JobException, ValidationErrorType, ValidationException
+
+# Job nodes and compute instances have SSH proxies on these subdomains of the cloud's Azure Machine Learning domain,
+# for example ssh-<id>.eastus.nodes.azureml.ms and <instance>.eastus.instances.azureml.ms.
+_SSH_PROXY_SUBDOMAINS = ("nodes", "instances")
+# Older compute instances in the public cloud can use its legacy Azure Machine Learning domain.
+_LEGACY_AML_DOMAINS = {"azureml.ms": ["azureml.net"]}
+# The Azure Machine Learning test environments of the public cloud. Like the Azure Machine Learning SDK, connect-ssh only
+# trusts them if the AZUREML_ALLOW_TEST_ENVIRONMENT_URLS environment variable is true.
+_TEST_ENVIRONMENT_AML_DOMAINS = {"azureml.ms": ["azureml-test.ms"]}
 
 
 def get_ssh_command(
@@ -29,9 +39,10 @@ def get_ssh_command(
     node_index: int,
     private_key_file_path: str,
     ssh_args: Optional[Sequence[str]] = None,
-    connector_args: Optional[Sequence[str]] = None
+    connector_args: Optional[Sequence[str]] = None,
+    cloud_name: Optional[str] = None,
 ) -> List[str]:
-    proxy_endpoint = _validate_proxy_endpoint(_get_proxy_endpoint(services_dict, node_index), node_index)
+    proxy_endpoint = _validate_proxy_endpoint(_get_proxy_endpoint(services_dict, node_index), node_index, cloud_name)
     connect_ssh_path = pathlib.Path(__file__).parent / "_ssh_connector.py"
 
     ssh_path = "ssh"
@@ -66,7 +77,7 @@ def _quote_proxy_argument(argument: str) -> str:
     return '"' + re.sub(r'([\\"$`])', r'\\\1', argument) + '"'
 
 
-def _validate_proxy_endpoint(proxy_endpoint: str, node_index: int) -> str:
+def _validate_proxy_endpoint(proxy_endpoint: str, node_index: int, cloud_name: Optional[str] = None) -> str:
     try:
         if not isinstance(proxy_endpoint, str):
             raise ValueError
@@ -77,7 +88,7 @@ def _validate_proxy_endpoint(proxy_endpoint: str, node_index: int) -> str:
 
         endpoint = urlsplit(proxy_endpoint)
         if (
-            endpoint.scheme not in ("ws", "wss")
+            endpoint.scheme != "wss"
             or not endpoint.hostname
             or endpoint.username is not None
             or "?" in proxy_endpoint
@@ -111,7 +122,7 @@ def _validate_proxy_endpoint(proxy_endpoint: str, node_index: int) -> str:
             raise ValueError
     except ValueError:
         msg = (
-            "The SSH ProxyEndpoint must be a valid ws:// or wss:// URL "
+            "The SSH ProxyEndpoint must be a valid wss:// URL "
             "with a host, optional port and path."
         )
         raise ValidationException(
@@ -121,7 +132,35 @@ def _validate_proxy_endpoint(proxy_endpoint: str, node_index: int) -> str:
             error_category=ErrorCategory.USER_ERROR,
             error_type=ValidationErrorType.INVALID_VALUE,
         ) from None
+
+    # The SSH connector sends an Azure Resource Manager token to the endpoint.
+    domains = _get_ssh_proxy_domains(cloud_name)
+    if not any(hostname == domain or hostname.endswith("." + domain) for domain in domains):
+        allowed = ", ".join(domains) if domains else "none are known for this cloud"
+        msg = (
+            f"The SSH ProxyEndpoint host '{hostname}' isn't trusted. connect-ssh only sends your Azure credentials to "
+            f"SSH proxies on the Azure Machine Learning domains of the current cloud ({allowed})."
+        )
+        raise ValidationException(
+            message=msg,
+            no_personal_data_message="The SSH ProxyEndpoint host isn't trusted for the current cloud.",
+            target=ErrorTarget.JOB,
+            error_category=ErrorCategory.USER_ERROR,
+            error_type=ValidationErrorType.INVALID_VALUE,
+        )
     return proxy_endpoint
+
+
+def _get_ssh_proxy_domains(cloud_name: Optional[str] = None) -> List[str]:
+    # The cloud's Azure Machine Learning API domain, such as api.azureml.ms, comes from the SDK's cloud metadata.
+    api_domain = _get_aml_api_domain(cloud_name)
+    if not api_domain.startswith("api."):
+        return []
+    aml_domain = api_domain[len("api."):]
+    aml_domains = [aml_domain, *_LEGACY_AML_DOMAINS.get(aml_domain, [])]
+    if os.environ.get(ALLOW_TEST_ENVIRONMENT_URLS_ENV_VAR, "").strip().lower() in ("1", "true", "yes"):
+        aml_domains.extend(_TEST_ENVIRONMENT_AML_DOMAINS.get(aml_domain, []))
+    return [f"{subdomain}.{domain}" for domain in aml_domains for subdomain in _SSH_PROXY_SUBDOMAINS]
 
 
 def _get_proxy_endpoint(services_dict: Dict[str, ServiceInstance], node_index: int) -> str:
