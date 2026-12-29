@@ -3123,6 +3123,109 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
             ],
         )
 
+    # Live only: rotateStrategy is not in the public API, so only a live run shows that AKS honors it.
+    @live_only()
+    @AllowLargeResponse()
+    @AKSCustomResourceGroupPreparer(
+        random_name_length=17, name_prefix="clitest", location="westus2"
+    )
+    def test_aks_rotate_certs_rolling_without_preview_feature(self, resource_group, resource_group_location):
+        """A Rolling request is rejected when the subscription is not registered for
+        RollingCaRotationPreview, and no rotation starts (it does not fall back to Recreate).
+
+        Run it with a subscription that is not registered for the feature. If the service ignored
+        rotateStrategy, it would start the legacy rotation and this test would fail, so a pass also
+        shows that a successful test_aks_rotate_certs_rolling ran the rolling rotation.
+        """
+        aks_name = self.create_random_name("cliakstest", 16)
+        self.kwargs.update(
+            {
+                "resource_group": resource_group,
+                "name": aks_name,
+                "ssh_key_value": self.generate_ssh_keys(),
+            }
+        )
+
+        self.cmd(
+            "aks create --resource-group={resource_group} --name={name} "
+            "--node-count 1 --ssh-key-value={ssh_key_value}",
+            checks=[self.check("provisioningState", "Succeeded")],
+        )
+
+        with self.assertRaises(HttpResponseError) as context:
+            self.cmd(
+                "aks rotate-certs --resource-group={resource_group} --name={name} "
+                "--rotate-strategy Rolling --yes"
+            )
+        self.assertIn("PreviewFeatureNotRegistered", str(context.exception))
+
+        # Nothing was queued: the cluster is not rotating its certificates.
+        self.cmd(
+            "aks show --resource-group={resource_group} --name={name}",
+            checks=[self.check("provisioningState", "Succeeded")],
+        )
+
+        self.cmd(
+            "aks delete --resource-group={resource_group} --name={name} --yes --no-wait",
+            checks=[self.is_empty()],
+        )
+
+    # Live only: the test compares kubeconfigs, which must not be recorded, and the rolling
+    # rotation takes a long time.
+    @live_only()
+    @AllowLargeResponse()
+    @AKSCustomResourceGroupPreparer(
+        random_name_length=17, name_prefix="clitest", location="westus2"
+    )
+    def test_aks_rotate_certs_rolling(self, resource_group, resource_group_location):
+        """A Rolling request rotates the cluster CA.
+
+        The cluster opts in to RollingCaRotationPreview with the AKSHTTPCustomFeatures header at
+        creation. The region must have the rolling CA rotation enabled.
+        """
+        import yaml
+
+        aks_name = self.create_random_name("cliakstest", 16)
+        self.kwargs.update(
+            {
+                "resource_group": resource_group,
+                "name": aks_name,
+                "ssh_key_value": self.generate_ssh_keys(),
+                "file": self.create_random_name("kubeconfig", 16),
+            }
+        )
+
+        def cluster_ca():
+            self.cmd("aks get-credentials --resource-group={resource_group} --name={name} "
+                     "--file {file} --overwrite-existing")
+            with open(self.kwargs["file"], encoding="utf-8") as f:
+                ca = yaml.safe_load(f)["clusters"][0]["cluster"]["certificate-authority-data"]
+            os.remove(self.kwargs["file"])
+            return ca
+
+        self.cmd(
+            "aks create --resource-group={resource_group} --name={name} "
+            "--node-count 2 --ssh-key-value={ssh_key_value} "
+            "--aks-custom-headers AKSHTTPCustomFeatures=Microsoft.ContainerService/RollingCaRotationPreview",
+            checks=[self.check("provisioningState", "Succeeded")],
+        )
+        old_ca = cluster_ca()
+
+        self.cmd(
+            "aks rotate-certs --resource-group={resource_group} --name={name} "
+            "--rotate-strategy Rolling --yes"
+        )
+        self.cmd(
+            "aks show --resource-group={resource_group} --name={name}",
+            checks=[self.check("provisioningState", "Succeeded")],
+        )
+        self.assertNotEqual(old_ca, cluster_ca())
+
+        self.cmd(
+            "aks delete --resource-group={resource_group} --name={name} --yes --no-wait",
+            checks=[self.is_empty()],
+        )
+
     @AllowLargeResponse()
     @AKSCustomResourceGroupPreparer(
         random_name_length=17, name_prefix="clitest", location="westus2"
