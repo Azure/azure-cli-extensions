@@ -16,6 +16,7 @@ from azext_aks_preview._consts import (
     CONST_AZURE_SERVICE_MESH_MAX_EGRESS_NAME_LENGTH,
     CONST_LOAD_BALANCER_BACKEND_POOL_TYPE_NODE_IP,
     CONST_LOAD_BALANCER_BACKEND_POOL_TYPE_NODE_IPCONFIGURATION,
+    CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA,
     CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC,
     CONST_MANAGED_CLUSTER_SKU_TIER_FREE,
     CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM,
@@ -271,6 +272,11 @@ def validate_sku_tier(namespace):
             CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM,
         ):
             raise InvalidArgumentValueError("--tier can only be free, standard, or premium")
+        # checked at argument parsing so an invalid alpha/tier combination fails before any role assignment
+        sku = getattr(namespace, "sku", None)
+        if sku and sku.lower() == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA and \
+                namespace.tier.lower() != CONST_MANAGED_CLUSTER_SKU_TIER_FREE:
+            raise InvalidArgumentValueError("--sku alpha only supports --tier free.")
 
 
 def validate_nodepool_taints(namespace):

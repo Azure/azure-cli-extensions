@@ -3093,6 +3093,30 @@ class TestValidateSshKey(unittest.TestCase):
         self.assertIsNone(namespace.ssh_key_value)
 
 
+class TestValidateSkuTierAlpha(unittest.TestCase):
+    def test_alpha_with_non_free_tier_rejected_at_parse_time(self):
+        for tier in ("standard", "premium", "Standard"):
+            namespace = SimpleNamespace(sku="alpha", tier=tier)
+            with self.assertRaises(InvalidArgumentValueError):
+                validators.validate_sku_tier(namespace)
+
+    def test_alpha_with_free_or_no_tier_allowed(self):
+        validators.validate_sku_tier(SimpleNamespace(sku="alpha", tier="free"))
+        validators.validate_sku_tier(SimpleNamespace(sku="alpha", tier=None))
+
+    def test_tier_check_runs_at_argument_parsing_for_create_update_upgrade(self):
+        # validators run while arguments are parsed, before any role assignment or ACR change
+        import inspect
+        import azext_aks_preview._params as params
+        src = inspect.getsource(params.load_arguments)
+        self.assertGreaterEqual(src.count("validator=validate_sku_tier"), 3)
+
+    def test_non_alpha_tiers_unchanged(self):
+        validators.validate_sku_tier(SimpleNamespace(sku="base", tier="standard"))
+        validators.validate_sku_tier(SimpleNamespace(sku="automatic", tier="premium"))
+        validators.validate_sku_tier(SimpleNamespace(tier="premium"))
+
+
 class TestValidateOsSku(unittest.TestCase):
     def test_nodepool_update_allows_windows2022_and_windows2025(self):
         # `az aks nodepool update --os-sku` allows in-place upgrades between
