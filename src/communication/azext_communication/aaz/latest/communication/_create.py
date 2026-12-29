@@ -47,7 +47,7 @@ class Create(AAZCommand):
             help="The name of the CommunicationService resource.",
             required=True,
             fmt=AAZStrArgFormat(
-                pattern="^[-\w]+$",
+                pattern="^[-\\w]+$",
                 max_length=63,
                 min_length=1,
             ),

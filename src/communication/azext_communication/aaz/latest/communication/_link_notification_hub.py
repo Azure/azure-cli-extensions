@@ -47,7 +47,7 @@ class LinkNotificationHub(AAZCommand):
             required=True,
             id_part="name",
             fmt=AAZStrArgFormat(
-                pattern="^[-\w]+$",
+                pattern="^[-\\w]+$",
                 max_length=63,
                 min_length=1,
             ),

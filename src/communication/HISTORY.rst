@@ -2,6 +2,10 @@
 
 Release History
 ===============
+1.14.1
+++++++
+* Fix ``SyntaxWarning`` for invalid escape sequence in ``az communication`` commands on Python 3.12+.
+
 1.14.0
 ++++++
 * Add Delivery Report option to SMS send command.
