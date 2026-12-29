@@ -3117,6 +3117,43 @@ class TestValidateSkuTierAlpha(unittest.TestCase):
         validators.validate_sku_tier(SimpleNamespace(tier="premium"))
 
 
+class TestAlphaTierFailsBeforeRoleAssignment(unittest.TestCase):
+    """az aks create --sku alpha with a non-free tier must fail before any subnet role assignment."""
+
+    _ARGS = [
+        "aks", "create", "-g", "rg", "-n", "c1", "--sku", "alpha", "--generate-ssh-keys",
+        "--assign-identity",
+        "/subscriptions/0/resourcegroups/rg/providers/Microsoft.ManagedIdentity/userAssignedIdentities/id",
+        "--vnet-subnet-id",
+        "/subscriptions/0/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/v/subnets/s",
+    ]
+
+    def _invoke(self, tier):
+        import os
+        from unittest import mock
+        from azure.cli.core.mock import DummyCli
+        # load the extension's commands directly rather than through the packaged command index
+        with mock.patch.dict(os.environ, {"AZURE_CORE_USE_COMMAND_INDEX": "false"}), \
+                mock.patch("azext_aks_preview.custom.aks_create", autospec=True, return_value={}) as create, \
+                mock.patch("azure.cli.core._profile.Profile.get_subscription_id",
+                           return_value="00000000-0000-0000-0000-000000000000"), \
+                mock.patch("azure.cli.core._profile.Profile.get_login_credentials",
+                           return_value=(mock.MagicMock(), "00000000-0000-0000-0000-000000000000", "tenant")):
+            try:
+                DummyCli().invoke(self._ARGS + ["--tier", tier])
+            except SystemExit:
+                pass
+        return create.called
+
+    def test_non_free_tier_fails_before_aks_create_runs(self):
+        # subnet role assignments and ACR attach happen inside aks_create, so it must never be entered
+        self.assertFalse(self._invoke("standard"))
+
+    def test_free_tier_reaches_aks_create(self):
+        # control: proves the extension's command ran, so the negative test can't pass vacuously
+        self.assertTrue(self._invoke("free"))
+
+
 class TestValidateOsSku(unittest.TestCase):
     def test_nodepool_update_allows_windows2022_and_windows2025(self):
         # `az aks nodepool update --os-sku` allows in-place upgrades between
