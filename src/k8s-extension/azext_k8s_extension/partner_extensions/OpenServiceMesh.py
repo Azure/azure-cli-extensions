@@ -138,6 +138,11 @@ def _check_version_valid(chart_version):
 def _check_tag_exists(tag, url):
 
     resp = requests.get(url=url)
+    if resp.status_code == 404:
+        logger.warning('Unable to fetch available tags from artifact registry %s',
+                       url)
+        return False
+
     resp_json = json.loads(resp.text)
     tags = resp_json['tags']
     return tag in tags
