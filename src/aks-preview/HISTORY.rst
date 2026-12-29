@@ -9,10 +9,14 @@ If there is no rush to release a new version, please just add a description of t
 
 To release a new version, please select a new version number (usually plus 1 to last patch version, X.Y.Z -> Major.Minor.Patch, more details in `\doc <https://semver.org/>`_), and then add a new section named as the new version number in this file, the content should include the new modifications and everything from the *Pending* section. Finally, update the `VERSION` variable in `setup.py` with this new version number.
 
-Pending
-+++++++
+24.0.0b1
+++++++++
 * `az aks create/enable-addons`: Align `ingress-appgw` addon role assignments for Application Gateway resource group and VNet scopes with core `azure-cli` by requesting `Network Contributor` instead of `Contributor`.
 * `az aks create`: Let AKS provision the managed system pool by default for Automatic clusters. `--enable-hosted-system` remains optional. Initial pool settings such as `--node-vm-size` and `--node-count` are ignored. The CLI warns if you specify `--enable-fips-image` or `--enable-encryption-at-host`. Use the three managed system pool subnet options instead of `--vnet-subnet-id`, and enable Azure Container Storage v1 after adding a supported user pool.
+* [BREAKING CHANGE] `az aks create` and `az aks update`: `--attach-acr` resolves registry names only in the cluster resource group. For a different resource group or subscription, pass the full registry resource ID, not a child resource ID.
+* [BREAKING CHANGE] `az aks create`, `az aks update` and `az aks nodepool add`: For `--message-of-the-day`, `--custom-ca-trust-certificates` and file input to `--ssh-key-value`, use regular files without symbolic links or junctions in the path. With `--generate-ssh-keys`, both key paths must also be free of links and junctions. Inline SSH public keys remain supported.
+* [BREAKING CHANGE] `az aks draft`: Use a verified installation in `~/.aksdraft` instead of searching `PATH`. Pass `--yes` or `-y` to confirm a required download without prompting, or use `--path` to download to a directory you choose.
+* `az aks nodepool update`: Apply `--enable-secure-boot` and `--max-unavailable` even when the corresponding profile or upgrade settings are not yet present.
 
 23.0.0b1
 ++++++++

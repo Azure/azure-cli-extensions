@@ -2,6 +2,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
+import hashlib
 import io
 import json
 import os
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -21,12 +23,18 @@ from azext_aks_preview._consts import (
     CONST_CONTAINER_NETWORK_LOGS_DISABLED,
 )
 from azext_aks_preview.agentpool_decorator import AKSPreviewAgentPoolModels
+from azext_aks_preview.aks_draft import commands as draft
 from azext_aks_preview.managed_cluster_decorator import (
+    AKSPreviewManagedClusterContext,
     AKSPreviewManagedClusterModels,
+    AKSPreviewManagedClusterUpdateDecorator,
 )
 from azext_aks_preview.custom import (
     aks_agentpool_get_bootstrap_data,
     aks_agentpool_upgrade,
+    aks_create,
+    aks_draft_create,
+    aks_draft_up,
     aks_get_credentials,
     aks_machine_add,
     aks_machine_update,
@@ -35,6 +43,7 @@ from azext_aks_preview.custom import (
     aks_operation_show,
     aks_operation_show_latest,
     aks_operation_list,
+    aks_update,
     aks_upgrade,
     aks_enable_addons,
     aks_list_vm_skus,
@@ -43,15 +52,127 @@ from azext_aks_preview.custom import (
     create_data_collection_endpoint,
 )
 from azext_aks_preview.tests.latest.mocks import MockCLI, MockClient, MockCmd
+from azext_aks_preview.tests.latest.utils import get_test_data_file_path, symlink_or_skip
 from azure.cli.command_modules.acs._consts import AgentPoolDecoratorMode
 from azure.cli.core.azclierror import (
     ClientRequestError,
     InvalidArgumentValueError,
     RequiredArgumentMissingError,
+    ValidationError,
 )
 from azure.core.exceptions import ResourceNotFoundError
 from azext_aks_preview.tests.latest.test_vm_skus import _make_sku, _make_restriction
 from knack.util import CLIError
+
+
+class TestDraftBinary(unittest.TestCase):
+    def test_linux_aarch64_selects_arm64_download(self):
+        with patch.object(draft.platform, "system", return_value="Linux"), \
+                patch.object(draft.platform, "machine", return_value="aarch64"):
+            self.assertEqual(draft._get_filename(), "draft-linux-arm64")
+
+    def test_unsupported_architecture_reports_platform(self):
+        with patch.object(draft.platform, "system", return_value="Linux"), \
+                patch.object(draft.platform, "machine", return_value="riscv64"):
+            with self.assertRaisesRegex(ValidationError, r"^Draft is not available for linux on riscv64\.$"):
+                draft._get_filename()
+
+    def test_declining_download_never_starts_a_process(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(Path, "home", return_value=Path(directory)), \
+                patch.dict(os.environ, {"PATH": directory}), patch.object(draft, "prompt_y_n", return_value=False), \
+                patch.object(draft.subprocess, "Popen") as spawn, patch.object(draft.requests, "get") as download:
+            for filename in ("draft-linux-amd64", "draft-windows-amd64.exe"):
+                with self.subTest(filename=filename), patch.object(draft, "_get_filename", return_value=filename):
+                    (Path(directory) / filename).touch()
+                    with self.assertRaises(ValidationError):
+                        draft._binary_pre_check(None)
+            spawn.assert_not_called()
+            download.assert_not_called()
+
+    def test_verified_download_is_reused_without_a_version_probe(self):
+        filename = "draft-linux-amd64"
+        data = b"test artifact"
+        with tempfile.TemporaryDirectory() as directory, patch.object(Path, "home", return_value=Path(directory)), \
+                patch.object(draft, "_get_filename", return_value=filename), \
+                patch.dict(draft.CONST_DRAFT_CLI_SHA256, {filename: hashlib.sha256(data).hexdigest()}), \
+                patch.object(draft, "prompt_y_n", return_value=True) as consent, \
+                patch.object(draft.subprocess, "Popen") as spawn, patch.object(draft.requests, "get") as download:
+            download.return_value.content = data
+            expected = Path(directory) / ".aksdraft" / filename
+            self.assertEqual(draft._binary_pre_check(None), str(expected))
+            self.assertEqual(expected.read_bytes(), data)
+            self.assertEqual(draft._binary_pre_check(None), str(expected))
+            consent.assert_called_once()
+            download.assert_called_once()
+            spawn.assert_not_called()
+
+    def test_unverified_download_keeps_existing_installation(self):
+        filename = "draft-windows-amd64.exe"
+        with tempfile.TemporaryDirectory() as directory, patch.object(draft, "_get_filename", return_value=filename), \
+                patch.object(draft.requests, "get") as download:
+            target = Path(directory) / filename
+            target.write_bytes(b"existing")
+            download.return_value.content = b"unexpected response"
+            with self.assertRaises(ValidationError):
+                draft._binary_pre_check(directory)
+            self.assertEqual(target.read_bytes(), b"existing")
+
+    def test_yes_downloads_verified_draft_without_prompting_or_forwarding_yes(self):
+        filename = "draft-linux-amd64"
+        data = b"test artifact"
+
+        def check_at_launch(path, *_):
+            self.assertEqual(Path(path).read_bytes(), data)
+            return True
+
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(Path, "home", return_value=Path(directory)),
+            patch.dict(os.environ, {"PATH": directory}),
+            patch.object(draft, "_get_filename", return_value=filename),
+            patch.dict(draft.CONST_DRAFT_CLI_SHA256, {filename: hashlib.sha256(data).hexdigest()}),
+            patch.object(draft, "prompt_y_n") as consent,
+            patch.object(draft.requests, "get") as download,
+            patch.object(draft, "_run", side_effect=check_at_launch) as run,
+        ):
+            (Path(directory) / filename).write_bytes(data)
+            target = Path(directory) / ".aksdraft" / filename
+            target.parent.mkdir()
+            target.write_bytes(b"stale artifact")
+            target.chmod(0o755)
+            download.return_value.content = data
+            aks_draft_create(yes=True)
+            consent.assert_not_called()
+            download.assert_called_once()
+            run.assert_called_once_with(str(target), "create", ["--destination=."])
+
+    def test_up_yes_still_rejects_unverified_download(self):
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(Path, "home", return_value=Path(directory)),
+            patch.object(draft, "_get_filename", return_value="draft-linux-amd64"),
+            patch.object(draft, "prompt_y_n") as consent,
+            patch.object(draft.requests, "get") as download,
+            patch.object(draft, "_run") as run,
+        ):
+            download.return_value.content = b"unexpected response"
+            with self.assertRaisesRegex(ValidationError, "SHA-256"):
+                aks_draft_up(yes=True)
+            consent.assert_not_called()
+            run.assert_not_called()
+
+    def test_download_timeout_preserves_existing_installation(self):
+        filename = "draft-windows-amd64.exe"
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(draft, "_get_filename", return_value=filename),
+            patch.object(draft.requests, "get", side_effect=draft.requests.Timeout),
+        ):
+            target = Path(directory) / filename
+            target.write_bytes(b"existing")
+            with self.assertRaisesRegex(ClientRequestError, "Unable to download Draft. Please retry later."):
+                draft._binary_pre_check(directory)
+            self.assertEqual(target.read_bytes(), b"existing")
 
 
 class TestGetCredentialsExecutablePath(unittest.TestCase):
@@ -191,6 +312,65 @@ class TestCustomCommand(unittest.TestCase):
         self.cmd = MockCmd(self.cli_ctx)
         self.models = AKSPreviewManagedClusterModels(self.cmd, CUSTOM_MGMT_AKS_PREVIEW)
         self.client = MockClient()
+
+    def test_create_rejects_child_acr_before_subnet_role_assignment(self):
+        providers = "/subscriptions/sub/resourceGroups/rg/providers/"
+        self.cli_ctx.data["subscription_id"] = "sub"
+        client = Mock()
+        client.get.return_value = None
+        with (
+            patch("azure.cli.command_modules.acs.managed_cluster_decorator.subnet_role_assignment_exists",
+                  return_value=False),
+            patch.object(AKSPreviewManagedClusterContext, "get_user_assigned_identity_object_id", return_value="id"),
+            patch("azext_aks_preview.managed_cluster_decorator.add_role_assignment") as grant_subnet,
+            patch("azure.cli.command_modules.acs.managed_cluster_decorator.ensure_aks_acr") as grant_acr,
+            self.assertRaises(InvalidArgumentValueError),
+        ):
+            aks_create(
+                self.cmd, client, "rg", "cluster", ssh_key_value=None, no_ssh_key=True, location="westus",
+                assign_identity=providers + "Microsoft.ManagedIdentity/userAssignedIdentities/identity",
+                vnet_subnet_id=providers + "Microsoft.Network/virtualNetworks/vnet/subnets/net",
+                attach_acr=providers + "Microsoft.ContainerRegistry/registries/myacr/replications/west",
+            )
+        grant_subnet.assert_not_called()
+        grant_acr.assert_not_called()
+        client.begin_create_or_update.assert_not_called()
+
+    def _acr_update_client(self):
+        self.cli_ctx.data["subscription_id"] = "sub"
+        client = Mock()
+        client.get.return_value = self.models.ManagedCluster(
+            location="westus",
+            agent_pool_profiles=[self.models.ManagedClusterAgentPoolProfile(name="nodepool1")],
+            network_profile=self.models.ContainerServiceNetworkProfile(load_balancer_sku="standard"),
+            service_principal_profile=self.models.ManagedClusterServicePrincipalProfile(client_id="principal"),
+        )
+        return client
+
+    def test_update_rejects_linked_ca_before_acr_role_assignment(self):
+        client = self._acr_update_client()
+        with tempfile.TemporaryDirectory() as directory:
+            link = os.path.join(directory, "certs.txt")
+            symlink_or_skip(get_test_data_file_path("certs.txt"), link)
+            with (
+                patch("azure.cli.command_modules.acs.managed_cluster_decorator.ensure_aks_acr") as grant_acr,
+                self.assertRaises(InvalidArgumentValueError),
+            ):
+                aks_update(self.cmd, client, "rg", "cluster", attach_acr="myacr", custom_ca_trust_certificates=link)
+        grant_acr.assert_not_called()
+        client.begin_create_or_update.assert_not_called()
+
+    def test_update_reuses_checked_ca_after_acr_role_assignment(self):
+        client = self._acr_update_client()
+        with (
+            patch("azext_aks_preview.managed_cluster_decorator.read_aks_file", return_value="first\n\nsecond") as read,
+            patch("azure.cli.command_modules.acs.managed_cluster_decorator.ensure_aks_acr") as grant_acr,
+            patch.object(AKSPreviewManagedClusterUpdateDecorator, "update_mc") as update,
+        ):
+            aks_update(self.cmd, client, "rg", "cluster", attach_acr="myacr", custom_ca_trust_certificates="certs.txt")
+        read.assert_called_once_with("certs.txt")
+        grant_acr.assert_called_once()
+        self.assertEqual(update.call_args.args[0].security_profile.custom_ca_trust_certificates, [b"first", b"second"])
 
     def test_aks_stop(self):
         # public cluster: call begin_stop
