@@ -4814,18 +4814,35 @@ def merge_kubernetes_configurations(
                 existing_file_perms,
             )
 
-    with open(existing_file, "w+", encoding="utf-8") as stream:
-        try:
+    temp_path = None
+    try:
+        # Replace the symlink target, not the link itself.
+        destination = os.path.realpath(existing_file)
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=os.path.dirname(destination),
+            delete=False,
+        ) as stream:
+            temp_path = stream.name
             yaml.safe_dump(existing, stream, default_flow_style=False)
-        except Exception as e:
-            telemetry.set_exception(
-                exception=e,
-                fault_type=consts.Failed_To_Merge_Kubeconfig_File,
-                summary="Exception while merging the kubeconfig file",
-            )
-            raise CLIInternalError(
-                f"Exception while merging the kubeconfig file: {e}"
-            ) from e
+            stream.flush()
+            os.fsync(stream.fileno())
+        shutil.copymode(destination, temp_path)
+        os.replace(temp_path, destination)
+        temp_path = None
+    except Exception as e:
+        telemetry.set_exception(
+            exception=e,
+            fault_type=consts.Failed_To_Merge_Kubeconfig_File,
+            summary="Exception while merging the kubeconfig file",
+        )
+        raise CLIInternalError(
+            f"Exception while merging the kubeconfig file: {e}"
+        ) from e
+    finally:
+        if temp_path is not None:
+            os.remove(temp_path)
 
     current_context = addition.get("current-context", "UNKNOWN")
     if set_current_context:
