@@ -2,6 +2,9 @@
 
 Release History
 ===============
+upcoming
+++++++
+
 1.3.0b7
 ++++++
 * 'az containerapp function keys set': Redact the key value from command output
