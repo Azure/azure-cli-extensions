@@ -294,7 +294,7 @@ class TestCustomCommand(unittest.TestCase):
         for strategy, expected in (
             (None, "with the Recreate strategy (the default).\nThe control plane restarts and every node is recreated."),
             ("Recreate", "with the Recreate strategy (the default).\nThe control plane restarts and every node is recreated."),
-            ("Rolling", "with the Rolling strategy (preview).\nEvery node rolls onto the new cluster CA"),
+            ("Rolling", "with the Rolling strategy (preview).\nOnly eligible node pools will roll."),
         ):
             with patch("knack.prompting.prompt_y_n", return_value=True) as prompt:
                 self.assertTrue(aks_rotate_certs_confirmation({"rotate_strategy": strategy}))

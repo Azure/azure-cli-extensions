@@ -113,7 +113,8 @@ def aks_rotate_certs_confirmation(command_args):
     # command_args is the dict of parsed arguments.
     if command_args.get("rotate_strategy") == CONST_ROTATE_STRATEGY_ROLLING:
         message = ("Rotating the cluster CA with the Rolling strategy (preview).\n"
-                   "Every node rolls onto the new cluster CA.\n")
+                   "Only eligible node pools will roll. Nodes in skipped pools may lose access to the "
+                   "Kubernetes API when the old CA is removed.\n")
     else:
         message = ("Rotating the cluster CA with the Recreate strategy (the default).\n"
                    "The control plane restarts and every node is recreated. "

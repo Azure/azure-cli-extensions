@@ -3856,7 +3856,7 @@ helps['aks rotate-certs'] = """
         short-summary: How to rotate the cluster CA.
         long-summary: |
           Recreate (the default) replaces the cluster CA at once, restarts the control plane and recreates every node, with only the new CA trusted. Kubernetes is unavailable during the rotation.
-          Rolling keeps the old cluster CA trusted until every node trusts the new one, then removes it. It requires the RollingCaRotationPreview feature to be registered on the subscription. The request is rejected if the cluster cannot take it, for example when a node pool cannot be rolled; no node pool is skipped.
+          Rolling keeps the old cluster CA trusted until the nodes in eligible pools trust the new one, then removes it. It requires the RollingCaRotationPreview feature to be registered on the subscription. Node pools that cannot roll, such as availability set, FlexNode and most Machines pools, are skipped, and their nodes may lose access to the Kubernetes API when the old CA is removed. The request is rejected if the cluster is stopped or a rolling pool is stopped or deallocates nodes.
           To resume a rolling rotation that stopped partway, run the command again with `--rotate-strategy Rolling`. Omitting the option or specifying Recreate switches to the legacy rotation, which recreates every node and causes downtime.
     examples:
       - name: Rotate the cluster certificates.
