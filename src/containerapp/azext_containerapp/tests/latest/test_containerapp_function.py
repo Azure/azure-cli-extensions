@@ -19,6 +19,8 @@ from azure.cli.testsdk.scenario_tests import AllowLargeResponse, RecordingProces
 from azure.cli.testsdk import (ScenarioTest, ResourceGroupPreparer, JMESPathCheck, JMESPathCheckNotExists, JMESPathCheckExists, live_only, StorageAccountPreparer, LogAnalyticsWorkspacePreparer)
 from azure.mgmt.core.tools import parse_resource_id
 
+from azext_containerapp._transformers import transform_function_keys_set
+from azext_containerapp.containerapp_function_keys_decorator import ContainerAppFunctionKeysSetDecorator
 from azext_containerapp.tests.latest.common import (write_test_file, clean_up_test_file)
 from .common import TEST_LOCATION, STAGE_LOCATION
 from .custom_preparers import SubnetPreparer
@@ -71,6 +73,27 @@ class FunctionSecretsReplacer(RecordingProcessor):
         if changed:
             response["body"]["string"] = json.dumps(payload, separators=(",", ":"))
         return response
+
+
+class ContainerappFunctionKeyOutputTests(unittest.TestCase):
+    def test_set_redacts_generated_key(self):
+        client = mock.Mock()
+        client.set_function_keys.return_value = {"value": {"name": "test-key", "value": "generated-key"}}
+        decorator = ContainerAppFunctionKeysSetDecorator(
+            cmd=mock.Mock(), client=client, raw_parameters={}, models={}
+        )
+        with mock.patch.object(decorator, "validate_set_arguments", return_value=(
+            "test-group", "test-app", "test-revision", "hostKey", "test-key", None, None, "test-replica", "test-container"
+        )), self.assertLogs("azext_containerapp.containerapp_function_keys_decorator", level="WARNING") as logs:
+            result = decorator.set_keys()
+
+        self.assertEqual(result, {"value": {"name": "test-key", "value": None}})
+        self.assertIsNone(client.set_function_keys.call_args.kwargs["key_value"])
+        self.assertIn("Use `az containerapp function keys show` to view.", logs.output[0])
+
+    def test_set_table_only_shows_key_name(self):
+        result = {"value": {"name": "test-key", "value": "generated-key"}}
+        self.assertEqual(transform_function_keys_set(result), [{"Property": "Name", "Value": "test-key"}])
 
 
 class ContainerappFunctionTests(ScenarioTest):
@@ -453,9 +476,9 @@ class ContainerappFunctionTests(ScenarioTest):
         
         # Test set function key for a specific function
         set_function_key = self.cmd(f'containerapp function keys set -g {resource_group} -n {funcapp_name} --key-type functionKey --key-name {custom_key_name} --key-value {custom_key_value} --function-name {function_name}').get_output_in_json()
-        self.assertIsInstance(set_function_key, dict)
+        self.assertIsNone(set_function_key['value']['value'])
         
-        # Verify the function key was set by showing it (more reliable than checking set response structure)
+        # Verify the saved value with show.
         verify_function_key = self.cmd(f'containerapp function keys show -g {resource_group} -n {funcapp_name} --key-type functionKey --key-name {custom_key_name} --function-name {function_name}').get_output_in_json().get('value')
         self.assertEqual(verify_function_key['name'], custom_key_name)
         self.assertEqual(verify_function_key['value'], custom_key_value)
@@ -463,7 +486,7 @@ class ContainerappFunctionTests(ScenarioTest):
         # Test set host key
         host_key_value = "MyHostKeyValue123456789"
         set_host_key = self.cmd(f'containerapp function keys set -g {resource_group} -n {funcapp_name} --key-type hostKey --key-name {custom_key_name} --key-value {host_key_value}').get_output_in_json()
-        self.assertIsInstance(set_host_key, dict)
+        self.assertIsNone(set_host_key['value']['value'])
         
         # Verify the host key was set by showing it
         verify_host_key = self.cmd(f'containerapp function keys show -g {resource_group} -n {funcapp_name} --key-type hostKey --key-name {custom_key_name}').get_output_in_json().get('value')
@@ -473,7 +496,7 @@ class ContainerappFunctionTests(ScenarioTest):
         # Test set system key
         system_key_value = "MySystemKeyValue123456789"
         set_system_key = self.cmd(f'containerapp function keys set -g {resource_group} -n {funcapp_name} --key-type systemKey --key-name {custom_key_name} --key-value {system_key_value}').get_output_in_json()
-        self.assertIsInstance(set_system_key, dict)
+        self.assertIsNone(set_system_key['value']['value'])
 
         # Verify the system key was set by showing it
         verify_system_key = self.cmd(f'containerapp function keys show -g {resource_group} -n {funcapp_name} --key-type systemKey --key-name {custom_key_name}').get_output_in_json().get('value')
@@ -483,7 +506,7 @@ class ContainerappFunctionTests(ScenarioTest):
         # Test update existing key (set with same name but different value)
         updated_key_value = "UpdatedKeyValue987654321"
         updated_function_key = self.cmd(f'containerapp function keys set -g {resource_group} -n {funcapp_name} --key-type functionKey --key-name {custom_key_name} --key-value {updated_key_value} --function-name {function_name}').get_output_in_json()
-        self.assertIsInstance(updated_function_key, dict)
+        self.assertIsNone(updated_function_key['value']['value'])
         
         # Verify the key was updated by showing it
         verify_updated_key = self.cmd(f'containerapp function keys show -g {resource_group} -n {funcapp_name} --key-type functionKey --key-name {custom_key_name} --function-name {function_name}').get_output_in_json().get('value')

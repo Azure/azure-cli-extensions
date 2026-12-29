@@ -6,7 +6,7 @@
 # pylint: disable=line-too-long, broad-except, logging-format-interpolation
 
 from knack.log import get_logger
-from azure.cli.core.azclierror import ValidationError
+from azure.cli.core.azclierror import CLIError, ValidationError
 from azure.cli.command_modules.containerapp.base_resource import BaseResource
 from ._client_factory import handle_raw_exception
 from ._validators import validate_basic_arguments, validate_revision_and_get_name, validate_functionapp_kind
@@ -168,7 +168,7 @@ class ContainerAppFunctionKeysSetDecorator(ContainerAppFunctionKeysDecorator):
         try:
             resource_group_name, name, revision_name, key_type, key_name, key_value, function_name, replica_name, container_name = self.validate_set_arguments()
 
-            return self.client.set_function_keys(
+            result = self.client.set_function_keys(
                 cmd=self.cmd,
                 resource_group_name=resource_group_name,
                 name=name,
@@ -180,5 +180,11 @@ class ContainerAppFunctionKeysSetDecorator(ContainerAppFunctionKeysDecorator):
                 replica_name=replica_name,
                 container_name=container_name
             )
+            key = result.get("value") if isinstance(result, dict) else None
+            if not isinstance(key, dict):
+                raise CLIError("Unexpected response from the function keys set command.")
+            key["value"] = None
+            logger.warning("Keys have been redacted. Use `az containerapp function keys show` to view.")
+            return result
         except Exception as e:
             handle_raw_exception(e)

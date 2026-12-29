@@ -2,8 +2,9 @@
 
 Release History
 ===============
-upcoming
+1.3.0b7
 ++++++
+* 'az containerapp function keys set': Redact the key value from command output; use 'az containerapp function keys show' to view it
 * [BREAKING CHANGE] 'az containerapp env create': Change default value of '--logs-destination' from 'log-analytics' to 'azure-monitor'
 * Resolve Docker with Azure CLI's safe executable lookup before invoking it from local build and patch flows
 * Require Azure CLI 2.92.0 or later

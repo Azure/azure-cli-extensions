@@ -265,7 +265,7 @@ def transform_debug_command_output(raw_output):
         return raw_output
 
 
-def transform_function_keys_show_set(result):
+def transform_function_keys_show(result):
     from collections import OrderedDict
 
     if not result:
@@ -277,6 +277,16 @@ def transform_function_keys_show_set(result):
         table.append(OrderedDict([('Property', 'Name'), ('Value', key_data.get('name', ''))]))
         table.append(OrderedDict([('Property', 'Value'), ('Value', key_data.get('value', ''))]))
         return table
+
+    return []
+
+
+def transform_function_keys_set(result):
+    from collections import OrderedDict
+
+    key_data = result.get("value") if isinstance(result, dict) else None
+    if isinstance(key_data, dict):
+        return [OrderedDict([('Property', 'Name'), ('Value', key_data.get('name', ''))])]
 
     return []
 
