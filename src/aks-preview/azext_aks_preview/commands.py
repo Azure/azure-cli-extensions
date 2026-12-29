@@ -116,6 +116,7 @@ def aks_rotate_certs_confirmation(command_args):
                    "Every node rolls onto the new cluster CA.\n")
     else:
         message = ("Rotating the cluster CA with the Recreate strategy (the default).\n"
+                   "The control plane restarts and every node is recreated. "
                    "Kubernetes will be unavailable during certificate rotation process.\n")
     try:
         return prompt_y_n(message + "Are you sure you want to perform this operation?")

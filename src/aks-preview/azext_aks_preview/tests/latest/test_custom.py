@@ -51,7 +51,6 @@ from azure.cli.core.azclierror import (
     RequiredArgumentMissingError,
 )
 from azure.core.exceptions import ResourceNotFoundError
-from azure.core.rest import HttpRequest
 from azext_aks_preview.tests.latest.test_vm_skus import _make_sku, _make_restriction
 from knack.util import CLIError
 
@@ -219,41 +218,82 @@ class TestCustomCommand(unittest.TestCase):
         self.assertEqual(aks_stop(self.cmd, self.client, "rg", "name", False), None)
 
     def test_aks_rotate_certs(self):
-        self.client.begin_rotate_cluster_certificates = Mock(return_value=None)
-        aks_rotate_certs(self.cmd, self.client, "rg", "name", no_wait=False)
-        # Without --rotate-strategy the request is unchanged: no body, so the service default applies.
-        self.client.begin_rotate_cluster_certificates.assert_called_once_with("rg", "name")
+        """Check what the real SDK sends: the body is added only to the POST, and only with the option."""
+        import io
 
-        for strategy in ("Rolling", "Recreate"):
-            self.client.begin_rotate_cluster_certificates.reset_mock()
-            aks_rotate_certs(self.cmd, self.client, "rg", "name", rotate_strategy=strategy, no_wait=False)
-            args, kwargs = self.client.begin_rotate_cluster_certificates.call_args
-            self.assertEqual(args, ("rg", "name"))
-            self.assertEqual(set(kwargs), {"raw_request_hook"})
+        import requests
+        from requests.adapters import BaseAdapter
+        from azure.core.credentials import AccessToken
+        from azure.core.pipeline.policies import CustomHookPolicy
+        from azure.core.pipeline.transport import RequestsTransport
+        from azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks import ContainerServiceClient
 
-            post = HttpRequest("POST", "https://management.azure.com/rotateClusterCertificates")
-            kwargs["raw_request_hook"](SimpleNamespace(http_request=post))
-            self.assertEqual(json.loads(post.content), {"rotateStrategy": strategy})
-            self.assertEqual(post.headers["Content-Type"], "application/json")
+        sent = []
 
-            # The same hook sees the polling GETs, which must stay without a body.
-            poll = HttpRequest("GET", "https://management.azure.com/operationresults/1")
-            kwargs["raw_request_hook"](SimpleNamespace(http_request=poll))
-            self.assertFalse(poll.content)
+        class FakeARM(BaseAdapter):
+            def send(self, request, **kwargs):  # pylint: disable=arguments-differ
+                sent.append((request.method, request.body, request.headers.get("Content-Type")))
+                response = requests.Response()
+                response.request, response.url, response.raw = request, request.url, io.BytesIO(b"")
+                response.headers["Retry-After"] = "0"
+                if request.method == "POST":
+                    response.status_code = 202
+                    response.headers["Location"] = (
+                        "https://management.azure.com/subscriptions/sub/providers/Microsoft.ContainerService"
+                        "/locations/eastus/operationresults/op?api-version=2026-09-02-preview"
+                    )
+                else:
+                    response.status_code = 204
+                return response
 
-        self.client.begin_rotate_cluster_certificates.reset_mock()
-        aks_rotate_certs(self.cmd, self.client, "rg", "name", rotate_strategy="Rolling")
-        _, kwargs = self.client.begin_rotate_cluster_certificates.call_args
-        self.assertEqual(set(kwargs), {"raw_request_hook", "polling"})
-        self.assertFalse(kwargs["polling"])
+            def close(self):
+                pass
+
+        class FakeCredential:  # pylint: disable=too-few-public-methods
+            def get_token(self, *args, **kwargs):  # pylint: disable=unused-argument
+                return AccessToken("token", 9999999999)
+
+        hook_bodies = []
+
+        def new_client(*args, **kwargs):  # pylint: disable=unused-argument
+            session = requests.Session()
+            session.mount("https://", FakeARM())
+            return ContainerServiceClient(
+                FakeCredential(), "sub", polling_interval=0,
+                transport=RequestsTransport(session=session, session_owner=False),
+                # Stands in for CLI core's hook, for example --acquire-policy-token.
+                custom_hook_policy=CustomHookPolicy(
+                    raw_request_hook=lambda r: hook_bodies.append((r.http_request.method, r.http_request.content))),
+                **{k: v for k, v in kwargs.items() if k == "per_call_policies"},
+            )
+
+        with patch("azext_aks_preview.custom.get_mgmt_service_client", side_effect=new_client) as factory:
+            # Without --rotate-strategy the request is unchanged: no body, so the service default applies.
+            aks_rotate_certs(self.cmd, new_client().managed_clusters, "rg", "name", no_wait=False).result()
+            factory.assert_not_called()
+            self.assertEqual(sent, [("POST", None, None), ("GET", None, None)])
+
+            for strategy in ("Rolling", "Recreate"):
+                sent.clear()
+                hook_bodies.clear()
+                aks_rotate_certs(self.cmd, None, "rg", "name", rotate_strategy=strategy, no_wait=False).result()
+                body = json.dumps({"rotateStrategy": strategy})
+                self.assertEqual(sent, [("POST", body, "application/json"), ("GET", None, None)])
+                # CLI core's hook still runs and sees the final body.
+                self.assertEqual(hook_bodies[0], ("POST", body))
+
+            sent.clear()
+            aks_rotate_certs(self.cmd, None, "rg", "name", rotate_strategy="Rolling")
+            # --no-wait sends the POST and does not poll.
+            self.assertEqual(sent, [("POST", json.dumps({"rotateStrategy": "Rolling"}), "application/json")])
 
     def test_aks_rotate_certs_confirmation(self):
         from knack.prompting import NoTTYException
         from azext_aks_preview.commands import aks_rotate_certs_confirmation
 
         for strategy, expected in (
-            (None, "with the Recreate strategy (the default).\nKubernetes will be unavailable"),
-            ("Recreate", "with the Recreate strategy (the default).\nKubernetes will be unavailable"),
+            (None, "with the Recreate strategy (the default).\nThe control plane restarts and every node is recreated."),
+            ("Recreate", "with the Recreate strategy (the default).\nThe control plane restarts and every node is recreated."),
             ("Rolling", "with the Rolling strategy (preview).\nEvery node rolls onto the new cluster CA"),
         ):
             with patch("knack.prompting.prompt_y_n", return_value=True) as prompt:

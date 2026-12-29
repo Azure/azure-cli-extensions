@@ -3855,9 +3855,9 @@ helps['aks rotate-certs'] = """
         type: string
         short-summary: How to rotate the cluster CA.
         long-summary: |
-          Recreate (the default) replaces the cluster CA at once and restarts the control plane and nodes with only the new CA trusted. Kubernetes is unavailable during the rotation.
-          Rolling keeps the old cluster CA trusted until every node trusts the new one, then removes it. It requires the RollingCaRotationPreview feature to be registered on the subscription.
-          If a rolling rotation stops partway, run the command again with Rolling to resume it, or with Recreate to finish it with the legacy rotation.
+          Recreate (the default) replaces the cluster CA at once, restarts the control plane and recreates every node, with only the new CA trusted. Kubernetes is unavailable during the rotation.
+          Rolling keeps the old cluster CA trusted until every node trusts the new one, then removes it. It requires the RollingCaRotationPreview feature to be registered on the subscription. The request is rejected if the cluster cannot take it, for example when a node pool cannot be rolled; no node pool is skipped.
+          To resume a rolling rotation that stopped partway, run the command again with `--rotate-strategy Rolling`. Omitting the option or specifying Recreate switches to the legacy rotation, which recreates every node and causes downtime.
     examples:
       - name: Rotate the cluster certificates.
         text: az aks rotate-certs --resource-group MyResourceGroup --name MyManagedCluster
