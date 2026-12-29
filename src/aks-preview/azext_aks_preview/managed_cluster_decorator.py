@@ -7282,7 +7282,16 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
     def fetch_mc(self) -> ManagedCluster:
         mc = super().fetch_mc()
         # The base controller can change ACR roles and monitoring resources immediately after fetching.
+        self._validate_alpha_tier(mc)
         return self.update_azure_managed_lustre(mc)
+
+    def _validate_alpha_tier(self, mc: ManagedCluster) -> None:
+        """Reject a non-free --tier on an existing Alpha cluster before any side effect such as ACR detach."""
+        tier = self.context.raw_param.get("tier")
+        sku_name = getattr(mc.sku, "name", None) if mc.sku else None
+        if sku_name and sku_name.lower() == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA and \
+                tier and tier.lower() != CONST_MANAGED_CLUSTER_SKU_TIER_FREE:
+            raise InvalidArgumentValueError("Alpha clusters only support --tier free.")
 
     # pylint: disable=too-many-statements,too-many-locals,too-many-branches
     def update_azure_container_storage(self, mc: ManagedCluster) -> ManagedCluster:

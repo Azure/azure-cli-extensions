@@ -15671,6 +15671,52 @@ class AKSPreviewManagedClusterUpdateDecoratorTestCase(unittest.TestCase):
         with self.assertRaises(InvalidArgumentValueError):
             dec_2.update_sku(mc_2)
 
+    def test_update_alpha_non_free_tier_fails_before_acr_detach(self):
+        class ReachedAcrStep(Exception):
+            pass
+
+        def run(tier):
+            dec = AKSPreviewManagedClusterUpdateDecorator(
+                self.cmd,
+                self.client,
+                {
+                    "resource_group_name": "rg",
+                    "name": "c1",
+                    "tier": tier,
+                    "detach_acr": "/subscriptions/0/resourceGroups/rg/providers/Microsoft.ContainerRegistry/registries/r",
+                },
+                CUSTOM_MGMT_AKS_PREVIEW,
+            )
+            mc = self.models.ManagedCluster(
+                location="test_location",
+                sku=self.models.ManagedClusterSKU(name="Alpha", tier="Free"),
+                kind="Base",
+            )
+            dec.client = Mock()
+            dec.client.get = Mock(return_value=mc)
+            acr = Mock(side_effect=ReachedAcrStep())
+            passthrough = {"side_effect": lambda m: m}
+            # steps between fetching the cluster and the ACR step pass the cluster through unchanged
+            with patch.object(dec, "process_attach_detach_acr", acr), \
+                    patch.object(dec, "update_azure_managed_lustre", **passthrough), \
+                    patch.object(dec, "update_agentpool_profile", **passthrough), \
+                    patch.object(dec, "update_auto_scaler_profile", **passthrough), \
+                    patch.object(dec, "update_tags", **passthrough):
+                try:
+                    dec.update_mc_profile_default()
+                finally:
+                    self.acr_called = acr.called
+
+        # a non-free tier on an existing alpha cluster fails before the ACR detach runs
+        with self.assertRaises(InvalidArgumentValueError):
+            run("premium")
+        self.assertFalse(self.acr_called)
+
+        # control: with --tier free the update does reach the ACR step
+        with self.assertRaises(ReachedAcrStep):
+            run("free")
+        self.assertTrue(self.acr_called)
+
     def test_setup_supportPlan(self):
         # default value in `aks_create`
         ltsDecorator = AKSPreviewManagedClusterCreateDecorator(
