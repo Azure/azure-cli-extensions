@@ -26,6 +26,8 @@ from azext_aks_preview._consts import (
     CONST_LOAD_BALANCER_SKU_BASIC,
     CONST_MANAGED_CLUSTER_SKU_NAME_BASE,
     CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC,
+    CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA,
+    CONST_ALPHA_CLUSTER_WARNING,
     CONST_MANAGED_CLUSTER_SKU_TIER_FREE,
     CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM,
     CONST_MANAGED_CLUSTER_SKU_TIER_STANDARD,
@@ -69,6 +71,7 @@ from azext_aks_preview.azurecontainerstorage._consts import (
     CONST_DISTRIBUTED_ACCELERATOR_K8S_EXTENSION_NAME,
 )
 from azext_aks_preview._helpers import (
+    validate_alpha_sku_tier,
     check_is_apiserver_vnet_integration_cluster,
     check_is_azure_cli_core_editable_installed,
     check_is_private_cluster,
@@ -6045,6 +6048,13 @@ class AKSPreviewManagedClusterCreateDecorator(AKSManagedClusterCreateDecorator):
 
             # default tier for automatic sku is standard
             mc.sku.tier = "Standard"
+        elif skuName == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA:
+            validate_alpha_sku_tier(skuName, tier)
+            mc.sku.name = "Alpha"
+            # kind stays Base for Alpha in v1 (design doc)
+            mc.kind = "Base"
+            mc.sku.tier = "Free"
+            logger.warning(CONST_ALPHA_CLUSTER_WARNING)
         else:
             mc.sku.name = "Base"
             # passive Kind should always match sku.name
@@ -7301,7 +7311,12 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
     def fetch_mc(self) -> ManagedCluster:
         mc = super().fetch_mc()
         # The base controller can change ACR roles and monitoring resources immediately after fetching.
+        self._validate_alpha_tier(mc)
         return self.update_azure_managed_lustre(mc)
+
+    def _validate_alpha_tier(self, mc: ManagedCluster) -> None:
+        """Reject a non-free --tier on an existing Alpha cluster before any side effect such as ACR detach."""
+        validate_alpha_sku_tier(getattr(mc.sku, "name", None) if mc.sku else None, self.context.raw_param.get("tier"))
 
     # pylint: disable=too-many-statements,too-many-locals,too-many-branches
     def update_azure_container_storage(self, mc: ManagedCluster) -> ManagedCluster:
@@ -8815,6 +8830,12 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
             mc.sku.name = "Automatic"
             # passive Kind should always to match sku.name
             mc.kind = "Automatic"
+        elif skuName == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA:
+            # keep existing alpha clusters alpha; they stay free tier
+            validate_alpha_sku_tier(skuName, tier)
+            mc.sku.name = "Alpha"
+            # kind stays Base for Alpha in v1 (design doc)
+            mc.kind = "Base"
         else:
             mc.sku.name = "Base"
             # passive Kind should always match sku.name

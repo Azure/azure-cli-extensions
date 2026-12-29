@@ -25,7 +25,7 @@ from azext_aks_preview._consts import (
     CONST_NODEPOOL_MODE_GATEWAY, CONST_OS_DISK_TYPE_MANAGED,
     CONST_OS_SKU_AZURELINUX,
     CONST_OS_SKU_CBLMARINER, CONST_OS_SKU_MARINER)
-from azext_aks_preview._helpers import _fuzzy_match
+from azext_aks_preview._helpers import _fuzzy_match, validate_alpha_sku_tier
 from azure.cli.core import keys
 from azure.cli.core.azclierror import (ArgumentUsageError,
                                        InvalidArgumentValueError,
@@ -271,6 +271,8 @@ def validate_sku_tier(namespace):
             CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM,
         ):
             raise InvalidArgumentValueError("--tier can only be free, standard, or premium")
+        # checked at argument parsing so an invalid alpha/tier combination fails before any role assignment
+        validate_alpha_sku_tier(getattr(namespace, "sku", None), namespace.tier)
 
 
 def validate_nodepool_taints(namespace):

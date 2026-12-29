@@ -23,6 +23,8 @@ from azext_aks_preview._consts import (
     ADDONS,
     CONST_MONITORING_ADDON_NAME,
     CONST_K8S_EXTENSION_NAME,
+    CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA,
+    CONST_MANAGED_CLUSTER_SKU_TIER_FREE,
 )
 
 from azure.cli.command_modules.acs._helpers import map_azure_error_to_cli_error
@@ -617,3 +619,13 @@ def process_dns_overrides(overrides_dict, target_dict, build_override_func):
         for key, value in overrides_dict.items():
             if value is not None:
                 target_dict[key] = build_override_func(value)
+
+
+def validate_alpha_sku_tier(sku_name, tier) -> None:
+    """Alpha clusters are Free tier only; shared by az aks create, update and upgrade."""
+    # values may be SDK enums; compare their string values
+    sku_name = getattr(sku_name, "value", sku_name)
+    tier = getattr(tier, "value", tier)
+    if sku_name and sku_name.lower() == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA and \
+            tier and tier.lower() != CONST_MANAGED_CLUSTER_SKU_TIER_FREE:
+        raise InvalidArgumentValueError("Alpha clusters only support --tier free.")
