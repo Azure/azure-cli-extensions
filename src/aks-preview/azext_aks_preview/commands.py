@@ -112,9 +112,11 @@ def aks_rotate_certs_confirmation(command_args):
 
     # command_args is the dict of parsed arguments.
     if command_args.get("rotate_strategy") == CONST_ROTATE_STRATEGY_ROLLING:
-        message = "The rolling cluster CA rotation rolls every node onto the new cluster CA.\n"
+        message = ("Rotating the cluster CA with the Rolling strategy (preview).\n"
+                   "Every node rolls onto the new cluster CA.\n")
     else:
-        message = "Kubernetes will be unavailable during certificate rotation process.\n"
+        message = ("Rotating the cluster CA with the Recreate strategy (the default).\n"
+                   "Kubernetes will be unavailable during certificate rotation process.\n")
     try:
         return prompt_y_n(message + "Are you sure you want to perform this operation?")
     except NoTTYException:

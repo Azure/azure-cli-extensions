@@ -252,9 +252,9 @@ class TestCustomCommand(unittest.TestCase):
         from azext_aks_preview.commands import aks_rotate_certs_confirmation
 
         for strategy, expected in (
-            (None, "Kubernetes will be unavailable"),
-            ("Recreate", "Kubernetes will be unavailable"),
-            ("Rolling", "rolls every node onto the new cluster CA"),
+            (None, "with the Recreate strategy (the default).\nKubernetes will be unavailable"),
+            ("Recreate", "with the Recreate strategy (the default).\nKubernetes will be unavailable"),
+            ("Rolling", "with the Rolling strategy (preview).\nEvery node rolls onto the new cluster CA"),
         ):
             with patch("knack.prompting.prompt_y_n", return_value=True) as prompt:
                 self.assertTrue(aks_rotate_certs_confirmation({"rotate_strategy": strategy}))
