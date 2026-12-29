@@ -16,6 +16,7 @@ from azure.cli.core.commands import ExtensionCommandSource
 from azure.cli.core.commands.client_factory import _prepare_client_kwargs_track2
 from azure.cli.core.parser import AzCliCommandParser
 from azure.core.exceptions import HttpResponseError, ServiceRequestError
+from knack.arguments import CLIArgumentType
 
 from azext_appnet import AppnetCommandsLoader
 from azext_appnet.custom import MemberJoin
@@ -149,6 +150,49 @@ class MemberJoinTest(unittest.TestCase):
                 with self.assertRaises(ArgumentUsageError):
                     self.member.pre_operations()
         resolve.assert_not_called()
+
+
+class CommandRegistrationTest(unittest.TestCase):
+    def test_list_help_corrects_subscription_example(self):
+        loader = AppnetCommandsLoader(cli_ctx=get_default_cli())
+        command = loader.load_command_table(['appnet', 'list'])['appnet list']
+        examples = [example['name'] for example in command.help['examples']]
+        self.assertIn('List Application Networks in a specific subscription', examples)
+        self.assertNotIn('List Application Networks in an specific subscription', examples)
+
+    @mock.patch('azure.cli.core.aaz._client.AAZMgmtClient.build_lro_polling')
+    @mock.patch('azure.cli.core.aaz._client.AAZMgmtClient.send_request')
+    @mock.patch('azure.cli.core.aaz._command_ctx.AAZCommandCtx.get_login_credential')
+    @mock.patch('azure.cli.core.aaz._command_ctx.get_resource_group_location', return_value='westus')
+    @mock.patch('azext_appnet.custom.get_mgmt_service_client')
+    def test_member_join_sends_detected_cluster_location(self, factory, group_location, _credential, send, _poll):
+        factory.return_value.resources.get_by_id.return_value = SimpleNamespace(location='eastus2')
+        send.return_value = SimpleNamespace(http_response=SimpleNamespace(status_code=201))
+        cli_ctx = get_default_cli()
+        loader = AppnetCommandsLoader(cli_ctx=cli_ctx)
+        name = 'appnet member join'
+        command = loader.load_command_table(name.split())[name]
+        command.command_source = ExtensionCommandSource(extension_name='appnet')
+        command.load_arguments()
+        with mock.patch.object(cli_ctx.config, 'get', return_value='westus2'):
+            command.update_argument('member_location', CLIArgumentType())
+        loader.command_table = {name: command}
+        parser = AzCliCommandParser(cli_ctx=cli_ctx)
+        parser.load_command_table(loader)
+        arguments = vars(parser.parse_args([
+            *name.split(), '-g', 'rg', '--appnet-name', 'network', '--member-name', 'member',
+            '--member-resource-id', CLUSTER_ID, '--cluster-type', 'AKS',
+            '--upgrade-mode', 'FullyManaged', '--release-channel', 'Stable', '--no-wait',
+        ]))
+        arguments['subscription'] = CLUSTER_ID.split('/')[2]
+        command(arguments)
+
+        factory.return_value.resources.get_by_id.assert_called_once_with(CLUSTER_ID, '2023-09-01')
+        group_location.assert_not_called()
+        send.assert_called_once()
+        request = send.call_args.kwargs['request']
+        self.assertEqual('PUT', request.method)
+        self.assertEqual('eastus2', json.loads(request.body)['location'])
 
 
 class TableFormatTest(unittest.TestCase):

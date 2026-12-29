@@ -3,6 +3,12 @@
 Release History
 ===============
 
+1.0.0b12
+++++++++
+* Updated ``az managedcleanroom`` management (ARM) commands to API version ``2026-12-31-preview``. ``consortium update`` and ``consortium-view update`` stay on ``2026-04-30-preview``; frontend commands are unchanged
+* Added ``az managedcleanroom collaboration upgrade`` to upgrade a collaboration to the release selected by the service
+* ``az managedcleanroom collaboration show/list`` now return ``version`` (``consortiumVersion``, ``analyticsWorkloadVersion``) and ``upgradeInfo`` (``upgradeStatus``, ``phase``, ``startedAt``)
+
 1.0.0b11
 ++++++++
 * Added CGS as a secure key release (SKR) authority for CPK datasets, aligned with the frontend ``2026-03-01-preview`` spec
