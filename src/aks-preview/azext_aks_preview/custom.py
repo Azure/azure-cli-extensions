@@ -4279,16 +4279,29 @@ def aks_enable_addons(
 
 
 def aks_rotate_certs(cmd, client, resource_group_name, name, rotate_strategy=None, no_wait=True):     # pylint: disable=unused-argument
+    # Without --rotate-strategy no body is sent, so the service applies its default (Recreate).
     if rotate_strategy is None:
         return sdk_no_wait(no_wait, client.begin_rotate_cluster_certificates, resource_group_name, name)
-    # Without --rotate-strategy no body is sent, so the service applies its default (Recreate).
     return sdk_no_wait(
         no_wait,
         client.begin_rotate_cluster_certificates,
         resource_group_name,
         name,
-        {"rotateStrategy": rotate_strategy},
+        raw_request_hook=_rotate_strategy_body_hook(rotate_strategy),
     )
+
+
+def _rotate_strategy_body_hook(rotate_strategy):
+    """Return a request hook that adds rotateStrategy to the rotateClusterCertificates request body.
+
+    rotateStrategy is not in the public API, so the SDK has no parameter for it. The hook also sees
+    the GET requests that poll the operation, so it only changes the POST.
+    """
+    def _hook(pipeline_request):
+        http_request = pipeline_request.http_request
+        if http_request.method == "POST":
+            http_request.set_json_body({"rotateStrategy": rotate_strategy})
+    return _hook
 
 
 def _update_addons(cmd,  # pylint: disable=too-many-branches,too-many-statements,

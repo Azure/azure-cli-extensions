@@ -51,6 +51,7 @@ from azure.cli.core.azclierror import (
     RequiredArgumentMissingError,
 )
 from azure.core.exceptions import ResourceNotFoundError
+from azure.core.rest import HttpRequest
 from azext_aks_preview.tests.latest.test_vm_skus import _make_sku, _make_restriction
 from knack.util import CLIError
 
@@ -220,21 +221,31 @@ class TestCustomCommand(unittest.TestCase):
     def test_aks_rotate_certs(self):
         self.client.begin_rotate_cluster_certificates = Mock(return_value=None)
         aks_rotate_certs(self.cmd, self.client, "rg", "name", no_wait=False)
-        # Without --rotate-strategy no body is sent, so the service applies its default.
+        # Without --rotate-strategy the request is unchanged: no body, so the service default applies.
         self.client.begin_rotate_cluster_certificates.assert_called_once_with("rg", "name")
 
         for strategy in ("Rolling", "Recreate"):
             self.client.begin_rotate_cluster_certificates.reset_mock()
             aks_rotate_certs(self.cmd, self.client, "rg", "name", rotate_strategy=strategy, no_wait=False)
-            self.client.begin_rotate_cluster_certificates.assert_called_once_with(
-                "rg", "name", {"rotateStrategy": strategy}
-            )
+            args, kwargs = self.client.begin_rotate_cluster_certificates.call_args
+            self.assertEqual(args, ("rg", "name"))
+            self.assertEqual(set(kwargs), {"raw_request_hook"})
+
+            post = HttpRequest("POST", "https://management.azure.com/rotateClusterCertificates")
+            kwargs["raw_request_hook"](SimpleNamespace(http_request=post))
+            self.assertEqual(json.loads(post.content), {"rotateStrategy": strategy})
+            self.assertEqual(post.headers["Content-Type"], "application/json")
+
+            # The same hook sees the polling GETs, which must stay without a body.
+            poll = HttpRequest("GET", "https://management.azure.com/operationresults/1")
+            kwargs["raw_request_hook"](SimpleNamespace(http_request=poll))
+            self.assertFalse(poll.content)
 
         self.client.begin_rotate_cluster_certificates.reset_mock()
         aks_rotate_certs(self.cmd, self.client, "rg", "name", rotate_strategy="Rolling")
-        self.client.begin_rotate_cluster_certificates.assert_called_once_with(
-            "rg", "name", {"rotateStrategy": "Rolling"}, polling=False
-        )
+        _, kwargs = self.client.begin_rotate_cluster_certificates.call_args
+        self.assertEqual(set(kwargs), {"raw_request_hook", "polling"})
+        self.assertFalse(kwargs["polling"])
 
     def test_aks_rotate_certs_confirmation(self):
         from knack.prompting import NoTTYException
