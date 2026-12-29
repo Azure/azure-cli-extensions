@@ -8,6 +8,22 @@ from azure.cli.testsdk import *
 from azure.core.exceptions import HttpResponseError
 from azure.cli.testsdk.scenario_tests import AllowLargeResponse
 
+import io
+import json
+import unittest
+from unittest import mock
+
+import requests
+import urllib3
+from azure.cli.core.mock import DummyCli
+from azure.cli.testsdk.patches import (
+    patch_load_cached_subscriptions,
+    patch_long_run_operation_delay,
+    patch_main_exception_handler,
+    patch_progress_controller,
+    patch_retrieve_token_for_user,
+)
+
 @record_only()
 class MdpScenario(ScenarioTest):
 
@@ -233,3 +249,79 @@ class MdpScenario(ScenarioTest):
         # List skus
         usages = self.cmd("az mdp usage list --location westus").get_output_in_json()
         assert len(usages) > 0
+
+
+POOL_ID = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg1/providers/Microsoft.DevOpsInfrastructure/pools/pool1"
+DEVCENTER_PROJECT_ID = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg1/providers/Microsoft.DevCenter/projects/proj1"
+
+
+def _pool(**properties):
+    return {
+        "id": POOL_ID,
+        "name": "pool1",
+        "type": "Microsoft.DevOpsInfrastructure/pools",
+        "location": "eastus",
+        "properties": {
+            "provisioningState": "Succeeded",
+            "maximumConcurrency": 1,
+            "agentProfile": {"kind": "Stateless"},
+            "organizationProfile": {"kind": "AzureDevOps", "organizations": [{"url": "https://dev.azure.com/contoso"}]},
+            "fabricProfile": {"kind": "Vmss", "sku": {"name": "Standard_D2ads_v5"}, "images": [{"wellKnownImageName": "ubuntu-22.04"}]},
+            **properties,
+        },
+    }
+
+
+class MdpPoolRequestTest(unittest.TestCase):
+    """Checks the requests az mdp sends, against a fake HTTP transport instead of Azure."""
+
+    def setUp(self):
+        patch_main_exception_handler(self)
+        patch_load_cached_subscriptions(self)
+        patch_retrieve_token_for_user(self)
+        patch_long_run_operation_delay(self)
+        patch_progress_controller(self)
+        self.sent = []
+
+    def _invoke(self, args, responses):
+        def fake_request(_session, method, url, **kwargs):
+            data = kwargs.get("data")
+            self.sent.append((method, url, json.loads(data) if data else None))
+            content = json.dumps(responses[method]).encode()
+            response = requests.Response()
+            response.status_code = 200
+            response.reason = "OK"
+            response.url = url
+            response.headers["Content-Type"] = "application/json"
+            response.raw = urllib3.HTTPResponse(body=io.BytesIO(content), status=200, preload_content=False)
+            response._content = content
+            return response
+
+        with mock.patch.object(requests.Session, "request", autospec=True, side_effect=fake_request):
+            DummyCli().invoke(args)
+
+    def test_mdp_pool_create_without_devcenter_project(self):
+        self._invoke(
+            ["mdp", "pool", "create", "-g", "rg1", "-n", "pool1", "--location", "eastus",
+             "--maximum-concurrency", "1",
+             "--agent-profile", "stateless={}",
+             "--organization-profile", "azure-dev-ops={organizations:[{url:'https://dev.azure.com/contoso'}]}",
+             "--fabric-profile", "vmss={sku:{name:Standard_D2ads_v5},images:[{wellKnownImageName:'ubuntu-22.04'}]}"],
+            {"PUT": _pool()})
+
+        [(method, url, body)] = self.sent
+        self.assertEqual(method, "PUT")
+        # devCenterProjectResourceId is optional from api-version 2026-06-02.
+        self.assertIn("api-version=2026-06-02", url)
+        self.assertEqual(body["properties"]["maximumConcurrency"], 1)
+        self.assertNotIn("devCenterProjectResourceId", body["properties"])
+
+    def test_mdp_pool_update_keeps_devcenter_project(self):
+        self._invoke(
+            ["mdp", "pool", "update", "-g", "rg1", "-n", "pool1", "--maximum-concurrency", "2"],
+            {"GET": _pool(devCenterProjectResourceId=DEVCENTER_PROJECT_ID), "PUT": _pool()})
+
+        self.assertEqual([method for method, _, _ in self.sent], ["GET", "PUT"])
+        put_properties = self.sent[1][2]["properties"]
+        self.assertEqual(put_properties["maximumConcurrency"], 2)
+        self.assertEqual(put_properties["devCenterProjectResourceId"], DEVCENTER_PROJECT_ID)

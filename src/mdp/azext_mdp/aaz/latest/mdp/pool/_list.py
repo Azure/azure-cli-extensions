@@ -25,10 +25,10 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2024-10-19",
+        "version": "2026-06-02",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.devopsinfrastructure/pools", "2024-10-19"],
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.devopsinfrastructure/pools", "2024-10-19"],
+            ["mgmt-plane", "/subscriptions/{}/providers/microsoft.devopsinfrastructure/pools", "2026-06-02"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.devopsinfrastructure/pools", "2026-06-02"],
         ]
     }
 
@@ -54,12 +54,12 @@ class List(AAZCommand):
 
     def _execute_operations(self):
         self.pre_operations()
-        condition_0 = has_value(self.ctx.args.resource_group) and has_value(self.ctx.subscription_id)
-        condition_1 = has_value(self.ctx.subscription_id) and has_value(self.ctx.args.resource_group) is not True
+        condition_0 = has_value(self.ctx.subscription_id) and has_value(self.ctx.args.resource_group) is not True
+        condition_1 = has_value(self.ctx.args.resource_group) and has_value(self.ctx.subscription_id)
         if condition_0:
-            self.PoolsListByResourceGroup(ctx=self.ctx)()
-        if condition_1:
             self.PoolsListBySubscription(ctx=self.ctx)()
+        if condition_1:
+            self.PoolsListByResourceGroup(ctx=self.ctx)()
         self.post_operations()
 
     @register_callback
@@ -74,6 +74,439 @@ class List(AAZCommand):
         result = self.deserialize_output(self.ctx.vars.instance.value, client_flatten=True)
         next_link = self.deserialize_output(self.ctx.vars.instance.next_link)
         return result, next_link
+
+    class PoolsListBySubscription(AAZHttpOperation):
+        CLIENT_TYPE = "MgmtClient"
+
+        def __call__(self, *args, **kwargs):
+            request = self.make_request()
+            session = self.client.send_request(request=request, stream=False, **kwargs)
+            if session.http_response.status_code in [200]:
+                return self.on_200(session)
+
+            return self.on_error(session.http_response)
+
+        @property
+        def url(self):
+            return self.client.format_url(
+                "/subscriptions/{subscriptionId}/providers/Microsoft.DevOpsInfrastructure/pools",
+                **self.url_parameters
+            )
+
+        @property
+        def method(self):
+            return "GET"
+
+        @property
+        def error_format(self):
+            return "MgmtErrorFormat"
+
+        @property
+        def url_parameters(self):
+            parameters = {
+                **self.serialize_url_param(
+                    "subscriptionId", self.ctx.subscription_id,
+                    required=True,
+                ),
+            }
+            return parameters
+
+        @property
+        def query_parameters(self):
+            parameters = {
+                **self.serialize_query_param(
+                    "api-version", "2026-06-02",
+                    required=True,
+                ),
+            }
+            return parameters
+
+        @property
+        def header_parameters(self):
+            parameters = {
+                **self.serialize_header_param(
+                    "Accept", "application/json",
+                ),
+            }
+            return parameters
+
+        def on_200(self, session):
+            data = self.deserialize_http_content(session)
+            self.ctx.set_var(
+                "instance",
+                data,
+                schema_builder=self._build_schema_on_200
+            )
+
+        _schema_on_200 = None
+
+        @classmethod
+        def _build_schema_on_200(cls):
+            if cls._schema_on_200 is not None:
+                return cls._schema_on_200
+
+            cls._schema_on_200 = AAZObjectType()
+
+            _schema_on_200 = cls._schema_on_200
+            _schema_on_200.next_link = AAZStrType(
+                serialized_name="nextLink",
+            )
+            _schema_on_200.value = AAZListType(
+                flags={"required": True},
+            )
+
+            value = cls._schema_on_200.value
+            value.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element
+            _element.id = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.identity = AAZIdentityObjectType()
+            _element.location = AAZStrType(
+                flags={"required": True},
+            )
+            _element.name = AAZStrType(
+                flags={"read_only": True},
+            )
+            _element.properties = AAZObjectType(
+                flags={"client_flatten": True},
+            )
+            _element.system_data = AAZObjectType(
+                serialized_name="systemData",
+                flags={"read_only": True},
+            )
+            _element.tags = AAZDictType()
+            _element.type = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            identity = cls._schema_on_200.value.Element.identity
+            identity.principal_id = AAZStrType(
+                serialized_name="principalId",
+                flags={"read_only": True},
+            )
+            identity.tenant_id = AAZStrType(
+                serialized_name="tenantId",
+                flags={"read_only": True},
+            )
+            identity.type = AAZStrType(
+                flags={"required": True},
+            )
+            identity.user_assigned_identities = AAZDictType(
+                serialized_name="userAssignedIdentities",
+            )
+
+            user_assigned_identities = cls._schema_on_200.value.Element.identity.user_assigned_identities
+            user_assigned_identities.Element = AAZObjectType(
+                nullable=True,
+            )
+
+            _element = cls._schema_on_200.value.Element.identity.user_assigned_identities.Element
+            _element.client_id = AAZStrType(
+                serialized_name="clientId",
+                flags={"read_only": True},
+            )
+            _element.principal_id = AAZStrType(
+                serialized_name="principalId",
+                flags={"read_only": True},
+            )
+
+            properties = cls._schema_on_200.value.Element.properties
+            properties.agent_profile = AAZObjectType(
+                serialized_name="agentProfile",
+                flags={"required": True},
+            )
+            properties.dev_center_project_resource_id = AAZStrType(
+                serialized_name="devCenterProjectResourceId",
+            )
+            properties.fabric_profile = AAZObjectType(
+                serialized_name="fabricProfile",
+                flags={"required": True},
+            )
+            properties.maximum_concurrency = AAZIntType(
+                serialized_name="maximumConcurrency",
+                flags={"required": True},
+            )
+            properties.organization_profile = AAZObjectType(
+                serialized_name="organizationProfile",
+                flags={"required": True},
+            )
+            properties.provisioning_state = AAZStrType(
+                serialized_name="provisioningState",
+            )
+            properties.runtime_configuration = AAZObjectType(
+                serialized_name="runtimeConfiguration",
+            )
+
+            agent_profile = cls._schema_on_200.value.Element.properties.agent_profile
+            agent_profile.kind = AAZStrType(
+                flags={"required": True},
+            )
+            agent_profile.resource_predictions = AAZDictType(
+                serialized_name="resourcePredictions",
+            )
+            agent_profile.resource_predictions_profile = AAZObjectType(
+                serialized_name="resourcePredictionsProfile",
+            )
+
+            resource_predictions = cls._schema_on_200.value.Element.properties.agent_profile.resource_predictions
+            resource_predictions.Element = AAZAnyType()
+
+            resource_predictions_profile = cls._schema_on_200.value.Element.properties.agent_profile.resource_predictions_profile
+            resource_predictions_profile.kind = AAZStrType(
+                flags={"required": True},
+            )
+
+            disc_automatic = cls._schema_on_200.value.Element.properties.agent_profile.resource_predictions_profile.discriminate_by("kind", "Automatic")
+            disc_automatic.prediction_preference = AAZStrType(
+                serialized_name="predictionPreference",
+            )
+
+            disc_stateful = cls._schema_on_200.value.Element.properties.agent_profile.discriminate_by("kind", "Stateful")
+            disc_stateful.grace_period_time_span = AAZStrType(
+                serialized_name="gracePeriodTimeSpan",
+            )
+            disc_stateful.max_agent_lifetime = AAZStrType(
+                serialized_name="maxAgentLifetime",
+            )
+
+            fabric_profile = cls._schema_on_200.value.Element.properties.fabric_profile
+            fabric_profile.kind = AAZStrType(
+                flags={"required": True},
+            )
+
+            disc_vmss = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss")
+            disc_vmss.images = AAZListType(
+                flags={"required": True},
+            )
+            disc_vmss.network_profile = AAZObjectType(
+                serialized_name="networkProfile",
+            )
+            disc_vmss.os_profile = AAZObjectType(
+                serialized_name="osProfile",
+            )
+            disc_vmss.sku = AAZObjectType(
+                flags={"required": True},
+            )
+            disc_vmss.storage_profile = AAZObjectType(
+                serialized_name="storageProfile",
+            )
+
+            images = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").images
+            images.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").images.Element
+            _element.aliases = AAZListType()
+            _element.buffer = AAZStrType()
+            _element.ephemeral_type = AAZStrType(
+                serialized_name="ephemeralType",
+            )
+            _element.is_ephemeral = AAZBoolType(
+                serialized_name="isEphemeral",
+                flags={"read_only": True},
+            )
+            _element.provisioning_script_entry_point = AAZStrType(
+                serialized_name="provisioningScriptEntryPoint",
+            )
+            _element.provisioning_script_managed_identity_client_id = AAZStrType(
+                serialized_name="provisioningScriptManagedIdentityClientId",
+            )
+            _element.provisioning_script_should_restart = AAZBoolType(
+                serialized_name="provisioningScriptShouldRestart",
+            )
+            _element.provisioning_script_storage_account_resource_id = AAZStrType(
+                serialized_name="provisioningScriptStorageAccountResourceId",
+            )
+            _element.resource_id = AAZStrType(
+                serialized_name="resourceId",
+            )
+            _element.well_known_image_name = AAZStrType(
+                serialized_name="wellKnownImageName",
+            )
+
+            aliases = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").images.Element.aliases
+            aliases.Element = AAZStrType()
+
+            network_profile = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").network_profile
+            network_profile.ip_addresses = AAZListType(
+                serialized_name="ipAddresses",
+                flags={"read_only": True},
+            )
+            network_profile.static_ip_address_count = AAZIntType(
+                serialized_name="staticIpAddressCount",
+            )
+            network_profile.subnet_id = AAZStrType(
+                serialized_name="subnetId",
+            )
+
+            ip_addresses = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").network_profile.ip_addresses
+            ip_addresses.Element = AAZStrType()
+
+            os_profile = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile
+            os_profile.logon_type = AAZStrType(
+                serialized_name="logonType",
+            )
+            os_profile.secrets_management_settings = AAZObjectType(
+                serialized_name="secretsManagementSettings",
+            )
+
+            secrets_management_settings = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile.secrets_management_settings
+            secrets_management_settings.certificate_store_location = AAZStrType(
+                serialized_name="certificateStoreLocation",
+            )
+            secrets_management_settings.certificate_store_name = AAZStrType(
+                serialized_name="certificateStoreName",
+            )
+            secrets_management_settings.key_exportable = AAZBoolType(
+                serialized_name="keyExportable",
+                flags={"required": True},
+            )
+            secrets_management_settings.observed_certificates = AAZListType(
+                serialized_name="observedCertificates",
+                flags={"required": True},
+            )
+
+            observed_certificates = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile.secrets_management_settings.observed_certificates
+            observed_certificates.Element = AAZStrType()
+
+            sku = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").sku
+            sku.linux_nvme_path = AAZStrType(
+                serialized_name="linuxNvmePath",
+            )
+            sku.name = AAZStrType(
+                flags={"required": True},
+            )
+            sku.vm_sizes = AAZListType(
+                serialized_name="vmSizes",
+            )
+            sku.windows_nvme_drive = AAZStrType(
+                serialized_name="windowsNvmeDrive",
+            )
+
+            vm_sizes = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").sku.vm_sizes
+            vm_sizes.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").sku.vm_sizes.Element
+            _element.name = AAZStrType()
+
+            storage_profile = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").storage_profile
+            storage_profile.data_disks = AAZListType(
+                serialized_name="dataDisks",
+            )
+            storage_profile.os_disk_storage_account_type = AAZStrType(
+                serialized_name="osDiskStorageAccountType",
+            )
+
+            data_disks = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").storage_profile.data_disks
+            data_disks.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").storage_profile.data_disks.Element
+            _element.caching = AAZStrType()
+            _element.disk_size_gi_b = AAZIntType(
+                serialized_name="diskSizeGiB",
+            )
+            _element.drive_letter = AAZStrType(
+                serialized_name="driveLetter",
+            )
+            _element.storage_account_type = AAZStrType(
+                serialized_name="storageAccountType",
+            )
+
+            organization_profile = cls._schema_on_200.value.Element.properties.organization_profile
+            organization_profile.kind = AAZStrType(
+                flags={"required": True},
+            )
+
+            disc_azure_dev_ops = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps")
+            disc_azure_dev_ops.alias = AAZStrType()
+            disc_azure_dev_ops.description = AAZStrType()
+            disc_azure_dev_ops.organizations = AAZListType(
+                flags={"required": True},
+            )
+            disc_azure_dev_ops.permission_profile = AAZObjectType(
+                serialized_name="permissionProfile",
+            )
+            disc_azure_dev_ops.update_description = AAZBoolType(
+                serialized_name="updateDescription",
+            )
+
+            organizations = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations
+            organizations.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations.Element
+            _element.alias = AAZStrType()
+            _element.open_access = AAZBoolType(
+                serialized_name="openAccess",
+            )
+            _element.parallelism = AAZIntType()
+            _element.projects = AAZListType()
+            _element.url = AAZStrType(
+                flags={"required": True},
+            )
+
+            projects = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations.Element.projects
+            projects.Element = AAZStrType()
+
+            permission_profile = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").permission_profile
+            permission_profile.groups = AAZListType()
+            permission_profile.kind = AAZStrType(
+                flags={"required": True},
+            )
+            permission_profile.users = AAZListType()
+
+            groups = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").permission_profile.groups
+            groups.Element = AAZStrType()
+
+            users = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").permission_profile.users
+            users.Element = AAZStrType()
+
+            disc_git_hub = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "GitHub")
+            disc_git_hub.organizations = AAZListType(
+                flags={"required": True},
+            )
+
+            organizations = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "GitHub").organizations
+            organizations.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "GitHub").organizations.Element
+            _element.repositories = AAZListType()
+            _element.url = AAZStrType(
+                flags={"required": True},
+            )
+
+            repositories = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "GitHub").organizations.Element.repositories
+            repositories.Element = AAZStrType()
+
+            runtime_configuration = cls._schema_on_200.value.Element.properties.runtime_configuration
+            runtime_configuration.work_folder = AAZStrType(
+                serialized_name="workFolder",
+            )
+
+            system_data = cls._schema_on_200.value.Element.system_data
+            system_data.created_at = AAZStrType(
+                serialized_name="createdAt",
+            )
+            system_data.created_by = AAZStrType(
+                serialized_name="createdBy",
+            )
+            system_data.created_by_type = AAZStrType(
+                serialized_name="createdByType",
+            )
+            system_data.last_modified_at = AAZStrType(
+                serialized_name="lastModifiedAt",
+            )
+            system_data.last_modified_by = AAZStrType(
+                serialized_name="lastModifiedBy",
+            )
+            system_data.last_modified_by_type = AAZStrType(
+                serialized_name="lastModifiedByType",
+            )
+
+            tags = cls._schema_on_200.value.Element.tags
+            tags.Element = AAZStrType()
+
+            return cls._schema_on_200
 
     class PoolsListByResourceGroup(AAZHttpOperation):
         CLIENT_TYPE = "MgmtClient"
@@ -119,7 +552,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2024-10-19",
+                    "api-version", "2026-06-02",
                     required=True,
                 ),
             }
@@ -166,7 +599,7 @@ class List(AAZCommand):
             _element.id = AAZStrType(
                 flags={"read_only": True},
             )
-            _element.identity = AAZObjectType()
+            _element.identity = AAZIdentityObjectType()
             _element.location = AAZStrType(
                 flags={"required": True},
             )
@@ -223,7 +656,6 @@ class List(AAZCommand):
             )
             properties.dev_center_project_resource_id = AAZStrType(
                 serialized_name="devCenterProjectResourceId",
-                flags={"required": True},
             )
             properties.fabric_profile = AAZObjectType(
                 serialized_name="fabricProfile",
@@ -240,17 +672,23 @@ class List(AAZCommand):
             properties.provisioning_state = AAZStrType(
                 serialized_name="provisioningState",
             )
+            properties.runtime_configuration = AAZObjectType(
+                serialized_name="runtimeConfiguration",
+            )
 
             agent_profile = cls._schema_on_200.value.Element.properties.agent_profile
             agent_profile.kind = AAZStrType(
                 flags={"required": True},
             )
-            agent_profile.resource_predictions = AAZObjectType(
+            agent_profile.resource_predictions = AAZDictType(
                 serialized_name="resourcePredictions",
             )
             agent_profile.resource_predictions_profile = AAZObjectType(
                 serialized_name="resourcePredictionsProfile",
             )
+
+            resource_predictions = cls._schema_on_200.value.Element.properties.agent_profile.resource_predictions
+            resource_predictions.Element = AAZAnyType()
 
             resource_predictions_profile = cls._schema_on_200.value.Element.properties.agent_profile.resource_predictions_profile
             resource_predictions_profile.kind = AAZStrType(
@@ -298,6 +736,25 @@ class List(AAZCommand):
             _element = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").images.Element
             _element.aliases = AAZListType()
             _element.buffer = AAZStrType()
+            _element.ephemeral_type = AAZStrType(
+                serialized_name="ephemeralType",
+            )
+            _element.is_ephemeral = AAZBoolType(
+                serialized_name="isEphemeral",
+                flags={"read_only": True},
+            )
+            _element.provisioning_script_entry_point = AAZStrType(
+                serialized_name="provisioningScriptEntryPoint",
+            )
+            _element.provisioning_script_managed_identity_client_id = AAZStrType(
+                serialized_name="provisioningScriptManagedIdentityClientId",
+            )
+            _element.provisioning_script_should_restart = AAZBoolType(
+                serialized_name="provisioningScriptShouldRestart",
+            )
+            _element.provisioning_script_storage_account_resource_id = AAZStrType(
+                serialized_name="provisioningScriptStorageAccountResourceId",
+            )
             _element.resource_id = AAZStrType(
                 serialized_name="resourceId",
             )
@@ -309,10 +766,19 @@ class List(AAZCommand):
             aliases.Element = AAZStrType()
 
             network_profile = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").network_profile
+            network_profile.ip_addresses = AAZListType(
+                serialized_name="ipAddresses",
+                flags={"read_only": True},
+            )
+            network_profile.static_ip_address_count = AAZIntType(
+                serialized_name="staticIpAddressCount",
+            )
             network_profile.subnet_id = AAZStrType(
                 serialized_name="subnetId",
-                flags={"required": True},
             )
+
+            ip_addresses = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").network_profile.ip_addresses
+            ip_addresses.Element = AAZStrType()
 
             os_profile = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile
             os_profile.logon_type = AAZStrType(
@@ -325,6 +791,9 @@ class List(AAZCommand):
             secrets_management_settings = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile.secrets_management_settings
             secrets_management_settings.certificate_store_location = AAZStrType(
                 serialized_name="certificateStoreLocation",
+            )
+            secrets_management_settings.certificate_store_name = AAZStrType(
+                serialized_name="certificateStoreName",
             )
             secrets_management_settings.key_exportable = AAZBoolType(
                 serialized_name="keyExportable",
@@ -339,9 +808,24 @@ class List(AAZCommand):
             observed_certificates.Element = AAZStrType()
 
             sku = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").sku
+            sku.linux_nvme_path = AAZStrType(
+                serialized_name="linuxNvmePath",
+            )
             sku.name = AAZStrType(
                 flags={"required": True},
             )
+            sku.vm_sizes = AAZListType(
+                serialized_name="vmSizes",
+            )
+            sku.windows_nvme_drive = AAZStrType(
+                serialized_name="windowsNvmeDrive",
+            )
+
+            vm_sizes = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").sku.vm_sizes
+            vm_sizes.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").sku.vm_sizes.Element
+            _element.name = AAZStrType()
 
             storage_profile = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").storage_profile
             storage_profile.data_disks = AAZListType(
@@ -372,17 +856,26 @@ class List(AAZCommand):
             )
 
             disc_azure_dev_ops = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps")
+            disc_azure_dev_ops.alias = AAZStrType()
+            disc_azure_dev_ops.description = AAZStrType()
             disc_azure_dev_ops.organizations = AAZListType(
                 flags={"required": True},
             )
             disc_azure_dev_ops.permission_profile = AAZObjectType(
                 serialized_name="permissionProfile",
             )
+            disc_azure_dev_ops.update_description = AAZBoolType(
+                serialized_name="updateDescription",
+            )
 
             organizations = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations
             organizations.Element = AAZObjectType()
 
             _element = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations.Element
+            _element.alias = AAZStrType()
+            _element.open_access = AAZBoolType(
+                serialized_name="openAccess",
+            )
             _element.parallelism = AAZIntType()
             _element.projects = AAZListType()
             _element.url = AAZStrType(
@@ -422,373 +915,10 @@ class List(AAZCommand):
             repositories = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "GitHub").organizations.Element.repositories
             repositories.Element = AAZStrType()
 
-            system_data = cls._schema_on_200.value.Element.system_data
-            system_data.created_at = AAZStrType(
-                serialized_name="createdAt",
+            runtime_configuration = cls._schema_on_200.value.Element.properties.runtime_configuration
+            runtime_configuration.work_folder = AAZStrType(
+                serialized_name="workFolder",
             )
-            system_data.created_by = AAZStrType(
-                serialized_name="createdBy",
-            )
-            system_data.created_by_type = AAZStrType(
-                serialized_name="createdByType",
-            )
-            system_data.last_modified_at = AAZStrType(
-                serialized_name="lastModifiedAt",
-            )
-            system_data.last_modified_by = AAZStrType(
-                serialized_name="lastModifiedBy",
-            )
-            system_data.last_modified_by_type = AAZStrType(
-                serialized_name="lastModifiedByType",
-            )
-
-            tags = cls._schema_on_200.value.Element.tags
-            tags.Element = AAZStrType()
-
-            return cls._schema_on_200
-
-    class PoolsListBySubscription(AAZHttpOperation):
-        CLIENT_TYPE = "MgmtClient"
-
-        def __call__(self, *args, **kwargs):
-            request = self.make_request()
-            session = self.client.send_request(request=request, stream=False, **kwargs)
-            if session.http_response.status_code in [200]:
-                return self.on_200(session)
-
-            return self.on_error(session.http_response)
-
-        @property
-        def url(self):
-            return self.client.format_url(
-                "/subscriptions/{subscriptionId}/providers/Microsoft.DevOpsInfrastructure/pools",
-                **self.url_parameters
-            )
-
-        @property
-        def method(self):
-            return "GET"
-
-        @property
-        def error_format(self):
-            return "MgmtErrorFormat"
-
-        @property
-        def url_parameters(self):
-            parameters = {
-                **self.serialize_url_param(
-                    "subscriptionId", self.ctx.subscription_id,
-                    required=True,
-                ),
-            }
-            return parameters
-
-        @property
-        def query_parameters(self):
-            parameters = {
-                **self.serialize_query_param(
-                    "api-version", "2024-10-19",
-                    required=True,
-                ),
-            }
-            return parameters
-
-        @property
-        def header_parameters(self):
-            parameters = {
-                **self.serialize_header_param(
-                    "Accept", "application/json",
-                ),
-            }
-            return parameters
-
-        def on_200(self, session):
-            data = self.deserialize_http_content(session)
-            self.ctx.set_var(
-                "instance",
-                data,
-                schema_builder=self._build_schema_on_200
-            )
-
-        _schema_on_200 = None
-
-        @classmethod
-        def _build_schema_on_200(cls):
-            if cls._schema_on_200 is not None:
-                return cls._schema_on_200
-
-            cls._schema_on_200 = AAZObjectType()
-
-            _schema_on_200 = cls._schema_on_200
-            _schema_on_200.next_link = AAZStrType(
-                serialized_name="nextLink",
-            )
-            _schema_on_200.value = AAZListType(
-                flags={"required": True},
-            )
-
-            value = cls._schema_on_200.value
-            value.Element = AAZObjectType()
-
-            _element = cls._schema_on_200.value.Element
-            _element.id = AAZStrType(
-                flags={"read_only": True},
-            )
-            _element.identity = AAZObjectType()
-            _element.location = AAZStrType(
-                flags={"required": True},
-            )
-            _element.name = AAZStrType(
-                flags={"read_only": True},
-            )
-            _element.properties = AAZObjectType(
-                flags={"client_flatten": True},
-            )
-            _element.system_data = AAZObjectType(
-                serialized_name="systemData",
-                flags={"read_only": True},
-            )
-            _element.tags = AAZDictType()
-            _element.type = AAZStrType(
-                flags={"read_only": True},
-            )
-
-            identity = cls._schema_on_200.value.Element.identity
-            identity.principal_id = AAZStrType(
-                serialized_name="principalId",
-                flags={"read_only": True},
-            )
-            identity.tenant_id = AAZStrType(
-                serialized_name="tenantId",
-                flags={"read_only": True},
-            )
-            identity.type = AAZStrType(
-                flags={"required": True},
-            )
-            identity.user_assigned_identities = AAZDictType(
-                serialized_name="userAssignedIdentities",
-            )
-
-            user_assigned_identities = cls._schema_on_200.value.Element.identity.user_assigned_identities
-            user_assigned_identities.Element = AAZObjectType(
-                nullable=True,
-            )
-
-            _element = cls._schema_on_200.value.Element.identity.user_assigned_identities.Element
-            _element.client_id = AAZStrType(
-                serialized_name="clientId",
-                flags={"read_only": True},
-            )
-            _element.principal_id = AAZStrType(
-                serialized_name="principalId",
-                flags={"read_only": True},
-            )
-
-            properties = cls._schema_on_200.value.Element.properties
-            properties.agent_profile = AAZObjectType(
-                serialized_name="agentProfile",
-                flags={"required": True},
-            )
-            properties.dev_center_project_resource_id = AAZStrType(
-                serialized_name="devCenterProjectResourceId",
-                flags={"required": True},
-            )
-            properties.fabric_profile = AAZObjectType(
-                serialized_name="fabricProfile",
-                flags={"required": True},
-            )
-            properties.maximum_concurrency = AAZIntType(
-                serialized_name="maximumConcurrency",
-                flags={"required": True},
-            )
-            properties.organization_profile = AAZObjectType(
-                serialized_name="organizationProfile",
-                flags={"required": True},
-            )
-            properties.provisioning_state = AAZStrType(
-                serialized_name="provisioningState",
-            )
-
-            agent_profile = cls._schema_on_200.value.Element.properties.agent_profile
-            agent_profile.kind = AAZStrType(
-                flags={"required": True},
-            )
-            agent_profile.resource_predictions = AAZObjectType(
-                serialized_name="resourcePredictions",
-            )
-            agent_profile.resource_predictions_profile = AAZObjectType(
-                serialized_name="resourcePredictionsProfile",
-            )
-
-            resource_predictions_profile = cls._schema_on_200.value.Element.properties.agent_profile.resource_predictions_profile
-            resource_predictions_profile.kind = AAZStrType(
-                flags={"required": True},
-            )
-
-            disc_automatic = cls._schema_on_200.value.Element.properties.agent_profile.resource_predictions_profile.discriminate_by("kind", "Automatic")
-            disc_automatic.prediction_preference = AAZStrType(
-                serialized_name="predictionPreference",
-            )
-
-            disc_stateful = cls._schema_on_200.value.Element.properties.agent_profile.discriminate_by("kind", "Stateful")
-            disc_stateful.grace_period_time_span = AAZStrType(
-                serialized_name="gracePeriodTimeSpan",
-            )
-            disc_stateful.max_agent_lifetime = AAZStrType(
-                serialized_name="maxAgentLifetime",
-            )
-
-            fabric_profile = cls._schema_on_200.value.Element.properties.fabric_profile
-            fabric_profile.kind = AAZStrType(
-                flags={"required": True},
-            )
-
-            disc_vmss = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss")
-            disc_vmss.images = AAZListType(
-                flags={"required": True},
-            )
-            disc_vmss.network_profile = AAZObjectType(
-                serialized_name="networkProfile",
-            )
-            disc_vmss.os_profile = AAZObjectType(
-                serialized_name="osProfile",
-            )
-            disc_vmss.sku = AAZObjectType(
-                flags={"required": True},
-            )
-            disc_vmss.storage_profile = AAZObjectType(
-                serialized_name="storageProfile",
-            )
-
-            images = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").images
-            images.Element = AAZObjectType()
-
-            _element = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").images.Element
-            _element.aliases = AAZListType()
-            _element.buffer = AAZStrType()
-            _element.resource_id = AAZStrType(
-                serialized_name="resourceId",
-            )
-            _element.well_known_image_name = AAZStrType(
-                serialized_name="wellKnownImageName",
-            )
-
-            aliases = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").images.Element.aliases
-            aliases.Element = AAZStrType()
-
-            network_profile = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").network_profile
-            network_profile.subnet_id = AAZStrType(
-                serialized_name="subnetId",
-                flags={"required": True},
-            )
-
-            os_profile = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile
-            os_profile.logon_type = AAZStrType(
-                serialized_name="logonType",
-            )
-            os_profile.secrets_management_settings = AAZObjectType(
-                serialized_name="secretsManagementSettings",
-            )
-
-            secrets_management_settings = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile.secrets_management_settings
-            secrets_management_settings.certificate_store_location = AAZStrType(
-                serialized_name="certificateStoreLocation",
-            )
-            secrets_management_settings.key_exportable = AAZBoolType(
-                serialized_name="keyExportable",
-                flags={"required": True},
-            )
-            secrets_management_settings.observed_certificates = AAZListType(
-                serialized_name="observedCertificates",
-                flags={"required": True},
-            )
-
-            observed_certificates = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").os_profile.secrets_management_settings.observed_certificates
-            observed_certificates.Element = AAZStrType()
-
-            sku = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").sku
-            sku.name = AAZStrType(
-                flags={"required": True},
-            )
-
-            storage_profile = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").storage_profile
-            storage_profile.data_disks = AAZListType(
-                serialized_name="dataDisks",
-            )
-            storage_profile.os_disk_storage_account_type = AAZStrType(
-                serialized_name="osDiskStorageAccountType",
-            )
-
-            data_disks = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").storage_profile.data_disks
-            data_disks.Element = AAZObjectType()
-
-            _element = cls._schema_on_200.value.Element.properties.fabric_profile.discriminate_by("kind", "Vmss").storage_profile.data_disks.Element
-            _element.caching = AAZStrType()
-            _element.disk_size_gi_b = AAZIntType(
-                serialized_name="diskSizeGiB",
-            )
-            _element.drive_letter = AAZStrType(
-                serialized_name="driveLetter",
-            )
-            _element.storage_account_type = AAZStrType(
-                serialized_name="storageAccountType",
-            )
-
-            organization_profile = cls._schema_on_200.value.Element.properties.organization_profile
-            organization_profile.kind = AAZStrType(
-                flags={"required": True},
-            )
-
-            disc_azure_dev_ops = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps")
-            disc_azure_dev_ops.organizations = AAZListType(
-                flags={"required": True},
-            )
-            disc_azure_dev_ops.permission_profile = AAZObjectType(
-                serialized_name="permissionProfile",
-            )
-
-            organizations = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations
-            organizations.Element = AAZObjectType()
-
-            _element = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations.Element
-            _element.parallelism = AAZIntType()
-            _element.projects = AAZListType()
-            _element.url = AAZStrType(
-                flags={"required": True},
-            )
-
-            projects = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").organizations.Element.projects
-            projects.Element = AAZStrType()
-
-            permission_profile = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").permission_profile
-            permission_profile.groups = AAZListType()
-            permission_profile.kind = AAZStrType(
-                flags={"required": True},
-            )
-            permission_profile.users = AAZListType()
-
-            groups = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").permission_profile.groups
-            groups.Element = AAZStrType()
-
-            users = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "AzureDevOps").permission_profile.users
-            users.Element = AAZStrType()
-
-            disc_git_hub = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "GitHub")
-            disc_git_hub.organizations = AAZListType(
-                flags={"required": True},
-            )
-
-            organizations = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "GitHub").organizations
-            organizations.Element = AAZObjectType()
-
-            _element = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "GitHub").organizations.Element
-            _element.repositories = AAZListType()
-            _element.url = AAZStrType(
-                flags={"required": True},
-            )
-
-            repositories = cls._schema_on_200.value.Element.properties.organization_profile.discriminate_by("kind", "GitHub").organizations.Element.repositories
-            repositories.Element = AAZStrType()
 
             system_data = cls._schema_on_200.value.Element.system_data
             system_data.created_at = AAZStrType(

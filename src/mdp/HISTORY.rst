@@ -3,6 +3,11 @@
 Release History
 ===============
 
+1.1.0
+++++++
+* Upgrading to stable version 2026-06-02
+* `az mdp pool create`: `--devcenter-project-resource-id` is now optional
+
 1.0.1
 ++++++
 * Fixing agent profile resource predictions and added examples
