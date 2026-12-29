@@ -16,7 +16,6 @@ from azext_aks_preview._consts import (
     CONST_AZURE_SERVICE_MESH_MAX_EGRESS_NAME_LENGTH,
     CONST_LOAD_BALANCER_BACKEND_POOL_TYPE_NODE_IP,
     CONST_LOAD_BALANCER_BACKEND_POOL_TYPE_NODE_IPCONFIGURATION,
-    CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA,
     CONST_MANAGED_CLUSTER_SKU_NAME_AUTOMATIC,
     CONST_MANAGED_CLUSTER_SKU_TIER_FREE,
     CONST_MANAGED_CLUSTER_SKU_TIER_PREMIUM,
@@ -26,7 +25,7 @@ from azext_aks_preview._consts import (
     CONST_NODEPOOL_MODE_GATEWAY, CONST_OS_DISK_TYPE_MANAGED,
     CONST_OS_SKU_AZURELINUX,
     CONST_OS_SKU_CBLMARINER, CONST_OS_SKU_MARINER)
-from azext_aks_preview._helpers import _fuzzy_match
+from azext_aks_preview._helpers import _fuzzy_match, validate_alpha_sku_tier
 from azure.cli.core import keys
 from azure.cli.core.azclierror import (ArgumentUsageError,
                                        InvalidArgumentValueError,
@@ -273,10 +272,7 @@ def validate_sku_tier(namespace):
         ):
             raise InvalidArgumentValueError("--tier can only be free, standard, or premium")
         # checked at argument parsing so an invalid alpha/tier combination fails before any role assignment
-        sku = getattr(namespace, "sku", None)
-        if sku and sku.lower() == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA and \
-                namespace.tier.lower() != CONST_MANAGED_CLUSTER_SKU_TIER_FREE:
-            raise InvalidArgumentValueError("--sku alpha only supports --tier free.")
+        validate_alpha_sku_tier(getattr(namespace, "sku", None), namespace.tier)
 
 
 def validate_nodepool_taints(namespace):

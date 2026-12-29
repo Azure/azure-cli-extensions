@@ -80,6 +80,7 @@ from azext_aks_preview._helpers import (
     raise_validation_error_if_extension_type_not_in_allow_list,
     get_extension_in_allow_list,
     uses_kubelogin_devicecode,
+    validate_alpha_sku_tier,
     validate_flexnodes_options,
     which,
 )
@@ -2212,6 +2213,8 @@ def aks_upgrade(cmd,
         return None
 
     instance = client.get(resource_group_name, name)
+    # before any node image upgrade or PUT, so a non-free tier on an Alpha cluster changes nothing
+    validate_alpha_sku_tier(instance.sku.name if instance.sku else None, tier)
     _fill_defaults_for_pod_identity_profile(instance.pod_identity_profile)
 
     vmas_cluster = False

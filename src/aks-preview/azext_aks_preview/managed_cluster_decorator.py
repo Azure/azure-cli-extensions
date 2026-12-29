@@ -71,6 +71,7 @@ from azext_aks_preview.azurecontainerstorage._consts import (
     CONST_DISTRIBUTED_ACCELERATOR_K8S_EXTENSION_NAME,
 )
 from azext_aks_preview._helpers import (
+    validate_alpha_sku_tier,
     check_is_apiserver_vnet_integration_cluster,
     check_is_azure_cli_core_editable_installed,
     check_is_private_cluster,
@@ -6018,9 +6019,7 @@ class AKSPreviewManagedClusterCreateDecorator(AKSManagedClusterCreateDecorator):
             # default tier for automatic sku is standard
             mc.sku.tier = "Standard"
         elif skuName == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA:
-            # alpha clusters are free tier only
-            if tier and tier != CONST_MANAGED_CLUSTER_SKU_TIER_FREE:
-                raise InvalidArgumentValueError("--sku alpha only supports --tier free.")
+            validate_alpha_sku_tier(skuName, tier)
             mc.sku.name = "Alpha"
             # kind stays Base for Alpha in v1 (design doc)
             mc.kind = "Base"
@@ -7287,11 +7286,7 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
 
     def _validate_alpha_tier(self, mc: ManagedCluster) -> None:
         """Reject a non-free --tier on an existing Alpha cluster before any side effect such as ACR detach."""
-        tier = self.context.raw_param.get("tier")
-        sku_name = getattr(mc.sku, "name", None) if mc.sku else None
-        if sku_name and sku_name.lower() == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA and \
-                tier and tier.lower() != CONST_MANAGED_CLUSTER_SKU_TIER_FREE:
-            raise InvalidArgumentValueError("Alpha clusters only support --tier free.")
+        validate_alpha_sku_tier(getattr(mc.sku, "name", None) if mc.sku else None, self.context.raw_param.get("tier"))
 
     # pylint: disable=too-many-statements,too-many-locals,too-many-branches
     def update_azure_container_storage(self, mc: ManagedCluster) -> ManagedCluster:
@@ -8807,8 +8802,7 @@ class AKSPreviewManagedClusterUpdateDecorator(AKSManagedClusterUpdateDecorator):
             mc.kind = "Automatic"
         elif skuName == CONST_MANAGED_CLUSTER_SKU_NAME_ALPHA:
             # keep existing alpha clusters alpha; they stay free tier
-            if tier and tier != CONST_MANAGED_CLUSTER_SKU_TIER_FREE:
-                raise InvalidArgumentValueError("Alpha clusters only support --tier free.")
+            validate_alpha_sku_tier(skuName, tier)
             mc.sku.name = "Alpha"
             # kind stays Base for Alpha in v1 (design doc)
             mc.kind = "Base"

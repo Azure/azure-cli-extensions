@@ -381,6 +381,43 @@ class TestCustomCommand(unittest.TestCase):
 
         self.assertEqual(flex_pool.orchestrator_version, "1.25.0")
 
+    def test_aks_upgrade_alpha_non_free_tier_fails_before_any_change(self):
+        def alpha_mc():
+            mc = self.models.ManagedCluster(location="test_location")
+            mc.sku = self.models.ManagedClusterSKU(name="Alpha", tier="Free")
+            mc.agent_pool_profiles = [
+                self.models.ManagedClusterAgentPoolProfile(
+                    name="nodepool1", mode="User", type="VirtualMachineScaleSets"
+                )
+            ]
+            mc.pod_identity_profile = None
+            mc.kubernetes_version = "1.24.0"
+            mc.provisioning_state = "Succeeded"
+            mc.max_agent_pools = 10
+            mc.service_principal_profile = None
+            return mc
+
+        # version upgrade path: no PUT is sent
+        self.client.get = Mock(return_value=alpha_mc())
+        self.client.begin_create_or_update = Mock(return_value=None)
+        with self.assertRaises(InvalidArgumentValueError):
+            aks_upgrade(self.cmd, self.client, "rg", "name", kubernetes_version="1.25.0", tier="standard", yes=True)
+        self.client.begin_create_or_update.assert_not_called()
+
+        # node-image-only path: no node pool is upgraded
+        self.client.get = Mock(return_value=alpha_mc())
+        with patch("azext_aks_preview.custom.cf_agent_pools"), \
+                patch("azext_aks_preview.custom._upgrade_single_nodepool_image_version") as mock_upgrade:
+            with self.assertRaises(InvalidArgumentValueError):
+                aks_upgrade(self.cmd, self.client, "rg", "name", node_image_only=True, tier="standard", yes=True)
+            mock_upgrade.assert_not_called()
+
+        # control: --tier free reaches the PUT
+        self.client.get = Mock(return_value=alpha_mc())
+        self.client.begin_create_or_update = Mock(return_value=None)
+        aks_upgrade(self.cmd, self.client, "rg", "name", kubernetes_version="1.25.0", tier="free", yes=True)
+        self.client.begin_create_or_update.assert_called_once()
+
     def test_aks_upgrade_with_none_agent_pool_profiles(self):
         """Test aks_upgrade handles None agent_pool_profiles gracefully"""
         mc = self.models.ManagedCluster(location="test_location")
