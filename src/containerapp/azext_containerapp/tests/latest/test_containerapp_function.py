@@ -84,7 +84,7 @@ class ContainerappFunctionKeyOutputTests(unittest.TestCase):
         )
         with mock.patch.object(decorator, "validate_set_arguments", return_value=(
             "test-group", "test-app", "test-revision", "hostKey", "test-key", None, None, "test-replica", "test-container"
-        )), self.assertLogs("azext_containerapp.containerapp_function_keys_decorator", level="WARNING") as logs:
+        )), self.assertLogs("cli.azext_containerapp.containerapp_function_keys_decorator", level="WARNING") as logs:
             result = decorator.set_keys()
 
         self.assertEqual(result, {"value": {"name": "test-key", "value": None}})
