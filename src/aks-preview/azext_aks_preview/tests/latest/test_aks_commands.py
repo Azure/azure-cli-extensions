@@ -3185,23 +3185,23 @@ class AzureKubernetesServiceScenarioTest(ScenarioTest):
         """
         import yaml
 
+        # @live_only skips playback, but a live run still records. Do not save the kubeconfigs.
+        self.disable_recording = True
         aks_name = self.create_random_name("cliakstest", 16)
         self.kwargs.update(
             {
                 "resource_group": resource_group,
                 "name": aks_name,
                 "ssh_key_value": self.generate_ssh_keys(),
-                "file": self.create_random_name("kubeconfig", 16),
             }
         )
 
         def cluster_ca():
-            self.cmd("aks get-credentials --resource-group={resource_group} --name={name} "
-                     "--file {file} --overwrite-existing")
-            with open(self.kwargs["file"], encoding="utf-8") as f:
-                ca = yaml.safe_load(f)["clusters"][0]["cluster"]["certificate-authority-data"]
-            os.remove(self.kwargs["file"])
-            return ca
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                self.kwargs["file"] = os.path.join(tmp_dir, "kubeconfig")
+                self.cmd("aks get-credentials --resource-group={resource_group} --name={name} --file {file}")
+                with open(self.kwargs["file"], encoding="utf-8") as f:
+                    return yaml.safe_load(f)["clusters"][0]["cluster"]["certificate-authority-data"]
 
         self.cmd(
             "aks create --resource-group={resource_group} --name={name} "
