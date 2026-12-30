@@ -26,9 +26,19 @@ from .aaz.latest.network.firewall.policy.draft.intrusion_detection import Show a
 from .aaz.latest.network.firewall.policy.draft import Create as _AzureFirewallPolicyDraftsCreate, \
     Update as _AzureFirewallPolicyDraftsUpdate
 from .aaz.latest.network.firewall.policy.rule_collection_group.draft import Create as _RuleCollectionGroupDraftCreate, \
-    Update as _RuleCollectionGroupDraftUpdate
+    Update as _RuleCollectionGroupDraftUpdateBase, Delete as _RuleCollectionGroupDraftDelete
 
 logger = get_logger(__name__)
+
+
+# Since API 2026-01-01 the rule collection group draft operations are synchronous.
+# Keep `--no-wait` on the draft commands for backward compatibility.
+class _RuleCollectionGroupDraftUpdate(_RuleCollectionGroupDraftUpdateBase):
+    AZ_SUPPORT_NO_WAIT = True
+
+
+class RuleCollectionGroupDraftDelete(_RuleCollectionGroupDraftDelete):
+    AZ_SUPPORT_NO_WAIT = True
 
 
 def _generic_list(cli_ctx, operation_name, resource_group_name):
@@ -1384,6 +1394,8 @@ class RuleCollectionGroupUpdate(_RuleCollectionGroupUpdate):
 
 
 class RuleCollectionGroupDraftCreate(_RuleCollectionGroupDraftCreate):
+    AZ_SUPPORT_NO_WAIT = True
+
     @classmethod
     def _build_arguments_schema(cls, *args, **kwargs):
         args_schema = super()._build_arguments_schema(*args, **kwargs)

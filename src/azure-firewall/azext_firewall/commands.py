@@ -130,9 +130,10 @@ def load_command_table(self, _):
         self.command_table['network firewall policy draft intrusion-detection list'] = AzureFirewallPolicyDraftIntrusionDetectionList(loader=self)
 
     with self.command_group('network firewall policy rule-collection-group draft'):
-        from .custom import RuleCollectionGroupDraftCreate, RuleCollectionGroupDraftUpdate
+        from .custom import RuleCollectionGroupDraftCreate, RuleCollectionGroupDraftUpdate, RuleCollectionGroupDraftDelete
         self.command_table['network firewall policy rule-collection-group draft create'] = RuleCollectionGroupDraftCreate(loader=self)
         self.command_table['network firewall policy rule-collection-group draft update'] = RuleCollectionGroupDraftUpdate(loader=self)
+        self.command_table['network firewall policy rule-collection-group draft delete'] = RuleCollectionGroupDraftDelete(loader=self)
 
     with self.command_group('network firewall policy rule-collection-group draft collection'):
         from .custom import RuleCollectionGroupDraftNatCollectionAdd, RuleCollectionGroupDraftFilterCollectionAdd, RuleCollectionGroupDraftCollectionRemove
