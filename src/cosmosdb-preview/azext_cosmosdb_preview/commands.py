@@ -35,7 +35,8 @@ from azext_cosmosdb_preview._client_factory import (
     cf_fleet_analytics,
     cf_softdeleted_database_accounts,
     cf_softdeleted_sql_databases,
-    cf_softdeleted_sql_containers
+    cf_softdeleted_sql_containers,
+    cf_softdeleted_tables,
 )
 
 
@@ -416,6 +417,13 @@ def load_command_table(self, _):
         g.custom_show_command('show', 'cli_cosmosdb_sql_softdeleted_container_show')
         g.custom_command('delete', 'cli_cosmosdb_sql_softdeleted_container_delete', confirmation=True)
         g.custom_command('recover', 'cli_cosmosdb_sql_softdeleted_container_recover')
+
+    with self.command_group('cosmosdb table softdeleted-table', client_factory=cf_softdeleted_tables,
+                            is_preview=True) as g:
+        g.custom_command('list', 'cli_cosmosdb_softdeleted_table_list')
+        g.custom_show_command('show', 'cli_cosmosdb_softdeleted_table_show')
+        g.custom_command('recover', 'cli_cosmosdb_softdeleted_table_recover')
+        g.custom_command('delete', 'cli_cosmosdb_softdeleted_table_delete', confirmation=True)
 
     setup_mongocluster_commands(self)
 
