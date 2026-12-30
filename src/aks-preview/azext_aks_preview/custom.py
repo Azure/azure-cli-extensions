@@ -16,6 +16,7 @@ import time
 import webbrowser
 import subprocess
 from math import isnan
+from urllib.parse import urlparse
 
 from azext_aks_preview._client_factory import (
     CUSTOM_MGMT_AKS_PREVIEW,
@@ -191,6 +192,7 @@ from azure.cli.core.util import (
     shell_safe_json_parse,
 )
 from azure.core import MatchConditions
+from azure.core.pipeline.policies import SansIOHTTPPolicy
 from azure.core.exceptions import (
     ResourceNotFoundError,
     HttpResponseError,
@@ -4278,8 +4280,35 @@ def aks_enable_addons(
     return result
 
 
-def aks_rotate_certs(cmd, client, resource_group_name, name, no_wait=True):     # pylint: disable=unused-argument
+def aks_rotate_certs(cmd, client, resource_group_name, name, rotate_strategy=None, no_wait=True):
+    # Without --rotate-strategy no body is sent, so the service applies its default (Recreate).
+    if rotate_strategy is not None:
+        # rotateStrategy is not in the public API, so the SDK has no body for this request. Use a client
+        # for this request only with a per-call policy that adds the body. Per-call policies run before
+        # CLI core's custom hook (for example --acquire-policy-token), so that hook sees the final body.
+        client = get_mgmt_service_client(
+            cmd.cli_ctx,
+            CUSTOM_MGMT_AKS_PREVIEW,
+            per_call_policies=[RotateStrategyBodyPolicy(rotate_strategy)],
+        ).managed_clusters
     return sdk_no_wait(no_wait, client.begin_rotate_cluster_certificates, resource_group_name, name)
+
+
+class RotateStrategyBodyPolicy(SansIOHTTPPolicy):
+    """Add rotateStrategy to the body of the rotateClusterCertificates POST.
+
+    The same client also sends the GET requests that poll the operation; they are left unchanged.
+    """
+
+    def __init__(self, rotate_strategy):
+        super().__init__()
+        self._rotate_strategy = rotate_strategy
+
+    def on_request(self, request):
+        http_request = request.http_request
+        if http_request.method == "POST" and \
+                urlparse(http_request.url).path.lower().endswith("/rotateclustercertificates"):
+            http_request.set_json_body({"rotateStrategy": self._rotate_strategy})
 
 
 def _update_addons(cmd,  # pylint: disable=too-many-branches,too-many-statements,

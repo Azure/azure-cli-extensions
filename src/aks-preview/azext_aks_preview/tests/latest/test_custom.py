@@ -35,6 +35,7 @@ from azext_aks_preview.custom import (
     aks_operation_show,
     aks_operation_show_latest,
     aks_operation_list,
+    aks_rotate_certs,
     aks_upgrade,
     aks_enable_addons,
     aks_list_vm_skus,
@@ -215,6 +216,92 @@ class TestCustomCommand(unittest.TestCase):
             return_value=None
         )
         self.assertEqual(aks_stop(self.cmd, self.client, "rg", "name", False), None)
+
+    def test_aks_rotate_certs(self):
+        """Check what the real SDK sends: the body is added only to the POST, and only with the option."""
+        import io
+
+        import requests
+        from requests.adapters import BaseAdapter
+        from azure.core.credentials import AccessToken
+        from azure.core.pipeline.policies import CustomHookPolicy
+        from azure.core.pipeline.transport import RequestsTransport
+        from azext_aks_preview.vendored_sdks.azure_mgmt_preview_aks import ContainerServiceClient
+
+        sent = []
+
+        class FakeARM(BaseAdapter):
+            def send(self, request, **kwargs):  # pylint: disable=arguments-differ
+                sent.append((request.method, request.body, request.headers.get("Content-Type")))
+                response = requests.Response()
+                response.request, response.url, response.raw = request, request.url, io.BytesIO(b"")
+                response.headers["Retry-After"] = "0"
+                if request.method == "POST":
+                    response.status_code = 202
+                    response.headers["Location"] = (
+                        "https://management.azure.com/subscriptions/sub/providers/Microsoft.ContainerService"
+                        "/locations/eastus/operationresults/op?api-version=2026-09-02-preview"
+                    )
+                else:
+                    response.status_code = 204
+                return response
+
+            def close(self):
+                pass
+
+        class FakeCredential:  # pylint: disable=too-few-public-methods
+            def get_token(self, *args, **kwargs):  # pylint: disable=unused-argument
+                return AccessToken("token", 9999999999)
+
+        hook_bodies = []
+
+        def new_client(*args, **kwargs):  # pylint: disable=unused-argument
+            session = requests.Session()
+            session.mount("https://", FakeARM())
+            return ContainerServiceClient(
+                FakeCredential(), "sub", polling_interval=0,
+                transport=RequestsTransport(session=session, session_owner=False),
+                # Stands in for CLI core's hook, for example --acquire-policy-token.
+                custom_hook_policy=CustomHookPolicy(
+                    raw_request_hook=lambda r: hook_bodies.append((r.http_request.method, r.http_request.content))),
+                **{k: v for k, v in kwargs.items() if k == "per_call_policies"},
+            )
+
+        with patch("azext_aks_preview.custom.get_mgmt_service_client", side_effect=new_client) as factory:
+            # Without --rotate-strategy the request is unchanged: no body, so the service default applies.
+            aks_rotate_certs(self.cmd, new_client().managed_clusters, "rg", "name", no_wait=False).result()
+            factory.assert_not_called()
+            self.assertEqual(sent, [("POST", None, None), ("GET", None, None)])
+
+            for strategy in ("Rolling", "Recreate"):
+                sent.clear()
+                hook_bodies.clear()
+                aks_rotate_certs(self.cmd, None, "rg", "name", rotate_strategy=strategy, no_wait=False).result()
+                body = json.dumps({"rotateStrategy": strategy})
+                self.assertEqual(sent, [("POST", body, "application/json"), ("GET", None, None)])
+                # CLI core's hook still runs and sees the final body.
+                self.assertEqual(hook_bodies[0], ("POST", body))
+
+            sent.clear()
+            aks_rotate_certs(self.cmd, None, "rg", "name", rotate_strategy="Rolling")
+            # --no-wait sends the POST and does not poll.
+            self.assertEqual(sent, [("POST", json.dumps({"rotateStrategy": "Rolling"}), "application/json")])
+
+    def test_aks_rotate_certs_confirmation(self):
+        from knack.prompting import NoTTYException
+        from azext_aks_preview.commands import aks_rotate_certs_confirmation
+
+        for strategy, expected in (
+            (None, "with the Recreate strategy (the default).\nThe control plane restarts and every node is recreated."),
+            ("Recreate", "with the Recreate strategy (the default).\nThe control plane restarts and every node is recreated."),
+            ("Rolling", "with the Rolling strategy (preview).\nOnly eligible node pools will roll."),
+        ):
+            with patch("knack.prompting.prompt_y_n", return_value=True) as prompt:
+                self.assertTrue(aks_rotate_certs_confirmation({"rotate_strategy": strategy}))
+            self.assertIn(expected, prompt.call_args[0][0])
+
+        with patch("knack.prompting.prompt_y_n", side_effect=NoTTYException()):
+            self.assertFalse(aks_rotate_certs_confirmation({"rotate_strategy": None}))
 
     def test_aks_scale_with_none_agent_pool_profiles(self):
         """Managed System Pool clusters return a useful error instead of len(None)."""
