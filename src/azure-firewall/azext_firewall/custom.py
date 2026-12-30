@@ -20,7 +20,7 @@ from .aaz.latest.network.firewall import Create as _AzureFirewallCreate, Update 
 from .aaz.latest.network.firewall.policy import Create as _AzureFirewallPoliciesCreate, \
     Update as _AzureFirewallPoliciesUpdate, Deploy as _AzureFirewallPoliciesDeploy
 from .aaz.latest.network.firewall.policy.rule_collection_group import Create as _RuleCollectionGroupCreate, \
-    Update as _RuleCollectionGroupUpdate
+    Update as _RuleCollectionGroupUpdate, Show as _RuleCollectionGroupShow
 from .aaz.latest.network.firewall.policy.intrusion_detection import Show as _PolicyIntrusionDetectionShow
 from .aaz.latest.network.firewall.policy.draft.intrusion_detection import Show as _PolicyDraftIntrusionDetectionShow
 from .aaz.latest.network.firewall.policy.draft import Create as _AzureFirewallPolicyDraftsCreate, \
@@ -1391,6 +1391,25 @@ class RuleCollectionGroupDraftCreate(_RuleCollectionGroupDraftCreate):
         args_schema.rule_collections._registered = False
         return args_schema
 
+    def pre_operations(self):
+        # A new draft starts as a copy of the rule collections in the current rule collection group.
+        args = self.ctx.args
+        rcg = _RuleCollectionGroupShow(cli_ctx=self.cli_ctx)(command_args={
+            'resource_group': args.resource_group,
+            'policy_name': args.policy_name,
+            'name': args.rule_collection_group_name,
+            'subscription': self.ctx.subscription_id,
+        })
+        self.ctx.rule_collections = rcg.get('ruleCollections') or []
+
+    class FirewallPolicyRuleCollectionGroupDraftsCreateOrUpdate(
+            _RuleCollectionGroupDraftCreate.FirewallPolicyRuleCollectionGroupDraftsCreateOrUpdate):
+        @property
+        def content(self):
+            content = super().content
+            content.setdefault('properties', {})['ruleCollections'] = self.ctx.rule_collections
+            return content
+
 
 class RuleCollectionGroupDraftUpdate(_RuleCollectionGroupDraftUpdate):
     @classmethod
@@ -1691,6 +1710,18 @@ class RuleCollectionGroupFilterCollectionAdd(_RuleCollectionGroupUpdate):
             arg_group="Network Rule"
         )
         args_schema.destination_fqdns.Element = AAZStrArg()
+        args_schema.source_geo_locations = AAZListArg(
+            options=["--source-geo-locations"],
+            help="Space-separated list of source geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.source_geo_locations.Element = AAZStrArg()
+        args_schema.destination_geo_locations = AAZListArg(
+            options=["--destination-geo-locations", "--dest-geo-locations"],
+            help="Space-separated list of destination geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.destination_geo_locations.Element = AAZStrArg()
         args_schema.enable_tls_inspection = AAZBoolArg(
             options=['--enable-tls-inspection', '--enable-tls-insp'],
             help="Enable flag to terminate TLS connection for this rule",
@@ -1763,7 +1794,9 @@ class RuleCollectionGroupFilterCollectionAdd(_RuleCollectionGroupUpdate):
                 'destination_ports': args.destination_ports,
                 'source_ip_groups': args.source_ip_groups,
                 'destination_ip_groups': args.destination_ip_groups,
-                'destination_fqdns': args.destination_fqdns
+                'destination_fqdns': args.destination_fqdns,
+                'source_geo_locations': args.source_geo_locations,
+                'destination_geo_locations': args.destination_geo_locations
             }
         else:
             protocols = []
@@ -2009,6 +2042,18 @@ class RuleCollectionGroupFilterRuleAdd(_RuleCollectionGroupUpdate):
             arg_group="Network Rule"
         )
         args_schema.destination_fqdns.Element = AAZStrArg()
+        args_schema.source_geo_locations = AAZListArg(
+            options=["--source-geo-locations"],
+            help="Space-separated list of source geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.source_geo_locations.Element = AAZStrArg()
+        args_schema.destination_geo_locations = AAZListArg(
+            options=["--destination-geo-locations", "--dest-geo-locations"],
+            help="Space-separated list of destination geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.destination_geo_locations.Element = AAZStrArg()
         args_schema.rule_name = AAZStrArg(
             help="The name of rule.",
         )
@@ -2050,7 +2095,9 @@ class RuleCollectionGroupFilterRuleAdd(_RuleCollectionGroupUpdate):
                 'destination_ports': args.destination_ports,
                 'source_ip_groups': args.source_ip_groups,
                 'destination_ip_groups': args.destination_ip_groups,
-                'destination_fqdns': args.destination_fqdns
+                'destination_fqdns': args.destination_fqdns,
+                'source_geo_locations': args.source_geo_locations,
+                'destination_geo_locations': args.destination_geo_locations
             }
         elif args.rule_type == 'ApplicationRule':
             protocols = []
@@ -2319,6 +2366,18 @@ class RuleCollectionGroupFilterRuleUpdate(_RuleCollectionGroupUpdate):
             arg_group="Network Rule"
         )
         args_schema.destination_fqdns.Element = AAZStrArg()
+        args_schema.source_geo_locations = AAZListArg(
+            options=["--source-geo-locations"],
+            help="Space-separated list of source geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.source_geo_locations.Element = AAZStrArg()
+        args_schema.destination_geo_locations = AAZListArg(
+            options=["--destination-geo-locations", "--dest-geo-locations"],
+            help="Space-separated list of destination geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.destination_geo_locations.Element = AAZStrArg()
         args_schema.rule_name = AAZStrArg(
             help="The name of rule.",
         )
@@ -2356,7 +2415,9 @@ class RuleCollectionGroupFilterRuleUpdate(_RuleCollectionGroupUpdate):
                         'destination_ports': args.destination_ports if has_value(args.destination_ports) else rule.destination_ports,
                         'source_ip_groups': args.source_ip_groups if has_value(args.source_ip_groups) else rule.source_ip_groups,
                         'destination_ip_groups': args.destination_ip_groups if has_value(args.destination_ip_groups) else rule.destination_ip_groups,
-                        'destination_fqdns': args.destination_fqdns if has_value(args.destination_fqdns) else rule.destination_fqdns
+                        'destination_fqdns': args.destination_fqdns if has_value(args.destination_fqdns) else rule.destination_fqdns,
+                        'source_geo_locations': args.source_geo_locations if has_value(args.source_geo_locations) else rule.source_geo_locations,
+                        'destination_geo_locations': args.destination_geo_locations if has_value(args.destination_geo_locations) else rule.destination_geo_locations
                     }
                 elif rule.rule_type == 'ApplicationRule':
                     protocols = rule.protocols
@@ -2671,6 +2732,18 @@ class RuleCollectionGroupDraftFilterCollectionAdd(_RuleCollectionGroupDraftUpdat
             arg_group="Network Rule"
         )
         args_schema.destination_fqdns.Element = AAZStrArg()
+        args_schema.source_geo_locations = AAZListArg(
+            options=["--source-geo-locations"],
+            help="Space-separated list of source geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.source_geo_locations.Element = AAZStrArg()
+        args_schema.destination_geo_locations = AAZListArg(
+            options=["--destination-geo-locations", "--dest-geo-locations"],
+            help="Space-separated list of destination geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.destination_geo_locations.Element = AAZStrArg()
         args_schema.enable_tls_inspection = AAZBoolArg(
             options=['--enable-tls-inspection', '--enable-tls-insp'],
             help="Enable flag to terminate TLS connection for this rule",
@@ -2735,7 +2808,9 @@ class RuleCollectionGroupDraftFilterCollectionAdd(_RuleCollectionGroupDraftUpdat
                 'destination_ports': args.destination_ports,
                 'source_ip_groups': args.source_ip_groups,
                 'destination_ip_groups': args.destination_ip_groups,
-                'destination_fqdns': args.destination_fqdns
+                'destination_fqdns': args.destination_fqdns,
+                'source_geo_locations': args.source_geo_locations,
+                'destination_geo_locations': args.destination_geo_locations
             }
         else:
             protocols = []
@@ -2960,6 +3035,18 @@ class RuleCollectionGroupDraftFilterRuleAdd(_RuleCollectionGroupDraftUpdate):
             arg_group="Network Rule"
         )
         args_schema.destination_fqdns.Element = AAZStrArg()
+        args_schema.source_geo_locations = AAZListArg(
+            options=["--source-geo-locations"],
+            help="Space-separated list of source geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.source_geo_locations.Element = AAZStrArg()
+        args_schema.destination_geo_locations = AAZListArg(
+            options=["--destination-geo-locations", "--dest-geo-locations"],
+            help="Space-separated list of destination geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.destination_geo_locations.Element = AAZStrArg()
         args_schema.rule_name = AAZStrArg(
             help="The name of rule.",
         )
@@ -3000,7 +3087,9 @@ class RuleCollectionGroupDraftFilterRuleAdd(_RuleCollectionGroupDraftUpdate):
                 'destination_ports': args.destination_ports,
                 'source_ip_groups': args.source_ip_groups,
                 'destination_ip_groups': args.destination_ip_groups,
-                'destination_fqdns': args.destination_fqdns
+                'destination_fqdns': args.destination_fqdns,
+                'source_geo_locations': args.source_geo_locations,
+                'destination_geo_locations': args.destination_geo_locations
             }
         elif args.rule_type == 'ApplicationRule':
             protocols = []
@@ -3243,6 +3332,18 @@ class RuleCollectionGroupDraftFilterRuleUpdate(_RuleCollectionGroupDraftUpdate):
             arg_group="Network Rule"
         )
         args_schema.destination_fqdns.Element = AAZStrArg()
+        args_schema.source_geo_locations = AAZListArg(
+            options=["--source-geo-locations"],
+            help="Space-separated list of source geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.source_geo_locations.Element = AAZStrArg()
+        args_schema.destination_geo_locations = AAZListArg(
+            options=["--destination-geo-locations", "--dest-geo-locations"],
+            help="Space-separated list of destination geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. US CA).",
+            arg_group="Network Rule"
+        )
+        args_schema.destination_geo_locations.Element = AAZStrArg()
         args_schema.rule_name = AAZStrArg(
             help="The name of rule.",
         )
@@ -3279,7 +3380,9 @@ class RuleCollectionGroupDraftFilterRuleUpdate(_RuleCollectionGroupDraftUpdate):
                         'destination_ports': args.destination_ports if has_value(args.destination_ports) else rule.destination_ports,
                         'source_ip_groups': args.source_ip_groups if has_value(args.source_ip_groups) else rule.source_ip_groups,
                         'destination_ip_groups': args.destination_ip_groups if has_value(args.destination_ip_groups) else rule.destination_ip_groups,
-                        'destination_fqdns': args.destination_fqdns if has_value(args.destination_fqdns) else rule.destination_fqdns
+                        'destination_fqdns': args.destination_fqdns if has_value(args.destination_fqdns) else rule.destination_fqdns,
+                        'source_geo_locations': args.source_geo_locations if has_value(args.source_geo_locations) else rule.source_geo_locations,
+                        'destination_geo_locations': args.destination_geo_locations if has_value(args.destination_geo_locations) else rule.destination_geo_locations
                     }
                 elif rule.rule_type == 'ApplicationRule':
                     protocols = rule.protocols

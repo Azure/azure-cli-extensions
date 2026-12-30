@@ -3,6 +3,12 @@
 Release History
 ===============
 
+2.5.0
+++++++
+* `az network firewall policy rule-collection-group collection add-filter-collection/rule add/rule update` : Add `--source-geo-locations` and `--destination-geo-locations` for network rules.
+* `az network firewall policy rule-collection-group draft collection add-filter-collection/rule add/rule update` : Add `--source-geo-locations` and `--destination-geo-locations` for network rules.
+* Bump API version to `2026-01-01` for `az network firewall policy rule-collection-group` and `az network firewall policy rule-collection-group draft` commands.
+
 2.4.0
 ++++++
 * `az network firewall policy kube-selector-group` : Add new command group (`create`/`show`/`list`/`update`/`delete`/`wait`) to manage Kubernetes selector groups of a firewall policy, with `--pod-selector` and `--namespace-selector` supporting `matchLabels` and `matchExpressions`.

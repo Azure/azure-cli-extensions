@@ -20,9 +20,9 @@ class List(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2022-01-01",
+        "version": "2026-01-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.network/firewallpolicies/{}/rulecollectiongroups/{}", "2022-01-01", "properties.ruleCollections"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.network/firewallpolicies/{}/rulecollectiongroups/{}", "2026-01-01", "properties.ruleCollections"],
         ]
     }
 
@@ -72,7 +72,7 @@ class List(AAZCommand):
         pass
 
     def _output(self, *args, **kwargs):
-        result = self.deserialize_output(self.ctx.selectors.subresource.required(), client_flatten=True)
+        result = self.deserialize_output(self.ctx.selectors.subresource.get(), client_flatten=True)
         return result
 
     class SubresourceSelector(AAZJsonSelector):
@@ -138,7 +138,7 @@ class List(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2022-01-01",
+                    "api-version", "2026-01-01",
                     required=True,
                 ),
             }
@@ -169,89 +169,71 @@ class List(AAZCommand):
                 return cls._schema_on_200
 
             cls._schema_on_200 = AAZObjectType()
-            _ListHelper._build_schema_firewall_policy_rule_collection_group_read(cls._schema_on_200)
+
+            _schema_on_200 = cls._schema_on_200
+            _schema_on_200.etag = AAZStrType(
+                flags={"read_only": True},
+            )
+            _schema_on_200.id = AAZStrType()
+            _schema_on_200.name = AAZStrType()
+            _schema_on_200.properties = AAZObjectType(
+                flags={"client_flatten": True},
+            )
+            _schema_on_200.type = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            properties = cls._schema_on_200.properties
+            properties.priority = AAZIntType()
+            properties.provisioning_state = AAZStrType(
+                serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.rule_collections = AAZListType(
+                serialized_name="ruleCollections",
+            )
+            properties.size = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            rule_collections = cls._schema_on_200.properties.rule_collections
+            rule_collections.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.rule_collections.Element
+            _element.name = AAZStrType()
+            _element.priority = AAZIntType()
+            _element.rule_collection_type = AAZStrType(
+                serialized_name="ruleCollectionType",
+                flags={"required": True},
+            )
+
+            disc_firewall_policy_filter_rule_collection = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection")
+            disc_firewall_policy_filter_rule_collection.action = AAZObjectType()
+            disc_firewall_policy_filter_rule_collection.rules = AAZListType()
+
+            action = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").action
+            action.type = AAZStrType()
+
+            rules = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").rules
+            rules.Element = AAZObjectType()
+            _ListHelper._build_schema_firewall_policy_rule_read(rules.Element)
+
+            disc_firewall_policy_nat_rule_collection = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection")
+            disc_firewall_policy_nat_rule_collection.action = AAZObjectType()
+            disc_firewall_policy_nat_rule_collection.rules = AAZListType()
+
+            action = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").action
+            action.type = AAZStrType()
+
+            rules = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").rules
+            rules.Element = AAZObjectType()
+            _ListHelper._build_schema_firewall_policy_rule_read(rules.Element)
 
             return cls._schema_on_200
 
 
 class _ListHelper:
     """Helper class for List"""
-
-    _schema_firewall_policy_rule_collection_group_read = None
-
-    @classmethod
-    def _build_schema_firewall_policy_rule_collection_group_read(cls, _schema):
-        if cls._schema_firewall_policy_rule_collection_group_read is not None:
-            _schema.etag = cls._schema_firewall_policy_rule_collection_group_read.etag
-            _schema.id = cls._schema_firewall_policy_rule_collection_group_read.id
-            _schema.name = cls._schema_firewall_policy_rule_collection_group_read.name
-            _schema.properties = cls._schema_firewall_policy_rule_collection_group_read.properties
-            _schema.type = cls._schema_firewall_policy_rule_collection_group_read.type
-            return
-
-        cls._schema_firewall_policy_rule_collection_group_read = _schema_firewall_policy_rule_collection_group_read = AAZObjectType()
-
-        firewall_policy_rule_collection_group_read = _schema_firewall_policy_rule_collection_group_read
-        firewall_policy_rule_collection_group_read.etag = AAZStrType(
-            flags={"read_only": True},
-        )
-        firewall_policy_rule_collection_group_read.id = AAZStrType()
-        firewall_policy_rule_collection_group_read.name = AAZStrType()
-        firewall_policy_rule_collection_group_read.properties = AAZObjectType(
-            flags={"client_flatten": True},
-        )
-        firewall_policy_rule_collection_group_read.type = AAZStrType(
-            flags={"read_only": True},
-        )
-
-        properties = _schema_firewall_policy_rule_collection_group_read.properties
-        properties.priority = AAZIntType()
-        properties.provisioning_state = AAZStrType(
-            serialized_name="provisioningState",
-            flags={"read_only": True},
-        )
-        properties.rule_collections = AAZListType(
-            serialized_name="ruleCollections",
-        )
-
-        rule_collections = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections
-        rule_collections.Element = AAZObjectType()
-
-        _element = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element
-        _element.name = AAZStrType()
-        _element.priority = AAZIntType()
-        _element.rule_collection_type = AAZStrType(
-            serialized_name="ruleCollectionType",
-            flags={"required": True},
-        )
-
-        disc_firewall_policy_filter_rule_collection = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection")
-        disc_firewall_policy_filter_rule_collection.action = AAZObjectType()
-        disc_firewall_policy_filter_rule_collection.rules = AAZListType()
-
-        action = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").action
-        action.type = AAZStrType()
-
-        rules = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").rules
-        rules.Element = AAZObjectType()
-        cls._build_schema_firewall_policy_rule_read(rules.Element)
-
-        disc_firewall_policy_nat_rule_collection = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection")
-        disc_firewall_policy_nat_rule_collection.action = AAZObjectType()
-        disc_firewall_policy_nat_rule_collection.rules = AAZListType()
-
-        action = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").action
-        action.type = AAZStrType()
-
-        rules = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").rules
-        rules.Element = AAZObjectType()
-        cls._build_schema_firewall_policy_rule_read(rules.Element)
-
-        _schema.etag = cls._schema_firewall_policy_rule_collection_group_read.etag
-        _schema.id = cls._schema_firewall_policy_rule_collection_group_read.id
-        _schema.name = cls._schema_firewall_policy_rule_collection_group_read.name
-        _schema.properties = cls._schema_firewall_policy_rule_collection_group_read.properties
-        _schema.type = cls._schema_firewall_policy_rule_collection_group_read.type
 
     _schema_firewall_policy_rule_read = None
 
@@ -297,7 +279,6 @@ class _ListHelper:
             flags={"required": True},
         )
 
-        # app rule
         disc_application_rule = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule")
         disc_application_rule.destination_addresses = AAZListType(
             serialized_name="destinationAddresses",
@@ -305,12 +286,18 @@ class _ListHelper:
         disc_application_rule.fqdn_tags = AAZListType(
             serialized_name="fqdnTags",
         )
+        disc_application_rule.http_headers_to_insert = AAZListType(
+            serialized_name="httpHeadersToInsert",
+        )
         disc_application_rule.protocols = AAZListType()
         disc_application_rule.source_addresses = AAZListType(
             serialized_name="sourceAddresses",
         )
         disc_application_rule.source_ip_groups = AAZListType(
             serialized_name="sourceIpGroups",
+        )
+        disc_application_rule.source_kube_selector_groups = AAZListType(
+            serialized_name="sourceKubeSelectorGroups",
         )
         disc_application_rule.target_fqdns = AAZListType(
             serialized_name="targetFqdns",
@@ -324,15 +311,23 @@ class _ListHelper:
         disc_application_rule.web_categories = AAZListType(
             serialized_name="webCategories",
         )
-        disc_application_rule.http_headers_to_insert = AAZListType(
-            serialized_name="httpHeadersToInsert",
-        )
 
         destination_addresses = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").destination_addresses
         destination_addresses.Element = AAZStrType()
 
         fqdn_tags = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").fqdn_tags
         fqdn_tags.Element = AAZStrType()
+
+        http_headers_to_insert = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").http_headers_to_insert
+        http_headers_to_insert.Element = AAZObjectType()
+
+        _element = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").http_headers_to_insert.Element
+        _element.header_name = AAZStrType(
+            serialized_name="headerName",
+        )
+        _element.header_value = AAZStrType(
+            serialized_name="headerValue",
+        )
 
         protocols = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").protocols
         protocols.Element = AAZObjectType()
@@ -349,6 +344,9 @@ class _ListHelper:
         source_ip_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").source_ip_groups
         source_ip_groups.Element = AAZStrType()
 
+        source_kube_selector_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").source_kube_selector_groups
+        source_kube_selector_groups.Element = AAZStrType()
+
         target_fqdns = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").target_fqdns
         target_fqdns.Element = AAZStrType()
 
@@ -358,18 +356,6 @@ class _ListHelper:
         web_categories = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").web_categories
         web_categories.Element = AAZStrType()
 
-        http_headers_to_insert = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").http_headers_to_insert
-        http_headers_to_insert.Element = AAZObjectType()
-
-        _element = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").http_headers_to_insert.Element
-        _element.header_name = AAZStrType(
-            serialized_name="headerName",
-        )
-        _element.header_value = AAZStrType(
-            serialized_name="headerValue",
-        )
-
-        # NAT rule
         disc_nat_rule = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NatRule")
         disc_nat_rule.destination_addresses = AAZListType(
             serialized_name="destinationAddresses",
@@ -411,13 +397,15 @@ class _ListHelper:
         source_ip_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NatRule").source_ip_groups
         source_ip_groups.Element = AAZStrType()
 
-        # network rule
         disc_network_rule = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule")
         disc_network_rule.destination_addresses = AAZListType(
             serialized_name="destinationAddresses",
         )
         disc_network_rule.destination_fqdns = AAZListType(
             serialized_name="destinationFqdns",
+        )
+        disc_network_rule.destination_geo_locations = AAZListType(
+            serialized_name="destinationGeoLocations",
         )
         disc_network_rule.destination_ip_groups = AAZListType(
             serialized_name="destinationIpGroups",
@@ -431,8 +419,14 @@ class _ListHelper:
         disc_network_rule.source_addresses = AAZListType(
             serialized_name="sourceAddresses",
         )
+        disc_network_rule.source_geo_locations = AAZListType(
+            serialized_name="sourceGeoLocations",
+        )
         disc_network_rule.source_ip_groups = AAZListType(
             serialized_name="sourceIpGroups",
+        )
+        disc_network_rule.source_kube_selector_groups = AAZListType(
+            serialized_name="sourceKubeSelectorGroups",
         )
 
         destination_addresses = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").destination_addresses
@@ -440,6 +434,9 @@ class _ListHelper:
 
         destination_fqdns = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").destination_fqdns
         destination_fqdns.Element = AAZStrType()
+
+        destination_geo_locations = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").destination_geo_locations
+        destination_geo_locations.Element = AAZStrType()
 
         destination_ip_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").destination_ip_groups
         destination_ip_groups.Element = AAZStrType()
@@ -453,8 +450,14 @@ class _ListHelper:
         source_addresses = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").source_addresses
         source_addresses.Element = AAZStrType()
 
+        source_geo_locations = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").source_geo_locations
+        source_geo_locations.Element = AAZStrType()
+
         source_ip_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").source_ip_groups
         source_ip_groups.Element = AAZStrType()
+
+        source_kube_selector_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").source_kube_selector_groups
+        source_kube_selector_groups.Element = AAZStrType()
 
         _schema.description = cls._schema_firewall_policy_rule_read.description
         _schema.name = cls._schema_firewall_policy_rule_read.name
