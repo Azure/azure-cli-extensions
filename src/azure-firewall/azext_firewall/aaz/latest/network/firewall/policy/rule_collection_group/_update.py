@@ -20,9 +20,9 @@ class Update(AAZCommand):
     """
 
     _aaz_info = {
-        "version": "2022-01-01",
+        "version": "2026-01-01",
         "resources": [
-            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.network/firewallpolicies/{}/rulecollectiongroups/{}", "2022-01-01"],
+            ["mgmt-plane", "/subscriptions/{}/resourcegroups/{}/providers/microsoft.network/firewallpolicies/{}/rulecollectiongroups/{}", "2026-01-01"],
         ]
     }
 
@@ -110,7 +110,6 @@ class Update(AAZCommand):
             ),
         )
 
-        # define firewall_policy_filter_rule_collection
         firewall_policy_filter_rule_collection = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection
         firewall_policy_filter_rule_collection.action = AAZObjectArg(
             options=["action"],
@@ -135,278 +134,8 @@ class Update(AAZCommand):
         rules.Element = AAZObjectArg(
             nullable=True,
         )
+        cls._build_args_firewall_policy_rule_update(rules.Element)
 
-        _element = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element
-        _element.application_rule = AAZObjectArg(
-            options=["application-rule"],
-        )
-        _element.nat_rule = AAZObjectArg(
-            options=["nat-rule"],
-        )
-        _element.network_rule = AAZObjectArg(
-            options=["network-rule"],
-        )
-        _element.description = AAZStrArg(
-            options=["description"],
-            nullable=True,
-        )
-        _element.name = AAZStrArg(
-            options=["name"],
-            nullable=True,
-        )
-
-        # define app rule in firewall_policy_filter_rule_collection
-        application_rule = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule
-        application_rule.destination_addresses = AAZListArg(
-            options=["destination-addresses"],
-            help="List of destination IP addresses or Service Tags.",
-            nullable=True,
-        )
-        application_rule.fqdn_tags = AAZListArg(
-            options=["fqdn-tags"],
-            help="List of FQDN Tags for this rule.",
-            nullable=True,
-        )
-        application_rule.protocols = AAZListArg(
-            options=["protocols"],
-            help="Array of Application Protocols.",
-            nullable=True,
-        )
-        application_rule.source_addresses = AAZListArg(
-            options=["source-addresses"],
-            help="List of source IP addresses for this rule.",
-            nullable=True,
-        )
-        application_rule.source_ip_groups = AAZListArg(
-            options=["source-ip-groups"],
-            help="List of source IpGroups for this rule.",
-            nullable=True,
-        )
-        application_rule.target_fqdns = AAZListArg(
-            options=["target-fqdns"],
-            help="List of FQDNs for this rule.",
-            nullable=True,
-        )
-        application_rule.target_urls = AAZListArg(
-            options=["target-urls"],
-            help="List of Urls for this rule condition.",
-            nullable=True,
-        )
-        application_rule.terminate_tls = AAZBoolArg(
-            options=["terminate-tls"],
-            help="Terminate TLS connections for this rule.",
-            nullable=True,
-        )
-        application_rule.web_categories = AAZListArg(
-            options=["web-categories"],
-            help="List of destination azure web categories.",
-            nullable=True,
-        )
-        application_rule.http_headers_to_insert = AAZListArg(
-            options=["http-headers-to-insert"],
-            help="List of HTTP/S headers to insert.",
-            nullable=True,
-        )
-
-        destination_addresses = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.destination_addresses
-        destination_addresses.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        fqdn_tags = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.fqdn_tags
-        fqdn_tags.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        protocols = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.protocols
-        protocols.Element = AAZObjectArg(
-            nullable=True,
-        )
-
-        _element = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.protocols.Element
-        _element.port = AAZIntArg(
-            options=["port"],
-            nullable=True,
-            fmt=AAZIntArgFormat(
-                maximum=64000,
-                minimum=0,
-            ),
-        )
-        _element.protocol_type = AAZStrArg(
-            options=["protocol-type"],
-            nullable=True,
-            enum={"Http": "Http", "Https": "Https"},
-        )
-
-        source_addresses = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.source_addresses
-        source_addresses.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        source_ip_groups = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.source_ip_groups
-        source_ip_groups.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        target_fqdns = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.target_fqdns
-        target_fqdns.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        target_urls = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.target_urls
-        target_urls.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        web_categories = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.web_categories
-        web_categories.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        http_headers_to_insert = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.http_headers_to_insert
-        http_headers_to_insert.Element = AAZObjectArg(
-            nullable=True,
-        )
-     
-        _element = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.application_rule.http_headers_to_insert.Element
-        _element.header_name = AAZStrArg(
-            options=["header-name"],
-            help="Name of the header"
-        )
-        _element.header_value = AAZStrArg(
-            options=["header-value"],
-            help="Value of the header"
-        )
-
-        # define NAT rule in firewall_policy_filter_rule_collection
-        nat_rule = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.nat_rule
-        nat_rule.destination_addresses = AAZListArg(
-            options=["destination-addresses"],
-            nullable=True,
-        )
-        nat_rule.destination_ports = AAZListArg(
-            options=["destination-ports"],
-            nullable=True,
-        )
-        nat_rule.ip_protocols = AAZListArg(
-            options=["ip-protocols"],
-            nullable=True,
-        )
-        nat_rule.source_addresses = AAZListArg(
-            options=["source-addresses"],
-            nullable=True,
-        )
-        nat_rule.source_ip_groups = AAZListArg(
-            options=["source-ip-groups"],
-            nullable=True,
-        )
-        nat_rule.translated_address = AAZStrArg(
-            options=["translated-address"],
-            nullable=True,
-        )
-        nat_rule.translated_fqdn = AAZStrArg(
-            options=["translated-fqdn"],
-            nullable=True,
-        )
-        nat_rule.translated_port = AAZStrArg(
-            options=["translated-port"],
-            nullable=True,
-        )
-
-        destination_addresses = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.nat_rule.destination_addresses
-        destination_addresses.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        destination_ports = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.nat_rule.destination_ports
-        destination_ports.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        ip_protocols = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.nat_rule.ip_protocols
-        ip_protocols.Element = AAZStrArg(
-            nullable=True,
-            enum={"Any": "Any", "ICMP": "ICMP", "TCP": "TCP", "UDP": "UDP"},
-        )
-
-        source_addresses = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.nat_rule.source_addresses
-        source_addresses.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        source_ip_groups = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.nat_rule.source_ip_groups
-        source_ip_groups.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        # define network rule in firewall_policy_filter_rule_collection
-        network_rule = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.network_rule
-        network_rule.destination_addresses = AAZListArg(
-            options=["destination-addresses"],
-            nullable=True,
-        )
-        network_rule.destination_fqdns = AAZListArg(
-            options=["destination-fqdns"],
-            nullable=True,
-        )
-        network_rule.destination_ip_groups = AAZListArg(
-            options=["destination-ip-groups"],
-            nullable=True,
-        )
-        network_rule.destination_ports = AAZListArg(
-            options=["destination-ports"],
-            nullable=True,
-        )
-        network_rule.ip_protocols = AAZListArg(
-            options=["ip-protocols"],
-            nullable=True,
-        )
-        network_rule.source_addresses = AAZListArg(
-            options=["source-addresses"],
-            nullable=True,
-        )
-        network_rule.source_ip_groups = AAZListArg(
-            options=["source-ip-groups"],
-            nullable=True,
-        )
-
-        destination_addresses = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.network_rule.destination_addresses
-        destination_addresses.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        destination_fqdns = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.network_rule.destination_fqdns
-        destination_fqdns.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        destination_ip_groups = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.network_rule.destination_ip_groups
-        destination_ip_groups.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        destination_ports = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.network_rule.destination_ports
-        destination_ports.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        ip_protocols = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.network_rule.ip_protocols
-        ip_protocols.Element = AAZStrArg(
-            nullable=True,
-            enum={"Any": "Any", "ICMP": "ICMP", "TCP": "TCP", "UDP": "UDP"},
-        )
-
-        source_addresses = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.network_rule.source_addresses
-        source_addresses.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        source_ip_groups = cls._args_schema.rule_collections.Element.firewall_policy_filter_rule_collection.rules.Element.network_rule.source_ip_groups
-        source_ip_groups.Element = AAZStrArg(
-            nullable=True,
-        )
-
-        # define firewall_policy_nat_rule_collection
         firewall_policy_nat_rule_collection = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection
         firewall_policy_nat_rule_collection.action = AAZObjectArg(
             options=["action"],
@@ -431,87 +160,139 @@ class Update(AAZCommand):
         rules.Element = AAZObjectArg(
             nullable=True,
         )
+        cls._build_args_firewall_policy_rule_update(rules.Element)
+        return cls._args_schema
 
-        _element = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element
-        _element.application_rule = AAZObjectArg(
+    _args_firewall_policy_rule_update = None
+
+    @classmethod
+    def _build_args_firewall_policy_rule_update(cls, _schema):
+        if cls._args_firewall_policy_rule_update is not None:
+            _schema.application_rule = cls._args_firewall_policy_rule_update.application_rule
+            _schema.description = cls._args_firewall_policy_rule_update.description
+            _schema.name = cls._args_firewall_policy_rule_update.name
+            _schema.nat_rule = cls._args_firewall_policy_rule_update.nat_rule
+            _schema.network_rule = cls._args_firewall_policy_rule_update.network_rule
+            return
+
+        cls._args_firewall_policy_rule_update = AAZObjectArg(
+            nullable=True,
+        )
+
+        firewall_policy_rule_update = cls._args_firewall_policy_rule_update
+        firewall_policy_rule_update.application_rule = AAZObjectArg(
             options=["application-rule"],
         )
-        _element.nat_rule = AAZObjectArg(
+        firewall_policy_rule_update.nat_rule = AAZObjectArg(
             options=["nat-rule"],
         )
-        _element.network_rule = AAZObjectArg(
+        firewall_policy_rule_update.network_rule = AAZObjectArg(
             options=["network-rule"],
         )
-        _element.description = AAZStrArg(
+        firewall_policy_rule_update.description = AAZStrArg(
             options=["description"],
+            help="Description of the rule.",
             nullable=True,
         )
-        _element.name = AAZStrArg(
+        firewall_policy_rule_update.name = AAZStrArg(
             options=["name"],
+            help="Name of the rule.",
             nullable=True,
         )
 
-        # define app rule in firewall_policy_nat_rule_collection
-        application_rule = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule
+        application_rule = cls._args_firewall_policy_rule_update.application_rule
         application_rule.destination_addresses = AAZListArg(
             options=["destination-addresses"],
+            help="List of destination IP addresses or Service Tags.",
             nullable=True,
         )
         application_rule.fqdn_tags = AAZListArg(
             options=["fqdn-tags"],
+            help="List of FQDN Tags for this rule.",
+            nullable=True,
+        )
+        application_rule.http_headers_to_insert = AAZListArg(
+            options=["http-headers-to-insert"],
+            help="List of HTTP/S headers to insert.",
             nullable=True,
         )
         application_rule.protocols = AAZListArg(
             options=["protocols"],
+            help="Array of Application Protocols.",
             nullable=True,
         )
         application_rule.source_addresses = AAZListArg(
             options=["source-addresses"],
+            help="List of source IP addresses for this rule.",
             nullable=True,
         )
         application_rule.source_ip_groups = AAZListArg(
             options=["source-ip-groups"],
+            help="List of source IpGroups for this rule.",
+            nullable=True,
+        )
+        application_rule.source_kube_selector_groups = AAZListArg(
+            options=["source-kube-selector-groups"],
+            help="List of source Kubernetes Selector Groups for this rule.",
             nullable=True,
         )
         application_rule.target_fqdns = AAZListArg(
             options=["target-fqdns"],
+            help="List of FQDNs for this rule.",
             nullable=True,
         )
         application_rule.target_urls = AAZListArg(
             options=["target-urls"],
+            help="List of Urls for this rule condition.",
             nullable=True,
         )
         application_rule.terminate_tls = AAZBoolArg(
             options=["terminate-tls"],
+            help="Terminate TLS connections for this rule.",
             nullable=True,
         )
         application_rule.web_categories = AAZListArg(
             options=["web-categories"],
+            help="List of destination azure web categories.",
             nullable=True,
         )
-        application_rule.http_headers_to_insert = AAZDictArg(
-            options=["http-headers-to-insert"],
-            help="List of HTTP/S headers to insert.",
-        )
 
-        destination_addresses = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.destination_addresses
+        destination_addresses = cls._args_firewall_policy_rule_update.application_rule.destination_addresses
         destination_addresses.Element = AAZStrArg(
             nullable=True,
         )
 
-        fqdn_tags = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.fqdn_tags
+        fqdn_tags = cls._args_firewall_policy_rule_update.application_rule.fqdn_tags
         fqdn_tags.Element = AAZStrArg(
             nullable=True,
         )
 
-        protocols = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.protocols
+        http_headers_to_insert = cls._args_firewall_policy_rule_update.application_rule.http_headers_to_insert
+        http_headers_to_insert.Element = AAZObjectArg(
+            nullable=True,
+        )
+
+        _element = cls._args_firewall_policy_rule_update.application_rule.http_headers_to_insert.Element
+        _element.header_name = AAZStrArg(
+            options=["header-name"],
+            help="Contains the name of the header",
+            nullable=True,
+        )
+        _element.header_value = AAZStrArg(
+            options=["header-value"],
+            help="Contains the value of the header",
+            nullable=True,
+        )
+
+        protocols = cls._args_firewall_policy_rule_update.application_rule.protocols
         protocols.Element = AAZObjectArg(
             nullable=True,
         )
 
-        _element = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.protocols.Element
+        _element = cls._args_firewall_policy_rule_update.application_rule.protocols.Element
         _element.port = AAZIntArg(
             options=["port"],
+            help="Port number for the protocol, cannot be greater than 64000.",
             nullable=True,
             fmt=AAZIntArgFormat(
                 maximum=64000,
@@ -520,178 +301,217 @@ class Update(AAZCommand):
         )
         _element.protocol_type = AAZStrArg(
             options=["protocol-type"],
+            help="Protocol type.",
             nullable=True,
             enum={"Http": "Http", "Https": "Https"},
         )
 
-        source_addresses = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.source_addresses
+        source_addresses = cls._args_firewall_policy_rule_update.application_rule.source_addresses
         source_addresses.Element = AAZStrArg(
             nullable=True,
         )
 
-        source_ip_groups = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.source_ip_groups
+        source_ip_groups = cls._args_firewall_policy_rule_update.application_rule.source_ip_groups
         source_ip_groups.Element = AAZStrArg(
             nullable=True,
         )
 
-        target_fqdns = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.target_fqdns
+        source_kube_selector_groups = cls._args_firewall_policy_rule_update.application_rule.source_kube_selector_groups
+        source_kube_selector_groups.Element = AAZStrArg(
+            nullable=True,
+        )
+
+        target_fqdns = cls._args_firewall_policy_rule_update.application_rule.target_fqdns
         target_fqdns.Element = AAZStrArg(
             nullable=True,
         )
 
-        target_urls = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.target_urls
+        target_urls = cls._args_firewall_policy_rule_update.application_rule.target_urls
         target_urls.Element = AAZStrArg(
             nullable=True,
         )
 
-        web_categories = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.web_categories
+        web_categories = cls._args_firewall_policy_rule_update.application_rule.web_categories
         web_categories.Element = AAZStrArg(
             nullable=True,
         )
 
-        http_headers_to_insert = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.http_headers_to_insert
-        http_headers_to_insert.Element = AAZObjectArg(
-            nullable=True,
-        )
-
-        _element = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.application_rule.http_headers_to_insert.Element
-        _element.header_name = AAZStrArg(
-            options=["header-name"],
-            help="Name of the header",
-        )
-        _element.header_value = AAZStrArg(
-            options=["header-value"],
-            help="Value of the header",
-        )
-        
-        # define NAT rule in firewall_policy_nat_rule_collection
-        nat_rule = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.nat_rule
+        nat_rule = cls._args_firewall_policy_rule_update.nat_rule
         nat_rule.destination_addresses = AAZListArg(
             options=["destination-addresses"],
+            help="List of destination IP addresses or Service Tags.",
             nullable=True,
         )
         nat_rule.destination_ports = AAZListArg(
             options=["destination-ports"],
+            help="List of destination ports.",
             nullable=True,
         )
         nat_rule.ip_protocols = AAZListArg(
             options=["ip-protocols"],
+            help="Array of FirewallPolicyRuleNetworkProtocols.",
             nullable=True,
         )
         nat_rule.source_addresses = AAZListArg(
             options=["source-addresses"],
+            help="List of source IP addresses for this rule.",
             nullable=True,
         )
         nat_rule.source_ip_groups = AAZListArg(
             options=["source-ip-groups"],
+            help="List of source IpGroups for this rule.",
             nullable=True,
         )
         nat_rule.translated_address = AAZStrArg(
             options=["translated-address"],
+            help="The translated address for this NAT rule.",
             nullable=True,
         )
         nat_rule.translated_fqdn = AAZStrArg(
             options=["translated-fqdn"],
+            help="The translated FQDN for this NAT rule.",
             nullable=True,
         )
         nat_rule.translated_port = AAZStrArg(
             options=["translated-port"],
+            help="The translated port for this NAT rule.",
             nullable=True,
         )
 
-        destination_addresses = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.nat_rule.destination_addresses
+        destination_addresses = cls._args_firewall_policy_rule_update.nat_rule.destination_addresses
         destination_addresses.Element = AAZStrArg(
             nullable=True,
         )
 
-        destination_ports = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.nat_rule.destination_ports
+        destination_ports = cls._args_firewall_policy_rule_update.nat_rule.destination_ports
         destination_ports.Element = AAZStrArg(
             nullable=True,
         )
 
-        ip_protocols = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.nat_rule.ip_protocols
+        ip_protocols = cls._args_firewall_policy_rule_update.nat_rule.ip_protocols
         ip_protocols.Element = AAZStrArg(
             nullable=True,
             enum={"Any": "Any", "ICMP": "ICMP", "TCP": "TCP", "UDP": "UDP"},
         )
 
-        source_addresses = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.nat_rule.source_addresses
+        source_addresses = cls._args_firewall_policy_rule_update.nat_rule.source_addresses
         source_addresses.Element = AAZStrArg(
             nullable=True,
         )
 
-        source_ip_groups = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.nat_rule.source_ip_groups
+        source_ip_groups = cls._args_firewall_policy_rule_update.nat_rule.source_ip_groups
         source_ip_groups.Element = AAZStrArg(
             nullable=True,
         )
 
-        # define network rule in firewall_policy_nat_rule_collection
-        network_rule = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.network_rule
+        network_rule = cls._args_firewall_policy_rule_update.network_rule
         network_rule.destination_addresses = AAZListArg(
             options=["destination-addresses"],
+            help="List of destination IP addresses or Service Tags.",
             nullable=True,
         )
         network_rule.destination_fqdns = AAZListArg(
             options=["destination-fqdns"],
+            help="List of destination FQDNs.",
+            nullable=True,
+        )
+        network_rule.destination_geo_locations = AAZListArg(
+            options=["destination-geo-locations"],
+            help="List of destination geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. \"US\", \"CA\") for this rule.",
             nullable=True,
         )
         network_rule.destination_ip_groups = AAZListArg(
             options=["destination-ip-groups"],
+            help="List of destination IpGroups for this rule.",
             nullable=True,
         )
         network_rule.destination_ports = AAZListArg(
             options=["destination-ports"],
+            help="List of destination ports.",
             nullable=True,
         )
         network_rule.ip_protocols = AAZListArg(
             options=["ip-protocols"],
+            help="Array of FirewallPolicyRuleNetworkProtocols.",
             nullable=True,
         )
         network_rule.source_addresses = AAZListArg(
             options=["source-addresses"],
+            help="List of source IP addresses for this rule.",
+            nullable=True,
+        )
+        network_rule.source_geo_locations = AAZListArg(
+            options=["source-geo-locations"],
+            help="List of source geographic location filters (ISO 3166-1 alpha-2 country codes, e.g. \"US\", \"CA\") for this rule.",
             nullable=True,
         )
         network_rule.source_ip_groups = AAZListArg(
             options=["source-ip-groups"],
+            help="List of source IpGroups for this rule.",
+            nullable=True,
+        )
+        network_rule.source_kube_selector_groups = AAZListArg(
+            options=["source-kube-selector-groups"],
+            help="List of source Kubernetes Selector Groups for this rule.",
             nullable=True,
         )
 
-        destination_addresses = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.network_rule.destination_addresses
+        destination_addresses = cls._args_firewall_policy_rule_update.network_rule.destination_addresses
         destination_addresses.Element = AAZStrArg(
             nullable=True,
         )
 
-        destination_fqdns = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.network_rule.destination_fqdns
+        destination_fqdns = cls._args_firewall_policy_rule_update.network_rule.destination_fqdns
         destination_fqdns.Element = AAZStrArg(
             nullable=True,
         )
 
-        destination_ip_groups = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.network_rule.destination_ip_groups
+        destination_geo_locations = cls._args_firewall_policy_rule_update.network_rule.destination_geo_locations
+        destination_geo_locations.Element = AAZStrArg(
+            nullable=True,
+        )
+
+        destination_ip_groups = cls._args_firewall_policy_rule_update.network_rule.destination_ip_groups
         destination_ip_groups.Element = AAZStrArg(
             nullable=True,
         )
 
-        destination_ports = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.network_rule.destination_ports
+        destination_ports = cls._args_firewall_policy_rule_update.network_rule.destination_ports
         destination_ports.Element = AAZStrArg(
             nullable=True,
         )
 
-        ip_protocols = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.network_rule.ip_protocols
+        ip_protocols = cls._args_firewall_policy_rule_update.network_rule.ip_protocols
         ip_protocols.Element = AAZStrArg(
             nullable=True,
             enum={"Any": "Any", "ICMP": "ICMP", "TCP": "TCP", "UDP": "UDP"},
         )
 
-        source_addresses = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.network_rule.source_addresses
+        source_addresses = cls._args_firewall_policy_rule_update.network_rule.source_addresses
         source_addresses.Element = AAZStrArg(
             nullable=True,
         )
 
-        source_ip_groups = cls._args_schema.rule_collections.Element.firewall_policy_nat_rule_collection.rules.Element.network_rule.source_ip_groups
+        source_geo_locations = cls._args_firewall_policy_rule_update.network_rule.source_geo_locations
+        source_geo_locations.Element = AAZStrArg(
+            nullable=True,
+        )
+
+        source_ip_groups = cls._args_firewall_policy_rule_update.network_rule.source_ip_groups
         source_ip_groups.Element = AAZStrArg(
             nullable=True,
         )
-        return cls._args_schema
+
+        source_kube_selector_groups = cls._args_firewall_policy_rule_update.network_rule.source_kube_selector_groups
+        source_kube_selector_groups.Element = AAZStrArg(
+            nullable=True,
+        )
+
+        _schema.application_rule = cls._args_firewall_policy_rule_update.application_rule
+        _schema.description = cls._args_firewall_policy_rule_update.description
+        _schema.name = cls._args_firewall_policy_rule_update.name
+        _schema.nat_rule = cls._args_firewall_policy_rule_update.nat_rule
+        _schema.network_rule = cls._args_firewall_policy_rule_update.network_rule
 
     def _execute_operations(self):
         self.pre_operations()
@@ -775,7 +595,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2022-01-01",
+                    "api-version", "2026-01-01",
                     required=True,
                 ),
             }
@@ -806,7 +626,65 @@ class Update(AAZCommand):
                 return cls._schema_on_200
 
             cls._schema_on_200 = AAZObjectType()
-            _UpdateHelper._build_schema_firewall_policy_rule_collection_group_read(cls._schema_on_200)
+
+            _schema_on_200 = cls._schema_on_200
+            _schema_on_200.etag = AAZStrType(
+                flags={"read_only": True},
+            )
+            _schema_on_200.id = AAZStrType()
+            _schema_on_200.name = AAZStrType()
+            _schema_on_200.properties = AAZObjectType(
+                flags={"client_flatten": True},
+            )
+            _schema_on_200.type = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            properties = cls._schema_on_200.properties
+            properties.priority = AAZIntType()
+            properties.provisioning_state = AAZStrType(
+                serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.rule_collections = AAZListType(
+                serialized_name="ruleCollections",
+            )
+            properties.size = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            rule_collections = cls._schema_on_200.properties.rule_collections
+            rule_collections.Element = AAZObjectType()
+
+            _element = cls._schema_on_200.properties.rule_collections.Element
+            _element.name = AAZStrType()
+            _element.priority = AAZIntType()
+            _element.rule_collection_type = AAZStrType(
+                serialized_name="ruleCollectionType",
+                flags={"required": True},
+            )
+
+            disc_firewall_policy_filter_rule_collection = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection")
+            disc_firewall_policy_filter_rule_collection.action = AAZObjectType()
+            disc_firewall_policy_filter_rule_collection.rules = AAZListType()
+
+            action = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").action
+            action.type = AAZStrType()
+
+            rules = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").rules
+            rules.Element = AAZObjectType()
+            _UpdateHelper._build_schema_firewall_policy_rule_read(rules.Element)
+
+            disc_firewall_policy_nat_rule_collection = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection")
+            disc_firewall_policy_nat_rule_collection.action = AAZObjectType()
+            disc_firewall_policy_nat_rule_collection.rules = AAZListType()
+
+            action = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").action
+            action.type = AAZStrType()
+
+            rules = cls._schema_on_200.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").rules
+            rules.Element = AAZObjectType()
+            _UpdateHelper._build_schema_firewall_policy_rule_read(rules.Element)
 
             return cls._schema_on_200
 
@@ -878,7 +756,7 @@ class Update(AAZCommand):
         def query_parameters(self):
             parameters = {
                 **self.serialize_query_param(
-                    "api-version", "2022-01-01",
+                    "api-version", "2026-01-01",
                     required=True,
                 ),
             }
@@ -921,7 +799,65 @@ class Update(AAZCommand):
                 return cls._schema_on_200_201
 
             cls._schema_on_200_201 = AAZObjectType()
-            _UpdateHelper._build_schema_firewall_policy_rule_collection_group_read(cls._schema_on_200_201)
+
+            _schema_on_200_201 = cls._schema_on_200_201
+            _schema_on_200_201.etag = AAZStrType(
+                flags={"read_only": True},
+            )
+            _schema_on_200_201.id = AAZStrType()
+            _schema_on_200_201.name = AAZStrType()
+            _schema_on_200_201.properties = AAZObjectType(
+                flags={"client_flatten": True},
+            )
+            _schema_on_200_201.type = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            properties = cls._schema_on_200_201.properties
+            properties.priority = AAZIntType()
+            properties.provisioning_state = AAZStrType(
+                serialized_name="provisioningState",
+                flags={"read_only": True},
+            )
+            properties.rule_collections = AAZListType(
+                serialized_name="ruleCollections",
+            )
+            properties.size = AAZStrType(
+                flags={"read_only": True},
+            )
+
+            rule_collections = cls._schema_on_200_201.properties.rule_collections
+            rule_collections.Element = AAZObjectType()
+
+            _element = cls._schema_on_200_201.properties.rule_collections.Element
+            _element.name = AAZStrType()
+            _element.priority = AAZIntType()
+            _element.rule_collection_type = AAZStrType(
+                serialized_name="ruleCollectionType",
+                flags={"required": True},
+            )
+
+            disc_firewall_policy_filter_rule_collection = cls._schema_on_200_201.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection")
+            disc_firewall_policy_filter_rule_collection.action = AAZObjectType()
+            disc_firewall_policy_filter_rule_collection.rules = AAZListType()
+
+            action = cls._schema_on_200_201.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").action
+            action.type = AAZStrType()
+
+            rules = cls._schema_on_200_201.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").rules
+            rules.Element = AAZObjectType()
+            _UpdateHelper._build_schema_firewall_policy_rule_read(rules.Element)
+
+            disc_firewall_policy_nat_rule_collection = cls._schema_on_200_201.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection")
+            disc_firewall_policy_nat_rule_collection.action = AAZObjectType()
+            disc_firewall_policy_nat_rule_collection.rules = AAZListType()
+
+            action = cls._schema_on_200_201.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").action
+            action.type = AAZStrType()
+
+            rules = cls._schema_on_200_201.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").rules
+            rules.Element = AAZObjectType()
+            _UpdateHelper._build_schema_firewall_policy_rule_read(rules.Element)
 
             return cls._schema_on_200_201
 
@@ -968,146 +904,7 @@ class Update(AAZCommand):
 
             rules = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules")
             if rules is not None:
-                rules.set_elements(AAZObjectType, ".")
-
-            _elements = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]")
-            if _elements is not None:
-                _elements.set_prop("description", AAZStrType, ".description")
-                _elements.set_prop("name", AAZStrType, ".name")
-                _elements.set_const("ruleType", "ApplicationRule", AAZStrType, ".application_rule", typ_kwargs={"flags": {"required": True}})
-                _elements.set_const("ruleType", "NatRule", AAZStrType, ".nat_rule", typ_kwargs={"flags": {"required": True}})
-                _elements.set_const("ruleType", "NetworkRule", AAZStrType, ".network_rule", typ_kwargs={"flags": {"required": True}})
-                _elements.discriminate_by("ruleType", "ApplicationRule")
-                _elements.discriminate_by("ruleType", "NatRule")
-                _elements.discriminate_by("ruleType", "NetworkRule")
-
-            disc_application_rule = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}")
-            if disc_application_rule is not None:
-                disc_application_rule.set_prop("destinationAddresses", AAZListType, ".application_rule.destination_addresses")
-                disc_application_rule.set_prop("fqdnTags", AAZListType, ".application_rule.fqdn_tags")
-                disc_application_rule.set_prop("protocols", AAZListType, ".application_rule.protocols")
-                disc_application_rule.set_prop("sourceAddresses", AAZListType, ".application_rule.source_addresses")
-                disc_application_rule.set_prop("sourceIpGroups", AAZListType, ".application_rule.source_ip_groups")
-                disc_application_rule.set_prop("targetFqdns", AAZListType, ".application_rule.target_fqdns")
-                disc_application_rule.set_prop("targetUrls", AAZListType, ".application_rule.target_urls")
-                disc_application_rule.set_prop("terminateTLS", AAZBoolType, ".application_rule.terminate_tls")
-                disc_application_rule.set_prop("webCategories", AAZListType, ".application_rule.web_categories")
-                disc_application_rule.set_prop("httpHeadersToInsert", AAZListType, ".application_rule.http_headers_to_insert")
-
-            destination_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.destinationAddresses")
-            if destination_addresses is not None:
-                destination_addresses.set_elements(AAZStrType, ".")
-
-            fqdn_tags = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.fqdnTags")
-            if fqdn_tags is not None:
-                fqdn_tags.set_elements(AAZStrType, ".")
-
-            protocols = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.protocols")
-            if protocols is not None:
-                protocols.set_elements(AAZObjectType, ".")
-
-            _elements = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.protocols[]")
-            if _elements is not None:
-                _elements.set_prop("port", AAZIntType, ".port")
-                _elements.set_prop("protocolType", AAZStrType, ".protocol_type")
-
-            source_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.sourceAddresses")
-            if source_addresses is not None:
-                source_addresses.set_elements(AAZStrType, ".")
-
-            source_ip_groups = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.sourceIpGroups")
-            if source_ip_groups is not None:
-                source_ip_groups.set_elements(AAZStrType, ".")
-
-            target_fqdns = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.targetFqdns")
-            if target_fqdns is not None:
-                target_fqdns.set_elements(AAZStrType, ".")
-
-            target_urls = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.targetUrls")
-            if target_urls is not None:
-                target_urls.set_elements(AAZStrType, ".")
-
-            web_categories = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.webCategories")
-            if web_categories is not None:
-                web_categories.set_elements(AAZStrType, ".")
-
-            http_headers_to_insert = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.httpHeadersToInsert")
-            if http_headers_to_insert is not None:
-                http_headers_to_insert.set_elements(AAZObjectType, ".")
-
-            _elements = _builder.get("{ruleType:ApplicationRule}.httpHeadersToInsert[]")
-            if _elements is not None:
-                _elements.set_prop("headerName", AAZStrType, ".header_name")
-                _elements.set_prop("headerValue", AAZStrType, ".header_value")
-
-            disc_nat_rule = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NatRule}")
-            if disc_nat_rule is not None:
-                disc_nat_rule.set_prop("destinationAddresses", AAZListType, ".nat_rule.destination_addresses")
-                disc_nat_rule.set_prop("destinationPorts", AAZListType, ".nat_rule.destination_ports")
-                disc_nat_rule.set_prop("ipProtocols", AAZListType, ".nat_rule.ip_protocols")
-                disc_nat_rule.set_prop("sourceAddresses", AAZListType, ".nat_rule.source_addresses")
-                disc_nat_rule.set_prop("sourceIpGroups", AAZListType, ".nat_rule.source_ip_groups")
-                disc_nat_rule.set_prop("translatedAddress", AAZStrType, ".nat_rule.translated_address")
-                disc_nat_rule.set_prop("translatedFqdn", AAZStrType, ".nat_rule.translated_fqdn")
-                disc_nat_rule.set_prop("translatedPort", AAZStrType, ".nat_rule.translated_port")
-
-            destination_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NatRule}.destinationAddresses")
-            if destination_addresses is not None:
-                destination_addresses.set_elements(AAZStrType, ".")
-
-            destination_ports = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NatRule}.destinationPorts")
-            if destination_ports is not None:
-                destination_ports.set_elements(AAZStrType, ".")
-
-            ip_protocols = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NatRule}.ipProtocols")
-            if ip_protocols is not None:
-                ip_protocols.set_elements(AAZStrType, ".")
-
-            source_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NatRule}.sourceAddresses")
-            if source_addresses is not None:
-                source_addresses.set_elements(AAZStrType, ".")
-
-            source_ip_groups = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NatRule}.sourceIpGroups")
-            if source_ip_groups is not None:
-                source_ip_groups.set_elements(AAZStrType, ".")
-
-            disc_network_rule = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NetworkRule}")
-            if disc_network_rule is not None:
-                disc_network_rule.set_prop("destinationAddresses", AAZListType, ".network_rule.destination_addresses")
-                disc_network_rule.set_prop("destinationFqdns", AAZListType, ".network_rule.destination_fqdns")
-                disc_network_rule.set_prop("destinationIpGroups", AAZListType, ".network_rule.destination_ip_groups")
-                disc_network_rule.set_prop("destinationPorts", AAZListType, ".network_rule.destination_ports")
-                disc_network_rule.set_prop("ipProtocols", AAZListType, ".network_rule.ip_protocols")
-                disc_network_rule.set_prop("sourceAddresses", AAZListType, ".network_rule.source_addresses")
-                disc_network_rule.set_prop("sourceIpGroups", AAZListType, ".network_rule.source_ip_groups")
-
-            destination_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NetworkRule}.destinationAddresses")
-            if destination_addresses is not None:
-                destination_addresses.set_elements(AAZStrType, ".")
-
-            destination_fqdns = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NetworkRule}.destinationFqdns")
-            if destination_fqdns is not None:
-                destination_fqdns.set_elements(AAZStrType, ".")
-
-            destination_ip_groups = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NetworkRule}.destinationIpGroups")
-            if destination_ip_groups is not None:
-                destination_ip_groups.set_elements(AAZStrType, ".")
-
-            destination_ports = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NetworkRule}.destinationPorts")
-            if destination_ports is not None:
-                destination_ports.set_elements(AAZStrType, ".")
-
-            ip_protocols = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NetworkRule}.ipProtocols")
-            if ip_protocols is not None:
-                ip_protocols.set_elements(AAZStrType, ".")
-
-            source_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NetworkRule}.sourceAddresses")
-            if source_addresses is not None:
-                source_addresses.set_elements(AAZStrType, ".")
-
-            source_ip_groups = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:NetworkRule}.sourceIpGroups")
-            if source_ip_groups is not None:
-                source_ip_groups.set_elements(AAZStrType, ".")
+                _UpdateHelper._build_schema_firewall_policy_rule_update(rules.set_elements(AAZObjectType, "."))
 
             disc_firewall_policy_nat_rule_collection = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}")
             if disc_firewall_policy_nat_rule_collection is not None:
@@ -1120,146 +917,7 @@ class Update(AAZCommand):
 
             rules = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules")
             if rules is not None:
-                rules.set_elements(AAZObjectType, ".")
-
-            _elements = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]")
-            if _elements is not None:
-                _elements.set_prop("description", AAZStrType, ".description")
-                _elements.set_prop("name", AAZStrType, ".name")
-                _elements.set_const("ruleType", "ApplicationRule", AAZStrType, ".application_rule", typ_kwargs={"flags": {"required": True}})
-                _elements.set_const("ruleType", "NatRule", AAZStrType, ".nat_rule", typ_kwargs={"flags": {"required": True}})
-                _elements.set_const("ruleType", "NetworkRule", AAZStrType, ".network_rule", typ_kwargs={"flags": {"required": True}})
-                _elements.discriminate_by("ruleType", "ApplicationRule")
-                _elements.discriminate_by("ruleType", "NatRule")
-                _elements.discriminate_by("ruleType", "NetworkRule")
-
-            disc_application_rule = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}")
-            if disc_application_rule is not None:
-                disc_application_rule.set_prop("destinationAddresses", AAZListType, ".application_rule.destination_addresses")
-                disc_application_rule.set_prop("fqdnTags", AAZListType, ".application_rule.fqdn_tags")
-                disc_application_rule.set_prop("protocols", AAZListType, ".application_rule.protocols")
-                disc_application_rule.set_prop("sourceAddresses", AAZListType, ".application_rule.source_addresses")
-                disc_application_rule.set_prop("sourceIpGroups", AAZListType, ".application_rule.source_ip_groups")
-                disc_application_rule.set_prop("targetFqdns", AAZListType, ".application_rule.target_fqdns")
-                disc_application_rule.set_prop("targetUrls", AAZListType, ".application_rule.target_urls")
-                disc_application_rule.set_prop("terminateTLS", AAZBoolType, ".application_rule.terminate_tls")
-                disc_application_rule.set_prop("webCategories", AAZListType, ".application_rule.web_categories")
-                disc_application_rule.set_prop("httpHeadersToInsert", AAZListType, ".application_rule.http_headers_to_insert")
-
-            destination_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}.destinationAddresses")
-            if destination_addresses is not None:
-                destination_addresses.set_elements(AAZStrType, ".")
-
-            fqdn_tags = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}.fqdnTags")
-            if fqdn_tags is not None:
-                fqdn_tags.set_elements(AAZStrType, ".")
-
-            protocols = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}.protocols")
-            if protocols is not None:
-                protocols.set_elements(AAZObjectType, ".")
-
-            _elements = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}.protocols[]")
-            if _elements is not None:
-                _elements.set_prop("port", AAZIntType, ".port")
-                _elements.set_prop("protocolType", AAZStrType, ".protocol_type")
-
-            source_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}.sourceAddresses")
-            if source_addresses is not None:
-                source_addresses.set_elements(AAZStrType, ".")
-
-            source_ip_groups = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}.sourceIpGroups")
-            if source_ip_groups is not None:
-                source_ip_groups.set_elements(AAZStrType, ".")
-
-            target_fqdns = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}.targetFqdns")
-            if target_fqdns is not None:
-                target_fqdns.set_elements(AAZStrType, ".")
-
-            target_urls = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}.targetUrls")
-            if target_urls is not None:
-                target_urls.set_elements(AAZStrType, ".")
-
-            web_categories = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:ApplicationRule}.webCategories")
-            if web_categories is not None:
-                web_categories.set_elements(AAZStrType, ".")
-
-            http_headers_to_insert = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyFilterRuleCollection}.rules[]{ruleType:ApplicationRule}.httpHeadersToInsert")
-            if http_headers_to_insert is not None:
-                http_headers_to_insert.set_elements(AAZStrType, ".")
-
-            _elements = _builder.get("{ruleType:ApplicationRule}.httpHeadersToInsert[]")
-            if _elements is not None:
-                _elements.set_prop("headerName", AAZStrType, ".header_name")
-                _elements.set_prop("headerValue", AAZStrType, ".header_value")
-
-            disc_nat_rule = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NatRule}")
-            if disc_nat_rule is not None:
-                disc_nat_rule.set_prop("destinationAddresses", AAZListType, ".nat_rule.destination_addresses")
-                disc_nat_rule.set_prop("destinationPorts", AAZListType, ".nat_rule.destination_ports")
-                disc_nat_rule.set_prop("ipProtocols", AAZListType, ".nat_rule.ip_protocols")
-                disc_nat_rule.set_prop("sourceAddresses", AAZListType, ".nat_rule.source_addresses")
-                disc_nat_rule.set_prop("sourceIpGroups", AAZListType, ".nat_rule.source_ip_groups")
-                disc_nat_rule.set_prop("translatedAddress", AAZStrType, ".nat_rule.translated_address")
-                disc_nat_rule.set_prop("translatedFqdn", AAZStrType, ".nat_rule.translated_fqdn")
-                disc_nat_rule.set_prop("translatedPort", AAZStrType, ".nat_rule.translated_port")
-
-            destination_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NatRule}.destinationAddresses")
-            if destination_addresses is not None:
-                destination_addresses.set_elements(AAZStrType, ".")
-
-            destination_ports = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NatRule}.destinationPorts")
-            if destination_ports is not None:
-                destination_ports.set_elements(AAZStrType, ".")
-
-            ip_protocols = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NatRule}.ipProtocols")
-            if ip_protocols is not None:
-                ip_protocols.set_elements(AAZStrType, ".")
-
-            source_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NatRule}.sourceAddresses")
-            if source_addresses is not None:
-                source_addresses.set_elements(AAZStrType, ".")
-
-            source_ip_groups = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NatRule}.sourceIpGroups")
-            if source_ip_groups is not None:
-                source_ip_groups.set_elements(AAZStrType, ".")
-
-            disc_network_rule = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NetworkRule}")
-            if disc_network_rule is not None:
-                disc_network_rule.set_prop("destinationAddresses", AAZListType, ".network_rule.destination_addresses")
-                disc_network_rule.set_prop("destinationFqdns", AAZListType, ".network_rule.destination_fqdns")
-                disc_network_rule.set_prop("destinationIpGroups", AAZListType, ".network_rule.destination_ip_groups")
-                disc_network_rule.set_prop("destinationPorts", AAZListType, ".network_rule.destination_ports")
-                disc_network_rule.set_prop("ipProtocols", AAZListType, ".network_rule.ip_protocols")
-                disc_network_rule.set_prop("sourceAddresses", AAZListType, ".network_rule.source_addresses")
-                disc_network_rule.set_prop("sourceIpGroups", AAZListType, ".network_rule.source_ip_groups")
-
-            destination_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NetworkRule}.destinationAddresses")
-            if destination_addresses is not None:
-                destination_addresses.set_elements(AAZStrType, ".")
-
-            destination_fqdns = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NetworkRule}.destinationFqdns")
-            if destination_fqdns is not None:
-                destination_fqdns.set_elements(AAZStrType, ".")
-
-            destination_ip_groups = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NetworkRule}.destinationIpGroups")
-            if destination_ip_groups is not None:
-                destination_ip_groups.set_elements(AAZStrType, ".")
-
-            destination_ports = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NetworkRule}.destinationPorts")
-            if destination_ports is not None:
-                destination_ports.set_elements(AAZStrType, ".")
-
-            ip_protocols = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NetworkRule}.ipProtocols")
-            if ip_protocols is not None:
-                ip_protocols.set_elements(AAZStrType, ".")
-
-            source_addresses = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NetworkRule}.sourceAddresses")
-            if source_addresses is not None:
-                source_addresses.set_elements(AAZStrType, ".")
-
-            source_ip_groups = _builder.get(".properties.ruleCollections[]{ruleCollectionType:FirewallPolicyNatRuleCollection}.rules[]{ruleType:NetworkRule}.sourceIpGroups")
-            if source_ip_groups is not None:
-                source_ip_groups.set_elements(AAZStrType, ".")
+                _UpdateHelper._build_schema_firewall_policy_rule_update(rules.set_elements(AAZObjectType, "."))
 
             return _instance_value
 
@@ -1275,81 +933,166 @@ class Update(AAZCommand):
 class _UpdateHelper:
     """Helper class for Update"""
 
-    _schema_firewall_policy_rule_collection_group_read = None
-
     @classmethod
-    def _build_schema_firewall_policy_rule_collection_group_read(cls, _schema):
-        if cls._schema_firewall_policy_rule_collection_group_read is not None:
-            _schema.etag = cls._schema_firewall_policy_rule_collection_group_read.etag
-            _schema.id = cls._schema_firewall_policy_rule_collection_group_read.id
-            _schema.name = cls._schema_firewall_policy_rule_collection_group_read.name
-            _schema.properties = cls._schema_firewall_policy_rule_collection_group_read.properties
-            _schema.type = cls._schema_firewall_policy_rule_collection_group_read.type
+    def _build_schema_firewall_policy_rule_update(cls, _builder):
+        if _builder is None:
             return
+        _builder.set_prop("description", AAZStrType, ".description")
+        _builder.set_prop("name", AAZStrType, ".name")
+        _builder.set_const("ruleType", "ApplicationRule", AAZStrType, ".application_rule", typ_kwargs={"flags": {"required": True}})
+        _builder.set_const("ruleType", "NatRule", AAZStrType, ".nat_rule", typ_kwargs={"flags": {"required": True}})
+        _builder.set_const("ruleType", "NetworkRule", AAZStrType, ".network_rule", typ_kwargs={"flags": {"required": True}})
+        _builder.discriminate_by("ruleType", "ApplicationRule")
+        _builder.discriminate_by("ruleType", "NatRule")
+        _builder.discriminate_by("ruleType", "NetworkRule")
 
-        cls._schema_firewall_policy_rule_collection_group_read = _schema_firewall_policy_rule_collection_group_read = AAZObjectType()
+        disc_application_rule = _builder.get("{ruleType:ApplicationRule}")
+        if disc_application_rule is not None:
+            disc_application_rule.set_prop("destinationAddresses", AAZListType, ".application_rule.destination_addresses")
+            disc_application_rule.set_prop("fqdnTags", AAZListType, ".application_rule.fqdn_tags")
+            disc_application_rule.set_prop("httpHeadersToInsert", AAZListType, ".application_rule.http_headers_to_insert")
+            disc_application_rule.set_prop("protocols", AAZListType, ".application_rule.protocols")
+            disc_application_rule.set_prop("sourceAddresses", AAZListType, ".application_rule.source_addresses")
+            disc_application_rule.set_prop("sourceIpGroups", AAZListType, ".application_rule.source_ip_groups")
+            disc_application_rule.set_prop("sourceKubeSelectorGroups", AAZListType, ".application_rule.source_kube_selector_groups")
+            disc_application_rule.set_prop("targetFqdns", AAZListType, ".application_rule.target_fqdns")
+            disc_application_rule.set_prop("targetUrls", AAZListType, ".application_rule.target_urls")
+            disc_application_rule.set_prop("terminateTLS", AAZBoolType, ".application_rule.terminate_tls")
+            disc_application_rule.set_prop("webCategories", AAZListType, ".application_rule.web_categories")
 
-        firewall_policy_rule_collection_group_read = _schema_firewall_policy_rule_collection_group_read
-        firewall_policy_rule_collection_group_read.etag = AAZStrType(
-            flags={"read_only": True},
-        )
-        firewall_policy_rule_collection_group_read.id = AAZStrType()
-        firewall_policy_rule_collection_group_read.name = AAZStrType()
-        firewall_policy_rule_collection_group_read.properties = AAZObjectType(
-            flags={"client_flatten": True},
-        )
-        firewall_policy_rule_collection_group_read.type = AAZStrType(
-            flags={"read_only": True},
-        )
+        destination_addresses = _builder.get("{ruleType:ApplicationRule}.destinationAddresses")
+        if destination_addresses is not None:
+            destination_addresses.set_elements(AAZStrType, ".")
 
-        properties = _schema_firewall_policy_rule_collection_group_read.properties
-        properties.priority = AAZIntType()
-        properties.provisioning_state = AAZStrType(
-            serialized_name="provisioningState",
-            flags={"read_only": True},
-        )
-        properties.rule_collections = AAZListType(
-            serialized_name="ruleCollections",
-        )
+        fqdn_tags = _builder.get("{ruleType:ApplicationRule}.fqdnTags")
+        if fqdn_tags is not None:
+            fqdn_tags.set_elements(AAZStrType, ".")
 
-        rule_collections = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections
-        rule_collections.Element = AAZObjectType()
+        http_headers_to_insert = _builder.get("{ruleType:ApplicationRule}.httpHeadersToInsert")
+        if http_headers_to_insert is not None:
+            http_headers_to_insert.set_elements(AAZObjectType, ".")
 
-        _element = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element
-        _element.name = AAZStrType()
-        _element.priority = AAZIntType()
-        _element.rule_collection_type = AAZStrType(
-            serialized_name="ruleCollectionType",
-            flags={"required": True},
-        )
+        _elements = _builder.get("{ruleType:ApplicationRule}.httpHeadersToInsert[]")
+        if _elements is not None:
+            _elements.set_prop("headerName", AAZStrType, ".header_name")
+            _elements.set_prop("headerValue", AAZStrType, ".header_value")
 
-        disc_firewall_policy_filter_rule_collection = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection")
-        disc_firewall_policy_filter_rule_collection.action = AAZObjectType()
-        disc_firewall_policy_filter_rule_collection.rules = AAZListType()
+        protocols = _builder.get("{ruleType:ApplicationRule}.protocols")
+        if protocols is not None:
+            protocols.set_elements(AAZObjectType, ".")
 
-        action = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").action
-        action.type = AAZStrType()
+        _elements = _builder.get("{ruleType:ApplicationRule}.protocols[]")
+        if _elements is not None:
+            _elements.set_prop("port", AAZIntType, ".port")
+            _elements.set_prop("protocolType", AAZStrType, ".protocol_type")
 
-        rules = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyFilterRuleCollection").rules
-        rules.Element = AAZObjectType()
-        cls._build_schema_firewall_policy_rule_read(rules.Element)
+        source_addresses = _builder.get("{ruleType:ApplicationRule}.sourceAddresses")
+        if source_addresses is not None:
+            source_addresses.set_elements(AAZStrType, ".")
 
-        disc_firewall_policy_nat_rule_collection = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection")
-        disc_firewall_policy_nat_rule_collection.action = AAZObjectType()
-        disc_firewall_policy_nat_rule_collection.rules = AAZListType()
+        source_ip_groups = _builder.get("{ruleType:ApplicationRule}.sourceIpGroups")
+        if source_ip_groups is not None:
+            source_ip_groups.set_elements(AAZStrType, ".")
 
-        action = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").action
-        action.type = AAZStrType()
+        source_kube_selector_groups = _builder.get("{ruleType:ApplicationRule}.sourceKubeSelectorGroups")
+        if source_kube_selector_groups is not None:
+            source_kube_selector_groups.set_elements(AAZStrType, ".")
 
-        rules = _schema_firewall_policy_rule_collection_group_read.properties.rule_collections.Element.discriminate_by("rule_collection_type", "FirewallPolicyNatRuleCollection").rules
-        rules.Element = AAZObjectType()
-        cls._build_schema_firewall_policy_rule_read(rules.Element)
+        target_fqdns = _builder.get("{ruleType:ApplicationRule}.targetFqdns")
+        if target_fqdns is not None:
+            target_fqdns.set_elements(AAZStrType, ".")
 
-        _schema.etag = cls._schema_firewall_policy_rule_collection_group_read.etag
-        _schema.id = cls._schema_firewall_policy_rule_collection_group_read.id
-        _schema.name = cls._schema_firewall_policy_rule_collection_group_read.name
-        _schema.properties = cls._schema_firewall_policy_rule_collection_group_read.properties
-        _schema.type = cls._schema_firewall_policy_rule_collection_group_read.type
+        target_urls = _builder.get("{ruleType:ApplicationRule}.targetUrls")
+        if target_urls is not None:
+            target_urls.set_elements(AAZStrType, ".")
+
+        web_categories = _builder.get("{ruleType:ApplicationRule}.webCategories")
+        if web_categories is not None:
+            web_categories.set_elements(AAZStrType, ".")
+
+        disc_nat_rule = _builder.get("{ruleType:NatRule}")
+        if disc_nat_rule is not None:
+            disc_nat_rule.set_prop("destinationAddresses", AAZListType, ".nat_rule.destination_addresses")
+            disc_nat_rule.set_prop("destinationPorts", AAZListType, ".nat_rule.destination_ports")
+            disc_nat_rule.set_prop("ipProtocols", AAZListType, ".nat_rule.ip_protocols")
+            disc_nat_rule.set_prop("sourceAddresses", AAZListType, ".nat_rule.source_addresses")
+            disc_nat_rule.set_prop("sourceIpGroups", AAZListType, ".nat_rule.source_ip_groups")
+            disc_nat_rule.set_prop("translatedAddress", AAZStrType, ".nat_rule.translated_address")
+            disc_nat_rule.set_prop("translatedFqdn", AAZStrType, ".nat_rule.translated_fqdn")
+            disc_nat_rule.set_prop("translatedPort", AAZStrType, ".nat_rule.translated_port")
+
+        destination_addresses = _builder.get("{ruleType:NatRule}.destinationAddresses")
+        if destination_addresses is not None:
+            destination_addresses.set_elements(AAZStrType, ".")
+
+        destination_ports = _builder.get("{ruleType:NatRule}.destinationPorts")
+        if destination_ports is not None:
+            destination_ports.set_elements(AAZStrType, ".")
+
+        ip_protocols = _builder.get("{ruleType:NatRule}.ipProtocols")
+        if ip_protocols is not None:
+            ip_protocols.set_elements(AAZStrType, ".")
+
+        source_addresses = _builder.get("{ruleType:NatRule}.sourceAddresses")
+        if source_addresses is not None:
+            source_addresses.set_elements(AAZStrType, ".")
+
+        source_ip_groups = _builder.get("{ruleType:NatRule}.sourceIpGroups")
+        if source_ip_groups is not None:
+            source_ip_groups.set_elements(AAZStrType, ".")
+
+        disc_network_rule = _builder.get("{ruleType:NetworkRule}")
+        if disc_network_rule is not None:
+            disc_network_rule.set_prop("destinationAddresses", AAZListType, ".network_rule.destination_addresses")
+            disc_network_rule.set_prop("destinationFqdns", AAZListType, ".network_rule.destination_fqdns")
+            disc_network_rule.set_prop("destinationGeoLocations", AAZListType, ".network_rule.destination_geo_locations")
+            disc_network_rule.set_prop("destinationIpGroups", AAZListType, ".network_rule.destination_ip_groups")
+            disc_network_rule.set_prop("destinationPorts", AAZListType, ".network_rule.destination_ports")
+            disc_network_rule.set_prop("ipProtocols", AAZListType, ".network_rule.ip_protocols")
+            disc_network_rule.set_prop("sourceAddresses", AAZListType, ".network_rule.source_addresses")
+            disc_network_rule.set_prop("sourceGeoLocations", AAZListType, ".network_rule.source_geo_locations")
+            disc_network_rule.set_prop("sourceIpGroups", AAZListType, ".network_rule.source_ip_groups")
+            disc_network_rule.set_prop("sourceKubeSelectorGroups", AAZListType, ".network_rule.source_kube_selector_groups")
+
+        destination_addresses = _builder.get("{ruleType:NetworkRule}.destinationAddresses")
+        if destination_addresses is not None:
+            destination_addresses.set_elements(AAZStrType, ".")
+
+        destination_fqdns = _builder.get("{ruleType:NetworkRule}.destinationFqdns")
+        if destination_fqdns is not None:
+            destination_fqdns.set_elements(AAZStrType, ".")
+
+        destination_geo_locations = _builder.get("{ruleType:NetworkRule}.destinationGeoLocations")
+        if destination_geo_locations is not None:
+            destination_geo_locations.set_elements(AAZStrType, ".")
+
+        destination_ip_groups = _builder.get("{ruleType:NetworkRule}.destinationIpGroups")
+        if destination_ip_groups is not None:
+            destination_ip_groups.set_elements(AAZStrType, ".")
+
+        destination_ports = _builder.get("{ruleType:NetworkRule}.destinationPorts")
+        if destination_ports is not None:
+            destination_ports.set_elements(AAZStrType, ".")
+
+        ip_protocols = _builder.get("{ruleType:NetworkRule}.ipProtocols")
+        if ip_protocols is not None:
+            ip_protocols.set_elements(AAZStrType, ".")
+
+        source_addresses = _builder.get("{ruleType:NetworkRule}.sourceAddresses")
+        if source_addresses is not None:
+            source_addresses.set_elements(AAZStrType, ".")
+
+        source_geo_locations = _builder.get("{ruleType:NetworkRule}.sourceGeoLocations")
+        if source_geo_locations is not None:
+            source_geo_locations.set_elements(AAZStrType, ".")
+
+        source_ip_groups = _builder.get("{ruleType:NetworkRule}.sourceIpGroups")
+        if source_ip_groups is not None:
+            source_ip_groups.set_elements(AAZStrType, ".")
+
+        source_kube_selector_groups = _builder.get("{ruleType:NetworkRule}.sourceKubeSelectorGroups")
+        if source_kube_selector_groups is not None:
+            source_kube_selector_groups.set_elements(AAZStrType, ".")
 
     _schema_firewall_policy_rule_read = None
 
@@ -1402,12 +1145,18 @@ class _UpdateHelper:
         disc_application_rule.fqdn_tags = AAZListType(
             serialized_name="fqdnTags",
         )
+        disc_application_rule.http_headers_to_insert = AAZListType(
+            serialized_name="httpHeadersToInsert",
+        )
         disc_application_rule.protocols = AAZListType()
         disc_application_rule.source_addresses = AAZListType(
             serialized_name="sourceAddresses",
         )
         disc_application_rule.source_ip_groups = AAZListType(
             serialized_name="sourceIpGroups",
+        )
+        disc_application_rule.source_kube_selector_groups = AAZListType(
+            serialized_name="sourceKubeSelectorGroups",
         )
         disc_application_rule.target_fqdns = AAZListType(
             serialized_name="targetFqdns",
@@ -1421,15 +1170,23 @@ class _UpdateHelper:
         disc_application_rule.web_categories = AAZListType(
             serialized_name="webCategories",
         )
-        disc_application_rule.http_headers_to_insert = AAZListType(
-            serialized_name="httpHeadersToInsert",
-        )
 
         destination_addresses = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").destination_addresses
         destination_addresses.Element = AAZStrType()
- 
+
         fqdn_tags = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").fqdn_tags
         fqdn_tags.Element = AAZStrType()
+
+        http_headers_to_insert = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").http_headers_to_insert
+        http_headers_to_insert.Element = AAZObjectType()
+
+        _element = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").http_headers_to_insert.Element
+        _element.header_name = AAZStrType(
+            serialized_name="headerName",
+        )
+        _element.header_value = AAZStrType(
+            serialized_name="headerValue",
+        )
 
         protocols = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").protocols
         protocols.Element = AAZObjectType()
@@ -1446,6 +1203,9 @@ class _UpdateHelper:
         source_ip_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").source_ip_groups
         source_ip_groups.Element = AAZStrType()
 
+        source_kube_selector_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").source_kube_selector_groups
+        source_kube_selector_groups.Element = AAZStrType()
+
         target_fqdns = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").target_fqdns
         target_fqdns.Element = AAZStrType()
 
@@ -1455,18 +1215,6 @@ class _UpdateHelper:
         web_categories = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").web_categories
         web_categories.Element = AAZStrType()
 
-        http_headers_to_insert = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").http_headers_to_insert
-        http_headers_to_insert.Element = AAZObjectType()
-
-        _element = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "ApplicationRule").http_headers_to_insert.Element
-        _element.header_name = AAZStrType(
-            serialized_name="headerName",
-        )
-        _element.header_value = AAZStrType(
-            serialized_name="headerValue",
-        )
-
-        
         disc_nat_rule = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NatRule")
         disc_nat_rule.destination_addresses = AAZListType(
             serialized_name="destinationAddresses",
@@ -1508,13 +1256,15 @@ class _UpdateHelper:
         source_ip_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NatRule").source_ip_groups
         source_ip_groups.Element = AAZStrType()
 
-
         disc_network_rule = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule")
         disc_network_rule.destination_addresses = AAZListType(
             serialized_name="destinationAddresses",
         )
         disc_network_rule.destination_fqdns = AAZListType(
             serialized_name="destinationFqdns",
+        )
+        disc_network_rule.destination_geo_locations = AAZListType(
+            serialized_name="destinationGeoLocations",
         )
         disc_network_rule.destination_ip_groups = AAZListType(
             serialized_name="destinationIpGroups",
@@ -1528,8 +1278,14 @@ class _UpdateHelper:
         disc_network_rule.source_addresses = AAZListType(
             serialized_name="sourceAddresses",
         )
+        disc_network_rule.source_geo_locations = AAZListType(
+            serialized_name="sourceGeoLocations",
+        )
         disc_network_rule.source_ip_groups = AAZListType(
             serialized_name="sourceIpGroups",
+        )
+        disc_network_rule.source_kube_selector_groups = AAZListType(
+            serialized_name="sourceKubeSelectorGroups",
         )
 
         destination_addresses = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").destination_addresses
@@ -1537,6 +1293,9 @@ class _UpdateHelper:
 
         destination_fqdns = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").destination_fqdns
         destination_fqdns.Element = AAZStrType()
+
+        destination_geo_locations = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").destination_geo_locations
+        destination_geo_locations.Element = AAZStrType()
 
         destination_ip_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").destination_ip_groups
         destination_ip_groups.Element = AAZStrType()
@@ -1550,8 +1309,14 @@ class _UpdateHelper:
         source_addresses = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").source_addresses
         source_addresses.Element = AAZStrType()
 
+        source_geo_locations = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").source_geo_locations
+        source_geo_locations.Element = AAZStrType()
+
         source_ip_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").source_ip_groups
         source_ip_groups.Element = AAZStrType()
+
+        source_kube_selector_groups = _schema_firewall_policy_rule_read.discriminate_by("rule_type", "NetworkRule").source_kube_selector_groups
+        source_kube_selector_groups.Element = AAZStrType()
 
         _schema.description = cls._schema_firewall_policy_rule_read.description
         _schema.name = cls._schema_firewall_policy_rule_read.name
