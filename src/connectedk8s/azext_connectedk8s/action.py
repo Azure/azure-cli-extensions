@@ -20,7 +20,7 @@ def _add_configuration_settings(
         try:
             key, value = item.split("=", 1)
             feature, setting = key.split(".")
-            feature = feature.strip().casefold()
+            feature = feature.strip()
             setting = setting.strip()
             value = value.strip()
             if not feature or not setting:
@@ -31,7 +31,15 @@ def _add_configuration_settings(
                 f"{setting_type}_setting_key={setting_type}_setting_value"
             ) from ex
 
-        feature_settings = settings.setdefault(feature, {})
+        feature_key = next(
+            (
+                existing_feature
+                for existing_feature in settings
+                if existing_feature.casefold() == feature.casefold()
+            ),
+            feature,
+        )
+        feature_settings = settings.setdefault(feature_key, {})
         if any(
             existing_setting.casefold() == setting.casefold()
             for existing_setting in feature_settings
