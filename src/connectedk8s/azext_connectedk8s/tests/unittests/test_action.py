@@ -56,6 +56,54 @@ def test_configuration_settings_combine_feature_names_case_insensitively(
     }
 
 
+@pytest.mark.parametrize("feature", ["WorkloadIdentity", "PROXY", "Logging"])
+def test_configuration_options_share_canonical_features_with_injected_settings(feature):
+    from azext_connectedk8s import custom
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--configuration-settings", action=AddConfigurationSettings, nargs="+"
+    )
+    parser.add_argument(
+        "--config-protected-settings",
+        dest="configuration_protected_settings",
+        action=AddConfigurationProtectedSettings,
+        nargs="+",
+    )
+    namespace = parser.parse_args(
+        [
+            "--configuration-settings",
+            f"{feature}.version=1.0.12",
+            "--config-protected-settings",
+            f"{feature.lower()}.custom=value",
+        ]
+    )
+    settings, protected, redacted = custom.add_config_protected_settings(
+        "http://proxy.example:8080",
+        "",
+        "",
+        "",
+        "/var/log/containers",
+        namespace.configuration_settings,
+        namespace.configuration_protected_settings,
+    )
+    configurations = custom.generate_arc_agent_configuration(
+        settings, redacted, is_dp_call=True
+    )
+    matching = [
+        item for item in configurations if item.feature.casefold() == feature.casefold()
+    ]
+
+    assert len(matching) == 1
+    assert matching[0].feature == feature.casefold()
+    assert matching[0].settings["version"] == "1.0.12"
+    assert (
+        matching[0].protected_settings["custom"]
+        == f"redacted:{feature.casefold()}:custom"
+    )
+    assert protected[feature.casefold()]["custom"] == "value"
+
+
 @pytest.mark.parametrize(
     "action,option",
     [

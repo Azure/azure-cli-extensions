@@ -20,7 +20,7 @@ def _add_configuration_settings(
         try:
             key, value = item.split("=", 1)
             feature, setting = key.split(".")
-            feature = feature.strip()
+            feature = feature.strip().casefold()
             setting = setting.strip()
             value = value.strip()
             if not feature or not setting:
