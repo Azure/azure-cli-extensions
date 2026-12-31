@@ -5,14 +5,15 @@ Release History
 1.11.7
 ++++++
 * Update the cluster prediagnostics image to 1.39.6.
-* Handle configuration setting names case-insensitively, reject duplicates, trim input, and support settings-only agent updates.
+* Normalize feature names across configuration and protected settings, reject duplicate settings, trim input, and support settings-only agent updates.
+* Preserve Arc-managed proxy bypass endpoints and ownership when updating protected proxy.no_proxy settings, including empty ranges.
 * Validate the Azure region before running cluster diagnostics and report Kubernetes version and distribution earlier during onboarding.
 * Improve error classification for polling, updates, missing clusters, ConfigMap reads, client proxy credentials, and kubeconfig loading.
 * Clarify Azure Arc authentication configuration errors and Kubernetes API server watch-cache HTTP 504 failures.
-* Continue cluster cleanup when the resource group is missing and warn when no Linux node is Ready.
+* Continue cluster cleanup when the resource group is missing and warn before prediagnostics when Linux nodes are missing or none are Ready.
 * Update the client proxy version to 1.3.036222.
 * Refresh the client proxy kubeconfig after Hybrid Connection re-registration without changing the selected context or its namespace.
-* Write merged kubeconfigs atomically so concurrent readers never see partial updates, preserving file permissions and symbolic links.
+* Write merged kubeconfigs atomically so concurrent readers never see partial updates, preserving file permissions, Linux access ACLs, and symbolic links.
 
 1.11.6
 ++++++
