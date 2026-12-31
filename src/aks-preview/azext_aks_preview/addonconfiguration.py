@@ -346,8 +346,9 @@ def update_addons(
                 logAnalyticsConstName = CONST_MONITORING_LOG_ANALYTICS_WORKSPACE_RESOURCE_ID
                 if addon_profile.enabled and check_enabled:
                     raise CLIError('The monitoring addon is already enabled for this managed cluster.\n'
-                                   'To change monitoring configuration, run "az aks disable-addons -a monitoring"'
-                                   ' before enabling it again.')
+                                   'To change monitoring configuration, run '
+                                   f'"az aks disable-addons -a monitoring -n {name} -g {resource_group_name}" '
+                                   'before enabling it again.')
                 if not workspace_resource_id:
                     workspace_resource_id = ensure_default_log_analytics_workspace_for_monitoring(
                         cmd,
@@ -378,7 +379,7 @@ def update_addons(
                 if addon_profile.enabled and check_enabled:
                     raise CLIError('The virtual-node addon is already enabled for this managed cluster.\n'
                                    'To change virtual-node configuration, run '
-                                   '"az aks disable-addons -a virtual-node -g {resource_group_name}" '
+                                   f'"az aks disable-addons -a virtual-node -n {name} -g {resource_group_name}" '
                                    'before enabling it again.')
                 if not subnet_name:
                     raise CLIError(
