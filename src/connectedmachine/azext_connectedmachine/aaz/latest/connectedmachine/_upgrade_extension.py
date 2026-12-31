@@ -18,7 +18,7 @@ class UpgradeExtension(AAZCommand):
     """Upgrade Machine Extensions.
 
     :example: Sample command for upgrade-extension
-        az connectedmachine extension upgrade --machine-name "myMachineName" --resource-group "myResourceGroup" --subscription "mySubscription" --targets "{"Microsoft.Compute.CustomScriptExtension": "{"targetVersion": "1.10"}", "Microsoft.Azure.Monitoring": "{"targetVersion": "2.0"}"}"
+        az connectedmachine upgrade-extension --machine-name "myMachineName" --resource-group "myResourceGroup" --subscription "mySubscription" --extension-targets '{"Microsoft.Compute.CustomScriptExtension": {"targetVersion": "1.10"}, "Microsoft.Azure.Monitoring": {"targetVersion": "2.0"}}'
     """
 
     _aaz_info = {
