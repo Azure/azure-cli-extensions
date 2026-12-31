@@ -2080,3 +2080,29 @@ def test_manual_upgrade_carries_arc_ownership_and_other_helm_values(
     no_proxy = values["global"]["noProxy"].replace(",", r"\,").replace("/", r"\/")
     assert f"global.noProxy={no_proxy}" in command
     custom.get_all_helm_values.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "kwargs, expected_distro, expect_detect",
+    [
+        ({"distribution": "generic"}, "generic", False),
+        ({}, "kubeadm", True),
+        ({"infrastructure": "azure_stack_hci"}, "kubeadm", True),
+    ],
+    ids=["explicit-generic", "omitted-auto-detects", "hci-omitted-auto-detects"],
+)
+def test_connect_distribution_explicit_generic_vs_auto_detect(
+    proxy_command_environment, kwargs, expected_distro, expect_detect
+):
+    env = proxy_command_environment
+    custom.get_kubernetes_distro.return_value = "kubeadm"
+
+    custom.create_connectedk8s(env.cmd, env.client, "rg", "cluster", **kwargs)
+
+    cc_payload = custom.put_cc_resource.call_args.args[4]
+    assert cc_payload.properties.distribution == expected_distro
+    assert custom.utils.helm_install_release.call_args.args[2] == expected_distro
+    if expect_detect:
+        custom.get_kubernetes_distro.assert_called_once()
+    else:
+        custom.get_kubernetes_distro.assert_not_called()

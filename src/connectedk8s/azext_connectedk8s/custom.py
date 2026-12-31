@@ -288,7 +288,7 @@ def create_connectedk8s(
     kube_context: str | None = None,
     no_wait: bool = False,
     tags: dict[str, str] | None = None,
-    distribution: str = "generic",
+    distribution: str | None = None,
     infrastructure: str = "generic",
     disable_auto_upgrade: bool = False,
     cl_oid: str | None = None,
@@ -470,8 +470,10 @@ def create_connectedk8s(
         "aks_edge_k8s",
     ]
 
-    if (infrastructure.lower() == "azure_stack_hci") and (
-        distribution.lower() in lowbandwith_distros
+    if (
+        infrastructure.lower() == "azure_stack_hci"
+        and distribution is not None
+        and distribution.lower() in lowbandwith_distros
     ):
         lowbandwidth = True
 
@@ -684,7 +686,7 @@ def create_connectedk8s(
         f"Step: {utils.get_utctimestring()}: Determining Cluster Distribution and Infrastructure"
     )
     # Get kubernetes cluster info
-    if distribution == "generic":
+    if distribution is None:
         kubernetes_distro = get_kubernetes_distro(
             node_api_response, cmd=cmd
         )  # (cluster heuristics)

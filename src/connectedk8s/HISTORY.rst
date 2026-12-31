@@ -2,6 +2,10 @@
 
 Release History
 ===============
+1.11.7
+++++++
+* Fix `az connectedk8s connect` replacing an explicit `--distribution generic` with the detected distribution.
+
 1.11.6
 ++++++
 * Update the cluster prediagnostics image to 1.39.3.
