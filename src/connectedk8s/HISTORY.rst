@@ -11,8 +11,6 @@ Release History
 * Clarify Azure Arc authentication configuration errors and Kubernetes API server watch-cache HTTP 504 failures.
 * Continue cluster cleanup when the resource group is missing and warn when no Linux node is Ready.
 * Update the client proxy version to 1.3.036222.
-* Refresh the client proxy kubeconfig after Hybrid Connection re-registration without changing the selected context or its namespace.
-* Write merged kubeconfigs atomically so concurrent readers never see partial updates, preserving file permissions, Linux ownership and access ACLs, and symbolic links.
 
 1.11.6
 ++++++

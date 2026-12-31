@@ -2,11 +2,9 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
-import errno
 import json
 import os
 import stat
-import struct
 import sys
 from base64 import b64decode, b64encode
 from copy import deepcopy
@@ -1469,433 +1467,6 @@ def test_merge_kubernetes_configurations_does_not_rereport_az_cli_error(monkeypa
     report_error.assert_not_called()
 
 
-@pytest.fixture
-def kubeconfig_merge_files(tmp_path):
-    directory = tmp_path / "kube"
-    directory.mkdir()
-    existing_file = directory / "config"
-    addition_file = tmp_path / "addition.yaml"
-    existing = {
-        "apiVersion": "v1",
-        "clusters": [],
-        "contexts": [],
-        "current-context": "other",
-        "users": [{"name": "proxy", "user": {"token": "old-token"}}],
-    }
-    addition = {
-        **existing,
-        "current-context": "proxy",
-        "users": [{"name": "proxy", "user": {"token": "refreshed-token"}}],
-    }
-    existing_file.write_text(custom.yaml.safe_dump(existing), encoding="utf-8")
-    addition_file.write_text(custom.yaml.safe_dump(addition), encoding="utf-8")
-    return SimpleNamespace(
-        existing=existing_file,
-        addition=addition_file,
-        expected={**addition, "current-context": "other"},
-    )
-
-
-@pytest.mark.parametrize("set_current_context", [False, True])
-def test_merge_kubernetes_configurations_keeps_complete_config_visible_until_replace(
-    kubeconfig_merge_files, monkeypatch, set_current_context
-):
-    files = kubeconfig_merge_files
-    original = files.existing.read_bytes()
-    safe_dump = custom.yaml.safe_dump
-    replace = custom.os.replace
-    replacements = []
-    expected = {
-        **files.expected,
-        "current-context": "proxy" if set_current_context else "other",
-    }
-
-    def dump_in_parts(data, stream, **kwargs):
-        serialized = safe_dump(data, **kwargs)
-        midpoint = len(serialized) // 2
-        stream.write(serialized[:midpoint])
-        stream.flush()
-        assert files.existing.read_bytes() == original
-        stream.write(serialized[midpoint:])
-
-    def replace_complete_file(source, destination):
-        assert os.path.dirname(source) == str(files.existing.parent.resolve())
-        assert destination == str(files.existing.resolve())
-        assert files.existing.read_bytes() == original
-        with open(source, encoding="utf-8") as stream:
-            assert custom.yaml.safe_load(stream) == expected
-        replacements.append(destination)
-        replace(source, destination)
-
-    monkeypatch.setattr(custom.yaml, "safe_dump", dump_in_parts)
-    monkeypatch.setattr(custom.os, "replace", replace_complete_file)
-
-    custom.merge_kubernetes_configurations(
-        str(files.existing),
-        str(files.addition),
-        True,
-        set_current_context=set_current_context,
-    )
-
-    assert replacements == [str(files.existing.resolve())]
-    assert custom.yaml.safe_load(files.existing.read_text(encoding="utf-8")) == expected
-    assert list(files.existing.parent.iterdir()) == [files.existing]
-
-
-@pytest.mark.parametrize("failure_point", ["safe_dump", "fsync", "copymode", "replace"])
-def test_merge_kubernetes_configurations_preserves_original_and_cleans_up_on_write_failure(
-    kubeconfig_merge_files, monkeypatch, capsys, failure_point
-):
-    files = kubeconfig_merge_files
-    original = files.existing.read_bytes()
-    telemetry = MagicMock()
-    monkeypatch.setattr(custom, "telemetry", telemetry)
-
-    def fail(*args, **kwargs):
-        if failure_point == "safe_dump":
-            args[1].write("partial configuration")
-            args[1].flush()
-        raise OSError("injected write failure")
-
-    module = {
-        "safe_dump": custom.yaml,
-        "fsync": custom.os,
-        "copymode": custom.shutil,
-        "replace": custom.os,
-    }[failure_point]
-    monkeypatch.setattr(module, failure_point, fail)
-
-    with pytest.raises(custom.CLIInternalError, match="injected write failure"):
-        custom.merge_kubernetes_configurations(
-            str(files.existing),
-            str(files.addition),
-            True,
-            set_current_context=False,
-        )
-
-    assert files.existing.read_bytes() == original
-    assert list(files.existing.parent.iterdir()) == [files.existing]
-    assert capsys.readouterr().out == ""
-    telemetry.set_exception.assert_called_once()
-    assert telemetry.set_exception.call_args.kwargs["fault_type"] == (
-        custom.consts.Failed_To_Merge_Kubeconfig_File
-    )
-
-
-@pytest.mark.skipif(
-    os.name == "nt", reason="POSIX file modes are not supported on Windows"
-)
-@pytest.mark.parametrize("mode", [0o600, 0o640])
-def test_merge_kubernetes_configurations_preserves_file_permissions(
-    kubeconfig_merge_files, mode
-):
-    files = kubeconfig_merge_files
-    files.existing.chmod(mode)
-
-    custom.merge_kubernetes_configurations(
-        str(files.existing), str(files.addition), True, set_current_context=False
-    )
-
-    assert stat.S_IMODE(files.existing.stat().st_mode) == mode
-
-
-@pytest.mark.parametrize("link_kind", ["relative", "absolute", "chain"])
-def test_merge_kubernetes_configurations_updates_symlink_target_without_replacing_link(
-    kubeconfig_merge_files, tmp_path, link_kind
-):
-    files = kubeconfig_merge_files
-    target_directory = tmp_path / "target"
-    target_directory.mkdir()
-    target = target_directory / "config"
-    files.existing.rename(target)
-    link_target = (
-        os.path.relpath(target, files.existing.parent)
-        if link_kind != "absolute"
-        else str(target)
-    )
-    try:
-        files.existing.symlink_to(link_target)
-        if link_kind == "chain":
-            intermediate = files.existing.parent / "intermediate"
-            files.existing.rename(intermediate)
-            files.existing.symlink_to("intermediate")
-    except OSError as ex:
-        if os.name == "nt" and ex.winerror == 1314:
-            pytest.skip(
-                "Creating symlinks requires Windows Developer Mode or privilege"
-            )
-        raise
-    original_link = os.readlink(files.existing)
-
-    custom.merge_kubernetes_configurations(
-        str(files.existing), str(files.addition), True, set_current_context=False
-    )
-
-    assert files.existing.is_symlink()
-    assert os.readlink(files.existing) == original_link
-    assert custom.yaml.safe_load(target.read_text(encoding="utf-8")) == files.expected
-    assert files.existing.read_bytes() == target.read_bytes()
-    assert list(target_directory.iterdir()) == [target]
-    if link_kind == "chain":
-        assert intermediate.is_symlink()
-        assert os.readlink(intermediate) == link_target
-
-
-def _posix_acl(named_user_permissions):
-    return struct.pack("<I", 2) + b"".join(
-        struct.pack("<HHI", tag, permissions, identifier)
-        for tag, permissions, identifier in [
-            (1, 6, 0xFFFFFFFF),
-            (2, named_user_permissions, 65534),
-            (4, 4, 0xFFFFFFFF),
-            (16, 4, 0xFFFFFFFF),
-            (32, 0, 0xFFFFFFFF),
-        ]
-    )
-
-
-@pytest.mark.skipif(sys.platform != "linux", reason="Linux POSIX access ACLs")
-@pytest.mark.parametrize("original_has_acl", [False, True])
-def test_merge_kubernetes_configurations_does_not_grant_inherited_acl_access(
-    kubeconfig_merge_files, monkeypatch, original_has_acl
-):
-    files = kubeconfig_merge_files
-    files.existing.chmod(0o640)
-    original_acl = _posix_acl(0) if original_has_acl else None
-    try:
-        if original_acl is not None:
-            os.setxattr(files.existing, "system.posix_acl_access", original_acl)
-        os.setxattr(files.existing.parent, "system.posix_acl_default", _posix_acl(4))
-    except OSError as ex:
-        if ex.errno == errno.ENOTSUP:
-            pytest.skip("Filesystem does not support POSIX ACLs")
-        raise
-    replace = custom.os.replace
-    replacements = []
-
-    def verify_acl_before_replace(source, destination):
-        if original_acl is None:
-            with pytest.raises(OSError) as raised:
-                os.getxattr(source, "system.posix_acl_access")
-            assert raised.value.errno == errno.ENODATA
-        else:
-            assert os.getxattr(source, "system.posix_acl_access") == original_acl
-        replacements.append(destination)
-        replace(source, destination)
-
-    monkeypatch.setattr(custom.os, "replace", verify_acl_before_replace)
-    custom.merge_kubernetes_configurations(
-        str(files.existing), str(files.addition), True, set_current_context=False
-    )
-    assert replacements == [str(files.existing.resolve())]
-    assert stat.S_IMODE(files.existing.stat().st_mode) == 0o640
-    assert custom.yaml.safe_load(files.existing.read_text()) == files.expected
-
-
-@pytest.mark.skipif(sys.platform != "linux", reason="Linux POSIX access ACLs")
-@pytest.mark.parametrize("operation", ["setxattr", "removexattr"])
-def test_merge_kubernetes_configurations_acl_failure_leaves_original_unchanged(
-    kubeconfig_merge_files, monkeypatch, operation
-):
-    files = kubeconfig_merge_files
-    if operation == "setxattr":
-        os.setxattr(files.existing, "system.posix_acl_access", _posix_acl(0))
-    original = files.existing.read_bytes()
-    telemetry = MagicMock()
-    monkeypatch.setattr(custom, "telemetry", telemetry)
-    monkeypatch.setattr(
-        custom.os,
-        operation,
-        MagicMock(side_effect=PermissionError(errno.EACCES, "ACL preservation denied")),
-    )
-    replace = MagicMock()
-    monkeypatch.setattr(custom.os, "replace", replace)
-    with pytest.raises(custom.CLIInternalError, match="ACL preservation denied"):
-        custom.merge_kubernetes_configurations(
-            str(files.existing), str(files.addition), True, set_current_context=False
-        )
-    assert files.existing.read_bytes() == original
-    assert list(files.existing.parent.iterdir()) == [files.existing]
-    replace.assert_not_called()
-    telemetry.set_exception.assert_called_once()
-
-
-@pytest.mark.skipif(
-    sys.platform != "linux" or os.geteuid() != 0,
-    reason="Changing Linux file ownership requires root",
-)
-@pytest.mark.parametrize("uid,gid", [(12345, 12345), (0, 12345), (12345, 0)])
-@pytest.mark.parametrize("original_has_acl", [False, True])
-def test_merge_kubernetes_configurations_preserves_owner_and_group_before_acl_copy(
-    kubeconfig_merge_files, monkeypatch, uid, gid, original_has_acl
-):
-    files = kubeconfig_merge_files
-    os.chown(files.existing, uid, gid)
-    files.existing.chmod(0o640)
-    original_acl = _posix_acl(0) if original_has_acl else None
-    if original_acl is not None:
-        os.setxattr(files.existing, "system.posix_acl_access", original_acl)
-    setxattr = custom.os.setxattr
-
-    def verify_owner_before_acl_copy(path, name, value):
-        metadata = os.stat(path)
-        assert (metadata.st_uid, metadata.st_gid) == (uid, gid)
-        setxattr(path, name, value)
-
-    monkeypatch.setattr(custom.os, "setxattr", verify_owner_before_acl_copy)
-    custom.merge_kubernetes_configurations(
-        str(files.existing), str(files.addition), True, set_current_context=False
-    )
-    metadata = files.existing.stat()
-    assert (metadata.st_uid, metadata.st_gid) == (uid, gid)
-    assert stat.S_IMODE(metadata.st_mode) == 0o640
-    if original_acl is not None:
-        assert os.getxattr(files.existing, "system.posix_acl_access") == original_acl
-    assert custom.yaml.safe_load(files.existing.read_text()) == files.expected
-
-
-@pytest.mark.skipif(
-    sys.platform != "linux" or os.geteuid() != 0,
-    reason="Changing Linux file ownership requires root",
-)
-def test_merge_kubernetes_configurations_ownership_failure_leaves_original_unchanged(
-    kubeconfig_merge_files, monkeypatch
-):
-    files = kubeconfig_merge_files
-    os.chown(files.existing, 12345, 12345)
-    original = files.existing.read_bytes()
-    telemetry = MagicMock()
-    monkeypatch.setattr(custom, "telemetry", telemetry)
-    monkeypatch.setattr(
-        custom.os,
-        "chown",
-        MagicMock(
-            side_effect=PermissionError(errno.EPERM, "Ownership preservation denied")
-        ),
-    )
-    getxattr = MagicMock()
-    replace = MagicMock()
-    monkeypatch.setattr(custom.os, "getxattr", getxattr)
-    monkeypatch.setattr(custom.os, "replace", replace)
-    with pytest.raises(custom.CLIInternalError, match="Ownership preservation denied"):
-        custom.merge_kubernetes_configurations(
-            str(files.existing), str(files.addition), True, set_current_context=False
-        )
-    assert files.existing.read_bytes() == original
-    metadata = files.existing.stat()
-    assert (metadata.st_uid, metadata.st_gid) == (12345, 12345)
-    assert list(files.existing.parent.iterdir()) == [files.existing]
-    getxattr.assert_not_called()
-    replace.assert_not_called()
-    telemetry.set_exception.assert_called_once()
-
-
-@pytest.mark.parametrize("current_context", ["proxy", "other"])
-@pytest.mark.parametrize("set_current_context", [False, True])
-@pytest.mark.parametrize(
-    "unrelated_context",
-    [
-        {"name": "unrelated", "context": {"namespace": "unrelated"}},
-        {"name": "unrelated"},
-        {"name": "unrelated", "context": None},
-        {"context": {"namespace": "unrelated"}},
-    ],
-)
-def test_merge_kubernetes_configurations_preserves_namespace_on_refresh(
-    tmp_path,
-    current_context,
-    set_current_context,
-    unrelated_context,
-):
-    existing_file = tmp_path / "existing.yaml"
-    addition_file = tmp_path / "addition.yaml"
-    existing_file.write_text(
-        custom.yaml.safe_dump(
-            {
-                "apiVersion": "v1",
-                "clusters": [
-                    {"name": "proxy", "cluster": {"server": "https://old"}},
-                    {"name": "other", "cluster": {"server": "https://other"}},
-                ],
-                "contexts": [
-                    unrelated_context,
-                    {
-                        "name": "proxy",
-                        "context": {
-                            "cluster": "proxy",
-                            "user": "proxy",
-                            "namespace": "production",
-                        },
-                    },
-                    {
-                        "name": "other",
-                        "context": {"cluster": "other", "user": "other"},
-                    },
-                ],
-                "current-context": current_context,
-                "kind": "Config",
-                "users": [
-                    {"name": "proxy", "user": {"token": "old-token"}},
-                    {"name": "other", "user": {"token": "other-token"}},
-                ],
-            }
-        ),
-        encoding="utf-8",
-    )
-    addition_file.write_text(
-        custom.yaml.safe_dump(
-            {
-                "apiVersion": "v1",
-                "clusters": [
-                    {"name": "proxy", "cluster": {"server": "https://refreshed"}}
-                ],
-                "contexts": [
-                    {
-                        "name": "proxy",
-                        "context": {"cluster": "proxy", "user": "proxy"},
-                    }
-                ],
-                "current-context": "proxy",
-                "kind": "Config",
-                "users": [{"name": "proxy", "user": {"token": "refreshed-token"}}],
-            }
-        ),
-        encoding="utf-8",
-    )
-
-    custom.merge_kubernetes_configurations(
-        str(existing_file),
-        str(addition_file),
-        True,
-        set_current_context=set_current_context,
-    )
-
-    merged = custom.yaml.safe_load(existing_file.read_text(encoding="utf-8"))
-    assert merged["current-context"] == (
-        "proxy" if set_current_context else current_context
-    )
-    proxy_context = next(
-        context for context in merged["contexts"] if context.get("name") == "proxy"
-    )["context"]
-    assert proxy_context == {
-        "cluster": "proxy",
-        "user": "proxy",
-        **({} if set_current_context else {"namespace": "production"}),
-    }
-    assert (
-        next(user for user in merged["users"] if user["name"] == "proxy")["user"][
-            "token"
-        ]
-        == "refreshed-token"
-    )
-    assert (
-        next(cluster for cluster in merged["clusters"] if cluster["name"] == "proxy")[
-            "cluster"
-        ]["server"]
-        == "https://refreshed"
-    )
-
-
 def test_merge_kubernetes_configurations_reports_unexpected_load_as_kubeconfig_failure(
     monkeypatch,
 ):
@@ -1969,15 +1540,22 @@ def test_client_side_proxy_does_not_rereport_merge_az_cli_error(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "flag", [custom.ProxyStatus.HCTokenRefresh, custom.ProxyStatus.AllRefresh]
+    "flag",
+    [
+        custom.ProxyStatus.FirstRun,
+        custom.ProxyStatus.HCTokenRefresh,
+        custom.ProxyStatus.AllRefresh,
+        custom.ProxyStatus.AccessTokenRefresh,
+    ],
 )
-def test_client_side_proxy_updates_kubeconfig_after_reregistration(monkeypatch, flag):
+def test_client_side_proxy_merges_kubeconfig_only_on_first_run(monkeypatch, flag):
     process = MagicMock()
     response = MagicMock()
     response.text = '{"kubeconfigs": [{"value": "YXBpVmVyc2lvbjogdjE="}]}'
     merge_credentials = MagicMock()
-
+    register = MagicMock(return_value=response)
     monkeypatch.setattr(custom, "get_subscription_id", MagicMock(return_value="sub"))
+    monkeypatch.setattr(custom, "Popen", MagicMock(return_value=process))
     monkeypatch.setattr(
         custom.proxylogic,
         "get_cluster_user_credentials",
@@ -1988,11 +1566,7 @@ def test_client_side_proxy_updates_kubeconfig_after_reregistration(monkeypatch, 
         "prepare_clientproxy_data",
         MagicMock(return_value={"hybridConnectionConfig": {"expirationTime": 123}}),
     )
-    monkeypatch.setattr(
-        custom.proxylogic,
-        "post_register_to_proxy",
-        MagicMock(return_value=response),
-    )
+    monkeypatch.setattr(custom.proxylogic, "post_register_to_proxy", register)
     monkeypatch.setattr(custom, "print_or_merge_credentials", merge_credentials)
 
     hc_expiry, _, returned_process = custom.client_side_proxy(
@@ -2007,49 +1581,47 @@ def test_client_side_proxy_updates_kubeconfig_after_reregistration(monkeypatch, 
         47011,
         False,
         token="service-account-token",
-        path="kubeconfig",
+        path="-",
         context_name="proxy-context",
         clientproxy_process=process,
     )
 
-    assert hc_expiry == 123
     assert returned_process is process
-    merge_credentials.assert_called_once_with(
-        "kubeconfig", "apiVersion: v1", True, "proxy-context", False
-    )
+    if flag == custom.ProxyStatus.FirstRun:
+        merge_credentials.assert_called_once_with(
+            "-", "apiVersion: v1", True, "proxy-context"
+        )
+    else:
+        merge_credentials.assert_not_called()
+    if flag == custom.ProxyStatus.AccessTokenRefresh:
+        register.assert_not_called()
+        assert hc_expiry == 0
+    else:
+        register.assert_called_once()
+        assert hc_expiry == 123
     process.terminate.assert_not_called()
 
 
-def test_client_side_proxy_does_not_merge_on_access_token_only_refresh(monkeypatch):
-    process = MagicMock()
-    merge_credentials = MagicMock()
+def test_merge_kubernetes_configurations_keeps_existing_file_identity(tmp_path):
+    existing_file = tmp_path / "config"
+    addition_file = tmp_path / "addition"
+    configuration = {
+        "apiVersion": "v1",
+        "clusters": [],
+        "contexts": [],
+        "users": [],
+        "current-context": "proxy",
+    }
+    existing_file.write_text(custom.yaml.safe_dump(configuration), encoding="utf-8")
+    addition_file.write_text(custom.yaml.safe_dump(configuration), encoding="utf-8")
+    original = existing_file.stat()
 
-    monkeypatch.setattr(custom, "get_subscription_id", MagicMock(return_value="sub"))
-    monkeypatch.setattr(
-        custom.proxylogic,
-        "handle_post_at_to_csp",
-        MagicMock(return_value=456),
-    )
-    monkeypatch.setattr(custom, "print_or_merge_credentials", merge_credentials)
+    custom.merge_kubernetes_configurations(str(existing_file), str(addition_file), True)
 
-    _, at_expiry, returned_process = custom.client_side_proxy(
-        MagicMock(),
-        "tenant",
-        MagicMock(),
-        "rg",
-        "cluster",
-        custom.ProxyStatus.AccessTokenRefresh,
-        ["clientproxy"],
-        47010,
-        47011,
-        False,
-        clientproxy_process=process,
-    )
-
-    assert at_expiry == 456
-    assert returned_process is process
-    merge_credentials.assert_not_called()
-    process.terminate.assert_not_called()
+    assert existing_file.stat().st_ino == original.st_ino
+    assert stat.S_IMODE(existing_file.stat().st_mode) == stat.S_IMODE(original.st_mode)
+    assert custom.yaml.safe_load(existing_file.read_text()) == configuration
+    assert set(tmp_path.iterdir()) == {existing_file, addition_file}
 
 
 def create_node(

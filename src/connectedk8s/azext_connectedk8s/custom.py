@@ -4685,11 +4685,7 @@ def load_kubernetes_configuration(filename: str) -> dict[str, Any]:
 
 
 def print_or_merge_credentials(
-    path: str,
-    kubeconfig: str,
-    overwrite_existing: bool,
-    context_name: str | None,
-    set_current_context: bool = True,
+    path: str, kubeconfig: str, overwrite_existing: bool, context_name: str | None
 ) -> None:
     """Merge an unencrypted kubeconfig into the file at the specified path, or print it to
     stdout if the path is "-".
@@ -4725,11 +4721,7 @@ def print_or_merge_credentials(
         additional_file.write(kubeconfig)
         additional_file.flush()
         merge_kubernetes_configurations(
-            path,
-            temp_path,
-            overwrite_existing,
-            context_name,
-            set_current_context,
+            path, temp_path, overwrite_existing, context_name
         )
     except yaml.YAMLError as ex:
         logger.warning("Failed to merge credentials to kube config file: %s", ex)
@@ -4743,7 +4735,6 @@ def merge_kubernetes_configurations(
     addition_file: str,
     replace: bool,
     context_name: str | None = None,
-    set_current_context: bool = True,
 ) -> None:
     try:
         existing = load_kubernetes_configuration(existing_file)
@@ -4777,32 +4768,10 @@ def merge_kubernetes_configurations(
     if not existing:
         existing = addition
     else:
-        if not set_current_context:
-            for ctx in addition.get("contexts") or []:
-                if not isinstance(ctx, dict):
-                    continue
-                name = ctx.get("name")
-                context = ctx.get("context")
-                if not name or not isinstance(context, dict):
-                    continue
-                existing_context = next(
-                    (
-                        candidate.get("context")
-                        for candidate in existing.get("contexts") or []
-                        if isinstance(candidate, dict) and candidate.get("name") == name
-                    ),
-                    None,
-                )
-                if (
-                    isinstance(existing_context, dict)
-                    and "namespace" in existing_context
-                ):
-                    context["namespace"] = existing_context.get("namespace")
         handle_merge(existing, addition, "clusters", replace)
         handle_merge(existing, addition, "users", replace)
         handle_merge(existing, addition, "contexts", replace)
-        if set_current_context:
-            existing["current-context"] = addition["current-context"]
+        existing["current-context"] = addition["current-context"]
 
     # check that ~/.kube/config is only read- and writable by its owner
     if platform.system() != "Windows":
@@ -4814,67 +4783,21 @@ def merge_kubernetes_configurations(
                 existing_file_perms,
             )
 
-    temp_path = None
-    try:
-        # Replace the symlink target, not the link itself.
-        destination = os.path.realpath(existing_file)
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=os.path.dirname(destination),
-            delete=False,
-        ) as stream:
-            temp_path = stream.name
+    with open(existing_file, "w+", encoding="utf-8") as stream:
+        try:
             yaml.safe_dump(existing, stream, default_flow_style=False)
-            stream.flush()
-            os.fsync(stream.fileno())
-        if platform.system() == "Linux":
-            destination_stat = os.stat(destination)
-            temporary_stat = os.stat(temp_path)
-            if (temporary_stat.st_uid, temporary_stat.st_gid) != (
-                destination_stat.st_uid,
-                destination_stat.st_gid,
-            ):
-                os.chown(temp_path, destination_stat.st_uid, destination_stat.st_gid)
-            # Mode copying can activate an inherited named-user ACL. Synchronize
-            # the access ACL first, including removing entries absent on the source.
-            try:
-                access_acl = os.getxattr(destination, "system.posix_acl_access")
-            except OSError as acl_error:
-                if acl_error.errno not in (errno.ENODATA, errno.ENOTSUP):
-                    raise
-                try:
-                    os.removexattr(temp_path, "system.posix_acl_access")
-                except OSError as removal_error:
-                    if removal_error.errno not in (errno.ENODATA, errno.ENOTSUP):
-                        raise
-                    logger.debug(
-                        "No access ACL to remove from temporary kubeconfig: %s",
-                        removal_error,
-                    )
-            else:
-                os.setxattr(temp_path, "system.posix_acl_access", access_acl)
-        shutil.copymode(destination, temp_path)
-        os.replace(temp_path, destination)
-        temp_path = None
-    except Exception as e:
-        telemetry.set_exception(
-            exception=e,
-            fault_type=consts.Failed_To_Merge_Kubeconfig_File,
-            summary="Exception while merging the kubeconfig file",
-        )
-        raise CLIInternalError(
-            f"Exception while merging the kubeconfig file: {e}"
-        ) from e
-    finally:
-        if temp_path is not None:
-            os.remove(temp_path)
+        except Exception as e:
+            telemetry.set_exception(
+                exception=e,
+                fault_type=consts.Failed_To_Merge_Kubeconfig_File,
+                summary="Exception while merging the kubeconfig file",
+            )
+            raise CLIInternalError(
+                f"Exception while merging the kubeconfig file: {e}"
+            ) from e
 
     current_context = addition.get("current-context", "UNKNOWN")
-    if set_current_context:
-        msg = f'Merged "{current_context}" as current context in {existing_file}'
-    else:
-        msg = f'Updated "{current_context}" in {existing_file}'
+    msg = f'Merged "{current_context}" as current context in {existing_file}'
     print(msg)
 
 
@@ -5289,7 +5212,7 @@ def client_side_proxy(
             correlation_id=correlation_id,
         )
 
-    if ProxyStatus.should_hc_token_refresh(flag):
+    if flag == ProxyStatus.FirstRun:
         # Decoding kubeconfig into a string
         try:
             kubeconfig = json.loads(response.text)
@@ -5306,27 +5229,20 @@ def client_side_proxy(
         kubeconfig = b64decode(kubeconfig).decode("utf-8")
 
         try:
-            print_or_merge_credentials(
-                path,
-                kubeconfig,
-                True,
-                context_name,
-                flag == ProxyStatus.FirstRun,
-            )
-            if flag == ProxyStatus.FirstRun:
-                if path != "-":
-                    if context_name is None:
-                        kubeconfig_obj = load_kubernetes_configuration(path)
-                        temp_context_name = kubeconfig_obj["current-context"]
-                    else:
-                        temp_context_name = context_name
-                    msg = (
-                        f"Start sending kubectl requests on '{temp_context_name}' context using kubeconfig "
-                        f"at {path}"
-                    )
-                    print(msg)
+            print_or_merge_credentials(path, kubeconfig, True, context_name)
+            if path != "-":
+                if context_name is None:
+                    kubeconfig_obj = load_kubernetes_configuration(path)
+                    temp_context_name = kubeconfig_obj["current-context"]
+                else:
+                    temp_context_name = context_name
+                msg = (
+                    f"Start sending kubectl requests on '{temp_context_name}' context using kubeconfig "
+                    f"at {path}"
+                )
+                print(msg)
 
-                print("Press Ctrl+C to close proxy.")
+            print("Press Ctrl+C to close proxy.")
 
         except AzCLIError:
             clientproxy_process.terminate()
