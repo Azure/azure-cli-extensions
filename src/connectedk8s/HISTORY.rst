@@ -5,7 +5,7 @@ Release History
 1.11.7
 ++++++
 * Update the cluster prediagnostics image to 1.39.6.
-* Handle configuration setting names case-insensitively, reject duplicates, trim input, and support settings-only agent updates.
+* Normalize feature names across configuration and protected settings, handle setting names case-insensitively, reject duplicates, trim input, and support settings-only agent updates.
 * Validate the Azure region before running cluster diagnostics and report Kubernetes version and distribution earlier during onboarding.
 * Improve error classification for polling, updates, missing clusters, ConfigMap reads, client proxy credentials, and kubeconfig loading.
 * Clarify Azure Arc authentication configuration errors and Kubernetes API server watch-cache HTTP 504 failures.
