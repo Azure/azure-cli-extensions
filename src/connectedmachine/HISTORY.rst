@@ -2,6 +2,10 @@
 
 Release History
 ===============
+3.1.1
++++++
+* `az connectedmachine upgrade-extension`: Fix the command name, option and JSON in the help example.
+
 3.1.0
 +++++
 * Upgrade to stable API version 2026-09-01.
