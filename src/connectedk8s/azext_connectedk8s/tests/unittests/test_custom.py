@@ -3,8 +3,10 @@
 # Licensed under the MIT License. See License.txt in the project root for license information.
 # --------------------------------------------------------------------------------------------
 import json
+import errno
 import os
 import stat
+import struct
 import sys
 from base64 import b64decode, b64encode
 from copy import deepcopy
@@ -1213,7 +1215,8 @@ def test_onboarding_reports_cluster_info_when_prediagnostics_fail(
                 labels={
                     "kubernetes.io/os": "linux",
                     "snap.microk8s.io/cluster": "true",
-                }
+                },
+                conditions=[V1NodeCondition(type="Ready", status="False")],
             )
         ]
     )
@@ -1246,6 +1249,63 @@ def test_onboarding_reports_cluster_info_when_prediagnostics_fail(
         "microk8s"
     )
     assert "Context.Default.AzureCLI.KubernetesInfra" in cluster_info_events[0]
+    warnings = [
+        call.args[1]
+        for call in ctx.telemetry.add_extension_event.call_args_list
+        if consts.Telemetry_Warning_Code_Key in call.args[1]
+    ]
+    assert len(warnings) == 1
+    assert (
+        warnings[0][consts.Telemetry_Warning_Code_Key]
+        == custom.errors.LINUX_NODE_NOT_READY.code
+    )
+    ctx.permission.assert_not_called()
+
+
+@pytest.mark.parametrize("failure", ["incomplete", "exception"])
+@pytest.mark.parametrize("node_os", ["linux", "windows"])
+def test_onboarding_warns_about_not_ready_linux_nodes_before_enabled_diagnostics(
+    onboarding_access_context, monkeypatch, failure, node_os
+):
+    ctx = onboarding_access_context
+    monkeypatch.delenv("AZURE_LOCAL_DISCONNECTED", raising=False)
+    ctx.core_api.list_node.return_value = V1NodeList(
+        items=[
+            create_node(
+                labels={"kubernetes.io/os": node_os},
+                conditions=[V1NodeCondition(type="Ready", status="False")],
+            )
+        ]
+    )
+    expected_warning = (
+        custom.errors.LINUX_NODE_NOT_READY
+        if node_os == "linux"
+        else custom.errors.LINUX_NODE_NOT_FOUND
+    )
+    monkeypatch.setattr(
+        custom.utils,
+        "create_folder_diagnosticlogs",
+        MagicMock(return_value=("diagnostic-logs", True)),
+    )
+    monkeypatch.setattr(custom.precheckutils, "fetching_cli_output_logs", MagicMock())
+    monkeypatch.setattr(custom.precheckutils, "diagnoser_output", [])
+    warning = MagicMock(wraps=custom.utils.report_connectedk8s_warning)
+    monkeypatch.setattr(custom.utils, "report_connectedk8s_warning", warning)
+
+    def diagnostics(*args, **kwargs):
+        warning.assert_called_once()
+        assert warning.call_args.args[1] == expected_warning
+        if failure == "exception":
+            raise RuntimeError("diagnostic job could not run")
+        return consts.Diagnostic_Check_Incomplete, True
+
+    monkeypatch.setattr(
+        custom.precheckutils, "fetch_diagnostic_checks_results", diagnostics
+    )
+    with pytest.raises(AzCLIError, match="Prediagnostics"):
+        custom.create_connectedk8s(ctx.cmd, MagicMock(), "rg", "cluster")
+    warning.assert_called_once()
+    assert warning.call_args.args[1] == expected_warning
     ctx.permission.assert_not_called()
 
 
@@ -1637,6 +1697,85 @@ def test_merge_kubernetes_configurations_updates_symlink_target_without_replacin
     if link_kind == "chain":
         assert intermediate.is_symlink()
         assert os.readlink(intermediate) == link_target
+
+
+def _posix_acl(named_user_permissions):
+    return struct.pack("<I", 2) + b"".join(
+        struct.pack("<HHI", tag, permissions, identifier)
+        for tag, permissions, identifier in [
+            (1, 6, 0xFFFFFFFF),
+            (2, named_user_permissions, 65534),
+            (4, 4, 0xFFFFFFFF),
+            (16, 4, 0xFFFFFFFF),
+            (32, 0, 0xFFFFFFFF),
+        ]
+    )
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux POSIX access ACLs")
+@pytest.mark.parametrize("original_has_acl", [False, True])
+def test_merge_kubernetes_configurations_does_not_grant_inherited_acl_access(
+    kubeconfig_merge_files, monkeypatch, original_has_acl
+):
+    files = kubeconfig_merge_files
+    files.existing.chmod(0o640)
+    original_acl = _posix_acl(0) if original_has_acl else None
+    try:
+        if original_acl is not None:
+            os.setxattr(files.existing, "system.posix_acl_access", original_acl)
+        os.setxattr(files.existing.parent, "system.posix_acl_default", _posix_acl(4))
+    except OSError as ex:
+        if ex.errno == errno.ENOTSUP:
+            pytest.skip("Filesystem does not support POSIX ACLs")
+        raise
+    replace = custom.os.replace
+    replacements = []
+
+    def verify_acl_before_replace(source, destination):
+        if original_acl is None:
+            with pytest.raises(OSError) as raised:
+                os.getxattr(source, "system.posix_acl_access")
+            assert raised.value.errno == errno.ENODATA
+        else:
+            assert os.getxattr(source, "system.posix_acl_access") == original_acl
+        replacements.append(destination)
+        replace(source, destination)
+
+    monkeypatch.setattr(custom.os, "replace", verify_acl_before_replace)
+    custom.merge_kubernetes_configurations(
+        str(files.existing), str(files.addition), True, set_current_context=False
+    )
+    assert replacements == [str(files.existing.resolve())]
+    assert stat.S_IMODE(files.existing.stat().st_mode) == 0o640
+    assert custom.yaml.safe_load(files.existing.read_text()) == files.expected
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux POSIX access ACLs")
+@pytest.mark.parametrize("operation", ["setxattr", "removexattr"])
+def test_merge_kubernetes_configurations_acl_failure_leaves_original_unchanged(
+    kubeconfig_merge_files, monkeypatch, operation
+):
+    files = kubeconfig_merge_files
+    if operation == "setxattr":
+        os.setxattr(files.existing, "system.posix_acl_access", _posix_acl(0))
+    original = files.existing.read_bytes()
+    telemetry = MagicMock()
+    monkeypatch.setattr(custom, "telemetry", telemetry)
+    monkeypatch.setattr(
+        custom.os,
+        operation,
+        MagicMock(side_effect=PermissionError(errno.EACCES, "ACL preservation denied")),
+    )
+    replace = MagicMock()
+    monkeypatch.setattr(custom.os, "replace", replace)
+    with pytest.raises(custom.CLIInternalError, match="ACL preservation denied"):
+        custom.merge_kubernetes_configurations(
+            str(files.existing), str(files.addition), True, set_current_context=False
+        )
+    assert files.existing.read_bytes() == original
+    assert list(files.existing.parent.iterdir()) == [files.existing]
+    replace.assert_not_called()
+    telemetry.set_exception.assert_called_once()
 
 
 @pytest.mark.parametrize("current_context", ["proxy", "other"])
@@ -2703,7 +2842,7 @@ def test_update_with_only_protected_no_proxy_applies_settings(
         "cluster",
         configuration_protected_settings={"proxy": {"no_proxy": no_proxy}},
     )
-    custom.get_all_helm_values.assert_not_called()
+    custom.get_all_helm_values.assert_called_once()
     custom.update_connected_cluster_internal.assert_not_called()
     custom.put_cc_resource.assert_called_once()
     custom.utils.helm_update_agent.assert_called_once()
@@ -2807,7 +2946,9 @@ def test_update_generic_proxy_settings_with_other_options_keep_existing_processi
     payload = custom.utils.helm_update_agent.call_args.args[3]
     assert payload["global.noProxy"] == "1.1.1.1"
     assert consts.Proxy_Bypass_Arc_Helm_Value not in payload
-    custom.get_all_helm_values.assert_not_called()
+    custom.get_all_helm_values.assert_called_once_with(
+        env.cmd, "azure-arc", None, None, "helm"
+    )
 
 
 @pytest.mark.parametrize("command", ["connect", "update"])
@@ -2973,6 +3114,52 @@ def test_existing_cluster_preserves_arc_while_replacing_the_range(
         env.cmd, "azure-arc", None, None, "helm"
     )
     custom.utils.helm_install_release.assert_not_called()
+
+
+@pytest.mark.parametrize("no_proxy", ["1.1.1.1", ""])
+@pytest.mark.parametrize("clear_arc", [False, True])
+def test_protected_no_proxy_updates_preserve_arc_ownership_and_allow_empty_values(
+    proxy_command_environment, no_proxy, clear_arc
+):
+    env = proxy_command_environment
+    custom.get_all_helm_values.return_value = _owned_arc_values("192.168.0.0/16")
+    env.helm_dp["helmValuesContent"]["global.noProxy"] = "redacted:proxy:no_proxy"
+    custom.update_connected_cluster(
+        env.cmd,
+        env.client,
+        "rg",
+        "cluster",
+        configuration_protected_settings={"proxy": {"no_proxy": no_proxy}},
+        clear_proxy_bypass="Arc" if clear_arc else "",
+    )
+    payload = custom.utils.helm_update_agent.call_args.args[3]
+    if clear_arc:
+        assert payload["global.noProxy"] == no_proxy
+        assert payload[consts.Proxy_Bypass_Arc_Helm_Value] == "null"
+    else:
+        effective = no_proxy + "," + ARC_SKIP_RANGE if no_proxy else ARC_SKIP_RANGE
+        _assert_arc_helm_payload(payload, effective, no_proxy)
+    custom.get_all_helm_values.assert_called_once()
+    _assert_proxy_configuration_has_no_ownership(env)
+
+
+def test_protected_no_proxy_update_rejects_mismatched_arc_ownership(
+    proxy_command_environment,
+):
+    env = proxy_command_environment
+    values = _owned_arc_values("192.168.0.0/16")
+    values["global"]["noProxy"] = "1.1.1.1," + ARC_SKIP_RANGE
+    custom.get_all_helm_values.return_value = values
+    with pytest.raises(AzCLIError, match=r"\[AZK8S0107\]"):
+        custom.update_connected_cluster(
+            env.cmd,
+            env.client,
+            "rg",
+            "cluster",
+            configuration_protected_settings={"proxy": {"no_proxy": ""}},
+        )
+    custom.put_cc_resource.assert_not_called()
+    custom.utils.helm_update_agent.assert_not_called()
 
 
 @pytest.mark.parametrize(

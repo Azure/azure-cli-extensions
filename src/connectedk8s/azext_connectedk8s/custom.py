@@ -496,6 +496,42 @@ def create_connectedk8s(
     }
     utils.add_connectedk8s_telemetry_event(cmd, kubernetes_properties)
 
+    if not required_node_exists:
+        linux_node_error = (
+            "Could not find any node on the Kubernetes cluster with the OS linux."
+        )
+        utils.report_connectedk8s_warning(
+            cmd,
+            errors.LINUX_NODE_NOT_FOUND,
+            telemetry_properties=precheckutils.get_post_diagnostic_precheck_telemetry_properties(
+                check_name="LinuxNodeExists",
+                reason=linux_node_error,
+            ),
+            details=linux_node_error,
+        )
+        logger.warning(
+            "Please ensure that this Kubernetes cluster has any nodes with OS 'linux', for scheduling the "
+            "Arc-Agents onto and connecting to Azure. Learn more at %s",
+            "https://aka.ms/ArcK8sSupportedOSArchitecture",
+        )
+    elif not ready_linux_node_exists:
+        linux_node_error = (
+            "Linux nodes were found, but none report Kubernetes Ready=True."
+        )
+        utils.report_connectedk8s_warning(
+            cmd,
+            errors.LINUX_NODE_NOT_READY,
+            telemetry_properties=precheckutils.get_post_diagnostic_precheck_telemetry_properties(
+                check_name="LinuxNodeReady",
+                reason=linux_node_error,
+            ),
+            details=linux_node_error,
+        )
+        logger.warning(
+            "Azure Arc agents may not be scheduled until at least one Linux node is Ready. "
+            "Onboarding will continue."
+        )
+
     # check if this is aks_hci low bandwith scenario
     lowbandwidth = False
     lowbandwith_distros = [
@@ -672,42 +708,6 @@ def create_connectedk8s(
         print(
             f"Step: {utils.get_utctimestring()}: Skipped onboarding pre-checks for AKS-HCI low bandwidth scenario. "
             "Continuing..."
-        )
-
-    if not required_node_exists:
-        linux_node_error = (
-            "Could not find any node on the Kubernetes cluster with the OS linux."
-        )
-        utils.report_connectedk8s_warning(
-            cmd,
-            errors.LINUX_NODE_NOT_FOUND,
-            telemetry_properties=precheckutils.get_post_diagnostic_precheck_telemetry_properties(
-                check_name="LinuxNodeExists",
-                reason=linux_node_error,
-            ),
-            details=linux_node_error,
-        )
-        logger.warning(
-            "Please ensure that this Kubernetes cluster has any nodes with OS 'linux', for scheduling the "
-            "Arc-Agents onto and connecting to Azure. Learn more at %s",
-            "https://aka.ms/ArcK8sSupportedOSArchitecture",
-        )
-    elif not ready_linux_node_exists:
-        linux_node_error = (
-            "Linux nodes were found, but none report Kubernetes Ready=True."
-        )
-        utils.report_connectedk8s_warning(
-            cmd,
-            errors.LINUX_NODE_NOT_READY,
-            telemetry_properties=precheckutils.get_post_diagnostic_precheck_telemetry_properties(
-                check_name="LinuxNodeReady",
-                reason=linux_node_error,
-            ),
-            details=linux_node_error,
-        )
-        logger.warning(
-            "Azure Arc agents may not be scheduled until at least one Linux node is Ready. "
-            "Onboarding will continue."
         )
 
     print(
@@ -3177,6 +3177,10 @@ def update_connected_cluster(
 
     # Preserve the raw range for ownership resolution before Helm escaping.
     requested_no_proxy = no_proxy or None
+    if requested_no_proxy is None and configuration_protected_settings:
+        requested_no_proxy = configuration_protected_settings.get("proxy", {}).get(
+            "no_proxy"
+        )
 
     # Escaping comma, forward slash present in no proxy urls, needed for helm params.
     no_proxy = escape_proxy_settings(no_proxy)
@@ -4828,6 +4832,25 @@ def merge_kubernetes_configurations(
             yaml.safe_dump(existing, stream, default_flow_style=False)
             stream.flush()
             os.fsync(stream.fileno())
+        if platform.system() == "Linux":
+            # Mode copying can activate an inherited named-user ACL. Synchronize
+            # the access ACL first, including removing entries absent on the source.
+            try:
+                access_acl = os.getxattr(destination, "system.posix_acl_access")
+            except OSError as acl_error:
+                if acl_error.errno not in (errno.ENODATA, errno.ENOTSUP):
+                    raise
+                try:
+                    os.removexattr(temp_path, "system.posix_acl_access")
+                except OSError as removal_error:
+                    if removal_error.errno not in (errno.ENODATA, errno.ENOTSUP):
+                        raise
+                    logger.debug(
+                        "No access ACL to remove from temporary kubeconfig: %s",
+                        removal_error,
+                    )
+            else:
+                os.setxattr(temp_path, "system.posix_acl_access", access_acl)
         shutil.copymode(destination, temp_path)
         os.replace(temp_path, destination)
         temp_path = None
