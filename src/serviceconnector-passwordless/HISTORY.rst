@@ -2,6 +2,10 @@
 
 Release History
 ===============
+3.3.8
+++++++
+* Show the unsupported key in the `--system-identity` error message.
+
 3.3.7
 ++++++
 * Update internal argument for `az postgres flexible-server db show` command from `--database-name` to `--name`.

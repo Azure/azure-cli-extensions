@@ -77,7 +77,7 @@ class AddSystemAssignedIdentityAuthInfo(argparse.Action):
                 d['user_object_id'] = v[0]
             else:
                 raise ValidationError(
-                    'Unsupported Key {} is provided for parameter --system-identity')
+                    'Unsupported Key {} is provided for parameter --system-identity'.format(k))
         d['auth_type'] = 'systemAssignedIdentity'
         return d
 
