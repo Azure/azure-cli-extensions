@@ -4829,6 +4829,13 @@ def merge_kubernetes_configurations(
             stream.flush()
             os.fsync(stream.fileno())
         if platform.system() == "Linux":
+            destination_stat = os.stat(destination)
+            temporary_stat = os.stat(temp_path)
+            if (temporary_stat.st_uid, temporary_stat.st_gid) != (
+                destination_stat.st_uid,
+                destination_stat.st_gid,
+            ):
+                os.chown(temp_path, destination_stat.st_uid, destination_stat.st_gid)
             # Mode copying can activate an inherited named-user ACL. Synchronize
             # the access ACL first, including removing entries absent on the source.
             try:

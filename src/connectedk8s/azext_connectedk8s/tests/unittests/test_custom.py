@@ -1720,6 +1720,76 @@ def test_merge_kubernetes_configurations_acl_failure_leaves_original_unchanged(
     telemetry.set_exception.assert_called_once()
 
 
+@pytest.mark.skipif(
+    sys.platform != "linux" or os.geteuid() != 0,
+    reason="Changing Linux file ownership requires root",
+)
+@pytest.mark.parametrize("uid,gid", [(12345, 12345), (0, 12345), (12345, 0)])
+@pytest.mark.parametrize("original_has_acl", [False, True])
+def test_merge_kubernetes_configurations_preserves_owner_and_group_before_acl_copy(
+    kubeconfig_merge_files, monkeypatch, uid, gid, original_has_acl
+):
+    files = kubeconfig_merge_files
+    os.chown(files.existing, uid, gid)
+    files.existing.chmod(0o640)
+    original_acl = _posix_acl(0) if original_has_acl else None
+    if original_acl is not None:
+        os.setxattr(files.existing, "system.posix_acl_access", original_acl)
+    setxattr = custom.os.setxattr
+
+    def verify_owner_before_acl_copy(path, name, value):
+        metadata = os.stat(path)
+        assert (metadata.st_uid, metadata.st_gid) == (uid, gid)
+        setxattr(path, name, value)
+
+    monkeypatch.setattr(custom.os, "setxattr", verify_owner_before_acl_copy)
+    custom.merge_kubernetes_configurations(
+        str(files.existing), str(files.addition), True, set_current_context=False
+    )
+    metadata = files.existing.stat()
+    assert (metadata.st_uid, metadata.st_gid) == (uid, gid)
+    assert stat.S_IMODE(metadata.st_mode) == 0o640
+    if original_acl is not None:
+        assert os.getxattr(files.existing, "system.posix_acl_access") == original_acl
+    assert custom.yaml.safe_load(files.existing.read_text()) == files.expected
+
+
+@pytest.mark.skipif(
+    sys.platform != "linux" or os.geteuid() != 0,
+    reason="Changing Linux file ownership requires root",
+)
+def test_merge_kubernetes_configurations_ownership_failure_leaves_original_unchanged(
+    kubeconfig_merge_files, monkeypatch
+):
+    files = kubeconfig_merge_files
+    os.chown(files.existing, 12345, 12345)
+    original = files.existing.read_bytes()
+    telemetry = MagicMock()
+    monkeypatch.setattr(custom, "telemetry", telemetry)
+    monkeypatch.setattr(
+        custom.os,
+        "chown",
+        MagicMock(
+            side_effect=PermissionError(errno.EPERM, "Ownership preservation denied")
+        ),
+    )
+    getxattr = MagicMock()
+    replace = MagicMock()
+    monkeypatch.setattr(custom.os, "getxattr", getxattr)
+    monkeypatch.setattr(custom.os, "replace", replace)
+    with pytest.raises(custom.CLIInternalError, match="Ownership preservation denied"):
+        custom.merge_kubernetes_configurations(
+            str(files.existing), str(files.addition), True, set_current_context=False
+        )
+    assert files.existing.read_bytes() == original
+    metadata = files.existing.stat()
+    assert (metadata.st_uid, metadata.st_gid) == (12345, 12345)
+    assert list(files.existing.parent.iterdir()) == [files.existing]
+    getxattr.assert_not_called()
+    replace.assert_not_called()
+    telemetry.set_exception.assert_called_once()
+
+
 @pytest.mark.parametrize("current_context", ["proxy", "other"])
 @pytest.mark.parametrize("set_current_context", [False, True])
 @pytest.mark.parametrize(
