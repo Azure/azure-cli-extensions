@@ -1882,16 +1882,17 @@ def arm_exception_handler(
     elif isinstance(ex, HttpResponseError):
         status_code = ex.status_code
     arm_error_code = _get_arm_error_code(ex)
+    is_resource_not_found = status_code == 404 or (
+        status_code is None and isinstance(ex, ResourceNotFoundError)
+    )
 
-    if return_if_not_found and (
-        status_code == 404 or isinstance(ex, ResourceNotFoundError)
-    ):
+    if return_if_not_found and is_resource_not_found:
         return
 
     if error is not None:
         reported_error = error
         if (
-            status_code == 404
+            is_resource_not_found
             and error
             in (
                 errors.CONNECTED_CLUSTER_UPDATE_FAILED,
@@ -1912,7 +1913,10 @@ def arm_exception_handler(
             cmd,
             reported_error,
             exception=ex,
-            user_fault=status_code in (400, 401, 403, 404, 409, 412, 422),
+            user_fault=(
+                status_code in (400, 401, 403, 404, 409, 412, 422)
+                or (status_code is None and isinstance(ex, ResourceNotFoundError))
+            ),
             details=str(ex),
         ) from ex
 
@@ -2332,10 +2336,10 @@ def ensure_arc_namespace_with_helm_metadata(
         except ApiException as create_ex:
             kubernetes_exception_handler(
                 create_ex,
-                errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED.fault_type,
+                errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED.fault_type,
                 error_message=f"Unable to create namespace '{consts.Arc_Namespace}'",
                 summary=f"Unable to create namespace '{consts.Arc_Namespace}'",
-                arc_error=errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED,
+                arc_error=errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED,
                 cmd=cmd,
             )
         return
@@ -2352,7 +2356,7 @@ def ensure_arc_namespace_with_helm_metadata(
     except ApiException as patch_ex:
         kubernetes_exception_handler(
             patch_ex,
-            errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED.fault_type,
+            errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED.fault_type,
             error_message=(
                 f"Unable to patch namespace '{consts.Arc_Namespace}' with Helm "
                 "ownership metadata"
@@ -2361,7 +2365,7 @@ def ensure_arc_namespace_with_helm_metadata(
                 f"Unable to patch namespace '{consts.Arc_Namespace}' with Helm "
                 "ownership metadata"
             ),
-            arc_error=errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED,
+            arc_error=errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED,
             cmd=cmd,
         )
 
@@ -2381,11 +2385,7 @@ def inject_onboarding_private_key_secret(
     a disconnected state since the Cluster Identity Operator depends on this
     secret to fetch identity certificates from HIS).
     """
-    print(
-        f"Step: {get_utctimestring()}: Pre-creating onboarding private key "
-        f"secret '{consts.Onboarding_PrivateKey_Secret_Name}' in namespace "
-        f"'{consts.Arc_Namespace}'."
-    )
+    print(f"Step: {get_utctimestring()}: Configuring Azure Arc authentication.")
     ensure_arc_namespace_with_helm_metadata(cmd)
 
     api_instance = kube_client.CoreV1Api()
@@ -2409,14 +2409,14 @@ def inject_onboarding_private_key_secret(
         if ex.status != 409:
             kubernetes_exception_handler(
                 ex,
-                errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED.fault_type,
+                errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED.fault_type,
                 error_message=(
-                    "Unable to create onboarding private key secret "
+                    "Unable to configure Azure Arc authentication: create secret "
                     f"'{consts.Onboarding_PrivateKey_Secret_Name}' in namespace "
                     f"'{consts.Arc_Namespace}'"
                 ),
-                summary="Unable to create onboarding private key secret",
-                arc_error=errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED,
+                summary="Unable to configure Azure Arc authentication",
+                arc_error=errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED,
                 cmd=cmd,
             )
             return
@@ -2431,14 +2431,14 @@ def inject_onboarding_private_key_secret(
         except ApiException as patch_ex:
             kubernetes_exception_handler(
                 patch_ex,
-                errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED.fault_type,
+                errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED.fault_type,
                 error_message=(
-                    "Unable to update existing onboarding private key secret "
+                    "Unable to configure Azure Arc authentication: update secret "
                     f"'{consts.Onboarding_PrivateKey_Secret_Name}' in namespace "
                     f"'{consts.Arc_Namespace}'"
                 ),
-                summary="Unable to update onboarding private key secret",
-                arc_error=errors.KUBERNETES_PRIVATE_KEY_INJECTION_FAILED,
+                summary="Unable to configure Azure Arc authentication",
+                arc_error=errors.AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED,
                 cmd=cmd,
             )
 

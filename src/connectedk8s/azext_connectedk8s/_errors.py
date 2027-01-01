@@ -199,10 +199,10 @@ KUBECONFIG_LOAD_FAILED = _define(
     fault_type=consts.Load_Kubeconfig_Fault_Type,
     az_error_cls=FileOperationError,
 )
-CONFIGMAP_READ_FAILED = _define(
+ARC_CLUSTER_CONFIGMAP_READ_FAILED = _define(
     code="AZK8S0201",
-    name="ConfigMapReadFailed",
-    description="Failed to read the ConfigMap.",
+    name="ArcClusterConfigMapReadFailed",
+    description="Failed to read the Azure Arc cluster registration ConfigMap.",
     fault_type=consts.Read_ConfigMap_Fault_Type,
     az_error_cls=ValidationError,
 )
@@ -241,12 +241,6 @@ CLUSTER_ROLE_BINDING_CREATE_FORBIDDEN = _define(
     fault_type=consts.Cannot_Create_ClusterRoleBindings_Fault_Type,
     az_error_cls=ValidationError,
 )
-KUBERNETES_CONFIGURATION_LOAD_FAILED = _define(
-    code="AZK8S0207",
-    name="KubernetesConfigurationLoadFailed",
-    description="Failed to load the Kubernetes client configuration.",
-    fault_type=consts.Failed_To_Load_K8s_Configuration_Fault_Type,
-)
 CONFIGMAP_WRITE_FAILED = _define(
     code="AZK8S0209",
     name="ConfigMapWriteFailed",
@@ -254,14 +248,28 @@ CONFIGMAP_WRITE_FAILED = _define(
     fault_type=consts.Create_ConfigMap_Fault_Type,
     az_error_cls=ValidationError,
 )
+LINUX_NODE_NOT_READY = _define(
+    code="AZK8S0211",
+    name="LinuxNodeNotReady",
+    description="Linux nodes are available, but none report Kubernetes Ready status.",
+    fault_type=consts.Linux_Node_Not_Ready_Fault_Type,
+    az_error_cls=ValidationError,
+)
 
-KUBERNETES_PRIVATE_KEY_INJECTION_FAILED = _define(
+AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED = _define(
     code="AZK8S0208",
-    name="KubernetesPrivateKeyInjectionFailed",
-    description="Failed to inject the private key into the Kubernetes cluster.",
+    name="AzureArcAuthenticationSetupFailed",
+    description="Failed to configure Azure Arc authentication.",
     fault_type=consts.Failed_To_Inject_Private_Key_Fault_Type,
     fault_type_aliases=(consts.Inject_PrivateKey_Secret_Fault_Type,),
     az_error_cls=CLIInternalError,
+)
+CONTAINER_INSIGHTS_CONFIGMAP_READ_FAILED = _define(
+    code="AZK8S0210",
+    name="ContainerInsightsConfigMapReadFailed",
+    description="Failed to read the Container Insights ConfigMap.",
+    fault_type=consts.Container_Insights_ConfigMap_Read_Fault_Type,
+    az_error_cls=ValidationError,
 )
 
 # Network & Connectivity (AZK8S0300-AZK8S0399)
@@ -659,15 +667,16 @@ ALL_ERRORS: tuple[ArcError, ...] = (
     INVALID_GATEWAY_ARM_ID,
     PROXY_BYPASS_STATE_INVALID,
     KUBECONFIG_LOAD_FAILED,
-    CONFIGMAP_READ_FAILED,
+    ARC_CLUSTER_CONFIGMAP_READ_FAILED,
     KUBERNETES_CONNECTIVITY_FAILED,
     KUBERNETES_DISTRIBUTION_DETECTION_FAILED,
     KUBERNETES_NAMESPACE_GET_FAILED,
     LINUX_NODE_NOT_FOUND,
     CLUSTER_ROLE_BINDING_CREATE_FORBIDDEN,
-    KUBERNETES_PRIVATE_KEY_INJECTION_FAILED,
-    KUBERNETES_CONFIGURATION_LOAD_FAILED,
+    AZURE_ARC_AUTHENTICATION_CONFIGURATION_FAILED,
     CONFIGMAP_WRITE_FAILED,
+    CONTAINER_INSIGHTS_CONFIGMAP_READ_FAILED,
+    LINUX_NODE_NOT_READY,
     DATA_PLANE_HEALTH_CHECK_FAILED,
     DNS_NXDOMAIN,
     DNS_TIMEOUT,
